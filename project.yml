@@ -1,0 +1,45 @@
+name: YHUApp
+
+options:
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "15.0"
+
+packages:
+  RevenueCat:
+    url: https://github.com/RevenueCat/purchases-ios-spm.git
+    exactVersion: 5.0.0
+  WebRTC:
+    url: https://github.com/jitsi/webrtc.git
+    exactVersion: 155.0.0
+targets:
+  YHUApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    # YHU_P7_XCODEGEN_LINK_20261120
+    dependencies:
+      - package: RevenueCat
+        product: RevenueCat
+      - package: WebRTC
+        product: WebRTC
+
+    sources:
+      - path: ios-native/YHUApp.swiftpm/App
+      - path: ios-native/YHUApp.swiftpm/Core
+      - path: ios-native/YHUApp.swiftpm/Features
+      - path: ios-native/YHUApp.swiftpm/Shared
+      - path: ios-native/YHUApp.swiftpm/Resources
+
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: YHU
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.younghustlersuniverse.app
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        INFOPLIST_KEY_NSCameraUsageDescription: "Share video when you turn on the camera in a YHU call."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Speak when you unmute in a YHU call."
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Select a profile photo for your YHU account."

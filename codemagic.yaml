@@ -96,3 +96,34 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
+  yhu-ios-unsigned:
+    name: YHU native iOS compile check
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: latest
+    scripts:
+      - name: Prepare Xcode project from canonical SwiftUI sources
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          test -f ios-native/YHUApp.swiftpm/Package.swift
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
+          xcodebuild -version
+          xcodegen generate --spec project.yml
+      - name: Compile unsigned builds
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          mkdir -p qa-build
+          for platform in "iOS Simulator" "iOS"; do
+            label="device"
+            if [ "$platform" = "iOS Simulator" ]; then label="simulator"; fi
+            xcodebuild -project YHUApp.xcodeproj -scheme YHUApp -configuration Debug \
+              -destination "generic/platform=$platform" -derivedDataPath "$CM_BUILD_DIR/qa-build/$label" \
+              CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "qa-build/$label.log"
+          done
+    artifacts:
+      - qa-build/*.log
+      - qa-build/simulator/Build/Products/Debug-iphonesimulator/YHUApp.app
+
