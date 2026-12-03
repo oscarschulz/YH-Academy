@@ -24,6 +24,8 @@ const userNotificationsSupabaseRepo = require('./backend/repositories/userNotifi
 const adminOperationalSettingsSupabaseRepo = require('./backend/repositories/adminOperationalSettingsSupabaseRepo');
 const aiNurtureGate = require('./backend/middlewares/aiNurtureGate');
 const { yhuSupabaseAdmin } = require('./config/supabaseAdmin');
+const { createAcademyPhotoStorage } = require('./backend/services/academyPhotoStorage');
+const academyPhotoStorage = createAcademyPhotoStorage({ client: yhuSupabaseAdmin, bucketName: process.env.YHU_ACADEMY_PHOTO_BUCKET });
 const app = express();
 app.set('trust proxy', 1);
 
@@ -1550,10 +1552,21 @@ function isOxaPaySandboxEnabled() {
 }
 
 function buildFederationLeadPurchaseOrderId(requestId = '') {
-    return `yh_fedlead_${sanitizeText(requestId)}`
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]+/g, '_')
-        .slice(0, 120);
+    const originalId = sanitizeText(requestId);
+    if (!originalId) throw new Error('Federation request ID is required.');
+    return 'yh_fl2_' + crypto.createHash('sha256').update(originalId).digest('hex').slice(0, 40);
+}
+
+function isCompactFederationOxaPayOrder(orderId = '') {
+    return /^yh_fl2_[a-f0-9]{40}$/.test(sanitizeText(orderId));
+}
+
+function matchesCompactFederationOxaPayInvoice(snapshot, orderId, trackId) {
+    if (!snapshot || !snapshot.exists || !trackId) return false;
+    const saved = snapshot.data() || {};
+    return sanitizeText(saved.oxapayTrackId) === trackId &&
+        sanitizeText(saved.oxapayOrderId) === orderId &&
+        buildFederationLeadPurchaseOrderId(snapshot.id) === orderId;
 }
 
 function extractFederationRequestIdFromOrderId(orderId = '') {
@@ -6565,11 +6578,15 @@ async function verifyAcademyFeedUploadReceiptV4(
     let stat;
 
     try {
-        stat =
-            await fs.promises.stat(
-                filePath
-            );
-    } catch (_) {
+        if (academyPhotoStorage.isPhotoFilename(fileName)) {
+            const storedSize = await academyPhotoStorage.size('feed', fileName);
+            if (storedSize === null) throw Object.assign(new Error('Uploaded Academy photo was not found.'), { statusCode: 404 });
+            stat = { isFile: () => true, size: storedSize };
+        } else {
+            stat = await fs.promises.stat(filePath);
+        }
+    } catch (cause) {
+        if (academyPhotoStorage.isPhotoFilename(fileName) && cause.statusCode !== 404) throw cause;
         const error =
             new Error(
                 'Uploaded Academy media is no longer available.'
@@ -6676,26 +6693,16 @@ async function saveAcademyFeedUploadToLocal({
         );
     }
 
-    const fileName =
-        `${Date.now()}_${safeUserId}_${crypto.randomBytes(6).toString('hex')}_${safeBaseName}${canonicalExtension}`;
+    const cloudPhoto = canonicalKind === 'image' && academyPhotoStorage.enabled;
+    if (canonicalKind === 'image' && process.env.VERCEL === '1' && !cloudPhoto) throw Object.assign(new Error('Persistent photo storage is not configured.'), { statusCode: 503 });
+    const fileName = cloudPhoto
+        ? await academyPhotoStorage.save('feed', buffer, canonicalMimeType)
+        : `${Date.now()}_${safeUserId}_${crypto.randomBytes(6).toString('hex')}_${safeBaseName}${canonicalExtension}`;
 
-    await fs.promises.mkdir(
-        ACADEMY_FEED_UPLOAD_DIR,
-        {
-            recursive: true
-        }
-    );
-
-    const filePath =
-        path.join(
-            ACADEMY_FEED_UPLOAD_DIR,
-            fileName
-        );
-
-    await fs.promises.writeFile(
-        filePath,
-        buffer
-    );
+    if (!cloudPhoto) {
+        await fs.promises.mkdir(ACADEMY_FEED_UPLOAD_DIR, { recursive: true });
+        await fs.promises.writeFile(path.join(ACADEMY_FEED_UPLOAD_DIR, fileName), buffer);
+    }
 
     return {
         url:
@@ -6795,6 +6802,14 @@ async function saveAcademyProfileUploadToLocal({
 
     const fileName = `${Date.now()}_${safeUserId}_${safeAssetKind}_${crypto.randomBytes(6).toString('hex')}_${safeBaseName}${fileExt}`;
 
+    if (academyPhotoStorage.enabled) {
+        const detected = detectAcademyFeedMediaSignatureV4(buffer, cleanMimeType);
+        if (detected?.kind !== 'image') throw Object.assign(new Error('Unsupported profile image.'), { statusCode: 400 });
+        const cloudName = await academyPhotoStorage.save('profile', buffer, detected.mimeType);
+        return { url: '/uploads/academy-photo/' + cloudName, kind: 'image', mimeType: detected.mimeType, sizeBytes: buffer.length, originalName: baseOriginalName, storage: 'supabase' };
+    }
+    if (process.env.VERCEL === '1') throw Object.assign(new Error('Persistent photo storage is not configured.'), { statusCode: 503 });
+
     try {
         await fs.promises.mkdir(ACADEMY_PROFILE_UPLOAD_DIR, { recursive: true });
 
@@ -6860,8 +6875,19 @@ app.use((error, req, res, next) => {
 });
 
 /* PATCH: Server Admin Broadcast Supabase helpers */
-async function createServerAdminBroadcastWithSupabaseSync(payload = {}) {
-  const ref = await firestore.collection('adminBroadcasts').add(payload);
+async function createServerAdminBroadcastWithSupabaseSync(payload = {}, { stableId = '' } = {}) {
+  const collection = firestore.collection('adminBroadcasts');
+  const ref = stableId ? collection.doc(stableId) : await collection.add(payload);
+  if (stableId) {
+    try {
+      await ref.create(payload);
+    } catch (error) {
+      if (error?.code !== 6 && error?.code !== 'already-exists' && error?.code !== 'ALREADY_EXISTS') throw error;
+      const saved = await ref.get();
+      if (!saved.exists) throw error;
+      payload = saved.data();
+    }
+  }
 
   try {
     const sourceDocumentPath = `adminBroadcasts/${ref.id}`;
@@ -7860,13 +7886,14 @@ app.post('/api/oxapay/webhook', express.raw({ type: 'application/json' }), async
         const trackId = sanitizeText(payload.track_id);
         const orderId = sanitizeText(payload.order_id);
         const requestIdFromOrder = extractFederationRequestIdFromOrderId(orderId);
+        const isCompactFederationOrder = isCompactFederationOxaPayOrder(orderId);
 
         if (oxapayType !== 'invoice') {
             return res.status(200).send('ok');
         }
 
         const learnFromPaymentIdFromOrder = extractYHLearnFromPaymentIdFromOrderId(orderId);
-        const learnFromPayment = await resolveYHLearnFromPaymentFromWebhook(learnFromPaymentIdFromOrder, trackId);
+        const learnFromPayment = isCompactFederationOrder ? null : await resolveYHLearnFromPaymentFromWebhook(learnFromPaymentIdFromOrder, trackId);
 
         if (learnFromPayment) {
             const learnFromStatus =
@@ -7914,7 +7941,7 @@ app.post('/api/oxapay/webhook', express.raw({ type: 'application/json' }), async
         }
 
         const badgePaymentIdFromOrder = extractYHVerifiedBadgePaymentIdFromOrderId(orderId);
-        const badgePayment = await resolveYHVerifiedBadgePaymentFromWebhook(badgePaymentIdFromOrder, trackId);
+        const badgePayment = isCompactFederationOrder ? null : await resolveYHVerifiedBadgePaymentFromWebhook(badgePaymentIdFromOrder, trackId);
 
         if (badgePayment) {
             const badgeStatus =
@@ -7982,6 +8009,9 @@ app.post('/api/oxapay/webhook', express.raw({ type: 'application/json' }), async
             }
         }
 
+        if (isCompactFederationOrder && !matchesCompactFederationOxaPayInvoice(requestSnap, orderId, trackId)) {
+            return res.status(503).send('Federation invoice could not be matched');
+        }
         if (!requestSnap || !requestSnap.exists || !requestRef) {
             return res.status(200).send('ok');
         }
@@ -8010,7 +8040,7 @@ app.post('/api/oxapay/webhook', express.raw({ type: 'application/json' }), async
                 oxapayCurrency: sanitizeText(payload.currency),
                 oxapayValue: Number(payload.value || 0),
                 oxapaySentValue: Number(payload.sent_value || 0),
-                paidAt: now,
+                paidAt: isCompactFederationOrder && current.paidAt && isFederationLeadPurchasePaid(current) ? current.paidAt : now,
                 updatedAt: now,
                 paymentUpdatedAt: now
             };
@@ -8121,7 +8151,7 @@ app.post('/api/oxapay/webhook', express.raw({ type: 'application/json' }), async
                     : `OxaPay payment confirmed for Federation lead purchase ${requestId}. Academy mirror is waiting for a matched lead.`,
                 sentAt: new Date().toISOString(),
                 createdBy: 'oxapay-webhook'
-            }).catch(() => null);
+            }, isCompactFederationOrder ? { stableId: 'federation_oxapay_paid_' + orderId } : {}).catch(() => null);
         } else if (isPaying && !isFederationLeadPurchasePaid(current)) {
             await requestRef.set({
                 paymentStatus: 'paying',
@@ -8762,6 +8792,24 @@ app.use(
         }
     }
 );
+
+function serveAcademyPhoto(purpose) {
+    return async (req, res, next) => {
+        const fileName = req.params.fileName;
+        if (!academyPhotoStorage.isPhotoFilename(fileName)) return next();
+        res.set('Cache-Control', 'private, no-store');
+        try {
+            const target = await academyPhotoStorage.signedRead(purpose, fileName);
+            if (!target) return res.sendStatus(404);
+            return res.redirect(302, target);
+        } catch (error) {
+            return res.sendStatus(error.statusCode === 400 ? 400 : 503);
+        }
+    };
+}
+
+app.get('/uploads/academy-feed/:fileName', serveAcademyPhoto('feed'));
+app.get('/uploads/academy-photo/:fileName', serveAcademyPhoto('profile'));
 
 app.use('/uploads/academy/profile', express.static(ACADEMY_PROFILE_UPLOAD_DIR, {
     etag: true,
@@ -9951,7 +9999,8 @@ app.post(
             });
         } catch (error) {
             console.error('academy profile upload error:', error);
-            return res.status(500).json({
+            const status = [400, 503].includes(error?.statusCode) ? error.statusCode : 500;
+            return res.status(status).json({
                 success: false,
                 message: 'Failed to upload profile image.'
             });
