@@ -393,7 +393,7 @@ private final class YHUAcademyCallSession: ObservableObject {
                 reply.resume(returning: error == nil)
             }
         }
-        guard generation == current, mediaEpoch == epoch else { capturer.stopCapture(); return }
+        guard generation == current, mediaEpoch == epoch else { await capturer.stopCapture(); return }
         guard started else { error = "The camera could not start."; return }
         error = ""
         videoTrack.isEnabled = true
