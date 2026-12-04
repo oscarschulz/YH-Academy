@@ -21,8 +21,6 @@ private enum YHUDivisionTool: Identifiable {
 }
 
 struct YHUDivisionHomeView: View {
-    @Environment(\.dismiss) private var dismiss
-
     let division: String
     let currentUserId: String
 
@@ -61,275 +59,263 @@ struct YHUDivisionHomeView: View {
     }
 
     var body: some View {
-        NavigationView {
-            ZStack {
-                YHUTheme.background.ignoresSafeArea()
+        ZStack {
+            YHUTheme.background.ignoresSafeArea()
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 15) {
-                        Label(
-                            heading,
-                            systemImage: YHUDash.icon(division)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 15) {
+                    Label(
+                        heading,
+                        systemImage: YHUDash.icon(division)
+                    )
+                    .font(.title2.bold())
+                    .foregroundColor(YHUTheme.cyan)
+
+                    if checking {
+                        ProgressView(
+                            "Verifying native division access..."
                         )
-                        .font(.title2.bold())
-                        .foregroundColor(YHUTheme.cyan)
+                        .tint(YHUTheme.cyan)
+                    }
 
-                        if checking {
-                            ProgressView(
-                                "Verifying native division access..."
-                            )
-                            .tint(YHUTheme.cyan)
-                        }
+                    if !error.isEmpty {
+                        Text(error)
+                            .foregroundColor(.orange)
+                    }
 
-                        if !error.isEmpty {
-                            Text(error)
-                                .foregroundColor(.orange)
-                        }
+                    if checked && approved {
+                        VStack(
+                            alignment: .leading,
+                            spacing: 12
+                        ) {
+                            Text("APPROVED MEMBERSHIP")
+                                .font(.caption.bold())
+                                .foregroundColor(.green)
 
-                        if checked && approved {
-                            VStack(
-                                alignment: .leading,
-                                spacing: 12
-                            ) {
-                                Text("APPROVED MEMBERSHIP")
-                                    .font(.caption.bold())
-                                    .foregroundColor(.green)
+                            if let total {
+                                Text(
+                                    "\(max(0, total).formatted()) \(unit)"
+                                )
+                                .font(
+                                    .system(
+                                        size: 30,
+                                        weight: .bold
+                                    )
+                                )
+                                .foregroundColor(.white)
 
-                                if let total {
+                                let weeklyKey =
+                                    division == "academy"
+                                    ? "weeklyXp"
+                                    : division == "plazas"
+                                        ? "weeklyReputation"
+                                        : "weeklyInfluence"
+
+                                if let weekly = YHUDash.number(
+                                    score,
+                                    weeklyKey
+                                ) {
                                     Text(
-                                        "\(max(0, total).formatted()) \(unit)"
-                                    )
-                                    .font(
-                                        .system(
-                                            size: 30,
-                                            weight: .bold
-                                        )
-                                    )
-                                    .foregroundColor(.white)
-
-                                    let weeklyKey =
-                                        division == "academy"
-                                        ? "weeklyXp"
-                                        : division == "plazas"
-                                            ? "weeklyReputation"
-                                            : "weeklyInfluence"
-
-                                    if let weekly = YHUDash.number(
-                                        score,
-                                        weeklyKey
-                                    ) {
-                                        Text(
-                                            "\(max(0, weekly).formatted()) this week"
-                                        )
-                                        .foregroundColor(YHUTheme.muted)
-                                    }
-
-                                    let rank = YHUDash.text(
-                                        score,
-                                        "rank"
-                                    )
-
-                                    if !rank.isEmpty {
-                                        Text("Current rank: \(rank)")
-                                            .foregroundColor(YHUTheme.muted)
-                                    }
-                                } else {
-                                    Text(
-                                        ledgerError.isEmpty
-                                            ? "Verified ledger data unavailable."
-                                            : ledgerError
+                                        "\(max(0, weekly).formatted()) this week"
                                     )
                                     .foregroundColor(YHUTheme.muted)
                                 }
 
-                                if division == "academy",
-                                   let readiness = YHUDash.number(
-                                    YHUDash.object(
-                                        home["plazaReadiness"]
+                                let rank = YHUDash.text(
+                                    score,
+                                    "rank"
+                                )
+
+                                if !rank.isEmpty {
+                                    Text("Current rank: \(rank)")
+                                        .foregroundColor(YHUTheme.muted)
+                                }
+                            } else {
+                                Text(
+                                    ledgerError.isEmpty
+                                        ? "Verified ledger data unavailable."
+                                        : ledgerError
+                                )
+                                .foregroundColor(YHUTheme.muted)
+                            }
+
+                            if division == "academy",
+                               let readiness = YHUDash.number(
+                                YHUDash.object(
+                                    home["plazaReadiness"]
+                                ),
+                                "score"
+                               ) {
+                                Text(
+                                    "Plaza readiness: \(max(0, min(100, readiness)))/100"
+                                )
+                                .foregroundColor(.white)
+
+                                ProgressView(
+                                    value: Double(
+                                        max(0, min(100, readiness))
                                     ),
-                                    "score"
-                                   ) {
-                                    Text(
-                                        "Plaza readiness: \(max(0, min(100, readiness)))/100"
-                                    )
-                                    .foregroundColor(.white)
-
-                                    ProgressView(
-                                        value: Double(
-                                            max(0, min(100, readiness))
-                                        ),
-                                        total: 100
-                                    )
-                                    .tint(YHUTheme.cyan)
-                                }
+                                    total: 100
+                                )
+                                .tint(YHUTheme.cyan)
                             }
-                            .divisionSurface()
+                        }
+                        .divisionSurface()
 
-                            if !workspaces.isEmpty {
-                                VStack(alignment: .leading, spacing: 12) {
-                                    Text("WORKSPACE")
-                                        .font(.caption.bold())
-                                        .foregroundColor(YHUTheme.cyan)
-
-                                    ForEach(workspaces, id: \.self) { workspace in
-                                        NavigationLink { 
-                                            if workspace == .plazas(.plazaDirectory) {
-                                                YHUPlazaDirectoryView(currentUserId: currentUserId)
-                                            } else {
-                                                YHUDivisionWorkspaceView(workspace: workspace)
-                                            }
-                                        } label: {
-                                            Label(workspace.title, systemImage: workspace.icon)
-                                                .font(.caption.bold())
-                                                .frame(maxWidth: .infinity, minHeight: 48)
-                                        }
-                                        .buttonStyle(.bordered)
-                                    }
-
-                                    if division == "plazas" {
-                                        NavigationLink(destination: YHUPlazaPatronView()) {
-                                            Label("Plaza Patron", systemImage: "person.crop.circle.badge.checkmark")
-                                                .font(.caption.bold())
-                                                .frame(maxWidth: .infinity, minHeight: 48)
-                                        }
-                                        .buttonStyle(.bordered)
-                                        NavigationLink(destination: YHUPlazaPatronDeskView()) {
-                                            Label("Patron Desk", systemImage: "list.bullet.clipboard")
-                                                .font(.caption.bold())
-                                                .frame(maxWidth: .infinity, minHeight: 48)
-                                        }
-                                        .buttonStyle(.bordered)
-                                        action("Business Chats", "bubble.left.and.bubble.right", .businessChats)
-                                    } else if division == "academy" {
-                                        NavigationLink(destination: YHUAcademyLeadMissionsView()) {
-                                            Label("Lead & Opportunity Missions", systemImage: "briefcase")
-                                                .font(.caption.bold())
-                                                .frame(maxWidth: .infinity, minHeight: 48)
-                                        }
-                                        .buttonStyle(.bordered)
-                                        NavigationLink(destination: YHUAcademyQuestsView()) {
-                                            Label("Quests", systemImage: "target")
-                                                .font(.caption.bold())
-                                                .frame(maxWidth: .infinity, minHeight: 48)
-                                        }
-                                        .buttonStyle(.bordered)
-                                        NavigationLink(destination: YHUAcademyCoachView()) {
-                                            Label("AI Coach", systemImage: "sparkles")
-                                                .font(.caption.bold())
-                                                .frame(maxWidth: .infinity, minHeight: 48)
-                                        }
-                                        .buttonStyle(.bordered)
-                                        NavigationLink(destination: YHUAcademyCallsView(video: false)) {
-                                            Label("Voice Rooms", systemImage: "mic")
-                                                .font(.caption.bold())
-                                                .frame(maxWidth: .infinity, minHeight: 48)
-                                        }
-                                        .buttonStyle(.bordered)
-                                        NavigationLink(destination: YHUAcademyCallsView(video: true)) {
-                                            Label("Video Rooms", systemImage: "video")
-                                                .font(.caption.bold())
-                                                .frame(maxWidth: .infinity, minHeight: 48)
-                                        }
-                                        .buttonStyle(.bordered)
-                                        action("Messages", "bubble.left.and.bubble.right", .messages)
-                                    }
-                                }
-                                .divisionSurface()
-                            }
-
-                            VStack(
-                                alignment: .leading,
-                                spacing: 12
-                            ) {
-                                Text("MEMBER TOOLS")
+                        if !workspaces.isEmpty {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("WORKSPACE")
                                     .font(.caption.bold())
                                     .foregroundColor(YHUTheme.cyan)
 
-                                LazyVGrid(
-                                    columns: [
-                                        GridItem(.flexible()),
-                                        GridItem(.flexible())
-                                    ],
-                                    spacing: 9
-                                ) {
-                                    if division == "academy" {
-                                        action(
-                                            "Academy Squad",
-                                            "person.3.fill",
-                                            .squad
-                                        )
+                                ForEach(workspaces, id: \.self) { workspace in
+                                    NavigationLink {
+                                        if workspace == .plazas(.plazaDirectory) {
+                                            YHUPlazaDirectoryView(currentUserId: currentUserId)
+                                        } else {
+                                            YHUDivisionWorkspaceView(workspace: workspace)
+                                        }
+                                    } label: {
+                                        Label(workspace.title, systemImage: workspace.icon)
+                                            .font(.caption.bold())
+                                            .frame(maxWidth: .infinity, minHeight: 48)
                                     }
+                                    .buttonStyle(.bordered)
+                                }
 
-                                    action(
-                                        "Search Members",
-                                        "magnifyingglass",
-                                        .search
-                                    )
-
-                                    action(
-                                        "My Contacts",
-                                        "person.crop.rectangle.stack",
-                                        .contacts
-                                    )
-
-                                    action(
-                                        "Universe Referrals",
-                                        "person.2",
-                                        .referrals
-                                    )
-
-                                    action(
-                                        "My Profile",
-                                        "person.crop.circle",
-                                        .profile
-                                    )
+                                if division == "plazas" {
+                                    NavigationLink(destination: YHUPlazaPatronView()) {
+                                        Label("Plaza Patron", systemImage: "person.crop.circle.badge.checkmark")
+                                            .font(.caption.bold())
+                                            .frame(maxWidth: .infinity, minHeight: 48)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    NavigationLink(destination: YHUPlazaPatronDeskView()) {
+                                        Label("Patron Desk", systemImage: "list.bullet.clipboard")
+                                            .font(.caption.bold())
+                                            .frame(maxWidth: .infinity, minHeight: 48)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    action("Business Chats", "bubble.left.and.bubble.right", .businessChats)
+                                } else if division == "academy" {
+                                    NavigationLink(destination: YHUAcademyLeadMissionsView()) {
+                                        Label("Lead & Opportunity Missions", systemImage: "briefcase")
+                                            .font(.caption.bold())
+                                            .frame(maxWidth: .infinity, minHeight: 48)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    NavigationLink(destination: YHUAcademyQuestsView()) {
+                                        Label("Quests", systemImage: "target")
+                                            .font(.caption.bold())
+                                            .frame(maxWidth: .infinity, minHeight: 48)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    NavigationLink(destination: YHUAcademyCoachView()) {
+                                        Label("AI Coach", systemImage: "sparkles")
+                                            .font(.caption.bold())
+                                            .frame(maxWidth: .infinity, minHeight: 48)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    NavigationLink(destination: YHUAcademyCallsView(video: false)) {
+                                        Label("Voice Rooms", systemImage: "mic")
+                                            .font(.caption.bold())
+                                            .frame(maxWidth: .infinity, minHeight: 48)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    NavigationLink(destination: YHUAcademyCallsView(video: true)) {
+                                        Label("Video Rooms", systemImage: "video")
+                                            .font(.caption.bold())
+                                            .frame(maxWidth: .infinity, minHeight: 48)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    action("Messages", "bubble.left.and.bubble.right", .messages)
                                 }
                             }
                             .divisionSurface()
-
-                        } else if checked && error.isEmpty {
-                            Text(
-                                status.isEmpty
-                                    ? "Access not active. Check your application in Dashboard."
-                                    : "Membership status: \(status.capitalized)"
-                            )
-                            .foregroundColor(YHUTheme.muted)
-                            .divisionSurface()
                         }
 
-                        Button {
-                            Task { await reload() }
-                        } label: {
-                            Label(
-                                "Refresh Division",
-                                systemImage: "arrow.clockwise"
-                            )
-                            .frame(maxWidth: .infinity)
+                        VStack(
+                            alignment: .leading,
+                            spacing: 12
+                        ) {
+                            Text("MEMBER TOOLS")
+                                .font(.caption.bold())
+                                .foregroundColor(YHUTheme.cyan)
+
+                            LazyVGrid(
+                                columns: [
+                                    GridItem(.flexible()),
+                                    GridItem(.flexible())
+                                ],
+                                spacing: 9
+                            ) {
+                                if division == "academy" {
+                                    action(
+                                        "Academy Squad",
+                                        "person.3.fill",
+                                        .squad
+                                    )
+                                }
+
+                                action(
+                                    "Search Members",
+                                    "magnifyingglass",
+                                    .search
+                                )
+
+                                action(
+                                    "My Contacts",
+                                    "person.crop.rectangle.stack",
+                                    .contacts
+                                )
+
+                                action(
+                                    "Universe Referrals",
+                                    "person.2",
+                                    .referrals
+                                )
+
+                                action(
+                                    "My Profile",
+                                    "person.crop.circle",
+                                    .profile
+                                )
+                            }
                         }
-                        .buttonStyle(.bordered)
-                        .disabled(checking)
+                        .divisionSurface()
+
+                    } else if checked && error.isEmpty {
+                        Text(
+                            status.isEmpty
+                                ? "Access not active. Check your application in Dashboard."
+                                : "Membership status: \(status.capitalized)"
+                        )
+                        .foregroundColor(YHUTheme.muted)
+                        .divisionSurface()
                     }
-                    .frame(maxWidth: 760)
-                    .frame(maxWidth: .infinity)
-                    .padding(16)
+
+                    Button {
+                        Task { await reload() }
+                    } label: {
+                        Label(
+                            "Refresh Division",
+                            systemImage: "arrow.clockwise"
+                        )
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(checking)
                 }
-                .refreshable {
-                    await reload()
-                }
+                .frame(maxWidth: 760)
+                .frame(maxWidth: .infinity)
+                .padding(16)
             }
-            .navigationTitle(heading)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(
-                    placement: .navigationBarTrailing
-                ) {
-                    Button("Done") {
-                        dismiss()
-                    }
-                }
+            .refreshable {
+                await reload()
             }
         }
-        .navigationViewStyle(.stack)
+        .navigationTitle(heading)
+        .navigationBarTitleDisplayMode(.inline)
         .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {

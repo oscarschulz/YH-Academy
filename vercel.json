@@ -4,5 +4,10 @@
       "source": "/download",
       "destination": "/download.html"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "qa/yhu-ios-navigation-build-6": false
+    }
+  }
 }

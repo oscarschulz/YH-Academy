@@ -148,11 +148,6 @@ private struct YHUDashDivision: Identifiable {
     let id: String
 }
 
-private enum YHUDashMembershipDestination: String, Identifiable {
-    case application, workspace
-    var id: String { rawValue }
-}
-
 // YHU_DASH_CONSOLIDATED_20261121_V1: native notification destinations.
 private struct YHUDashNotificationDestination {
     let target: String
@@ -173,7 +168,7 @@ struct YHUDashboardView: View {
     @State private var squad: [String: Any] = [:]
 
     @State private var selectedDivision: YHUDashDivision?
-    @State private var membershipDestination: YHUDashMembershipDestination?
+    @State private var showingDivisionApplication = false
     @State private var accountOpen = false
     @State private var showingProfile = false
     @State private var profileAfterAccount = false
@@ -205,6 +200,21 @@ struct YHUDashboardView: View {
     @State private var loading = false
     @State private var errorText = ""
     @State private var revision = 0
+
+    private var divisionIsOpen: Binding<Bool> {
+        Binding(
+            get: { selectedDivision != nil },
+            set: { if !$0 { selectedDivision = nil } }
+        )
+    }
+
+    @ViewBuilder
+    private var selectedDivisionScreen: some View {
+        if let division = selectedDivision {
+            divisionMembership(division.id)
+                .id(division.id)
+        }
+    }
 
     var body: some View {
         NavigationView {
@@ -255,6 +265,14 @@ struct YHUDashboardView: View {
                     nativeBottomNavigation
                 }
             }
+            .background(
+                NavigationLink(isActive: divisionIsOpen) {
+                    selectedDivisionScreen
+                } label: {
+                    EmptyView()
+                }
+                .accessibilityHidden(true)
+            )
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -440,11 +458,6 @@ struct YHUDashboardView: View {
         }
         .onDisappear {
             notifications.stop()
-        }
-        .sheet(item: $selectedDivision, onDismiss: {
-            membershipDestination = nil
-        }) { division in
-            divisionSheet(division.id)
         }
         .sheet(isPresented: $accountOpen, onDismiss: {
             if profileAfterAccount {
@@ -1912,7 +1925,7 @@ struct YHUDashboardView: View {
         .dashPanel()
     }
 
-    private func divisionSheet(_ division: String) -> some View {
+    private func divisionMembership(_ division: String) -> some View {
         let item = access[division] ?? YHUDashAccess()
 
         let rejected = [
@@ -1930,146 +1943,129 @@ struct YHUDashboardView: View {
                 (division != "academy" && rejected)
             )
 
-        return NavigationView {
-            ScrollView {
-                VStack(spacing: 15) {
-                    Image(
-                        systemName: YHUDash.icon(division)
-                    )
-                    .font(.system(size: 46))
-                    .foregroundColor(YHUTheme.cyan)
+        return ScrollView {
+            VStack(spacing: 15) {
+                Image(
+                    systemName: YHUDash.icon(division)
+                )
+                .font(.system(size: 46))
+                .foregroundColor(YHUTheme.cyan)
 
+                Text(
+                    division == "plazas"
+                        ? "Plazas" : division.capitalized
+                )
+                .font(.title.bold())
+                .foregroundColor(.white)
+
+                Text(item.label)
+                    .font(.headline)
+                    .foregroundColor(
+                        item.approved ? .green : YHUTheme.cyan
+                    )
+
+                if !item.status.isEmpty {
                     Text(
-                        division == "plazas"
-                            ? "Plazas" : division.capitalized
+                        "Application status: \(item.status.capitalized)"
                     )
-                    .font(.title.bold())
-                    .foregroundColor(.white)
+                    .font(.subheadline)
+                    .foregroundColor(YHUTheme.muted)
+                }
 
-                    Text(item.label)
-                        .font(.headline)
-                        .foregroundColor(
-                            item.approved ? .green : YHUTheme.cyan
-                        )
+                if !item.error.isEmpty {
+                    Text(item.error)
+                        .font(.footnote)
+                        .foregroundColor(.orange)
 
-                    if !item.status.isEmpty {
-                        Text(
-                            "Application status: \(item.status.capitalized)"
-                        )
-                        .font(.subheadline)
-                        .foregroundColor(YHUTheme.muted)
-                    }
+                } else if item.approved {
+                    Text(
+                        "Your membership is approved. Open your division to see the available member tools."
+                    )
+                    .font(.subheadline)
+                    .foregroundColor(YHUTheme.muted)
+                    .multilineTextAlignment(.center)
 
-                    if !item.error.isEmpty {
-                        Text(item.error)
-                            .font(.footnote)
-                            .foregroundColor(.orange)
+                } else if item.pending {
+                    Text(
+                        "Your application remains under review. You can refresh to check for a decision."
+                    )
+                    .font(.subheadline)
+                    .foregroundColor(YHUTheme.muted)
+                    .multilineTextAlignment(.center)
 
-                    } else if item.approved {
-                        Text(
-                            "Your membership is approved. Open your division to see the available member tools."
-                        )
-                        .font(.subheadline)
-                        .foregroundColor(YHUTheme.muted)
-                        .multilineTextAlignment(.center)
+                } else if rejected {
+                    Text(
+                        "Your application was not approved. Contact support if you need assistance."
+                    )
+                    .font(.subheadline)
+                    .foregroundColor(YHUTheme.muted)
+                    .multilineTextAlignment(.center)
 
-                    } else if item.pending {
-                        Text(
-                            "Your application remains under review. You can refresh to check for a decision."
-                        )
-                        .font(.subheadline)
-                        .foregroundColor(YHUTheme.muted)
-                        .multilineTextAlignment(.center)
-
-                    } else if rejected {
-                        Text(
-                            "Your application was not approved. Contact support if you need assistance."
-                        )
-                        .font(.subheadline)
-                        .foregroundColor(YHUTheme.muted)
-                        .multilineTextAlignment(.center)
-
-                        NavigationLink(
-                            destination: YHUDashboardSupportView()
-                        ) {
-                            Label(
-                                "Contact Support",
-                                systemImage: "bubble.left.and.bubble.right"
-                            )
-                        }
-                        .buttonStyle(.bordered)
-                    }
-
-                    if item.approved && item.error.isEmpty {
-                        Button {
-                            membershipDestination = .workspace
-                        } label: {
-                            Label("Open Workspace", systemImage: "arrow.right.circle")
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
-
-                    if canApply {
-                        Button {
-                            membershipDestination = .application
-                        } label: {
-                            Text(
-                                "Apply to " +
-                                (
-                                    division == "plazas"
-                                        ? "Plazas" : division.capitalized
-                                )
-                            )
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
-
-                    Button {
-                        Task { await reload() }
-                    } label: {
+                    NavigationLink(
+                        destination: YHUDashboardSupportView()
+                    ) {
                         Label(
-                            "Refresh Membership Status",
-                            systemImage: "arrow.clockwise"
+                            "Contact Support",
+                            systemImage: "bubble.left.and.bubble.right"
                         )
                     }
                     .buttonStyle(.bordered)
-                    .disabled(loading)
                 }
-                .frame(maxWidth: 520)
-                .frame(maxWidth: .infinity)
-                .padding(24)
-            }
-            .background(YHUTheme.background)
-            .refreshable { await reload() }
-            .navigationTitle("Membership")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(
-                    placement: .navigationBarTrailing
-                ) {
-                    Button("Done") {
-                        selectedDivision = nil
+
+                if item.approved && item.error.isEmpty {
+                    NavigationLink {
+                        YHUDivisionHomeView(
+                            division: division,
+                            currentUserId: user.id ?? user.uid ?? ""
+                        )
+                    } label: {
+                        Label("Open Workspace", systemImage: "arrow.right.circle")
                     }
+                    .buttonStyle(.borderedProminent)
                 }
+
+                if canApply {
+                    Button {
+                        showingDivisionApplication = true
+                    } label: {
+                        Text(
+                            "Apply to " +
+                            (
+                                division == "plazas"
+                                    ? "Plazas" : division.capitalized
+                            )
+                        )
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+
+                Button {
+                    Task { await reload() }
+                } label: {
+                    Label(
+                        "Refresh Membership Status",
+                        systemImage: "arrow.clockwise"
+                    )
+                }
+                .buttonStyle(.bordered)
+                .disabled(loading)
             }
+            .frame(maxWidth: 520)
+            .frame(maxWidth: .infinity)
+            .padding(24)
         }
-        .navigationViewStyle(.stack)
-        .sheet(item: $membershipDestination, onDismiss: {
+        .background(YHUTheme.background)
+        .refreshable { await reload() }
+        .navigationTitle("Membership")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showingDivisionApplication, onDismiss: {
             Task { await reload() }
-        }) { destination in
-            switch destination {
-            case .application:
-                YHUDivisionApplicationView(
-                    kind: division == "academy" ? .academy : division == "plazas" ? .plazas : .federation,
-                    user: user,
-                    onSubmitted: { membershipDestination = nil }
-                )
-            case .workspace:
-                YHUDivisionHomeView(
-                    division: division,
-                    currentUserId: user.id ?? user.uid ?? ""
-                )
-            }
+        }) {
+            YHUDivisionApplicationView(
+                kind: division == "academy" ? .academy : division == "plazas" ? .plazas : .federation,
+                user: user,
+                onSubmitted: { showingDivisionApplication = false }
+            )
         }
     }
 
