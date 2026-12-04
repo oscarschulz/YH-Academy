@@ -1,0 +1,140 @@
+/* YHU metallic trim: decorative only; interactive and status colors stay unchanged. */
+:root {
+  --yhu-metallic-gold: linear-gradient(135deg, #ffe694, #fcd45c 29%, #d6a94a 63%, #8f6930);
+}
+
+:where(
+  .yh-game-operator-panel,
+  .yh-l09-login-card,
+  .yh-l10-signup-card,
+  .yh-game-division-card,
+  .academy-home-readiness-hero,
+  .academy-lead-missions-hero,
+  .academy-ai-coach-rect-card,
+  .yhae-hero,
+  .yh-plaza-workspace-card,
+  .yh-plaza-react-hero,
+  .yh-plaza-notifications-hero,
+  .yh-federation-access-hero,
+  .yh-federation-command-hero,
+  .yh-federation-connect-hero,
+  .yh-federation-deal-hero,
+  .yh-federation-directory-hero,
+  .yh-federation-referrals-hero,
+  .yh-federation-requests-hero,
+  .yhu-profile-hero,
+  .yhu-wallet-stat-card.is-primary,
+  .yh-dashboard-settings-card,
+  .yh-dashboard-dm-shell,
+  .yh-business-chats-hero,
+  .admin-auth-card,
+  .admin-shell .analytics-hero-card,
+  .yhu-legal-doc article,
+  [data-yhu-metallic-panel],
+  .yh-plaza-react-panel,
+  .yh-resources-inline-view,
+  .yhu-wallet-division-card,
+  .yh-dashboard-settings-section,
+  .admin-shell .panel-card:not(.analytics-hero-card)
+) {
+  position: relative;
+}
+
+:where(.yh-plaza-react-panel, .yh-resources-inline-view, .yhu-wallet-division-card, .yh-dashboard-settings-section, .admin-shell .panel-card:not(.analytics-hero-card), [data-yhu-metallic-panel="secondary"]) {
+  --yhu-trim-opacity: .63;
+  --yhu-trim-size: 1px;
+}
+
+@media (forced-colors: none) {
+:where(
+  .yh-game-operator-panel
+)::before,
+:where(
+  .yh-l09-login-card,
+  .yh-l10-signup-card,
+  .yh-game-division-card,
+  .academy-home-readiness-hero,
+  .academy-lead-missions-hero,
+  .academy-ai-coach-rect-card,
+  .yhae-hero,
+  .yh-plaza-workspace-card,
+  .yh-plaza-react-hero,
+  .yh-plaza-notifications-hero,
+  .yh-federation-access-hero,
+  .yh-federation-command-hero,
+  .yh-federation-connect-hero,
+  .yh-federation-deal-hero,
+  .yh-federation-directory-hero,
+  .yh-federation-referrals-hero,
+  .yh-federation-requests-hero,
+  .yhu-profile-hero,
+  .yhu-wallet-stat-card.is-primary,
+  .yh-dashboard-settings-card,
+  .yh-dashboard-dm-shell,
+  .yh-business-chats-hero,
+  .admin-auth-card,
+  .admin-shell .analytics-hero-card,
+  .yhu-legal-doc article,
+  [data-yhu-metallic-panel],
+  .yh-plaza-react-panel,
+  .yh-resources-inline-view,
+  .yhu-wallet-division-card,
+  .yh-dashboard-settings-section,
+  .admin-shell .panel-card:not(.analytics-hero-card)
+)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  border: var(--yhu-trim-size, 1.5px) solid #d6a94a;
+  border-radius: inherit;
+  opacity: var(--yhu-trim-opacity, .9);
+  pointer-events: none;
+}
+
+@supports (mask-composite: exclude) {
+:where(
+  .yh-game-operator-panel
+)::before,
+:where(
+  .yh-l09-login-card,
+  .yh-l10-signup-card,
+  .yh-game-division-card,
+  .academy-home-readiness-hero,
+  .academy-lead-missions-hero,
+  .academy-ai-coach-rect-card,
+  .yhae-hero,
+  .yh-plaza-workspace-card,
+  .yh-plaza-react-hero,
+  .yh-plaza-notifications-hero,
+  .yh-federation-access-hero,
+  .yh-federation-command-hero,
+  .yh-federation-connect-hero,
+  .yh-federation-deal-hero,
+  .yh-federation-directory-hero,
+  .yh-federation-referrals-hero,
+  .yh-federation-requests-hero,
+  .yhu-profile-hero,
+  .yhu-wallet-stat-card.is-primary,
+  .yh-dashboard-settings-card,
+  .yh-dashboard-dm-shell,
+  .yh-business-chats-hero,
+  .admin-auth-card,
+  .admin-shell .analytics-hero-card,
+  .yhu-legal-doc article,
+  [data-yhu-metallic-panel],
+  .yh-plaza-react-panel,
+  .yh-resources-inline-view,
+  .yhu-wallet-division-card,
+  .yh-dashboard-settings-section,
+  .admin-shell .panel-card:not(.analytics-hero-card)
+)::after {
+  border: 0;
+  padding: var(--yhu-trim-size, 1.5px);
+  background: var(--yhu-metallic-gold);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+}
+}
