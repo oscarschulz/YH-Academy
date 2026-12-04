@@ -413,7 +413,7 @@ struct YHUSettingsView: View {
                 alignment: .leading,
                 spacing: 16
             ) {
-                header
+                card(featured: true) { header }
                 subscriptionsSection
                 securitySection
             }
@@ -474,6 +474,7 @@ struct YHUSettingsView: View {
     }
 
     private func card<Content: View>(
+        featured: Bool = false,
         @ViewBuilder _ content: () -> Content
     ) -> some View {
         content()
@@ -492,12 +493,7 @@ struct YHUSettingsView: View {
             .clipShape(
                 RoundedRectangle(cornerRadius: 15)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: 15)
-                    .stroke(
-                        YHUTheme.cyan.opacity(0.20)
-                    )
-            )
+            .yhuCardLining(cornerRadius: 15, featured: featured, neutral: YHUTheme.cyan.opacity(0.20))
     }
 
     private var header: some View {

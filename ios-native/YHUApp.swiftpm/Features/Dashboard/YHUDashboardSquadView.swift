@@ -394,6 +394,7 @@ struct YHUDashboardSquadView: View {
 
     let approved: Bool
     var initialMissionID = "" // YHU_DASH_CONSOLIDATED_20261121_V1
+    var showsNavigationShell = true
     let onChanged: () -> Void
 
     @State private var squadPayload:
@@ -479,81 +480,81 @@ struct YHUDashboardSquadView: View {
         )
     }
 
-    var body: some View {
-        NavigationView {
-            ScrollView {
-                VStack(
-                    alignment: .leading,
-                    spacing: 16
-                ) {
-                    HStack {
-                        Text("ACADEMY SQUAD SYSTEM")
-                            .font(.caption.bold())
-                            .tracking(1.5)
-                            .foregroundColor(
-                                YHUTheme.cyan
-                            )
+    private var screen: some View {
+        ScrollView {
+            VStack(
+                alignment: .leading,
+                spacing: 16
+            ) {
+                HStack {
+                    Text("ACADEMY SQUAD SYSTEM")
+                        .font(.caption.bold())
+                        .tracking(1.5)
+                        .foregroundColor(
+                            YHUTheme.cyan
+                        )
 
-                        Spacer()
+                    Spacer()
 
-                        Button {
-                            Task {
-                                await refresh()
-                            }
-                        } label: {
-                            Image(
-                                systemName: "arrow.clockwise"
-                            )
+                    Button {
+                        Task {
+                            await refresh()
                         }
-                        .disabled(loading || working)
-                    }
-
-                    if loading {
-                        ProgressView(
-                            "Syncing Squad..."
+                    } label: {
+                        Image(
+                            systemName: "arrow.clockwise"
                         )
-                        .tint(YHUTheme.cyan)
                     }
-
-                    if working {
-                        ProgressView("Working...")
-                            .tint(YHUTheme.cyan)
-                    }
-
-                    if !errorText.isEmpty {
-                        Text(errorText)
-                            .font(.footnote)
-                            .foregroundColor(.orange)
-                    }
-
-                    if !approved {
-                        Text(
-                            "Academy membership must be approved to use Squad features."
-                        )
-                        .foregroundColor(
-                            YHUTheme.muted
-                        )
-                    } else if !loaded {
-                        Text(
-                            "Squad access is not yet verified. Use Refresh to retry."
-                        )
-                        .foregroundColor(
-                            YHUTheme.muted
-                        )
-                    } else if joined {
-                        joinedWorkspace
-                    } else {
-                        discovery
-                    }
+                    .disabled(loading || working)
                 }
-                .padding(16)
+
+                if loading {
+                    ProgressView(
+                        "Syncing Squad..."
+                    )
+                    .tint(YHUTheme.cyan)
+                }
+
+                if working {
+                    ProgressView("Working...")
+                        .tint(YHUTheme.cyan)
+                }
+
+                if !errorText.isEmpty {
+                    Text(errorText)
+                        .font(.footnote)
+                        .foregroundColor(.orange)
+                }
+
+                if !approved {
+                    Text(
+                        "Academy membership must be approved to use Squad features."
+                    )
+                    .foregroundColor(
+                        YHUTheme.muted
+                    )
+                } else if !loaded {
+                    Text(
+                        "Squad access is not yet verified. Use Refresh to retry."
+                    )
+                    .foregroundColor(
+                        YHUTheme.muted
+                    )
+                } else if joined {
+                    joinedWorkspace
+                } else {
+                    discovery
+                }
             }
-            .background(
-                YHUTheme.background.ignoresSafeArea()
-            )
-            .navigationTitle("Academy Squad")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .padding(16)
+        }
+        .background(
+            YHUTheme.background.ignoresSafeArea()
+        )
+        .navigationTitle("Academy Squad")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if showsNavigationShell {
                 ToolbarItem(
                     placement: .navigationBarTrailing
                 ) {
@@ -563,7 +564,17 @@ struct YHUDashboardSquadView: View {
                 }
             }
         }
-        .navigationViewStyle(.stack)
+    }
+
+    var body: some View {
+        Group {
+            if showsNavigationShell {
+                NavigationView { screen }
+                    .navigationViewStyle(.stack)
+            } else {
+                screen
+            }
+        }
         .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {

@@ -3,26 +3,14 @@ import SwiftUI
 // YHU_NATIVE_DIVISION_ENTRY_20261120
 // Backend remains the sole division access authority.
 
-private enum YHUDivisionTool: Identifiable {
+private enum YHUDivisionTool {
     case squad, search, contacts, referrals, profile, businessChats, messages
-
-    var id: String {
-        switch self {
-        case .squad: return "squad"
-        case .search: return "search"
-        case .contacts: return "contacts"
-        case .referrals: return "referrals"
-        case .profile: return "profile"
-        case .businessChats: return "business-chats"
-        case .messages: return "messages"
-        }
-    }
-
 }
 
 struct YHUDivisionHomeView: View {
     let division: String
     let currentUserId: String
+    let onReturnToDashboard: () -> Void
 
     @State private var checking = false
     @State private var checked = false
@@ -32,7 +20,6 @@ struct YHUDivisionHomeView: View {
     @State private var ledgerError = ""
     @State private var ledger: [String: Any] = [:]
     @State private var home: [String: Any] = [:]
-    @State private var tool: YHUDivisionTool?
 
     private var heading: String {
         division == "plazas" ? "Plazas" : division.capitalized
@@ -69,7 +56,7 @@ struct YHUDivisionHomeView: View {
                         systemImage: YHUDash.icon(division)
                     )
                     .font(.title2.bold())
-                    .foregroundColor(YHUTheme.cyan)
+                    .foregroundColor(YHUTheme.gold)
 
                     if checking {
                         ProgressView(
@@ -160,7 +147,7 @@ struct YHUDivisionHomeView: View {
                                 .tint(YHUTheme.cyan)
                             }
                         }
-                        .divisionSurface()
+                        .divisionSurface(featured: true)
 
                         if !workspaces.isEmpty {
                             VStack(alignment: .leading, spacing: 12) {
@@ -316,42 +303,39 @@ struct YHUDivisionHomeView: View {
         }
         .navigationTitle(heading)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button(action: onReturnToDashboard) {
+                    Label("Dashboard", systemImage: "house").labelStyle(.titleAndIcon)
+                }
+            }
+        }
         .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
             await reload()
         }
-        .sheet(item: $tool) { target in
-            switch target {
-            case .squad:
-                YHUDashboardSquadView(
-                    approved: approved
-                ) {
-                    Task { await reload() }
-                }
+    }
 
-            case .search:
-                YHUUniverseSearchView(
-                    currentUserId: currentUserId
-                )
-
-            case .contacts:
-                YHUContactsView()
-
-            case .referrals:
-                YHUReferralsView()
-
-            case .profile:
-                YHUProfileView()
-
-            case .businessChats:
-                YHUBusinessChatsView(
-                    currentUserId: currentUserId
-                )
-
-            case .messages:
-                YHUMessagesView(currentUserId: currentUserId)
+    @ViewBuilder
+    private func memberTool(_ target: YHUDivisionTool) -> some View {
+        switch target {
+        case .squad:
+            YHUDashboardSquadView(approved: approved, showsNavigationShell: false) {
+                Task { await reload() }
             }
+        case .search:
+            YHUUniverseSearchView(currentUserId: currentUserId, showsNavigationShell: false)
+        case .contacts:
+            YHUContactsView(showsNavigationShell: false)
+        case .referrals:
+            YHUReferralsView(showsNavigationShell: false)
+        case .profile:
+            YHUProfileView(protectsNavigationDraft: true)
+        case .businessChats:
+            YHUBusinessChatsView(currentUserId: currentUserId, showsNavigationShell: false)
+        case .messages:
+            YHUMessagesView(currentUserId: currentUserId, showsNavigationShell: false)
         }
     }
 
@@ -369,8 +353,8 @@ struct YHUDivisionHomeView: View {
         _ icon: String,
         _ destination: YHUDivisionTool
     ) -> some View {
-        Button {
-            tool = destination
+        NavigationLink {
+            memberTool(destination)
         } label: {
             Label(title, systemImage: icon)
                 .font(.caption.bold())
@@ -445,6 +429,8 @@ struct YHUDivisionHomeView: View {
 }
 
 private struct YHUDivisionSurface: ViewModifier {
+    let featured: Bool
+
     func body(content: Content) -> some View {
         content
             .frame(
@@ -453,10 +439,7 @@ private struct YHUDivisionSurface: ViewModifier {
             )
             .padding(16)
             .background(YHUDash.panel)
-            .overlay(
-                RoundedRectangle(cornerRadius: 15)
-                    .stroke(YHUDash.line)
-            )
+            .yhuCardLining(cornerRadius: 15, featured: featured, neutral: YHUDash.line)
             .clipShape(
                 RoundedRectangle(cornerRadius: 15)
             )
@@ -464,8 +447,8 @@ private struct YHUDivisionSurface: ViewModifier {
 }
 
 private extension View {
-    func divisionSurface() -> some View {
-        modifier(YHUDivisionSurface())
+    func divisionSurface(featured: Bool = false) -> some View {
+        modifier(YHUDivisionSurface(featured: featured))
     }
 }
 
@@ -481,6 +464,14 @@ private enum YHUDivisionWorkspace: Hashable {
 
     var title: String { configuration.title }
     var icon: String { configuration.icon }
+
+    var divisionLabel: String {
+        switch self {
+        case .academy: return "Academy"
+        case .plazas: return "Plazas"
+        case .federation: return "Federation"
+        }
+    }
 
     // Render only fields exposed to members; never show the raw payload.
     var configuration: YHUDivisionWorkspaceConfiguration {
@@ -627,6 +618,12 @@ private struct YHUDivisionWorkspaceView: View {
     var body: some View {
         ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
+                    Label(workspace.divisionLabel, systemImage: workspace.icon)
+                        .font(.caption.bold())
+                        .foregroundColor(YHUTheme.gold)
+                        .accessibilityAddTraits(.isHeader)
+                        .divisionSurface(featured: true)
+
                     if !creationNotice.isEmpty {
                         Text(creationNotice).foregroundColor(YHUTheme.cyan).divisionSurface()
                     }
@@ -651,7 +648,7 @@ private struct YHUDivisionWorkspaceView: View {
                             Text("Set your focus, goal, and available time for your first 28 days.")
                                 .foregroundColor(YHUTheme.muted)
                             Button("Set Up Roadmap") { showingRoadmapSetup = true }
-                                .buttonStyle(.borderedProminent)
+                                .buttonStyle(YHUGoldPrimaryButtonStyle())
                                 .disabled(requestInFlight)
                         }
                         .divisionSurface()

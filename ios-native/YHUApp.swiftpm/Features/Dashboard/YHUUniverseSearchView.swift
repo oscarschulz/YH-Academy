@@ -252,82 +252,84 @@ struct YHUUniverseSearchView: View {
     @State private var generation = 0
     @State private var searchTask: Task<Void, Never>?
 
-    var body: some View {
-        NavigationView {
-            ZStack {
-                YHUTheme.background.ignoresSafeArea()
+    var showsNavigationShell = true
 
-                ScrollView {
-                    VStack(
-                        alignment: .leading,
-                        spacing: 15
-                    ) {
-                        Text("UNIVERSE MEMBER SEARCH")
-                            .font(.caption.bold())
-                            .tracking(1.5)
+    private var screen: some View {
+        ZStack {
+            YHUTheme.background.ignoresSafeArea()
+
+            ScrollView {
+                VStack(
+                    alignment: .leading,
+                    spacing: 15
+                ) {
+                    Text("UNIVERSE MEMBER SEARCH")
+                        .font(.caption.bold())
+                        .tracking(1.5)
+                        .foregroundColor(YHUTheme.cyan)
+
+                    HStack {
+                        Image(systemName: "magnifyingglass")
                             .foregroundColor(YHUTheme.cyan)
 
-                        HStack {
-                            Image(systemName: "magnifyingglass")
-                                .foregroundColor(YHUTheme.cyan)
-
-                            TextField(
-                                "Search name, username or email",
-                                text: $query
-                            )
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .submitLabel(.search)
-                            .onSubmit {
-                                scheduleSearch(immediate: true)
-                            }
-                            .onChange(of: query) { _ in
-                                scheduleSearch(immediate: false)
-                            }
-
-                            if !query.isEmpty {
-                                Button {
-                                    query = ""
-                                } label: {
-                                    Image(
-                                        systemName: "xmark.circle.fill"
-                                    )
-                                }
-                            }
-                        }
-                        .padding(13)
-                        .background(Color.white.opacity(0.08))
-                        .clipShape(
-                            RoundedRectangle(cornerRadius: 12)
+                        TextField(
+                            "Search name, username or email",
+                            text: $query
                         )
-
-                        if loading {
-                            ProgressView(
-                                "Searching YH Universe..."
-                            )
-                            .tint(YHUTheme.cyan)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .submitLabel(.search)
+                        .onSubmit {
+                            scheduleSearch(immediate: true)
+                        }
+                        .onChange(of: query) { _ in
+                            scheduleSearch(immediate: false)
                         }
 
-                        if !status.isEmpty {
-                            Text(status)
-                                .font(.footnote)
-                                .foregroundColor(YHUTheme.muted)
-                        }
-
-                        LazyVStack(spacing: 10) {
-                            ForEach(results) { member in
-                                memberRow(member)
+                        if !query.isEmpty {
+                            Button {
+                                query = ""
+                            } label: {
+                                Image(
+                                    systemName: "xmark.circle.fill"
+                                )
                             }
                         }
                     }
-                    .frame(maxWidth: 880)
-                    .frame(maxWidth: .infinity)
-                    .padding(16)
+                    .padding(13)
+                    .background(Color.white.opacity(0.08))
+                    .clipShape(
+                        RoundedRectangle(cornerRadius: 12)
+                    )
+
+                    if loading {
+                        ProgressView(
+                            "Searching YH Universe..."
+                        )
+                        .tint(YHUTheme.cyan)
+                    }
+
+                    if !status.isEmpty {
+                        Text(status)
+                            .font(.footnote)
+                            .foregroundColor(YHUTheme.muted)
+                    }
+
+                    LazyVStack(spacing: 10) {
+                        ForEach(results) { member in
+                            memberRow(member)
+                        }
+                    }
                 }
+                .frame(maxWidth: 880)
+                .frame(maxWidth: .infinity)
+                .padding(16)
             }
-            .navigationTitle("Universe Search")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+        }
+        .navigationTitle("Universe Search")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if showsNavigationShell {
                 ToolbarItem(
                     placement: .navigationBarTrailing
                 ) {
@@ -337,7 +339,17 @@ struct YHUUniverseSearchView: View {
                 }
             }
         }
-        .navigationViewStyle(.stack)
+    }
+
+    var body: some View {
+        Group {
+            if showsNavigationShell {
+                NavigationView { screen }
+                    .navigationViewStyle(.stack)
+            } else {
+                screen
+            }
+        }
         .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .onDisappear {

@@ -518,7 +518,23 @@ struct YHUProfileView: View {
     @State private var errorText = ""
     @State private var message = ""
 
+    @Environment(\.dismiss) private var dismissFromDivision
     var onClose: (() -> Void)? = nil
+    var protectsNavigationDraft = false
+
+    private var hasUnsentPost: Bool {
+        !postText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func requestCloseProfile() {
+        if hasUnsentPost { showDiscardPost = true }
+        else { closeProfile() }
+    }
+
+    private func closeProfile() {
+        if let onClose { onClose() }
+        else if protectsNavigationDraft { dismissFromDivision() }
+    }
 
     private var hasProfileDraft: Bool {
         if avatarData != nil || coverData != nil || removeAvatar || removeCover { return true }
@@ -548,48 +564,27 @@ struct YHUProfileView: View {
                 }
 
                 if let profile {
-                    VStack(alignment: .leading, spacing: 16) {
+                    profileSection(featured: true) {
+                        profilePanel(profile)
+                        Divider().overlay(YHUTheme.goldSeam)
                         if sizeClass == .regular {
-                            HStack(alignment: .top, spacing: 18) {
-                                VStack(alignment: .leading, spacing: 12) {
-                                    profilePanel(profile)
-                                    Divider()
-                                    infoPanel(profile)
-                                    Divider()
-                                    membershipPanel(profile)
-                                }
-                                .frame(
-                                    maxWidth: 390,
-                                    alignment: .leading
-                                )
-
-                                postsPanel(profile)
+                            HStack(alignment: .top, spacing: 20) {
+                                infoPanel(profile)
+                                membershipPanel(profile)
                             }
                         } else {
-                            profilePanel(profile)
-                            Divider()
                             infoPanel(profile)
                             Divider()
                             membershipPanel(profile)
-                            Divider()
-                            postsPanel(profile)
                         }
                     }
-                    .padding(16)
-                    .background(
-                        Color(
-                            red: 0.04,
-                            green: 0.11,
-                            blue: 0.19
-                        )
-                    )
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 18)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 18)
-                            .stroke(YHUTheme.cyan.opacity(0.2))
-                    )
+
+                    profileSection {
+                        postComposer
+                    }
+                    profileSection {
+                        postsPanel(profile)
+                    }
                 }
             }
             .frame(maxWidth: 1180)
@@ -611,20 +606,15 @@ struct YHUProfileView: View {
         }
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                if let onClose {
-                    Button("Done") {
-                        if postText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            onClose()
-                        } else {
-                            showDiscardPost = true
-                        }
-                    }
+                if onClose != nil || (protectsNavigationDraft && hasUnsentPost) {
+                    Button(protectsNavigationDraft ? "Back" : "Done", action: requestCloseProfile)
                     .disabled(postBusy)
                 }
             }
         }
+        .navigationBarBackButtonHidden(protectsNavigationDraft && hasUnsentPost)
         .confirmationDialog("Discard your unsent post?", isPresented: $showDiscardPost, titleVisibility: .visible) {
-            Button("Discard Post", role: .destructive) { onClose?() }
+            Button("Discard Post", role: .destructive) { closeProfile() }
             Button("Keep Editing", role: .cancel) {}
         }
         .sheet(isPresented: $editing, onDismiss: clearProfileDraft) {
@@ -850,6 +840,46 @@ struct YHUProfileView: View {
         }
     }
 
+    private func profileSection<Content: View>(featured: Bool = false, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 14, content: content)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(YHUDash.panel, in: RoundedRectangle(cornerRadius: 18))
+            .yhuCardLining(cornerRadius: 18, featured: featured, neutral: YHUDash.line)
+    }
+
+    private var postComposer: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("CREATE A POST")
+                .font(.caption.bold())
+                .foregroundColor(YHUTheme.cyan)
+            TextEditor(text: $postText)
+                .frame(minHeight: 84)
+                .accessibilityLabel("Write a post")
+                .padding(5)
+                .background(
+                    Color.white.opacity(0.06)
+                )
+
+            Button(
+                postBusy
+                    ? "Posting..."
+                    : "Post to Global Community"
+            ) {
+                Task {
+                    await publish()
+                }
+            }
+            .buttonStyle(YHUGoldPrimaryButtonStyle())
+            .disabled(
+                postBusy
+                || postText.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                ).isEmpty
+            )
+        }
+    }
+
     private func postsPanel(
         _ p: YHUProfileModel
     ) -> some View {
@@ -861,30 +891,6 @@ struct YHUProfileView: View {
                 Text("RECENT POSTS")
                     .font(.caption.bold())
                     .foregroundColor(YHUTheme.cyan)
-
-                TextEditor(text: $postText)
-                    .frame(height: 80)
-                    .padding(5)
-                    .background(
-                        Color.white.opacity(0.06)
-                    )
-
-                Button(
-                    postBusy
-                        ? "Posting..."
-                        : "Post to Global Community"
-                ) {
-                    Task {
-                        await publish()
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(
-                    postBusy
-                    || postText.trimmingCharacters(
-                        in: .whitespacesAndNewlines
-                    ).isEmpty
-                )
 
                 if p.posts.isEmpty {
                     Text("You have not shared any posts yet.")

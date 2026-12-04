@@ -75,7 +75,12 @@ struct YHUAcademyCoachView: View {
                 Button { Task { await send() } } label: { Image(systemName: "paperplane.fill").padding(10) }
                     .accessibilityLabel("Send to coach").buttonStyle(.borderedProminent)
                     .disabled(cleanDraft.isEmpty || sending || loading || !loaded || needsReload || (!selected.isEmpty && !access))
-            }.padding().frame(maxWidth: 760)
+            }
+            .padding(12)
+            .background(YHUDash.panel, in: RoundedRectangle(cornerRadius: 12))
+            .yhuCardLining(cornerRadius: 12)
+            .frame(maxWidth: 760)
+            .padding(.horizontal)
         }
         .background(YHUTheme.background.ignoresSafeArea())
         .navigationTitle("AI Coach").navigationBarTitleDisplayMode(.inline)

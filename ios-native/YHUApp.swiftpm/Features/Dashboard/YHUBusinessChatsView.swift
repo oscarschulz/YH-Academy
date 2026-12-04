@@ -22,122 +22,134 @@ struct YHUBusinessChatsView: View {
     @State private var reason = "Spam, abuse, unsafe request, or misuse"
     @State private var details = ""
 
-    var body: some View {
-        NavigationView {
-            ZStack {
-                YHUTheme.background.ignoresSafeArea()
+    var showsNavigationShell = true
 
-                if !model.checked {
-                    ProgressView("Checking Plazas membership...")
-                        .tint(YHUTheme.cyan)
+    private var screen: some View {
+        ZStack {
+            YHUTheme.background.ignoresSafeArea()
 
-                } else if !model.allowed {
-                    VStack(spacing: 14) {
-                        Image(systemName: "lock.shield.fill")
-                            .font(.largeTitle)
+            if !model.checked {
+                ProgressView("Checking Plazas membership...")
+                    .tint(YHUTheme.cyan)
+
+            } else if !model.allowed {
+                VStack(spacing: 14) {
+                    Image(systemName: "lock.shield.fill")
+                        .font(.largeTitle)
+                        .foregroundColor(YHUTheme.cyan)
+
+                    Text("Plazas Approval Required")
+                        .font(.headline)
+
+                    Text(model.error)
+                        .font(.footnote)
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(YHUTheme.muted)
+
+                    Button("Check Again") {
+                        Task { await model.verify() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                .frame(maxWidth: 440)
+                .padding(22)
+
+            } else {
+                VStack(spacing: 10) {
+                    HStack {
+                        Text("YH UNIVERSE / BUSINESS CHATS")
+                            .font(.caption2.bold())
                             .foregroundColor(YHUTheme.cyan)
 
-                        Text("Plazas Approval Required")
-                            .font(.headline)
+                        Spacer()
 
-                        Text(model.error)
-                            .font(.footnote)
-                            .multilineTextAlignment(.center)
-                            .foregroundColor(YHUTheme.muted)
-
-                        Button("Check Again") {
-                            Task { await model.verify() }
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
-                    .frame(maxWidth: 440)
-                    .padding(22)
-
-                } else {
-                    VStack(spacing: 10) {
-                        HStack {
-                            Text("YH UNIVERSE / BUSINESS CHATS")
-                                .font(.caption2.bold())
-                                .foregroundColor(YHUTheme.cyan)
-
-                            Spacer()
-
-                            Text(
-                                model.connected
-                                    ? "Live"
-                                    : "Refresh fallback"
-                            )
-                            .font(.caption2)
-                            .foregroundColor(YHUTheme.muted)
-                        }
-
-                        HStack(spacing: 8) {
-                            stat("Threads", model.threads.count)
-                            stat(
-                                "Active",
-                                model.threads.filter {
-                                    !model.locked($0)
-                                }.count
-                            )
-                            stat("Unread", model.unread)
-                            stat("Blocked", model.blockedCount)
-                        }
-
-                        Picker("Business Chats", selection: $model.tab) {
-                            Text("Overview").tag("overview")
-                            Text("Conversations").tag("conversations")
-                            Text("Blocked Members").tag("blocked")
-                        }
-                        .pickerStyle(.segmented)
-
-                        if !model.error.isEmpty {
-                            Text(model.error)
-                                .font(.caption)
-                                .foregroundColor(.orange)
-                                .frame(
-                                    maxWidth: .infinity,
-                                    alignment: .leading
-                                )
-                        }
-
-                        Group {
-                            switch model.tab {
-                            case "conversations":
-                                conversationArea
-
-                            case "blocked":
-                                blockedMembers
-
-                            default:
-                                overview
-                            }
-                        }
-                        .frame(
-                            maxWidth: .infinity,
-                            maxHeight: .infinity
+                        Text(
+                            model.connected
+                                ? "Live"
+                                : "Refresh fallback"
                         )
+                        .font(.caption2)
+                        .foregroundColor(YHUTheme.muted)
                     }
-                    .padding(12)
+
+                    HStack(spacing: 8) {
+                        stat("Threads", model.threads.count)
+                        stat(
+                            "Active",
+                            model.threads.filter {
+                                !model.locked($0)
+                            }.count
+                        )
+                        stat("Unread", model.unread)
+                        stat("Blocked", model.blockedCount)
+                    }
+
+                    Picker("Business Chats", selection: $model.tab) {
+                        Text("Overview").tag("overview")
+                        Text("Conversations").tag("conversations")
+                        Text("Blocked Members").tag("blocked")
+                    }
+                    .pickerStyle(.segmented)
+
+                    if !model.error.isEmpty {
+                        Text(model.error)
+                            .font(.caption)
+                            .foregroundColor(.orange)
+                            .frame(
+                                maxWidth: .infinity,
+                                alignment: .leading
+                            )
+                    }
+
+                    Group {
+                        switch model.tab {
+                        case "conversations":
+                            conversationArea
+
+                        case "blocked":
+                            blockedMembers
+
+                        default:
+                            overview
+                        }
+                    }
+                    .frame(
+                        maxWidth: .infinity,
+                        maxHeight: .infinity
+                    )
                 }
+                .padding(12)
             }
-            .navigationTitle("Business Chats")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+        }
+        .navigationTitle("Business Chats")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if showsNavigationShell {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Done") { dismiss() }
                 }
+            }
 
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button {
-                        Task { await model.verify() }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                    .disabled(model.busy || model.loading)
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    Task { await model.verify() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
                 }
+                .disabled(model.busy || model.loading)
             }
         }
-        .navigationViewStyle(.stack)
+    }
+
+    var body: some View {
+        Group {
+            if showsNavigationShell {
+                NavigationView { screen }
+                    .navigationViewStyle(.stack)
+            } else {
+                screen
+            }
+        }
         .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
@@ -206,6 +218,7 @@ struct YHUBusinessChatsView: View {
                     text: $model.search
                 )
                 .textFieldStyle(.roundedBorder)
+                .yhuCardLining(cornerRadius: 7)
                 .onChange(of: model.search) { value in
                     if value.count > 120 {
                         model.search = String(value.prefix(120))
