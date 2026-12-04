@@ -1,135 +1,8 @@
 workflows:
-  yhu-ios-testflight:
-    name: YHU iOS TestFlight
-
-    instance_type: mac_mini_m2
-    max_build_duration: 120
-
+  yhu-ios-internal-upload:
+    name: YHU native 3.1.0 build 4 - Internal TestFlight only
     integrations:
       app_store_connect: "YHU Codemagic"
-
-    environment:
-      node: 22
-      xcode: 26.4
-
-      ios_signing:
-        provisioning_profiles:
-          - yhu_app_store_profile_2026
-        certificates:
-          - "YHU Apple Distribution"
-
-      vars:
-        APP_STORE_APPLE_ID: "6800318455"
-
-    scripts:
-      - name: Install dependencies
-        script: |
-          npm ci
-
-      - name: Build YHU mobile frontend
-        script: |
-          npm run mobile:build
-
-      - name: Create Capacitor iOS project
-        script: |
-          rm -rf ios
-          npx cap add ios --packagemanager SPM
-
-      - name: Generate iOS app icon and splash assets
-        script: |
-          npx @capacitor/assets generate --ios
-
-      - name: Sync Capacitor
-        script: |
-          npx cap sync ios
-
-      - name: Make iOS build iPhone only
-        script: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          path = Path("ios/App/App.xcodeproj/project.pbxproj")
-          text = path.read_text()
-
-          text, count = re.subn(
-              r'TARGETED_DEVICE_FAMILY\s*=\s*[^;]+;',
-              'TARGETED_DEVICE_FAMILY = 1;',
-              text
-          )
-
-          if count == 0:
-              raise SystemExit("ERROR: TARGETED_DEVICE_FAMILY was not found")
-
-          path.write_text(text)
-
-          print(f"Updated {count} TARGETED_DEVICE_FAMILY setting(s) to iPhone only.")
-          PY
-
-          grep "TARGETED_DEVICE_FAMILY" ios/App/App.xcodeproj/project.pbxproj
-
-      - name: Apply YHU code signing
-        script: |
-          xcode-project use-profiles \
-            --project ios/App/App.xcodeproj
-
-      - name: Set app version and build number
-        script: |
-          cd ios/App
-          agvtool new-marketing-version 3.0.2
-          agvtool new-version -all "$BUILD_NUMBER"
-
-      - name: Build signed YHU IPA
-        script: |
-          cd ios/App
-
-          xcode-project build-ipa \
-            --project "App.xcodeproj" \
-            --scheme "App"
-
-    artifacts:
-      - ios/App/build/ios/ipa/*.ipa
-      - /tmp/xcodebuild_logs/*.log
-      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.app
-      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
-
-    publishing:
-      app_store_connect:
-        auth: integration
-  yhu-ios-unsigned:
-    name: YHU native iOS compile check
-    instance_type: mac_mini_m2
-    max_build_duration: 45
-    environment:
-      xcode: 26.4
-    scripts:
-      - name: Prepare Xcode project from canonical SwiftUI sources
-        script: |
-          set -euo pipefail
-          cd "$CM_BUILD_DIR"
-          test -f ios-native/YHUApp.swiftpm/Package.swift
-          if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
-          xcodebuild -version
-          xcodegen generate --spec project.yml
-      - name: Compile unsigned builds
-        script: |
-          set -euo pipefail
-          cd "$CM_BUILD_DIR"
-          mkdir -p qa-build
-          for platform in "iOS Simulator" "iOS"; do
-            label="device"
-            if [ "$platform" = "iOS Simulator" ]; then label="simulator"; fi
-            xcodebuild -project YHUApp.xcodeproj -scheme YHUApp -configuration Debug \
-              -destination "generic/platform=$platform" -derivedDataPath "$CM_BUILD_DIR/qa-build/$label" \
-              CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "qa-build/$label.log"
-          done
-    artifacts:
-      - qa-build/*.log
-      - qa-build/simulator/Build/Products/Debug-iphonesimulator/YHUApp.app
-
-
-  yhu-ios-native-testflight:
-    name: YHU native iOS signed IPA for TestFlight
     instance_type: mac_mini_m2
     max_build_duration: 45
     environment:
@@ -152,15 +25,19 @@ workflows:
         script: |
           set -euo pipefail
           cd "$CM_BUILD_DIR"
-          xcode-project use-profiles --project YHUApp.xcodeproj
+          xcode-project use-profiles --project YHUApp.xcodeproj --custom-export-options='{"testFlightInternalTestingOnly": true}'
       - name: Archive and export signed native YHU IPA
         script: |
           set -euo pipefail
           cd "$CM_BUILD_DIR"
-          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]]
           xcode-project build-ipa --project YHUApp.xcodeproj --scheme YHUApp --config Release \
-            --archive-xcargs "MARKETING_VERSION=3.1.0 CURRENT_PROJECT_VERSION=$BUILD_NUMBER ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon"
+            --archive-xcargs "MARKETING_VERSION=3.1.0 CURRENT_PROJECT_VERSION=4 ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon"
           test -s "$(find build/ios/ipa -maxdepth 1 -name '*.ipa' -print -quit)"
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
