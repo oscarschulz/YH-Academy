@@ -44,11 +44,86 @@ enum YHUTheme {
     static let cyan = rgb(0x67e8f9)
     static let blue = rgb(0x168fff)
     static let muted = rgb(0xadcbe0)
+    static let gold = rgb(0xFCD45C)
+    static let goldSeam = rgb(0xAB823D).opacity(0.78)
+    static let metallicGold = LinearGradient(
+        stops: [
+            .init(color: rgb(0xFFE694), location: 0),
+            .init(color: gold, location: 0.24),
+            .init(color: rgb(0xD6A94A), location: 0.54),
+            .init(color: rgb(0x8F6930), location: 1)
+        ],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
 
     static func rgb(_ value: UInt32) -> Color {
         Color(red: Double((value >> 16) & 255) / 255,
               green: Double((value >> 8) & 255) / 255,
               blue: Double(value & 255) / 255)
+    }
+}
+
+extension View {
+    func yhuCardLining(cornerRadius: CGFloat, featured: Bool = true, neutral: Color = .clear) -> some View {
+        overlay {
+            Group {
+                if featured {
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .strokeBorder(YHUTheme.metallicGold, lineWidth: 1.5)
+                } else {
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .strokeBorder(neutral, lineWidth: 1)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+// A single padded row keeps one outline around the whole form card.
+struct YHUFormCard<Content: View>: View {
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            content
+        }
+        .buttonStyle(.borderless)
+        .yhuFormCardSurface()
+    }
+}
+
+extension View {
+    func yhuFormCardSurface() -> some View {
+        self
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .background(YHUDash.panel, in: RoundedRectangle(cornerRadius: 12))
+            .yhuCardLining(cornerRadius: 12)
+            .listRowBackground(Color.clear)
+    }
+}
+
+struct YHUGoldPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundColor(isEnabled ? YHUTheme.background : YHUTheme.muted)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 44)
+            .background(
+                isEnabled ? YHUTheme.gold.opacity(configuration.isPressed ? 0.78 : 1) : Color.white.opacity(0.10),
+                in: RoundedRectangle(cornerRadius: 10)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 10))
     }
 }
 

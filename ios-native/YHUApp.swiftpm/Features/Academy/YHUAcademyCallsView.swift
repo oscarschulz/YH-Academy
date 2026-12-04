@@ -524,12 +524,18 @@ struct YHUAcademyCallsView: View {
 
     private var directory: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Host a Room").font(.headline)
-            TextField("Room title", text: $title)
-                .textFieldStyle(.roundedBorder)
-            Button("Start Room") { Task { await enter(nil) } }
-                .buttonStyle(.borderedProminent)
-                .disabled(call.busy || cleanTitle.isEmpty || cleanTitle.utf16.count > 120)
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Host a Room").font(.headline)
+                TextField("Room title", text: $title)
+                    .textFieldStyle(.roundedBorder)
+                Button("Start Room") { Task { await enter(nil) } }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(call.busy || cleanTitle.isEmpty || cleanTitle.utf16.count > 120)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(YHUDash.panel, in: RoundedRectangle(cornerRadius: 12))
+            .yhuCardLining(cornerRadius: 12)
             Divider()
             Text("Available Rooms").font(.headline)
             if call.refreshing || call.busy { ProgressView() }

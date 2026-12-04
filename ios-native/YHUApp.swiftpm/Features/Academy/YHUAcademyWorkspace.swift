@@ -111,15 +111,17 @@ struct YHUAcademyJournalView: View {
         NavigationView {
             Form {
                 Section(header: Text(entry.title)) {
-                    if !entry.instructions.isEmpty { Text(entry.instructions) }
-                    if !entry.objective.isEmpty { Text(entry.objective).font(.subheadline) }
-                    if !entry.doneLooksLike.isEmpty { Text("Completion: " + entry.doneLooksLike).font(.footnote) }
-                    ForEach(entry.microActions.indices, id: \.self) { index in Text("\(index + 1). \(entry.microActions[index])").font(.footnote) }
-                    if !entry.proofRequirement.isEmpty { Text("Evidence: " + entry.proofRequirement).font(.footnote) }
-                    if !entry.reflectionPrompt.isEmpty { Text(entry.reflectionPrompt).font(.footnote) }
-                    editor("Working note", $work)
-                    editor("Proof of work", $proof)
-                    editor("Reflection", $reflection)
+                    YHUFormCard {
+                        if !entry.instructions.isEmpty { Text(entry.instructions) }
+                        if !entry.objective.isEmpty { Text(entry.objective).font(.subheadline) }
+                        if !entry.doneLooksLike.isEmpty { Text("Completion: " + entry.doneLooksLike).font(.footnote) }
+                        ForEach(entry.microActions.indices, id: \.self) { index in Text("\(index + 1). \(entry.microActions[index])").font(.footnote) }
+                        if !entry.proofRequirement.isEmpty { Text("Evidence: " + entry.proofRequirement).font(.footnote) }
+                        if !entry.reflectionPrompt.isEmpty { Text(entry.reflectionPrompt).font(.footnote) }
+                        editor("Working note", $work)
+                        editor("Proof of work", $proof)
+                        editor("Reflection", $reflection)
+                    }
                 }
                 if !feedback.isEmpty {
                     Section(header: Text("Academy review")) { Text(feedback) }
@@ -131,17 +133,19 @@ struct YHUAcademyJournalView: View {
                     Button("Request AI Review") { requestReview = true }
                         .disabled(!valid || busy)
                     Section(header: Text("Mission status")) {
-                        Text(missionStatus.isEmpty ? "Pending" : missionStatus.capitalized)
-                        Picker("Change to", selection: $newStatus) {
-                            Text("Choose a status").tag("")
-                            Text("Pending").tag("pending")
-                            Text("Skipped").tag("skipped")
-                            Text("Stuck").tag("stuck")
-                        }.disabled(busy || statusUncertain)
-                        if newStatus == "skipped" || newStatus == "stuck" {
-                            TextField("Reason (required)", text: $statusReason).disabled(busy || statusUncertain)
+                        YHUFormCard {
+                            Text(missionStatus.isEmpty ? "Pending" : missionStatus.capitalized)
+                            Picker("Change to", selection: $newStatus) {
+                                Text("Choose a status").tag("")
+                                Text("Pending").tag("pending")
+                                Text("Skipped").tag("skipped")
+                                Text("Stuck").tag("stuck")
+                            }.disabled(busy || statusUncertain)
+                            if newStatus == "skipped" || newStatus == "stuck" {
+                                TextField("Reason (required)", text: $statusReason).disabled(busy || statusUncertain)
+                            }
+                            Button("Update Status") { Task { await updateMissionStatus() } }.disabled(!canChangeStatus)
                         }
-                        Button("Update Status") { Task { await updateMissionStatus() } }.disabled(!canChangeStatus)
                     }
                 }
             }
@@ -536,18 +540,22 @@ struct YHUAcademyCheckInView: View {
         NavigationView {
             Form {
                 Section(header: Text("Today")) {
-                    Stepper("Energy: \(energy)/10", value: $energy, in: 0...10)
-                    Stepper("Mood: \(mood)/10", value: $mood, in: 0...10)
-                    Stepper("Discipline: \(discipline)/10", value: $discipline, in: 0...10)
-                    Toggle("Completed today's focus", isOn: $completedToday)
-                    field("What did you complete? (required)", $completed)
-                    field("Tomorrow's focus (required)", $focus)
+                    YHUFormCard {
+                        Stepper("Energy: \(energy)/10", value: $energy, in: 0...10)
+                        Stepper("Mood: \(mood)/10", value: $mood, in: 0...10)
+                        Stepper("Discipline: \(discipline)/10", value: $discipline, in: 0...10)
+                        Toggle("Completed today's focus", isOn: $completedToday)
+                        field("What did you complete? (required)", $completed)
+                        field("Tomorrow's focus (required)", $focus)
+                    }
                 }
                 Section(header: Text("Reflection")) {
-                    field("Blocker", $blocker)
-                    field("Habit you avoided", $avoidance)
-                    field("What did you learn?", $reflection)
-                    field("What will you change tomorrow?", $correction)
+                    YHUFormCard {
+                        field("Blocker", $blocker)
+                        field("Habit you avoided", $avoidance)
+                        field("What did you learn?", $reflection)
+                        field("What will you change tomorrow?", $correction)
+                    }
                 }
                 if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
             }
@@ -673,6 +681,8 @@ struct YHUAcademyQuestsView: View {
                         Label("Claimed", systemImage: "checkmark")
                     }
                 }
+                .yhuFormCardSurface()
+                .buttonStyle(.borderless)
             }
         }
     }

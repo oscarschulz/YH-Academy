@@ -161,33 +161,39 @@ struct YHUAcademyRoadmapIntakeView: View {
         NavigationView {
             Form {
                 Section(header: Text("Focus and Time")) {
-                    Picker("Main focus", selection: $focusID) {
-                        Text("Select a focus").tag("")
-                        ForEach(YHURoadmapScope.catalog) { option in
-                            Text(option.label).tag(option.id)
-                        }
-                    }.pickerStyle(.menu)
-                    Picker("Current level", selection: $level) {
-                        Text("Select a level").tag("")
-                        ForEach(["Beginner", "Intermediate", "Advanced"], id: \.self) { value in
-                            Text(value).tag(value)
-                        }
-                    }.pickerStyle(.menu)
-                    Stepper("Daily time: \(minutes) min", value: $minutes, in: 15...240, step: 15)
+                    YHUFormCard {
+                        Picker("Main focus", selection: $focusID) {
+                            Text("Select a focus").tag("")
+                            ForEach(YHURoadmapScope.catalog) { option in
+                                Text(option.label).tag(option.id)
+                            }
+                        }.pickerStyle(.menu)
+                        Picker("Current level", selection: $level) {
+                            Text("Select a level").tag("")
+                            ForEach(["Beginner", "Intermediate", "Advanced"], id: \.self) { value in
+                                Text(value).tag(value)
+                            }
+                        }.pickerStyle(.menu)
+                        Stepper("Daily time: \(minutes) min", value: $minutes, in: 15...240, step: 15)
+                    }
                 }
 
                 Section(header: Text("Your First 28 Days")) {
-                    TextField("What do you want to achieve?", text: $goal)
-                    TextField("What is holding you back?", text: $blocker)
-                    TextField("First small win (optional)", text: $quickWin)
-                    Text("Be specific so the plan reflects your goal and what is holding you back.")
-                        .font(.footnote).foregroundColor(.secondary)
+                    YHUFormCard {
+                        TextField("What do you want to achieve?", text: $goal)
+                        TextField("What is holding you back?", text: $blocker)
+                        TextField("First small win (optional)", text: $quickWin)
+                        Text("Be specific so the plan reflects your goal and what is holding you back.")
+                            .font(.footnote).foregroundColor(.secondary)
+                    }
                 }
 
                 if let scope {
                     Section(header: Text(scope.label)) {
-                        ForEach(scope.fields) { question in
-                            questionRow(question)
+                        YHUFormCard {
+                            ForEach(scope.fields) { question in
+                                questionRow(question)
+                            }
                         }
                     }
                 }

@@ -100,39 +100,45 @@ struct YHUFederationRequestDetailView: View {
         NavigationView {
             Form {
                 Section(header: Text(request.title.isEmpty ? "Connect request" : request.title)) {
-                    Text("Request: \(label(request.status))")
-                    Text("Payment: \(label(request.payment))")
-                    if (request.canCheckLead || apple.settled) && lead.isEmpty {
-                        Button("Verify Access and Show Contact") { Task { await reveal() } }.disabled(loading)
+                    YHUFormCard {
+                        Text("Request: \(label(request.status))")
+                        Text("Payment: \(label(request.payment))")
+                        if (request.canCheckLead || apple.settled) && lead.isEmpty {
+                            Button("Verify Access and Show Contact") { Task { await reveal() } }.disabled(loading)
+                        }
                     }
                 }
                 if loading { ProgressView("Checking access…") }
                 if apple.pending || apple.displayPrice != nil || !apple.message.isEmpty {
                     Section(header: Text("Apple Payment")) {
-                        if apple.pending {
-                            Button("Check Apple Payment") { Task { await apple.retryConfirmation() } }
-                                .disabled(apple.busy)
-                        } else if let price = apple.displayPrice {
-                            Button("Buy with Apple (\(price))") { Task { await apple.purchase() } }
-                                .disabled(apple.busy)
+                        YHUFormCard {
+                            if apple.pending {
+                                Button("Check Apple Payment") { Task { await apple.retryConfirmation() } }
+                                    .disabled(apple.busy)
+                            } else if let price = apple.displayPrice {
+                                Button("Buy with Apple (\(price))") { Task { await apple.purchase() } }
+                                    .disabled(apple.busy)
+                            }
+                            if apple.busy { ProgressView() }
+                            if !apple.message.isEmpty { Text(apple.message).foregroundColor(.secondary) }
                         }
-                        if apple.busy { ProgressView() }
-                        if !apple.message.isEmpty { Text(apple.message).foregroundColor(.secondary) }
                     }
                 }
                 if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
                 if !lead.isEmpty {
                     Section(header: Text("Verified lead details")) {
-                        ForEach(fields.indices, id: \.self) { index in
-                            let field = fields[index]
-                            if let value = lead[field.0], !value.isEmpty {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(field.1).font(.caption).foregroundColor(.secondary)
-                                    Text(value).textSelection(.enabled)
+                        YHUFormCard {
+                            ForEach(fields.indices, id: \.self) { index in
+                                let field = fields[index]
+                                if let value = lead[field.0], !value.isEmpty {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(field.1).font(.caption).foregroundColor(.secondary)
+                                        Text(value).textSelection(.enabled)
+                                    }
                                 }
                             }
+                            Button("Hide Contact Details") { clear() }
                         }
-                        Button("Hide Contact Details") { clear() }
                     }
                 }
             }

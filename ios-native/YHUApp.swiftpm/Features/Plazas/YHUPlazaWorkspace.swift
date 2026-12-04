@@ -89,13 +89,15 @@ struct YHUPlazaOwnedRequestView: View {
         NavigationView {
             Form {
                 Section(header: Text(request.status.isEmpty ? "Request" : request.status)) {
-                    if isDraft {
-                        TextField("Title", text: $draftTitle).disabled(working || needsReload)
-                        TextEditor(text: $draftMessage).frame(minHeight: 80).accessibilityLabel("Request message")
-                            .disabled(working || needsReload)
-                    } else {
-                        Text(request.title.isEmpty ? "Plaza Request" : request.title).font(.headline)
-                        if !request.message.isEmpty { Text(request.message) }
+                    YHUFormCard {
+                        if isDraft {
+                            TextField("Title", text: $draftTitle).disabled(working || needsReload)
+                            TextEditor(text: $draftMessage).frame(minHeight: 80).accessibilityLabel("Request message")
+                                .disabled(working || needsReload)
+                        } else {
+                            Text(request.title.isEmpty ? "Plaza Request" : request.title).font(.headline)
+                            if !request.message.isEmpty { Text(request.message) }
+                        }
                     }
                 }
                 if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
@@ -243,21 +245,23 @@ struct YHUPlazaOpportunityForm: View {
 
     var body: some View {
         Section(header: Text("Opportunity details")) {
-            picker("Compensation", selection: $fields.economy, options: YHUPlazaOpportunityFields.economyModes)
-            TextField("Currency code", text: $currency)
-            TextField("Minimum budget (optional)", text: $fields.budgetMin).keyboardType(.decimalPad)
-            TextField("Maximum budget (optional)", text: $fields.budgetMax).keyboardType(.decimalPad)
-            TextField("Commission % (optional)", text: $fields.commission).keyboardType(.decimalPad)
-            picker("Escalation", selection: $fields.escalation, options: YHUPlazaOpportunityFields.escalationModes)
-            TextField("Monetization note (optional)", text: $fields.note)
-            if isService {
-                TextField("Service category", text: $fields.serviceCategory)
-                picker("Price type", selection: $fields.servicePriceType, options: YHUPlazaOpportunityFields.priceTypes)
-                picker("Provider type", selection: $fields.serviceProviderType, options: YHUPlazaOpportunityFields.providerTypes)
-                TextField("Service tags", text: $fields.serviceTags)
-                TextField("Delivery time", text: $fields.deliveryTime)
-                TextField("Expected outcome", text: $fields.outcome)
-                TextField("Requirements", text: $fields.requirements)
+            YHUFormCard {
+                picker("Compensation", selection: $fields.economy, options: YHUPlazaOpportunityFields.economyModes)
+                TextField("Currency code", text: $currency)
+                TextField("Minimum budget (optional)", text: $fields.budgetMin).keyboardType(.decimalPad)
+                TextField("Maximum budget (optional)", text: $fields.budgetMax).keyboardType(.decimalPad)
+                TextField("Commission % (optional)", text: $fields.commission).keyboardType(.decimalPad)
+                picker("Escalation", selection: $fields.escalation, options: YHUPlazaOpportunityFields.escalationModes)
+                TextField("Monetization note (optional)", text: $fields.note)
+                if isService {
+                    TextField("Service category", text: $fields.serviceCategory)
+                    picker("Price type", selection: $fields.servicePriceType, options: YHUPlazaOpportunityFields.priceTypes)
+                    picker("Provider type", selection: $fields.serviceProviderType, options: YHUPlazaOpportunityFields.providerTypes)
+                    TextField("Service tags", text: $fields.serviceTags)
+                    TextField("Delivery time", text: $fields.deliveryTime)
+                    TextField("Expected outcome", text: $fields.outcome)
+                    TextField("Requirements", text: $fields.requirements)
+                }
             }
         }
     }
@@ -324,26 +328,30 @@ struct YHUPlazaPatronView: View {
             if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
             if hasApplication {
                 Section(header: Text("Application status")) {
-                    Text(status.isEmpty ? "Application on file" : status.replacingOccurrences(of: "_", with: " ").capitalized)
-                    Text("This is the same status shown by YHU on the web.").font(.footnote)
+                    YHUFormCard {
+                        Text(status.isEmpty ? "Application on file" : status.replacingOccurrences(of: "_", with: " ").capitalized)
+                        Text("This is the same status shown by YHU on the web.").font(.footnote)
+                    }
                 }
             } else if checked {
                 Section(header: Text("Apply to lead a Plaza")) {
-                    Picker("Region", selection: $regionID) {
-                        Text("Select a region").tag("")
-                        ForEach(regions) { Text($0.label).tag($0.id) }
+                    YHUFormCard {
+                        Picker("Region", selection: $regionID) {
+                            Text("Select a region").tag("")
+                            ForEach(regions) { Text($0.label).tag($0.id) }
+                        }
+                        TextField("Preferred role", text: $role)
+                        TextField("Full name", text: $name)
+                        TextField("Base city", text: $city)
+                        TextField("Country", text: $country)
+                        TextField("Communication handle", text: $handle)
+                        TextField("Leadership experience", text: $experience)
+                        TextField("Plaza plan", text: $plan)
+                        TextField("Meetup plan", text: $meetups)
+                        TextField("Proof link", text: $proof).keyboardType(.URL)
+                        TextField("Why should you lead this Plaza?", text: $reason)
+                        Button("Submit for admin review") { confirm = true }.disabled(!eligible)
                     }
-                    TextField("Preferred role", text: $role)
-                    TextField("Full name", text: $name)
-                    TextField("Base city", text: $city)
-                    TextField("Country", text: $country)
-                    TextField("Communication handle", text: $handle)
-                    TextField("Leadership experience", text: $experience)
-                    TextField("Plaza plan", text: $plan)
-                    TextField("Meetup plan", text: $meetups)
-                    TextField("Proof link", text: $proof).keyboardType(.URL)
-                    TextField("Why should you lead this Plaza?", text: $reason)
-                    Button("Submit for admin review") { confirm = true }.disabled(!eligible)
                 }
                 .disabled(saving)
             } else if !loading {
@@ -538,12 +546,14 @@ struct YHUPlazaPatronDeskView: View {
             NavigationView {
                 Form {
                     Section(header: Text("Request Details")) {
-                        Text(request.objective.isEmpty ? "Plaza Request" : request.objective).font(.headline)
-                        if !request.status.isEmpty { Text(request.status.capitalized).foregroundColor(.secondary) }
-                        if !request.requester.isEmpty { Text("Requester: \(request.requester)") }
-                        if !request.region.isEmpty { Text("Plaza: \(request.region)") }
-                        if !request.detail.isEmpty { Text(request.detail) }
-                        if !request.note.isEmpty { Text("Patron note: \(request.note)") }
+                        YHUFormCard {
+                            Text(request.objective.isEmpty ? "Plaza Request" : request.objective).font(.headline)
+                            if !request.status.isEmpty { Text(request.status.capitalized).foregroundColor(.secondary) }
+                            if !request.requester.isEmpty { Text("Requester: \(request.requester)") }
+                            if !request.region.isEmpty { Text("Plaza: \(request.region)") }
+                            if !request.detail.isEmpty { Text(request.detail) }
+                            if !request.note.isEmpty { Text("Patron note: \(request.note)") }
+                        }
                     }
                     if !failure.isEmpty { Text(failure).foregroundColor(.orange) }
                     if reloadNeeded {
@@ -616,11 +626,13 @@ struct YHUPlazaPatronDeskView: View {
             }
             if loaded && approved {
                 Section(header: Text("New announcement")) {
-                    TextField("Title", text: $title)
-                    TextEditor(text: $bodyText).frame(minHeight: 70).accessibilityLabel("Announcement")
-                    Button("Publish…") { ask = true }
-                        .disabled(busy || posting || needsRefresh || cleanTitle.isEmpty || cleanBody.isEmpty ||
-                                  cleanTitle.utf16.count > 180 || cleanBody.utf16.count > 2000)
+                    YHUFormCard {
+                        TextField("Title", text: $title)
+                        TextEditor(text: $bodyText).frame(minHeight: 70).accessibilityLabel("Announcement")
+                        Button("Publish…") { ask = true }
+                            .disabled(busy || posting || needsRefresh || cleanTitle.isEmpty || cleanBody.isEmpty ||
+                                      cleanTitle.utf16.count > 180 || cleanBody.utf16.count > 2000)
+                    }
                 }.disabled(posting)
                 ForEach(sections) { section in
                     Section(header: Text(section.label)) {
@@ -635,6 +647,8 @@ struct YHUPlazaPatronDeskView: View {
                                         .disabled(busy || posting)
                                 }
                             }
+                            .yhuFormCardSurface()
+                            .buttonStyle(.borderless)
                         }
                     }
                 }

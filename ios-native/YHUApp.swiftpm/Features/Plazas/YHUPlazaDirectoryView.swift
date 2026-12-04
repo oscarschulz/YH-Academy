@@ -37,6 +37,15 @@ struct YHUPlazaDirectoryView: View {
 
     var body: some View {
         List {
+            Label("Plaza Members", systemImage: "person.2")
+                .font(.subheadline.bold())
+                .foregroundColor(YHUTheme.gold)
+                .accessibilityAddTraits(.isHeader)
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(YHUDash.panel, in: RoundedRectangle(cornerRadius: 12))
+                .yhuCardLining(cornerRadius: 12)
+                .listRowBackground(Color.clear)
             if busy { ProgressView("Loading directory...") }
             if !notice.isEmpty { Text(notice).foregroundColor(YHUTheme.cyan) }
             if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }

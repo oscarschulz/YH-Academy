@@ -413,7 +413,7 @@ struct YHUSettingsView: View {
                 alignment: .leading,
                 spacing: 16
             ) {
-                header
+                card(featured: true) { header }
                 subscriptionsSection
                 securitySection
             }
@@ -474,6 +474,7 @@ struct YHUSettingsView: View {
     }
 
     private func card<Content: View>(
+        featured: Bool = false,
         @ViewBuilder _ content: () -> Content
     ) -> some View {
         content()
@@ -492,12 +493,7 @@ struct YHUSettingsView: View {
             .clipShape(
                 RoundedRectangle(cornerRadius: 15)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: 15)
-                    .stroke(
-                        YHUTheme.cyan.opacity(0.20)
-                    )
-            )
+            .yhuCardLining(cornerRadius: 15, featured: featured, neutral: YHUTheme.cyan.opacity(0.20))
     }
 
     private var header: some View {
@@ -576,7 +572,7 @@ struct YHUSettingsView: View {
                 subscriptionCard(plan)
             }
 
-            card {
+            card(featured: true) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("APPLE IN-APP PURCHASES")
                         .font(.caption.bold())
@@ -611,7 +607,7 @@ struct YHUSettingsView: View {
     private func subscriptionCard(
         _ plan: YHUSettingsPlan
     ) -> some View {
-        card {
+        card(featured: true) {
             VStack(
                 alignment: .leading,
                 spacing: 11
@@ -752,7 +748,7 @@ struct YHUSettingsView: View {
                 .tracking(1.5)
                 .foregroundColor(YHUTheme.cyan)
 
-            card {
+            card(featured: true) {
                 VStack(
                     alignment: .leading,
                     spacing: 10

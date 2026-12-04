@@ -903,65 +903,77 @@ struct YHUMessagesView: View {
         var id: String { rawValue }
     }
 
-    var body: some View {
-        NavigationView {
-            GeometryReader { geometry in
-                Group {
-                    if sizeClass == .regular &&
-                       geometry.size.width > 670 {
-                        HStack(spacing: 0) {
-                            inbox.frame(
-                                width: min(
-                                    340,
-                                    geometry.size.width * 0.38
-                                )
+    var showsNavigationShell = true
+
+    private var screen: some View {
+        GeometryReader { geometry in
+            Group {
+                if sizeClass == .regular &&
+                   geometry.size.width > 670 {
+                    HStack(spacing: 0) {
+                        inbox.frame(
+                            width: min(
+                                340,
+                                geometry.size.width * 0.38
                             )
+                        )
 
-                            Rectangle()
-                                .fill(
-                                    YHUTheme.cyan.opacity(0.2)
-                                )
-                                .frame(width: 1)
+                        Rectangle()
+                            .fill(
+                                YHUTheme.cyan.opacity(0.2)
+                            )
+                            .frame(width: 1)
 
-                            thread(back: false)
-                        }
-
-                    } else if store.selectedID.isEmpty {
-                        inbox
-
-                    } else {
-                        thread(back: true)
+                        thread(back: false)
                     }
+
+                } else if store.selectedID.isEmpty {
+                    inbox
+
+                } else {
+                    thread(back: true)
                 }
-                .background(YHUTheme.background)
             }
-            .navigationTitle("Messages")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(
-                    placement: .navigationBarLeading
-                ) {
+            .background(YHUTheme.background)
+        }
+        .navigationTitle("Messages")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(
+                placement: .navigationBarLeading
+            ) {
+                if showsNavigationShell {
                     Button("Done") {
                         dismiss()
                     }
                 }
+            }
 
-                ToolbarItem(
-                    placement: .navigationBarTrailing
-                ) {
-                    Button {
-                        Task {
-                            await store.refresh()
-                        }
-                    } label: {
-                        Image(
-                            systemName: "arrow.clockwise"
-                        )
+            ToolbarItem(
+                placement: .navigationBarTrailing
+            ) {
+                Button {
+                    Task {
+                        await store.refresh()
                     }
+                } label: {
+                    Image(
+                        systemName: "arrow.clockwise"
+                    )
                 }
             }
         }
-        .navigationViewStyle(.stack)
+    }
+
+    var body: some View {
+        Group {
+            if showsNavigationShell {
+                NavigationView { screen }
+                    .navigationViewStyle(.stack)
+            } else {
+                screen
+            }
+        }
         .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
@@ -1010,6 +1022,9 @@ struct YHUMessagesView: View {
                     .font(.caption)
                     .foregroundColor(YHUTheme.cyan)
             }
+            .padding(12)
+            .background(YHUDash.panel, in: RoundedRectangle(cornerRadius: 12))
+            .yhuCardLining(cornerRadius: 12)
 
             HStack(spacing: 8) {
                 Button {

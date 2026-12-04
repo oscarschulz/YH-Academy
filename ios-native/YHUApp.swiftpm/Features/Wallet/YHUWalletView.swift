@@ -60,7 +60,7 @@ struct YHUWalletView: View {
                                             .frame(minHeight: 40)
                                             .background(
                                                 tab == item.0
-                                                    ? YHUTheme.blue
+                                                    ? YHUTheme.gold.opacity(0.12)
                                                     : Color.white.opacity(0.075)
                                             )
                                             .clipShape(
@@ -68,8 +68,10 @@ struct YHUWalletView: View {
                                                     cornerRadius: 9
                                                 )
                                             )
+                                            .yhuCardLining(cornerRadius: 9, featured: tab == item.0)
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityAddTraits(tab == item.0 ? .isSelected : [])
                                 }
                             }
                         }
@@ -349,7 +351,7 @@ struct YHUWalletView: View {
                     }
                 }
             }
-            .walletSurface()
+            .walletSurface(featured: true)
 
             Button {
                 Task {
@@ -402,7 +404,7 @@ struct YHUWalletView: View {
             maxWidth: .infinity,
             alignment: .leading
         )
-        .walletSurface()
+        .walletSurface(featured: true)
     }
 
     private func methodList(
@@ -489,7 +491,7 @@ struct YHUWalletView: View {
                             : YHUTheme.cyan
                     )
                 }
-                .walletSurface()
+                .walletSurface(featured: true)
             }
         }
     }
@@ -605,7 +607,7 @@ struct YHUWalletView: View {
                         .foregroundColor(YHUTheme.cyan)
                     }
                 }
-                .walletSurface()
+                .walletSurface(featured: true)
             }
         }
     }
@@ -744,12 +746,14 @@ struct YHUWalletView: View {
                     store.submitting || store.loading
                 )
             }
-            .walletSurface()
+            .walletSurface(featured: true)
         }
     }
 }
 
 private struct YHUWalletSurface: ViewModifier {
+    let featured: Bool
+
     func body(content: Content) -> some View {
         content
             .padding(14)
@@ -760,12 +764,7 @@ private struct YHUWalletSurface: ViewModifier {
             .background(
                 Color.white.opacity(0.06)
             )
-            .overlay {
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(
-                        YHUTheme.cyan.opacity(0.18)
-                    )
-            }
+            .yhuCardLining(cornerRadius: 14, featured: featured, neutral: YHUTheme.cyan.opacity(0.18))
             .clipShape(
                 RoundedRectangle(cornerRadius: 14)
             )
@@ -773,8 +772,8 @@ private struct YHUWalletSurface: ViewModifier {
 }
 
 private extension View {
-    func walletSurface() -> some View {
-        modifier(YHUWalletSurface())
+    func walletSurface(featured: Bool = false) -> some View {
+        modifier(YHUWalletSurface(featured: featured))
     }
 }
 

@@ -200,130 +200,142 @@ struct YHUReferralsView: View {
         YHUDash.text(referral, "link")
     }
 
-    var body: some View {
-        NavigationView {
-            ZStack {
-                YHUTheme.background.ignoresSafeArea()
+    var showsNavigationShell = true
 
-                ScrollView {
-                    VStack(
-                        alignment: .leading,
-                        spacing: 15
-                    ) {
-                        Text("UNIVERSE REFERRAL PROGRAM")
-                            .font(.caption.bold())
-                            .tracking(1.5)
-                            .foregroundColor(YHUTheme.cyan)
+    private var screen: some View {
+        ZStack {
+            YHUTheme.background.ignoresSafeArea()
 
-                        Text("Invite members. Earn from their purchases.")
-                            .font(.title2.bold())
-                            .foregroundColor(.white)
+            ScrollView {
+                VStack(
+                    alignment: .leading,
+                    spacing: 15
+                ) {
+                    Text("UNIVERSE REFERRAL PROGRAM")
+                        .font(.caption.bold())
+                        .tracking(1.5)
+                        .foregroundColor(YHUTheme.cyan)
 
-                        Text(
-                            "Share your Universe link. When someone you invited makes a purchase or payment, you earn 2.81% commission from that payment inside the wallet system."
-                        )
-                        .font(.subheadline)
-                        .foregroundColor(YHUTheme.muted)
+                    Text("Invite members. Earn from their purchases.")
+                        .font(.title2.bold())
+                        .foregroundColor(.white)
 
-                        if loading {
-                            ProgressView("Refreshing referral data...")
-                                .tint(YHUTheme.cyan)
-                        }
+                    Text(
+                        "Share your Universe link. When someone you invited makes a purchase or payment, you earn 2.81% commission from that payment inside the wallet system."
+                    )
+                    .font(.subheadline)
+                    .foregroundColor(YHUTheme.muted)
 
-                        if !errorText.isEmpty {
-                            YHUUtilityCard {
-                                VStack(
-                                    alignment: .leading,
-                                    spacing: 9
-                                ) {
-                                    Text(errorText)
-                                        .foregroundColor(.orange)
+                    if loading {
+                        ProgressView("Refreshing referral data...")
+                            .tint(YHUTheme.cyan)
+                    }
 
-                                    Button("Retry") {
-                                        Task {
-                                            await refresh()
-                                        }
+                    if !errorText.isEmpty {
+                        YHUUtilityCard {
+                            VStack(
+                                alignment: .leading,
+                                spacing: 9
+                            ) {
+                                Text(errorText)
+                                    .foregroundColor(.orange)
+
+                                Button("Retry") {
+                                    Task {
+                                        await refresh()
                                     }
                                 }
                             }
                         }
-
-                        if loaded {
-                            referralLinkCard
-
-                            LazyVGrid(
-                                columns: [
-                                    GridItem(
-                                        .adaptive(minimum: 180),
-                                        spacing: 11
-                                    )
-                                ],
-                                spacing: 11
-                            ) {
-                                metric(
-                                    "Referral Code",
-                                    value: YHUDash.text(
-                                        referral, "code"
-                                    ).isEmpty
-                                        ? "Pending"
-                                        : YHUDash.text(
-                                            referral, "code"
-                                        )
-                                )
-
-                                metric(
-                                    "Total Invited",
-                                    value: String(
-                                        YHUDash.number(
-                                            stats, "total"
-                                        ) ?? 0
-                                    )
-                                )
-
-                                metric(
-                                    "Paying Referrals",
-                                    value: String(
-                                        YHUDash.number(
-                                            stats,
-                                            "payingReferrals",
-                                            "qualified"
-                                        ) ?? 0
-                                    )
-                                )
-
-                                metric(
-                                    "Total Earned",
-                                    value: YHUUtilityStyle.money(
-                                        stats["totalEarned"],
-                                        currency: currency
-                                    )
-                                )
-                            }
-
-                            recentReferrals
-                        }
                     }
-                    .frame(maxWidth: 880)
-                    .frame(maxWidth: .infinity)
-                    .padding(17)
+
+                    if loaded {
+                        referralLinkCard
+
+                        LazyVGrid(
+                            columns: [
+                                GridItem(
+                                    .adaptive(minimum: 180),
+                                    spacing: 11
+                                )
+                            ],
+                            spacing: 11
+                        ) {
+                            metric(
+                                "Referral Code",
+                                value: YHUDash.text(
+                                    referral, "code"
+                                ).isEmpty
+                                    ? "Pending"
+                                    : YHUDash.text(
+                                        referral, "code"
+                                    )
+                            )
+
+                            metric(
+                                "Total Invited",
+                                value: String(
+                                    YHUDash.number(
+                                        stats, "total"
+                                    ) ?? 0
+                                )
+                            )
+
+                            metric(
+                                "Paying Referrals",
+                                value: String(
+                                    YHUDash.number(
+                                        stats,
+                                        "payingReferrals",
+                                        "qualified"
+                                    ) ?? 0
+                                )
+                            )
+
+                            metric(
+                                "Total Earned",
+                                value: YHUUtilityStyle.money(
+                                    stats["totalEarned"],
+                                    currency: currency
+                                )
+                            )
+                        }
+
+                        recentReferrals
+                    }
                 }
-                .refreshable {
-                    await refresh()
-                }
+                .frame(maxWidth: 880)
+                .frame(maxWidth: .infinity)
+                .padding(17)
             }
-            .navigationTitle("Referrals")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(
-                    placement: .navigationBarTrailing
-                ) {
+            .refreshable {
+                await refresh()
+            }
+        }
+        .navigationTitle("Referrals")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(
+                placement: .navigationBarTrailing
+            ) {
+                if showsNavigationShell {
                     Button("Done") {
                         dismiss()
                     }
                 }
             }
         }
-        .navigationViewStyle(.stack)
+    }
+
+    var body: some View {
+        Group {
+            if showsNavigationShell {
+                NavigationView { screen }
+                    .navigationViewStyle(.stack)
+            } else {
+                screen
+            }
+        }
         .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {

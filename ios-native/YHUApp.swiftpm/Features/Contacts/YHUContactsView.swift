@@ -846,187 +846,199 @@ struct YHUContactsView: View {
         }
     }
 
-    var body: some View {
-        NavigationView {
-            ZStack {
-                YHUTheme.background
-                    .ignoresSafeArea()
+    var showsNavigationShell = true
 
-                ScrollView {
-                    VStack(
-                        alignment: .leading,
-                        spacing: 14
-                    ) {
-                        Text("RELATIONSHIP DATABASE")
-                            .font(.caption.bold())
-                            .tracking(1.5)
-                            .foregroundColor(
-                                YHUTheme.cyan
-                            )
+    private var screen: some View {
+        ZStack {
+            YHUTheme.background
+                .ignoresSafeArea()
 
-                        Text("My Contacts")
-                            .font(.title2.bold())
-                            .foregroundColor(.white)
-
-                        Text(
-                            "Contacts from Academy missions and contacts you saved manually."
+            ScrollView {
+                VStack(
+                    alignment: .leading,
+                    spacing: 14
+                ) {
+                    Text("RELATIONSHIP DATABASE")
+                        .font(.caption.bold())
+                        .tracking(1.5)
+                        .foregroundColor(
+                            YHUTheme.cyan
                         )
-                        .font(.subheadline)
+
+                    Text("My Contacts")
+                        .font(.title2.bold())
+                        .foregroundColor(.white)
+
+                    Text(
+                        "Contacts from Academy missions and contacts you saved manually."
+                    )
+                    .font(.subheadline)
+                    .foregroundColor(
+                        YHUTheme.muted
+                    )
+
+                    Picker(
+                        "Contact Type",
+                        selection: $tab
+                    ) {
+                        ForEach(
+                            YHUContactKind.allCases
+                        ) { kind in
+                            Text(
+                                kind.rawValue +
+                                " (\(kind == .internalLead ? internalContacts.count : externalContacts.count))"
+                            )
+                            .tag(kind)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .onChange(of: tab) { _ in
+                        search = ""
+                    }
+
+                    TextField(
+                        "Search name, company, email, role or location",
+                        text: $search
+                    )
+                    .textInputAutocapitalization(
+                        .never
+                    )
+                    .padding(12)
+                    .background(
+                        Color.white.opacity(0.08)
+                    )
+                    .clipShape(
+                        RoundedRectangle(
+                            cornerRadius: 10
+                        )
+                    )
+
+                    if tab == .external {
+                        Button {
+                            editor =
+                                YHUContactEditorRequest(
+                                    kind: .external
+                                )
+                        } label: {
+                            Label(
+                                "Add External Contact",
+                                systemImage: "plus"
+                            )
+                        }
+                        .buttonStyle(
+                            .borderedProminent
+                        )
+                    }
+
+                    if loading {
+                        ProgressView(
+                            "Loading contacts..."
+                        )
+                        .tint(YHUTheme.cyan)
+                    }
+
+                    if !errorText.isEmpty {
+                        VStack(
+                            alignment: .leading,
+                            spacing: 8
+                        ) {
+                            Text(errorText)
+                                .foregroundColor(
+                                    .orange
+                                )
+
+                            Button("Retry") {
+                                Task {
+                                    await reload()
+                                }
+                            }
+                        }
+                    }
+
+                    if loaded {
+                        Text(
+                            "\(visibleContacts.count) of \(tab == .internalLead ? internalContacts.count : externalContacts.count) contacts"
+                        )
+                        .font(.caption)
                         .foregroundColor(
                             YHUTheme.muted
                         )
 
-                        Picker(
-                            "Contact Type",
-                            selection: $tab
-                        ) {
-                            ForEach(
-                                YHUContactKind.allCases
-                            ) { kind in
-                                Text(
-                                    kind.rawValue +
-                                    " (\(kind == .internalLead ? internalContacts.count : externalContacts.count))"
-                                )
-                                .tag(kind)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .onChange(of: tab) { _ in
-                            search = ""
-                        }
-
-                        TextField(
-                            "Search name, company, email, role or location",
-                            text: $search
-                        )
-                        .textInputAutocapitalization(
-                            .never
-                        )
-                        .padding(12)
-                        .background(
-                            Color.white.opacity(0.08)
-                        )
-                        .clipShape(
-                            RoundedRectangle(
-                                cornerRadius: 10
-                            )
-                        )
-
-                        if tab == .external {
-                            Button {
-                                editor =
-                                    YHUContactEditorRequest(
-                                        kind: .external
-                                    )
-                            } label: {
-                                Label(
-                                    "Add External Contact",
-                                    systemImage: "plus"
-                                )
-                            }
-                            .buttonStyle(
-                                .borderedProminent
-                            )
-                        }
-
-                        if loading {
-                            ProgressView(
-                                "Loading contacts..."
-                            )
-                            .tint(YHUTheme.cyan)
-                        }
-
-                        if !errorText.isEmpty {
-                            VStack(
-                                alignment: .leading,
-                                spacing: 8
-                            ) {
-                                Text(errorText)
-                                    .foregroundColor(
-                                        .orange
-                                    )
-
-                                Button("Retry") {
-                                    Task {
-                                        await reload()
-                                    }
-                                }
-                            }
-                        }
-
-                        if loaded {
+                        if visibleContacts.isEmpty {
                             Text(
-                                "\(visibleContacts.count) of \(tab == .internalLead ? internalContacts.count : externalContacts.count) contacts"
+                                search.isEmpty
+                                    ? tab == .external
+                                        ? "No external contacts yet."
+                                        : "No Academy mission contacts yet."
+                                    : "No contacts match your search."
                             )
-                            .font(.caption)
                             .foregroundColor(
                                 YHUTheme.muted
                             )
-
-                            if visibleContacts.isEmpty {
-                                Text(
-                                    search.isEmpty
-                                        ? tab == .external
-                                            ? "No external contacts yet."
-                                            : "No Academy mission contacts yet."
-                                        : "No contacts match your search."
-                                )
-                                .foregroundColor(
-                                    YHUTheme.muted
-                                )
-                                .padding(18)
-                            } else {
-                                LazyVGrid(
-                                    columns: [
-                                        GridItem(.adaptive(minimum: 280), spacing: 11)
-                                    ],
-                                    spacing: 11
-                                ) {
-                                    ForEach(
-                                        visibleContacts
-                                    ) { contact in
-                                        contactCard(
-                                            contact
-                                        )
-                                    }
+                            .padding(18)
+                        } else {
+                            LazyVGrid(
+                                columns: [
+                                    GridItem(.adaptive(minimum: 280), spacing: 11)
+                                ],
+                                spacing: 11
+                            ) {
+                                ForEach(
+                                    visibleContacts
+                                ) { contact in
+                                    contactCard(
+                                        contact
+                                    )
                                 }
                             }
                         }
                     }
-                    .frame(maxWidth: 1040)
-                    .frame(maxWidth: .infinity)
-                    .padding(16)
                 }
-                .refreshable {
-                    await reload()
-                }
+                .frame(maxWidth: 1040)
+                .frame(maxWidth: .infinity)
+                .padding(16)
             }
-            .navigationTitle("My Contacts")
-            .navigationBarTitleDisplayMode(
-                .inline
-            )
-            .toolbar {
-                ToolbarItemGroup(
-                    placement: .navigationBarTrailing
-                ) {
-                    Button {
-                        Task {
-                            await reload()
-                        }
-                    } label: {
-                        Image(
-                            systemName: "arrow.clockwise"
-                        )
+            .refreshable {
+                await reload()
+            }
+        }
+        .navigationTitle("My Contacts")
+        .navigationBarTitleDisplayMode(
+            .inline
+        )
+        .toolbar {
+            ToolbarItemGroup(
+                placement: .navigationBarTrailing
+            ) {
+                Button {
+                    Task {
+                        await reload()
                     }
-                    .disabled(loading)
+                } label: {
+                    Image(
+                        systemName: "arrow.clockwise"
+                    )
+                }
+                .disabled(loading)
 
+                if showsNavigationShell {
                     Button("Done") {
                         dismiss()
                     }
                 }
             }
         }
-        .navigationViewStyle(.stack)
+    }
+
+    var body: some View {
+        Group {
+            if showsNavigationShell {
+                NavigationView { screen }
+                    .navigationViewStyle(.stack)
+            } else {
+                screen
+            }
+        }
         .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
