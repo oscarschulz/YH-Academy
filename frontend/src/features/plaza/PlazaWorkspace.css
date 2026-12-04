@@ -23,10 +23,12 @@
 }
 
 .yh-plaza-react-hero {
-  padding: 24px;
+  padding: clamp(18px, 2.5vw, 28px);
   border: 1px solid rgba(148, 163, 184, 0.16);
-  border-radius: 24px;
-  background: rgba(15, 23, 42, 0.56);
+  border-radius: 20px;
+  background: var(--yhu-glass-panel, rgba(11, 24, 42, .92));
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
   min-width: 0;
   gap: 18px;
 }

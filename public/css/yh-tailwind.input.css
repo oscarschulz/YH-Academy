@@ -16124,7 +16124,7 @@ body.yh-dashboard-inline-embed-body[data-yh-dashboard-embedded-academy-section="
 body.yh-dashboard-inline-embed-body[data-yh-dashboard-inline-active-target="roadmap"]
   .roadmap-mission-day-card.is-completed {
   border-color: rgba(34, 197, 94, 0.24) !important;
-  background: rgba(34, 197, 94, 0.045) !important;
+  background: rgba(11, 24, 42, .92) !important;
 }
 
 body[data-yh-view="academy"][data-yh-page="academy"] .roadmap-clean-hero h2,

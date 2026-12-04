@@ -3928,12 +3928,12 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
         background:
             radial-gradient(
                 circle at 16% -4%,
-                rgba(216, 180, 105, 0.15),
+                rgba(56, 189, 248, 0.08),
                 transparent 36%
             ),
             linear-gradient(
                 180deg,
-                rgba(38, 29, 28, 0.98),
+                rgba(8, 21, 42, 0.98),
                 rgba(10, 11, 24, 0.97)
             );
     }

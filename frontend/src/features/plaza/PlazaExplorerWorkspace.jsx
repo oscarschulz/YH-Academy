@@ -6,7 +6,6 @@ import {
   useState,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
-import './PlazaWorkspace.css'
 import PlazaFeedWorkspace from './PlazaFeedWorkspace.jsx'
 
 export default function PlazaExplorerWorkspace({

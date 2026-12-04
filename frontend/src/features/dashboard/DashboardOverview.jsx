@@ -805,22 +805,25 @@ export default function DashboardOverview({
 
   async function openDivision(config) {
     if (busy) return
-    setBusy(config.access)
+    const destination = {
+      academy: '/academy',
+      plazas: '/plaza',
+      federation: '/federation',
+    }[config.access]
 
+    // Only the destination's server check decides whether content can render.
+    if (destination && access[config.access]?.approved) {
+      navigate(destination)
+      return
+    }
+
+    setBusy(config.access)
     try {
       const state = await verifyDivisionAccess(config.access)
       setAccess(current => ({ ...current, [config.access]: state }))
 
-      if (state?.approved) {
-        const destination = {
-          academy: '/academy',
-          plazas: '/plaza',
-          federation: '/federation'
-        }[config.access]
-
-        if (destination) {
-          navigate(destination)
-        }
+      if (state?.approved && destination) {
+        navigate(destination)
       } else {
         onDivisionOpen?.(config.access, state)
       }

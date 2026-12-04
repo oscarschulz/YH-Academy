@@ -42816,6 +42816,8 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
     max-height: 530px;
 
     display: grid;
+    align-content: start;
+    grid-auto-rows: max-content;
     gap: 8px;
 
     overflow-y: auto;

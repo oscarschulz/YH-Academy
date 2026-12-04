@@ -1,4 +1,20 @@
-import { apiFetch } from '../../services/api/apiClient'
+import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
+
+const pendingAccessRequests = new Map()
+
+// Join concurrent requests from the same session, but never reuse a completed decision.
+function requestAccess(url) {
+  const token = getStoredAuthToken()
+  if (!token) return apiFetch(url, { method: 'GET', cache: 'no-store' })
+  const existing = pendingAccessRequests.get(url)
+  if (existing?.token === token) return existing.task
+
+  const task = apiFetch(url, { method: 'GET', cache: 'no-store' }).finally(() => {
+    if (pendingAccessRequests.get(url)?.task === task) pendingAccessRequests.delete(url)
+  })
+  pendingAccessRequests.set(url, { token, task })
+  return task
+}
 
 export const DASHBOARD_ACCESS_CACHE_KEYS = {
   academy: 'yh_academy_membership_status_v1',
@@ -100,9 +116,7 @@ export function isFederationApproved(snapshot = {}) {
 }
 
 export async function fetchAcademyAccess() {
-  const result = await apiFetch('/api/academy/membership-status', {
-    method: 'GET',
-  })
+  const result = await requestAccess('/api/academy/membership-status')
 
   const application =
     result?.application &&
@@ -157,9 +171,7 @@ export async function fetchAcademyAccess() {
 }
 
 export async function fetchPlazaAccess() {
-  const result = await apiFetch('/api/plaza/application-status', {
-    method: 'GET',
-  })
+  const result = await requestAccess('/api/plaza/application-status')
 
   const application =
     result?.application &&
@@ -201,9 +213,7 @@ export async function fetchPlazaAccess() {
 }
 
 export async function fetchFederationAccess() {
-  const result = await apiFetch('/api/federation/application-status', {
-    method: 'GET',
-  })
+  const result = await requestAccess('/api/federation/application-status')
 
   const application =
     result?.application &&

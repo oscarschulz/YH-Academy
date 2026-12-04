@@ -232,8 +232,9 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 
 body[data-yh-view="hub"][data-yh-page="dashboard"]
 .yh-game-division-card {
-    display: grid;
-    align-content: start;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
     gap: 12px;
     min-height: 294px;
     padding: 18px;
@@ -259,12 +260,12 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
     background:
         radial-gradient(
             circle at 14% -8%,
-            rgba(211, 178, 112, 0.12),
+            rgba(56, 189, 248, 0.08),
             transparent 32%
         ),
         linear-gradient(
             180deg,
-            rgba(34, 27, 28, 0.95),
+            rgba(8, 21, 42, 0.95),
             rgba(8, 11, 24, 0.94)
         );
 }
@@ -397,6 +398,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 body[data-yh-view="hub"][data-yh-page="dashboard"]
 .yh-game-next-objective {
     min-height: 58px;
+    margin-top: auto;
     display: grid;
     align-content: start;
     gap: 5px;
@@ -418,7 +420,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 .yh-game-division-action {
     width: 100%;
     min-height: 42px;
-    margin-top: auto;
+    flex: 0 0 auto;
 
     border: 1px solid rgba(88, 177, 255, 0.28);
     border-radius: 10px;
@@ -1029,7 +1031,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
     body[data-yh-view="hub"][data-yh-page="dashboard"]
     .yh-game-division-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
+        align-items: stretch;
         gap: 12px;
     }
 
@@ -3441,7 +3443,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
     gap: 10px;
     padding: 11px;
     border: 1px solid rgba(211, 178, 112, 0.14);
-    background: rgba(211, 178, 112, 0.035);
+    background: rgba(94, 153, 220, 0.055);
 }
 
 body[data-yh-view="hub"][data-yh-page="dashboard"]
@@ -3506,7 +3508,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
     gap: 4px;
     padding: 9px;
     border-left: 2px solid rgba(211, 178, 112, 0.65);
-    background: rgba(211, 178, 112, 0.035);
+    background: rgba(94, 153, 220, 0.055);
 }
 
 body[data-yh-view="hub"][data-yh-page="dashboard"]

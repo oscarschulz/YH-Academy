@@ -10318,7 +10318,7 @@ body.yh-dashboard-inline-embed-body[data-yh-dashboard-embedded-academy-section=r
 
 body.yh-dashboard-inline-embed-body[data-yh-dashboard-embedded-academy-section=roadmap] .roadmap-mission-day-card.is-completed,body.yh-dashboard-inline-embed-body[data-yh-dashboard-inline-active-target=roadmap] .roadmap-mission-day-card.is-completed,body[data-yh-view=academy][data-yh-page=academy] .roadmap-mission-day-card.is-completed {
   border-color:rgba(34,197,94,.24)!important;
-  background:rgba(34,197,94,.045)!important
+  background:rgba(11, 24, 42, .92)!important
 }
 
 body.yh-dashboard-inline-embed-body[data-yh-dashboard-embedded-academy-section=roadmap] .academy-roadmap-tab-panel-card h3,body.yh-dashboard-inline-embed-body[data-yh-dashboard-embedded-academy-section=roadmap] .roadmap-clean-hero h2,body.yh-dashboard-inline-embed-body[data-yh-dashboard-embedded-academy-section=roadmap] .roadmap-mission-board-head h3,body.yh-dashboard-inline-embed-body[data-yh-dashboard-inline-active-target=roadmap] .academy-roadmap-tab-panel-card h3,body.yh-dashboard-inline-embed-body[data-yh-dashboard-inline-active-target=roadmap] .roadmap-clean-hero h2,body.yh-dashboard-inline-embed-body[data-yh-dashboard-inline-active-target=roadmap] .roadmap-mission-board-head h3,body[data-yh-view=academy][data-yh-page=academy] .academy-roadmap-tab-panel-card h3,body[data-yh-view=academy][data-yh-page=academy] .roadmap-clean-hero h2,body[data-yh-view=academy][data-yh-page=academy] .roadmap-mission-board-head h3 {

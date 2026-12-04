@@ -8,7 +8,71 @@
   .yh-l09-login-card,
   .yh-l10-signup-card,
   .yh-game-division-card,
-  .academy-home-readiness-hero,
+  .academy-home-readiness-panel,
+  .yh-game-leaderboard-card,
+  .yh-game-side-card,
+  .yh-game-squad-card,
+  .academy-roadmap-overview,
+  .academy-community-hero,
+  .academy-home-panel:not(.academy-home-readiness-panel),
+  .academy-feed-composer-card,
+  .academy-mission-playbook-card,
+  .academy-mission-playbook-detail-card,
+  .yhae-roadmap-intake-hero,
+  .yhae-roadmap-submit-panel,
+  .yh-federation-referral-panel,
+  .yh-federation-request-payment-panel,
+  .yhu-profile-card,
+  .yhu-wallet-panel,
+  .yhu-wallet-withdraw-panel,
+  .roadmap-transform-card:not(.roadmap-mission-board),
+  .roadmap-mission-day-card,
+  .academy-feed-card,
+  .yhae-mission-track-card,
+  .yhae-missions-only-panel,
+  .yh-plaza-directory-card,
+  .yh-plaza-feed-react-card,
+  .yh-plaza-request-card,
+  .yh-plaza-atlas-card,
+  .yh-plaza-meetup-card,
+  .yh-plaza-opportunity-card,
+  .yh-plaza-region-card,
+  .yh-plaza-patron-benefit-grid > article,
+  .yh-plaza-patron-status,
+  .yh-plaza-react-metrics > article,
+  .yh-plaza-react-signal-grid > article,
+  .yh-plaza-react-zone,
+  .yh-plaza-inbox-summary > article,
+  .yh-plaza-directory-composer,
+  .yh-plaza-opportunity-composer,
+  .yh-plaza-region-composer,
+  .yh-plaza-inbox-card-react,
+  .yh-plaza-meetup-form,
+  .yh-plaza-meetup-card-react,
+  .yh-plaza-conversations-shell,
+  .yh-plaza-conversation-empty,
+  .yh-plaza-feed-react-composer,
+  .yh-plaza-bridge-card-react,
+  .yh-plaza-bridge-form,
+  .yh-plaza-directory-card-react,
+  .yh-plaza-opportunity-card-react,
+  .yh-plaza-atlas-card-react,
+  .yh-plaza-region-card-react,
+  .yh-plaza-request-card-react,
+  .yh-plaza-request-form,
+  .yh-plaza-patron-form,
+  .yh-plaza-patron-desk-card,
+  .yh-plaza-patron-desk-section,
+  .yh-plaza-notification-card,
+  .yh-federation-command-card,
+  .yh-federation-connect-card,
+  .yh-federation-deal-card,
+  .yh-federation-directory-card,
+  .yh-federation-referral-code-card,
+  .yh-federation-request-card,
+  .yhu-wallet-ledger-card,
+  .yhu-wallet-method-card,
+  .yhu-wallet-stat-card:not(.is-primary),
   .academy-lead-missions-hero,
   .academy-ai-coach-rect-card,
   .yhae-hero,
@@ -25,7 +89,8 @@
   .yhu-profile-hero,
   .yhu-wallet-stat-card.is-primary,
   .yh-dashboard-settings-card,
-  .yh-dashboard-dm-shell,
+  .yh-dashboard-dm-head,
+  .yh-dashboard-dm-layout,
   .yh-business-chats-hero,
   .admin-auth-card,
   .admin-shell .analytics-hero-card,
@@ -34,13 +99,72 @@
   .yh-plaza-react-panel,
   .yh-resources-inline-view,
   .yhu-wallet-division-card,
-  .yh-dashboard-settings-section,
+  .yh-business-chats-stats > article,
+  .yh-business-chats-card,
+  .yh-business-chat-thread,
+  .yh-business-chat-thread-list,
+  .yh-dashboard-settings-subscription-card:not(.yh-dashboard-settings-danger-card),
+  .academy-mission-playbook-section,
   .admin-shell .panel-card:not(.analytics-hero-card)
 ) {
   position: relative;
 }
 
-:where(.yh-plaza-react-panel, .yh-resources-inline-view, .yhu-wallet-division-card, .yh-dashboard-settings-section, .admin-shell .panel-card:not(.analytics-hero-card), [data-yhu-metallic-panel="secondary"]) {
+:where(
+  .roadmap-transform-card:not(.roadmap-mission-board),
+  .roadmap-mission-day-card,
+  .academy-feed-card,
+  .yhae-mission-track-card,
+  .yhae-missions-only-panel,
+  .yh-plaza-directory-card,
+  .yh-plaza-feed-react-card,
+  .yh-plaza-request-card,
+  .yh-plaza-atlas-card,
+  .yh-plaza-meetup-card,
+  .yh-plaza-opportunity-card,
+  .yh-plaza-region-card,
+  .yh-plaza-patron-benefit-grid > article,
+  .yh-plaza-patron-status,
+  .yh-plaza-react-metrics > article,
+  .yh-plaza-react-signal-grid > article,
+  .yh-plaza-react-zone,
+  .yh-plaza-inbox-summary > article,
+  .yh-plaza-directory-composer,
+  .yh-plaza-opportunity-composer,
+  .yh-plaza-region-composer,
+  .yh-plaza-inbox-card-react,
+  .yh-plaza-meetup-form,
+  .yh-plaza-meetup-card-react,
+  .yh-plaza-conversations-shell,
+  .yh-plaza-conversation-empty,
+  .yh-plaza-feed-react-composer,
+  .yh-plaza-bridge-card-react,
+  .yh-plaza-bridge-form,
+  .yh-plaza-directory-card-react,
+  .yh-plaza-opportunity-card-react,
+  .yh-plaza-atlas-card-react,
+  .yh-plaza-region-card-react,
+  .yh-plaza-request-card-react,
+  .yh-plaza-request-form,
+  .yh-plaza-patron-form,
+  .yh-plaza-patron-desk-card,
+  .yh-plaza-patron-desk-section,
+  .yh-plaza-notification-card,
+  .yh-federation-command-card,
+  .yh-federation-connect-card,
+  .yh-federation-deal-card,
+  .yh-federation-directory-card,
+  .yh-federation-referral-code-card,
+  .yh-federation-request-card,
+  .yhu-wallet-ledger-card,
+  .yhu-wallet-method-card,
+  .yhu-wallet-stat-card:not(.is-primary),
+  .yh-plaza-react-panel, .yh-resources-inline-view, .yhu-wallet-division-card, .yh-business-chats-stats > article,
+  .yh-business-chats-card,
+  .yh-business-chat-thread,
+  .yh-business-chat-thread-list,
+  .yh-dashboard-settings-subscription-card:not(.yh-dashboard-settings-danger-card),
+  .academy-mission-playbook-section, .admin-shell .panel-card:not(.analytics-hero-card), [data-yhu-metallic-panel="secondary"]) {
   --yhu-trim-opacity: .63;
   --yhu-trim-size: 1px;
 }
@@ -53,7 +177,71 @@
   .yh-l09-login-card,
   .yh-l10-signup-card,
   .yh-game-division-card,
-  .academy-home-readiness-hero,
+  .academy-home-readiness-panel,
+  .yh-game-leaderboard-card,
+  .yh-game-side-card,
+  .yh-game-squad-card,
+  .academy-roadmap-overview,
+  .academy-community-hero,
+  .academy-home-panel:not(.academy-home-readiness-panel),
+  .academy-feed-composer-card,
+  .academy-mission-playbook-card,
+  .academy-mission-playbook-detail-card,
+  .yhae-roadmap-intake-hero,
+  .yhae-roadmap-submit-panel,
+  .yh-federation-referral-panel,
+  .yh-federation-request-payment-panel,
+  .yhu-profile-card,
+  .yhu-wallet-panel,
+  .yhu-wallet-withdraw-panel,
+  .roadmap-transform-card:not(.roadmap-mission-board),
+  .roadmap-mission-day-card,
+  .academy-feed-card,
+  .yhae-mission-track-card,
+  .yhae-missions-only-panel,
+  .yh-plaza-directory-card,
+  .yh-plaza-feed-react-card,
+  .yh-plaza-request-card,
+  .yh-plaza-atlas-card,
+  .yh-plaza-meetup-card,
+  .yh-plaza-opportunity-card,
+  .yh-plaza-region-card,
+  .yh-plaza-patron-benefit-grid > article,
+  .yh-plaza-patron-status,
+  .yh-plaza-react-metrics > article,
+  .yh-plaza-react-signal-grid > article,
+  .yh-plaza-react-zone,
+  .yh-plaza-inbox-summary > article,
+  .yh-plaza-directory-composer,
+  .yh-plaza-opportunity-composer,
+  .yh-plaza-region-composer,
+  .yh-plaza-inbox-card-react,
+  .yh-plaza-meetup-form,
+  .yh-plaza-meetup-card-react,
+  .yh-plaza-conversations-shell,
+  .yh-plaza-conversation-empty,
+  .yh-plaza-feed-react-composer,
+  .yh-plaza-bridge-card-react,
+  .yh-plaza-bridge-form,
+  .yh-plaza-directory-card-react,
+  .yh-plaza-opportunity-card-react,
+  .yh-plaza-atlas-card-react,
+  .yh-plaza-region-card-react,
+  .yh-plaza-request-card-react,
+  .yh-plaza-request-form,
+  .yh-plaza-patron-form,
+  .yh-plaza-patron-desk-card,
+  .yh-plaza-patron-desk-section,
+  .yh-plaza-notification-card,
+  .yh-federation-command-card,
+  .yh-federation-connect-card,
+  .yh-federation-deal-card,
+  .yh-federation-directory-card,
+  .yh-federation-referral-code-card,
+  .yh-federation-request-card,
+  .yhu-wallet-ledger-card,
+  .yhu-wallet-method-card,
+  .yhu-wallet-stat-card:not(.is-primary),
   .academy-lead-missions-hero,
   .academy-ai-coach-rect-card,
   .yhae-hero,
@@ -70,7 +258,8 @@
   .yhu-profile-hero,
   .yhu-wallet-stat-card.is-primary,
   .yh-dashboard-settings-card,
-  .yh-dashboard-dm-shell,
+  .yh-dashboard-dm-head,
+  .yh-dashboard-dm-layout,
   .yh-business-chats-hero,
   .admin-auth-card,
   .admin-shell .analytics-hero-card,
@@ -79,7 +268,12 @@
   .yh-plaza-react-panel,
   .yh-resources-inline-view,
   .yhu-wallet-division-card,
-  .yh-dashboard-settings-section,
+  .yh-business-chats-stats > article,
+  .yh-business-chats-card,
+  .yh-business-chat-thread,
+  .yh-business-chat-thread-list,
+  .yh-dashboard-settings-subscription-card:not(.yh-dashboard-settings-danger-card),
+  .academy-mission-playbook-section,
   .admin-shell .panel-card:not(.analytics-hero-card)
 )::after {
   content: "";
@@ -101,7 +295,71 @@
   .yh-l09-login-card,
   .yh-l10-signup-card,
   .yh-game-division-card,
-  .academy-home-readiness-hero,
+  .academy-home-readiness-panel,
+  .yh-game-leaderboard-card,
+  .yh-game-side-card,
+  .yh-game-squad-card,
+  .academy-roadmap-overview,
+  .academy-community-hero,
+  .academy-home-panel:not(.academy-home-readiness-panel),
+  .academy-feed-composer-card,
+  .academy-mission-playbook-card,
+  .academy-mission-playbook-detail-card,
+  .yhae-roadmap-intake-hero,
+  .yhae-roadmap-submit-panel,
+  .yh-federation-referral-panel,
+  .yh-federation-request-payment-panel,
+  .yhu-profile-card,
+  .yhu-wallet-panel,
+  .yhu-wallet-withdraw-panel,
+  .roadmap-transform-card:not(.roadmap-mission-board),
+  .roadmap-mission-day-card,
+  .academy-feed-card,
+  .yhae-mission-track-card,
+  .yhae-missions-only-panel,
+  .yh-plaza-directory-card,
+  .yh-plaza-feed-react-card,
+  .yh-plaza-request-card,
+  .yh-plaza-atlas-card,
+  .yh-plaza-meetup-card,
+  .yh-plaza-opportunity-card,
+  .yh-plaza-region-card,
+  .yh-plaza-patron-benefit-grid > article,
+  .yh-plaza-patron-status,
+  .yh-plaza-react-metrics > article,
+  .yh-plaza-react-signal-grid > article,
+  .yh-plaza-react-zone,
+  .yh-plaza-inbox-summary > article,
+  .yh-plaza-directory-composer,
+  .yh-plaza-opportunity-composer,
+  .yh-plaza-region-composer,
+  .yh-plaza-inbox-card-react,
+  .yh-plaza-meetup-form,
+  .yh-plaza-meetup-card-react,
+  .yh-plaza-conversations-shell,
+  .yh-plaza-conversation-empty,
+  .yh-plaza-feed-react-composer,
+  .yh-plaza-bridge-card-react,
+  .yh-plaza-bridge-form,
+  .yh-plaza-directory-card-react,
+  .yh-plaza-opportunity-card-react,
+  .yh-plaza-atlas-card-react,
+  .yh-plaza-region-card-react,
+  .yh-plaza-request-card-react,
+  .yh-plaza-request-form,
+  .yh-plaza-patron-form,
+  .yh-plaza-patron-desk-card,
+  .yh-plaza-patron-desk-section,
+  .yh-plaza-notification-card,
+  .yh-federation-command-card,
+  .yh-federation-connect-card,
+  .yh-federation-deal-card,
+  .yh-federation-directory-card,
+  .yh-federation-referral-code-card,
+  .yh-federation-request-card,
+  .yhu-wallet-ledger-card,
+  .yhu-wallet-method-card,
+  .yhu-wallet-stat-card:not(.is-primary),
   .academy-lead-missions-hero,
   .academy-ai-coach-rect-card,
   .yhae-hero,
@@ -118,7 +376,8 @@
   .yhu-profile-hero,
   .yhu-wallet-stat-card.is-primary,
   .yh-dashboard-settings-card,
-  .yh-dashboard-dm-shell,
+  .yh-dashboard-dm-head,
+  .yh-dashboard-dm-layout,
   .yh-business-chats-hero,
   .admin-auth-card,
   .admin-shell .analytics-hero-card,
@@ -127,7 +386,12 @@
   .yh-plaza-react-panel,
   .yh-resources-inline-view,
   .yhu-wallet-division-card,
-  .yh-dashboard-settings-section,
+  .yh-business-chats-stats > article,
+  .yh-business-chats-card,
+  .yh-business-chat-thread,
+  .yh-business-chat-thread-list,
+  .yh-dashboard-settings-subscription-card:not(.yh-dashboard-settings-danger-card),
+  .academy-mission-playbook-section,
   .admin-shell .panel-card:not(.analytics-hero-card)
 )::after {
   border: 0;
@@ -137,4 +401,135 @@
   mask-composite: exclude;
 }
 }
+}
+
+/* Keep page texture off the text while leaving it visible between panels. */
+:root {
+  --yhu-glass-panel: rgba(11, 24, 42, .92);
+  --yhu-dialog-surface: linear-gradient(160deg, #12233b 0%, #0b1729 50%, #080f1c 100%);
+  --yhu-dialog-scrim: rgba(3, 8, 17, .74);
+}
+
+.roadmap-clean-shell :is(.academy-roadmap-overview, .roadmap-transform-card:not(.roadmap-mission-board), .roadmap-mission-day-card) {
+  background: var(--yhu-glass-panel);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+.roadmap-clean-shell .roadmap-mission-day-card[class] {
+  background: var(--yhu-glass-panel);
+}
+.roadmap-clean-shell .roadmap-mission-day-card.is-in-progress {
+  background: rgba(15, 35, 57, .93);
+}
+
+/* The backdrop blurs the page, not the modal contents. */
+:is(.modal-overlay, .academy-lead-modal, .academy-voice-create-overlay, .yh-confirm-overlay,
+    .yh-react-crop-overlay, .yhu-p2-crop-overlay, .yhu-profile-editor-overlay,
+    .yh-mobile-command-backdrop, .yh-dashboard-assistant-backdrop, .drawer-backdrop) {
+  background-color: var(--yhu-dialog-scrim);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+@media (forced-colors: none) {
+:is(.modal-overlay > .modal-content:not(.yh-universe-image-lightbox-dialog), .modal-overlay > .modal-card,
+    .yh-dashboard-division-apply-card, .yh-federation-apply-card, .academy-lead-modal-card,
+    .academy-voice-create-dialog, .academy-mission-guide-dialog, .yhu-profile-editor-panel, .yhu-p2-crop-panel,
+    .yh-confirm-card, .yh-game-squad-modal-card, .yh-mobile-command-panel,
+    .yh-dashboard-profile-modal-card, .admin-shell .detail-drawer[aria-modal="true"]) {
+    border: 1px solid transparent;
+    background: var(--yhu-dialog-surface) padding-box, var(--yhu-metallic-gold) border-box;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .52);
+  }
+}
+
+/* The application wizard is also rendered outside the legacy dashboard body attributes. */
+#academy-apply-modal.yh-dashboard-division-apply-modal,
+.modal-overlay.yh-dashboard-division-apply-modal {
+  background: var(--yhu-dialog-scrim);
+  padding: clamp(12px, 2.8vw, 28px);
+}
+
+#academy-apply-modal > .yh-dashboard-division-apply-card,
+.modal-overlay > .yh-dashboard-division-apply-card {
+  box-sizing: border-box;
+  width: min(100%, 700px);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: 0;
+  padding: clamp(18px, 4.6vw, 38px);
+  padding-top: clamp(52px, 6vw, 60px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px;
+  clip-path: none;
+}
+
+@media (forced-colors: active) {
+:is(.modal-overlay > .modal-content:not(.yh-universe-image-lightbox-dialog), .modal-overlay > .modal-card,
+    .yh-dashboard-division-apply-card, .yh-federation-apply-card, .academy-lead-modal-card,
+    .academy-voice-create-dialog, .academy-mission-guide-dialog, .yhu-profile-editor-panel, .yhu-p2-crop-panel,
+    .yh-confirm-card, .yh-game-squad-modal-card, .yh-mobile-command-panel,
+    .yh-dashboard-profile-modal-card, .admin-shell .detail-drawer[aria-modal="true"]) { background: Canvas; border-color: CanvasText; }
+  :is(.modal-overlay, .academy-lead-modal, .academy-voice-create-overlay, .yh-confirm-overlay) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Plaza panels share a readable surface while chips, fields and chat bubbles keep their roles. */
+:is(.yh-plaza-directory-composer,
+    .yh-plaza-opportunity-composer,
+    .yh-plaza-region-composer,
+    .yh-plaza-react-metrics > article,
+    .yh-plaza-react-signal-grid > article,
+    .yh-plaza-react-zone,
+    .yh-plaza-inbox-summary > article,
+    .yh-plaza-inbox-card-react,
+    .yh-plaza-meetup-form,
+    .yh-plaza-meetup-card-react,
+    .yh-plaza-conversation-empty,
+    .yh-plaza-feed-react-composer,
+    .yh-plaza-bridge-card-react,
+    .yh-plaza-bridge-form,
+    .yh-plaza-directory-card-react,
+    .yh-plaza-opportunity-card-react,
+    .yh-plaza-atlas-card-react,
+    .yh-plaza-region-card-react,
+    .yh-plaza-request-card-react,
+    .yh-plaza-request-form,
+    .yh-plaza-patron-form,
+    .yh-plaza-patron-desk-card,
+    .yh-plaza-patron-desk-section,
+    .yh-plaza-notification-card,
+    .yh-plaza-patron-benefit-grid > article,
+    .yh-plaza-patron-status) {
+  background-color: var(--yhu-glass-panel);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+.yh-plaza-conversations-shell {
+  background-color: var(--yhu-glass-panel);
+}
+
+/* Frame the actual padded surface, not a bare heading or the chat message itself. */
+.yh-dashboard-dm-head {
+  box-sizing: border-box;
+  padding: 14px clamp(14px, 2vw, 20px);
+  border-radius: 16px;
+}
+.yh-dashboard-dm-layout { border-radius: 16px; }
+.yh-dashboard-dm-room {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: 11px;
+}
+:is(.academy-home-readiness-panel, .academy-mission-playbook-detail-card) {
+  background-color: var(--yhu-glass-panel);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+.academy-mission-playbook-detail-card > .academy-mission-playbook-sections-grid + .academy-mission-playbook-sections-grid {
+  margin-block-start: 10px;
 }

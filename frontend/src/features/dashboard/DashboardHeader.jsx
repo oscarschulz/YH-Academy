@@ -170,9 +170,13 @@ export default function DashboardHeader({
     division,
     workspaceKey,
   ) => {
-    setBusyDivision(
-      division,
-    )
+    // A prior approval can pick a destination, but its route still verifies access.
+    if (accessStates[division]?.approved) {
+      openApprovedWorkspace(division, workspaceKey)
+      return
+    }
+
+    setBusyDivision(division)
 
     try {
       const state =

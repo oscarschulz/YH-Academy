@@ -953,7 +953,7 @@ export default function AcademyRoadmapBuilder({
   return createPortal(
     <div id="academy-roadmap-modal" className="modal-overlay yhu-academy-p1" role="dialog" aria-modal="true" aria-label="Academy Roadmap Builder"
       style={{zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center',padding:20}}>
-      <div className="modal-content hide-scrollbar" style={{position:'relative',maxWidth:720,width:'100%',maxHeight:'85vh',overflowY:'auto',padding:'3rem 2.5rem',background:'var(--panel-dark)',border:'1px solid rgba(255,255,255,.1)',borderRadius:20}}>
+      <div className="modal-content hide-scrollbar" style={{position:'relative',maxWidth:720,width:'100%',maxHeight:'85vh',overflowY:'auto',padding:'3rem 2.5rem',borderRadius:20}}>
         <button type="button" id="close-academy-roadmap" aria-label="Close Roadmap Builder" disabled={busy} onClick={onClose}
           style={{position:'absolute',right:20,top:20,background:'rgba(255,255,255,.05)',border:0,color:'var(--text-muted)',padding:10,borderRadius:'50%'}}>✖</button>
         <form id="form-academy-roadmap" ref={formRef} className="roadmap-builder-form" onSubmit={event => {
