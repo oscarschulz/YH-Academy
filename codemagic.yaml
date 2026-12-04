@@ -164,3 +164,46 @@ workflows:
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
+
+  yhu-ios-internal-upload:
+    name: YHU native 3.1.0 build 4 - Internal TestFlight only
+    integrations:
+      app_store_connect: "YHU Codemagic"
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: 26.4
+      ios_signing:
+        provisioning_profiles:
+          - yhu_app_store_profile_2026
+        certificates:
+          - "YHU Apple Distribution"
+    scripts:
+      - name: Prepare native SwiftUI project
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          test -f ios-native/YHUApp.swiftpm/Package.swift
+          test -f ios-native/YHUApp.swiftpm/Resources/Assets.xcassets/AppIcon.appiconset/Contents.json
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
+          xcodegen generate --spec project.yml
+      - name: Apply existing YHU App Store signing
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          xcode-project use-profiles --project YHUApp.xcodeproj --custom-export-options='{"testFlightInternalTestingOnly": true}'
+      - name: Archive and export signed native YHU IPA
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          xcode-project build-ipa --project YHUApp.xcodeproj --scheme YHUApp --config Release \
+            --archive-xcargs "MARKETING_VERSION=3.1.0 CURRENT_PROJECT_VERSION=4 ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon"
+          test -s "$(find build/ios/ipa -maxdepth 1 -name '*.ipa' -print -quit)"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
