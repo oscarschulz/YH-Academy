@@ -237,8 +237,8 @@ struct YHUDivisionHomeView: View {
         .navigationTitle(approved && !workspaces.isEmpty ? "" : heading)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if approved && !workspaces.isEmpty {
-                ToolbarItem(placement: .principal) {
+            ToolbarItem(placement: .principal) {
+                if approved && !workspaces.isEmpty {
                     divisionMenu
                 }
             }
