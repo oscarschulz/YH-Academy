@@ -1,3 +1,4 @@
+import UniverseLoading from './UniverseLoading'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 
@@ -44,11 +45,7 @@ function FederationLegacyCheckoutRedirect() {
 export default function AppRouter() {
   return (
     <Suspense
-      fallback={
-        <main role="status" style={{ padding: 24 }}>
-          Loading YH Universe...
-        </main>
-      }
+      fallback={<UniverseLoading />}
     >
     <Routes>
       <Route

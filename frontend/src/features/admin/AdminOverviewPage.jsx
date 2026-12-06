@@ -337,7 +337,7 @@ export default function AdminOverviewPage() {
       <aside className="sidebar">
         <div className="brand-block">
           <div className="brand-mark">
-            <img src="/images/logo.png" alt="Young Hustlers Universe logo" />
+            <img src="/images/newlogojpg.jpg" alt="Young Hustlers Universe logo" />
           </div>
           <div>
             <h1>YH Admin</h1>
@@ -403,7 +403,7 @@ export default function AdminOverviewPage() {
           <div className="app-topbar-main">
             <div className="app-brand">
               <div className="app-brand-mark">
-                <img src="/images/logo.png" alt="Young Hustlers Universe logo" />
+                <img src="/images/newlogojpg.jpg" alt="Young Hustlers Universe logo" />
               </div>
               <div className="app-brand-copy">
                 <p className="eyebrow">Young Hustlers Universe</p>

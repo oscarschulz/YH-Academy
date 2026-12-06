@@ -234,47 +234,8 @@
   background: rgba(78, 18, 30, 0.96);
 }
 
-.yh-react-login-transition {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483590;
-  display: grid;
-  place-items: center;
-  background: rgba(1, 5, 13, 0.94);
-  backdrop-filter: blur(20px);
 }
 
-.yh-react-login-transition > div {
-  text-align: center;
-}
-
-.yh-react-login-transition img {
-  width: 92px;
-  height: 92px;
-  object-fit: contain;
-}
-
-.yh-react-login-transition p {
-  color: var(--yh-muted);
-}
-
-.yh-react-login-transition span {
-  display: block;
-  width: 34px;
-  height: 34px;
-  margin: 20px auto 0;
-  border: 3px solid rgba(91, 190, 255, 0.2);
-  border-top-color: #58c8ff;
-  border-radius: 50%;
-  animation: yh-react-spin 0.8s linear infinite;
-}
-}
-
-@keyframes yh-react-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 
 @layer yhu-foundation {
 

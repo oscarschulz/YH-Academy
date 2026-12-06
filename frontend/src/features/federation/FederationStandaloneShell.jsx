@@ -42,7 +42,7 @@ function FederationLoadingBar({ failed = false }) {
           }}
         >
           <img
-            src="/images/logo.avif"
+            src="/images/newlogojpg.jpg"
             alt="Young Hustlers"
             width={48}
             height={48}
@@ -238,7 +238,7 @@ export default function FederationStandaloneShell({ sectionId, children }) {
     >
       <header className="yhu-fed-spa-header">
         <div className="yhu-fed-spa-brand">
-          <img src="/images/logo.avif" alt="Young Hustlers" />
+          <img src="/images/newlogojpg.jpg" alt="Young Hustlers" />
           <strong>The Federation</strong>
         </div>
 

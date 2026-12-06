@@ -64,7 +64,7 @@ function Intake({ actions, busy }) {
         <p>Answer these setup questions so YH Academy can shape your Roadmap around your current level, focus, time, blockers, and target outcome.</p>
       </div>
       <aside>
-        <img src="/images/logo.avif" alt=""/>
+        <img src="/images/newlogojpg.jpg" alt=""/>
         <strong>One-Time Setup</strong>
         <span>After this, your Roadmap workspace becomes personalized.</span>
       </aside>
@@ -206,7 +206,7 @@ function Roadmap({ view, actions }) {
         <p>{roadmapOutcome}</p>
       </div>
       <aside>
-        <img src="/images/logo.avif" alt=""/>
+        <img src="/images/newlogojpg.jpg" alt=""/>
         <strong>{home.emptyRoadmap ? 'Setup Pending' : 'Active Roadmap'}</strong>
         <span>{home.emptyRoadmap
           ? 'Your roadmap shell is ready.'
@@ -366,7 +366,7 @@ export default function AcademyEmbedStage({ view, actions, busy }) {
             <p>{section.description}</p>
           </div>
           <aside>
-            <img src="/images/logo.avif" alt=""/>
+            <img src="/images/newlogojpg.jpg" alt=""/>
             <strong>Coming Next</strong>
             <span>This section will be connected after Roadmap and Missions.</span>
           </aside>
@@ -389,7 +389,7 @@ export default function AcademyEmbedStage({ view, actions, busy }) {
             <p>{view.message}</p>
           </div>
           <aside>
-            <img src="/images/logo.avif" alt=""/>
+            <img src="/images/newlogojpg.jpg" alt=""/>
             <strong>Generating</strong>
             <span>Attempt {view.attempt}</span>
           </aside>

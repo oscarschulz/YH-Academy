@@ -1959,8 +1959,10 @@ export default function AcademyRoadmapWorkspace({
         className="yh-dashboard-react-workspace"
         data-yh-dashboard-react-surface="academy-roadmap"
       >
-        <div className="yh-dashboard-settings-loading">
-          Loading Academy Roadmap...
+        <div className="academy-roadmap-loading-card" role="status">
+          <img src="/pwa/yhu-gold-64.png" alt="" width={42} height={42} />
+          <strong>Loading your Roadmap</strong>
+          <div className="academy-roadmap-loading-track" aria-hidden="true"><span /></div>
         </div>
       </section>
     )
@@ -2070,17 +2072,19 @@ export default function AcademyRoadmapWorkspace({
                 ? 'Refresh your Roadmap personalization answers.'
                 : 'Your personalized missions are being restored.')}
             </p>
-            <button type="button" className="academy-ui-button academy-ui-button--secondary"
-              disabled={refreshing}
-              onClick={() => { void load() }}>
-              {refreshing ? 'Refreshing...' : 'Refresh Roadmap'}
-            </button>
-            {needsRebuild && (
-              <button type="button" className="academy-ui-button academy-ui-button--primary"
-                onClick={() => setRoadmapBuilderMode('rebuild')}>
-                Rebuild Personalized Roadmap
+            <div className="academy-roadmap-setup-actions">
+              <button type="button" className="academy-ui-button academy-ui-button--secondary"
+                disabled={refreshing}
+                onClick={() => { void load() }}>
+                {refreshing ? 'Refreshing...' : 'Refresh Roadmap'}
               </button>
-            )}
+              {needsRebuild && (
+                <button type="button" className="academy-ui-button academy-ui-button--primary"
+                  onClick={() => setRoadmapBuilderMode('rebuild')}>
+                  Rebuild Personalized Roadmap
+                </button>
+              )}
+            </div>
             {needsRebuild && roadmapBuilderMode === 'rebuild' && (
               <AcademyRoadmapBuilder
                 mode="rebuild"

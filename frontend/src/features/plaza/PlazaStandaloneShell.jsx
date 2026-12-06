@@ -39,7 +39,7 @@ export function PlazaLoadingBar({ failed = false }) {
           boxShadow: '0 0 30px rgba(56,189,248,.12)',
         }}>
           <img
-            src="/images/logo.avif"
+            src="/images/newlogojpg.jpg"
             alt="Young Hustlers"
             width={48}
             height={48}
@@ -284,7 +284,7 @@ function PlazaStandaloneShell({ sectionId, onNavigate, children }) {
     <div className="yhu-plaza-spa-shell" data-yh-react-plaza-shell="standalone">
       <header className="yhu-plaza-spa-header">
         <div className="yhu-plaza-spa-brand">
-          <img src="/images/logo.avif" alt="" />
+          <img src="/images/newlogojpg.jpg" alt="" />
           <strong>The Plaza</strong>
         </div>
 

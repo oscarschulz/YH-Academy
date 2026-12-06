@@ -310,7 +310,7 @@ export default function DashboardHeader({
         className="yhu-nav-brand"
         onClick={handleDashboardClick}
       >
-        <img src="/images/logo.avif" alt="" />
+        <img src="/images/newlogojpg.jpg" alt="" />
         <strong>YH Universe</strong>
       </button>
 

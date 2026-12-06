@@ -1,0 +1,51 @@
+.yhu-universe-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483590;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  background: radial-gradient(ellipse at center, #142543, #070e1d 65%);
+  color: #f4f6fb;
+  text-align: center;
+}
+
+.yhu-universe-loading strong {
+  font-size: clamp(1rem, 4vw, 1.3rem);
+}
+
+.yhu-universe-loading p {
+  margin: 0;
+  color: #b8c8de;
+}
+
+.yhu-universe-loading-track {
+  width: min(100%, 200px);
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #28364c;
+}
+
+.yhu-universe-loading-track span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ad7431, #f6d68c);
+  animation: yhu-universe-loading-slide 1.25s ease-in-out infinite alternate;
+}
+
+@keyframes yhu-universe-loading-slide {
+  from { transform: translateX(0); }
+  to { transform: translateX(150%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yhu-universe-loading-track span {
+    animation: none;
+    width: 100%;
+  }
+}

@@ -127,7 +127,7 @@ export default function DashboardMobileShell({
     <div className="yh-mobile-app-shell" id="yh-mobile-app-shell" aria-label="YH Universe mobile app navigation">
       <header className="yh-mobile-app-header">
         <div className="yh-mobile-app-brand">
-          <img src="/images/logo.avif" alt="" className="yh-mobile-app-logo" aria-hidden="true" />
+          <img src="/images/newlogojpg.jpg" alt="" className="yh-mobile-app-logo" aria-hidden="true" />
           <div className="yh-mobile-app-title-wrap">
             <small id="yh-mobile-app-kicker">YH Universe</small>
             <strong id="yh-mobile-app-title">{headerTitle}</strong>

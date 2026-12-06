@@ -537,7 +537,7 @@ export default function DashboardSidebar({
     <nav className="yh-top-nav">
       <div className="nav-brand">
         <img
-          src="/images/logo.avif"
+          src="/images/newlogojpg.jpg"
           alt="YH Logo"
         />
 

@@ -1291,7 +1291,7 @@ export default function ProfileWorkspace({
             <div className="yhu-profile-loading-stack">
               <div className="yhu-profile-loading-emblem">
                 <img
-                  src="/images/logo.avif"
+                  src="/images/newlogojpg.jpg"
                   alt="Young Hustlers"
                   width={48}
                   height={48}

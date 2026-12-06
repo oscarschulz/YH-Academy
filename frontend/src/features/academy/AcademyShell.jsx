@@ -692,7 +692,7 @@ export function AcademyLoadingScreen({
           boxShadow: '0 0 30px rgba(56,189,248,.12)',
         }}>
           <img
-            src="/images/logo.avif"
+            src="/images/newlogojpg.jpg"
             alt="Young Hustlers"
             width={48}
             height={48}
@@ -1010,7 +1010,7 @@ export default function AcademyShell({
             )}
           </div>
 
-          <img src="/images/logo.avif" alt="YH Logo" />
+          <img src="/images/newlogojpg.jpg" alt="YH Logo" />
           <span>UNIVERSE</span>
         </div>
 
@@ -1366,7 +1366,7 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, children }) {
                 onClick={() => open('dashboard')}>← Go back to Universe</button>
             </div>
           </div>
-          <img src="/images/logo.avif" alt="YH Logo" />
+          <img src="/images/newlogojpg.jpg" alt="YH Logo" />
           <span>UNIVERSE</span>
         </div>
         <div className="nav-actions academy-universe-return-actions">

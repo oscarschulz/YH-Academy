@@ -149,7 +149,7 @@ function PlazaAccessGate({ access, onBack }) {
     <main className="yhu-plaza-access-screen">
       <section className="yhu-plaza-access-card">
         <div className="yhu-plaza-access-brand">
-          <img src="/images/logo.avif" alt="YH Logo" />
+          <img src="/images/newlogojpg.jpg" alt="YH Logo" />
           <span>YH Universe</span>
         </div>
 

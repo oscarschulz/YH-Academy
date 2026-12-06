@@ -1822,7 +1822,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card > .yh-game-federation-strategic-preview-v1,
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card > .yh-game-division-status,
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card > .yh-game-next-objective,
-    body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card > .yh-game-division-action {
+    body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card > .yh-game-division-footer {
         display: none;
     }
 

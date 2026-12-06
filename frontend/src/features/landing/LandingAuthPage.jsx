@@ -1,4 +1,6 @@
+import UniverseLoading from '../../app/UniverseLoading'
 import {
+  startTransition,
   useCallback,
   useEffect,
   useMemo,
@@ -7,6 +9,7 @@ import {
 } from 'react'
 
 import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
 
 import {
   io,
@@ -640,9 +643,8 @@ function YhuAerospaceCraft() {
   )
 }
 
-export default function LandingAuthPage({
-  initialMode = 'login',
-}) {
+export default function LandingAuthPage({ initialMode = 'login' }) {
+  const navigate = useNavigate()
   const [
     mode,
     setMode,
@@ -1157,24 +1159,16 @@ export default function LandingAuthPage({
           true,
         )
 
-        window.setTimeout(
-          () => {
-            const redirect = new URLSearchParams(
-              window.location.search
-            ).get('redirect')?.trim().toLowerCase()
+        const redirect = new URLSearchParams(window.location.search)
+          .get('redirect')?.trim().toLowerCase()
+        const destination = redirect === 'plaza' ? '/plaza' : '/dashboard'
 
-            const destination = redirect === 'plaza'
-              ? '/plaza'
-              : '/dashboard'
-
-            window.location.assign(
-              `${destination}?auth=${Date.now()}`,
-            )
-          },
-          450,
-        )
+        // Keep the current progress view visible while the next route loads.
+        startTransition(() => {
+          navigate(`${destination}?auth=${Date.now()}`, { replace: true })
+        })
       },
-      [],
+      [navigate],
     )
 
   const handleDeleted =
@@ -2074,14 +2068,7 @@ export default function LandingAuthPage({
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {postLogin && (
-        <div className="yh-react-login-transition" role="status">
-          <div>
-            <img src="/images/logo.png" alt="" />
-            <h2>Entering Universe</h2>
-            <p>Syncing your access and preparing your dashboard.</p>
-            <span />
-          </div>
-        </div>
+        <UniverseLoading title="Entering Universe" description="Preparing your workspace." />
       )}
 
       {landingVisible ? (
@@ -2095,7 +2082,7 @@ export default function LandingAuthPage({
               className="yh-l09-wordmark"
               aria-label="Young Hustlers Universe home"
             >
-              <img src="/images/logo.png" alt="" />
+              <img src="/images/newlogojpg.jpg" alt="" />
               <span>
                 <strong>YOUNG HUSTLERS</strong>
                 <small>UNIVERSE</small>
@@ -2191,7 +2178,7 @@ export default function LandingAuthPage({
                 <div className="yh-l09-orbit-core">
                   <div className="yh-l09-core-ring" />
                   <img
-                    src="/images/logo.png"
+                    src="/images/newlogojpg.jpg"
                     alt="Young Hustlers Universe"
                   />
                 </div>
@@ -2398,7 +2385,7 @@ export default function LandingAuthPage({
               <div className="yh-l09-phone">
                 <div>
                   <img
-                    src="/images/logo.png"
+                    src="/images/newlogojpg.jpg"
                     alt="Young Hustlers Universe"
                   />
                   <span>YOUNG HUSTLERS</span>
@@ -2410,7 +2397,7 @@ export default function LandingAuthPage({
           <footer className="yh-l09-footer">
             <div className="yh-l09-container">
               <a href="#top" className="yh-l09-wordmark">
-                <img src="/images/logo.png" alt="" />
+                <img src="/images/newlogojpg.jpg" alt="" />
                 <span>
                   <strong>YOUNG HUSTLERS</strong>
                   <small>UNIVERSE</small>
@@ -2474,7 +2461,7 @@ export default function LandingAuthPage({
             <section className="yh-l09-login-card">
               <div className="yh-l09-login-head">
                 <img
-                  src="/images/logo.png"
+                  src="/images/newlogojpg.jpg"
                   alt="Young Hustlers Universe"
                 />
                 <h1>Access Terminal</h1>
@@ -2594,7 +2581,7 @@ export default function LandingAuthPage({
               }
             >
 <div className="text-center mb-large mt-small">
-    <img src="/images/logo.png" alt="YH Logo" className="step1-logo" />
+    <img src="/images/newlogojpg.jpg" alt="YH Logo" className="step1-logo" />
     <h1 id="yh-register-title" className="main-title step1-title">
       YOUNG HUSTLERS UNIVERSE
     </h1>
@@ -2916,7 +2903,7 @@ export default function LandingAuthPage({
             >
               <div className="yh-account-verify-head text-center">
       <img
-        src="/images/logo.png"
+        src="/images/newlogojpg.jpg"
         alt="YH Logo"
         className="yh-account-verify-logo"
       />
@@ -3281,7 +3268,7 @@ export default function LandingAuthPage({
             'reset-done' && (
             <div className="yh-react-auth-success">
               <img
-                src="/images/logo.png"
+                src="/images/newlogojpg.jpg"
                 alt=""
               />
 

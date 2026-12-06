@@ -792,7 +792,7 @@
                 </div>
 
                 <aside>
-                    <img src="/images/logo.avif" alt="" />
+                    <img src="/images/newlogojpg.jpg" alt="" />
                     <strong>Coming Next</strong>
                     <span>This section will be connected after Roadmap and Missions.</span>
                 </aside>
@@ -1115,7 +1115,7 @@
                 </div>
 
                 <aside>
-                    <img src="/images/logo.avif" alt="" />
+                    <img src="/images/newlogojpg.jpg" alt="" />
                     <strong>Generating</strong>
                     <span>Attempt ${Number(state.roadmapGenerationAttempts || 0)}</span>
                 </aside>
@@ -1197,7 +1197,7 @@
                 </div>
 
                 <aside>
-                    <img src="/images/logo.avif" alt="" />
+                    <img src="/images/newlogojpg.jpg" alt="" />
                     <strong>One-Time Setup</strong>
                     <span>After this, your Roadmap workspace becomes personalized.</span>
                 </aside>
@@ -1518,7 +1518,7 @@
                 </div>
 
                 <aside>
-                    <img src="/images/logo.avif" alt="" />
+                    <img src="/images/newlogojpg.jpg" alt="" />
                     <strong>${escapeHtml(home.emptyRoadmap ? 'Setup Pending' : 'Active Roadmap')}</strong>
                     <span>${escapeHtml(home.emptyRoadmap ? 'Your roadmap shell is ready.' : `${completionRate}% complete`)}</span>
                 </aside>

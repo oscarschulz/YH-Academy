@@ -1,9 +1,9 @@
-const CACHE = 'yhu-static-v1'
+const CACHE = 'yhu-static-v2'
 
 const PRECACHE = [
   '/manifest.webmanifest',
-  '/pwa/icon-192.png',
-  '/pwa/icon-512.png',
+  '/pwa/yhu-gold-192.png',
+  '/pwa/yhu-gold-512.png',
 ]
 
 self.addEventListener('install', (event) => {

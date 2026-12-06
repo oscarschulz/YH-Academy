@@ -181,7 +181,7 @@ export default function AdminLoginPage() {
         <div className="admin-auth-brand">
           <div className="admin-auth-mark">
             <img
-              src="/images/logo.png"
+              src="/images/newlogojpg.jpg"
               alt="Young Hustlers Universe logo"
             />
           </div>

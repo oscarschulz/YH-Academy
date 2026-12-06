@@ -630,15 +630,17 @@ function GameDivisionCard({ config, data, access, payload, busy, onOpen }) {
         <small>Next objective</small><span>{data.next}</span>
       </div>
 
-      <button type="button" className="yh-game-division-action"
-        disabled={Boolean(busy) || access?.pending || access?.rejected}
-        onClick={() => onOpen(config)}>
-        {busy ? 'Checking...' : access?.approved
-          ? config.id === 'academy' ? 'Enter Academy'
-            : config.id === 'plaza' ? 'Enter Open World'
-            : 'Open Strategic Command'
-          : getActionLabel(access)}
-      </button>
+      <footer className="yh-game-division-footer">
+        <button type="button" className="yh-game-division-action"
+          disabled={Boolean(busy) || access?.pending || access?.rejected}
+          onClick={() => onOpen(config)}>
+          {busy ? 'Checking...' : access?.approved
+            ? config.id === 'academy' ? 'Enter Academy'
+              : config.id === 'plaza' ? 'Enter Open World'
+              : 'Open Strategic Command'
+            : getActionLabel(access)}
+        </button>
+      </footer>
     </article>
   )
 }

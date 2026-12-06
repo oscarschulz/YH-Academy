@@ -417,6 +417,12 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 }
 
 body[data-yh-view="hub"][data-yh-page="dashboard"]
+.yh-game-division-footer {
+    margin-top: auto;
+    flex: 0 0 auto;
+}
+
+body[data-yh-view="hub"][data-yh-page="dashboard"]
 .yh-game-division-action {
     width: 100%;
     min-height: 42px;
