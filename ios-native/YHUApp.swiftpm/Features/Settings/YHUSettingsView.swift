@@ -408,7 +408,9 @@ struct YHUSettingsView: View {
     }
 
     var body: some View {
-        ScrollView {
+        YHUPullToRefreshScrollView(action: {
+            await refresh()
+        }) {
             VStack(
                 alignment: .leading,
                 spacing: 16
@@ -426,9 +428,6 @@ struct YHUSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .tint(YHUTheme.cyan)
         .preferredColorScheme(.dark)
-        .refreshable {
-            await refresh()
-        }
         .task {
             await refresh()
         }
@@ -517,8 +516,7 @@ struct YHUSettingsView: View {
             .foregroundColor(YHUTheme.muted)
 
             if loading {
-                ProgressView("Loading account settings...")
-                    .tint(YHUTheme.cyan)
+                YHULoadingLogo(message: "Loading account settings...")
             }
 
             if !errorText.isEmpty {
@@ -532,19 +530,6 @@ struct YHUSettingsView: View {
                     .font(.footnote)
                     .foregroundColor(YHUTheme.cyan)
             }
-
-            Button {
-                Task {
-                    await refresh()
-                }
-            } label: {
-                Label(
-                    "Refresh Settings",
-                    systemImage: "arrow.clockwise"
-                )
-            }
-            .buttonStyle(.bordered)
-            .disabled(loading)
         }
     }
 

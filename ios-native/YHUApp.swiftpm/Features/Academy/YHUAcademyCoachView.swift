@@ -40,8 +40,6 @@ struct YHUAcademyCoachView: View {
             HStack {
                 Text("Academy AI Coach").font(.headline)
                 Spacer()
-                Button { Task { await load() } } label: { Image(systemName: "arrow.clockwise") }
-                    .accessibilityLabel("Reload coach history").disabled(loading || sending)
             }.padding(.horizontal)
             Picker("Learn From", selection: $selected) {
                 ForEach(access ? mentors : Array(mentors.prefix(1)), id: \.value) { option in Text(option.label).tag(option.value) }
@@ -50,9 +48,9 @@ struct YHUAcademyCoachView: View {
             if !errorText.isEmpty { Text(errorText).font(.footnote).foregroundColor(.orange).padding(.horizontal) }
             if !responseInfo.isEmpty { Text(responseInfo).font(.caption).foregroundColor(.secondary) }
             ScrollViewReader { proxy in
-                ScrollView {
+                YHUPullToRefreshScrollView(action: { await load() }) {
                     LazyVStack(alignment: .leading, spacing: 12) {
-                        if loading { ProgressView("Loading coach history…") }
+                        if loading { YHULoadingLogo(message: "Loading coach history…") }
                         if loaded && messages.isEmpty { Text("Ask your coach about your Roadmap, goals, or next mission.").foregroundColor(.secondary) }
                         ForEach(messages) { item in
                             HStack {
@@ -64,7 +62,7 @@ struct YHUAcademyCoachView: View {
                                 if item.role != "user" { Spacer(minLength: 20) }
                             }.id(item.id)
                         }
-                        if sending { ProgressView("Coach is responding…") }
+                        if sending { YHULoadingLogo(message: "Coach is responding…") }
                         Color.clear.frame(height: 1).id("coach-bottom")
                     }.padding().frame(maxWidth: 760).frame(maxWidth: .infinity)
                 }
@@ -138,7 +136,7 @@ struct YHUAcademyCoachView: View {
             let reply = try await YHUAPI.requestObject("/api/academy/assistant/chat", method: "POST", json: ["conversationId": "coach_main", "message": text, "contextHint": mentor.isEmpty ? "academy_modal" : "academy_modal_learn_from_" + mentor, "learnFrom": mentor], expectedToken: boundToken, timeout: 120)
             guard sessionIsCurrent(boundToken) else { return }
             let response = YHUDash.text(reply, "reply")
-            guard !response.isEmpty else { needsReload = true; errorText = "Reply not confirmed. Reload history before sending again."; return }
+            guard !response.isEmpty else { needsReload = true; errorText = "Reply not confirmed. Pull down to refresh the chat before sending again."; return }
             draft = ""
             if reply["fallback"] as? Bool == true { responseInfo = "Coach returned a fallback response." }
             do {
@@ -149,11 +147,11 @@ struct YHUAcademyCoachView: View {
                 guard sessionIsCurrent(boundToken) else { return }
                 messages.append(Message(id: UUID().uuidString, role: "user", text: text))
                 messages.append(Message(id: UUID().uuidString, role: "assistant", text: response))
-                needsReload = true; errorText = "Reply received. Reload history before sending again."
+                needsReload = true; errorText = "Reply received. Pull down to refresh the chat before sending again."
             }
         } catch {
             guard sessionIsCurrent(boundToken) else { return }
-            needsReload = true; errorText = error.localizedDescription + " Reload history before retrying."
+            needsReload = true; errorText = error.localizedDescription + " Pull down to refresh the chat before retrying."
         }
     }
 }

@@ -948,20 +948,6 @@ struct YHUMessagesView: View {
                     }
                 }
             }
-
-            ToolbarItem(
-                placement: .navigationBarTrailing
-            ) {
-                Button {
-                    Task {
-                        await store.refresh()
-                    }
-                } label: {
-                    Image(
-                        systemName: "arrow.clockwise"
-                    )
-                }
-            }
         }
     }
 
@@ -1069,11 +1055,12 @@ struct YHUMessagesView: View {
             }
 
             if store.loading {
-                ProgressView("Loading inbox...")
-                    .tint(YHUTheme.cyan)
+                YHULoadingLogo(message: "Loading inbox...")
             }
 
-            ScrollView {
+            YHUPullToRefreshScrollView(action: {
+                await store.refresh()
+            }) {
                 LazyVStack(spacing: 8) {
                     if store.visible.isEmpty &&
                        !store.loading {
@@ -1152,9 +1139,6 @@ struct YHUMessagesView: View {
                     }
                 }
                 .padding(.vertical, 4)
-            }
-            .refreshable {
-                await store.refresh()
             }
         }
         .padding(13)
@@ -1266,15 +1250,15 @@ struct YHUMessagesView: View {
                 }
 
                 ScrollViewReader { proxy in
-                    ScrollView {
+                    YHUPullToRefreshScrollView(action: {
+                        if !store.loadingHistory { await store.history(room.id) }
+                    }) {
                         LazyVStack(
                             alignment: .leading,
                             spacing: 8
                         ) {
                             if store.loadingHistory {
-                                ProgressView(
-                                    "Loading messages..."
-                                )
+                                YHULoadingLogo(message: "Loading messages...")
                             }
 
                             if store.messages.isEmpty &&
@@ -1518,7 +1502,7 @@ private struct YHUNewChatView: View {
                     )
 
                     if store.searching {
-                        ProgressView("Searching...")
+                        YHULoadingLogo(message: "Searching...")
                     }
 
                     ForEach(store.members) { member in

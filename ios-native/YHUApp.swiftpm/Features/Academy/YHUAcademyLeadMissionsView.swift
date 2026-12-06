@@ -64,7 +64,7 @@ struct YHUAcademyLeadMissionsView: View {
                 }
             }
             if !notice.isEmpty { Text(notice).foregroundColor(YHUTheme.cyan) }
-            if busy { ProgressView("Loading missions...") }
+            if busy { YHULoadingLogo(message: "Loading missions...") }
             if !errorText.isEmpty {
                 Text(errorText).foregroundColor(.orange)
                 Button("Retry") { Task { await load(area) } }

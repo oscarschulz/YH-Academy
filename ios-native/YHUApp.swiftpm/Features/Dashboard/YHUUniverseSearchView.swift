@@ -303,10 +303,7 @@ struct YHUUniverseSearchView: View {
                     )
 
                     if loading {
-                        ProgressView(
-                            "Searching YH Universe..."
-                        )
-                        .tint(YHUTheme.cyan)
+                        YHULoadingLogo(message: "Searching YH Universe...")
                     }
 
                     if !status.isEmpty {
@@ -837,16 +834,15 @@ struct YHUVisitedMemberView: View {
     }
 
     var body: some View {
-        ScrollView {
+        YHUPullToRefreshScrollView(action: {
+            await load()
+        }) {
             VStack(
                 alignment: .leading,
                 spacing: 16
             ) {
                 if loading {
-                    ProgressView(
-                        "Checking profile access..."
-                    )
-                    .tint(YHUTheme.cyan)
+                    YHULoadingLogo(message: "Checking profile access...")
                 }
 
                 if !errorText.isEmpty {
@@ -1063,9 +1059,6 @@ struct YHUVisitedMemberView: View {
         .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
-            await load()
-        }
-        .refreshable {
             await load()
         }
         .sheet(item: $openedDM) { route in

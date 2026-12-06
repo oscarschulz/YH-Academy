@@ -241,7 +241,9 @@ struct YHUDashboardView: View {
             ZStack {
                 YHUTheme.background.ignoresSafeArea()
 
-                ScrollView {
+                YHUPullToRefreshScrollView(action: {
+                    await refreshDashboard()
+                }) {
                     VStack(alignment: .leading, spacing: 16) {
                         sessionNotice
                         operatorPanel
@@ -277,9 +279,6 @@ struct YHUDashboardView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
                     .padding(.bottom, 32)
-                }
-                .refreshable {
-                    await refreshDashboard()
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     nativeBottomNavigation
@@ -382,11 +381,6 @@ struct YHUDashboardView: View {
                             Button("My Account") {
                                 accountOpen = true
                             }
-
-                            Button("Refresh Dashboard") {
-                                Task { await reload() }
-                            }
-                            .disabled(loading)
                         }
 
                         Button {
@@ -414,15 +408,6 @@ struct YHUDashboardView: View {
                         }
                     } label: {
                         Image(systemName: "square.grid.2x2.fill")
-                    }
-
-                    if horizontalSizeClass == .regular {
-                        Button {
-                            Task { await reload() }
-                        } label: {
-                            Image(systemName: "arrow.clockwise")
-                        }
-                        .disabled(loading)
                     }
 
                     if horizontalSizeClass == .regular {
@@ -570,13 +555,19 @@ struct YHUDashboardView: View {
                             string: visual.id,
                             relativeTo: YHUAPI.baseURL
                         )
-                    ) { image in
-                        image
-                            .resizable()
-                            .scaledToFit()
-                    } placeholder: {
-                        ProgressView()
-                            .tint(YHUTheme.cyan)
+                    ) { phase in
+                        switch phase {
+                        case .success(let image):
+                            image.resizable().scaledToFit()
+                        case .empty:
+                            YHULoadingLogo(message: "Loading image", size: 24, animated: false)
+                        case .failure:
+                            Image(systemName: "photo")
+                                .foregroundColor(YHUTheme.muted)
+                                .accessibilityLabel("Image unavailable")
+                        @unknown default:
+                            EmptyView()
+                        }
                     }
                     .padding(12)
                 }
@@ -800,8 +791,7 @@ struct YHUDashboardView: View {
                 Spacer(minLength: 4)
 
                 if checkingBusinessChats {
-                    ProgressView()
-                        .tint(YHUTheme.cyan)
+                    YHULoadingLogo(message: "Checking Business Chats access", size: 20)
                 } else {
                     Image(systemName: "chevron.right")
                         .foregroundColor(YHUTheme.cyan)
@@ -1366,8 +1356,7 @@ struct YHUDashboardView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
             } else if loading {
-                ProgressView("Syncing verified division ledgers...")
-                    .tint(YHUTheme.cyan)
+                YHULoadingLogo(message: "Syncing verified division ledgers...")
 
             } else {
                 Text("Operator rank will appear when the division access checks and available ledgers finish syncing.")
@@ -1886,13 +1875,19 @@ struct YHUDashboardView: View {
                                     string: item.element,
                                     relativeTo: YHUAPI.baseURL
                                 )
-                            ) { image in
-                                image
-                                    .resizable()
-                                    .scaledToFill()
-                            } placeholder: {
-                                ProgressView()
-                                    .tint(YHUTheme.cyan)
+                            ) { phase in
+                                switch phase {
+                                case .success(let image):
+                                    image.resizable().scaledToFill()
+                                case .empty:
+                                    YHULoadingLogo(message: "Loading image", size: 24, animated: false)
+                                case .failure:
+                                    Image(systemName: "photo")
+                                        .foregroundColor(YHUTheme.muted)
+                                        .accessibilityLabel("Image unavailable")
+                                @unknown default:
+                                    EmptyView()
+                                }
                             }
                             .frame(width: horizontalSizeClass == .regular ? 205 : 166, height: 112)
                             .clipped()
@@ -1982,7 +1977,7 @@ struct YHUDashboardView: View {
                 (division != "academy" && rejected)
             )
 
-        return ScrollView {
+        return YHUPullToRefreshScrollView(action: { await reload() }) {
             VStack(spacing: 15) {
                 Image(
                     systemName: YHUDash.icon(division)
@@ -2078,24 +2073,12 @@ struct YHUDashboardView: View {
                     }
                     .buttonStyle(YHUGoldPrimaryButtonStyle())
                 }
-
-                Button {
-                    Task { await reload() }
-                } label: {
-                    Label(
-                        "Refresh Membership Status",
-                        systemImage: "arrow.clockwise"
-                    )
-                }
-                .buttonStyle(.bordered)
-                .disabled(loading)
             }
             .frame(maxWidth: 520)
             .frame(maxWidth: .infinity)
             .padding(24)
         }
         .background(YHUTheme.background)
-        .refreshable { await reload() }
         .navigationTitle("Membership")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingDivisionApplication, onDismiss: {
@@ -2111,56 +2094,50 @@ struct YHUDashboardView: View {
 
     private var accountSheet: some View {
         NavigationView {
-            VStack(spacing: 14) {
-                Image(systemName: "person.crop.circle.fill")
-                    .font(.system(size: 48))
-                    .foregroundColor(YHUTheme.cyan)
+            YHUPullToRefreshScrollView(action: { if !loading { await reload() } }) {
+                VStack(spacing: 14) {
+                    Image(systemName: "person.crop.circle.fill")
+                        .font(.system(size: 48))
+                        .foregroundColor(YHUTheme.cyan)
 
-                Text(displayName)
-                    .font(.title2.bold())
+                    Text(displayName)
+                        .font(.title2.bold())
 
-                Text(
-                    YHUDash.text(profile, "username")
-                )
-                .foregroundColor(YHUTheme.muted)
-
-                Text(
-                    YHUDash.text(profile, "email")
-                )
-                .font(.footnote)
-                .foregroundColor(YHUTheme.muted)
-
-                Button("Refresh") {
-                    Task { await reload() }
-                }
-                .buttonStyle(.bordered)
-
-                Button {
-                    profileAfterAccount = true
-                    accountOpen = false
-                } label: {
-                    Label("My Profile", systemImage: "person.crop.circle")
-                }
-
-                NavigationLink(
-                    destination: YHUSettingsView()
-                ) {
-                    Label(
-                        "Account Settings",
-                        systemImage: "gearshape"
+                    Text(
+                        YHUDash.text(profile, "username")
                     )
-                }
+                    .foregroundColor(YHUTheme.muted)
 
-                Button("Log Out") {
-                    session.logout()
+                    Text(
+                        YHUDash.text(profile, "email")
+                    )
+                    .font(.footnote)
+                    .foregroundColor(YHUTheme.muted)
+
+                    Button {
+                        profileAfterAccount = true
+                        accountOpen = false
+                    } label: {
+                        Label("My Profile", systemImage: "person.crop.circle")
+                    }
+
+                    NavigationLink(
+                        destination: YHUSettingsView()
+                    ) {
+                        Label(
+                            "Account Settings",
+                            systemImage: "gearshape"
+                        )
+                    }
+
+                    Button("Log Out") {
+                        session.logout()
+                    }
+                    .foregroundColor(.red)
                 }
-                .foregroundColor(.red)
+                .padding(24)
+                .frame(maxWidth: .infinity)
             }
-            .padding(24)
-            .frame(
-                maxWidth: .infinity,
-                maxHeight: .infinity
-            )
             .background(YHUTheme.background)
             .navigationTitle("My Account")
             .toolbar {

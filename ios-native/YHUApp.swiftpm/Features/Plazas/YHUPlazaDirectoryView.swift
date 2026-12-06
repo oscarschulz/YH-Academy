@@ -46,10 +46,10 @@ struct YHUPlazaDirectoryView: View {
                 .background(YHUDash.panel, in: RoundedRectangle(cornerRadius: 12))
                 .yhuCardLining(cornerRadius: 12)
                 .listRowBackground(Color.clear)
-            if busy { ProgressView("Loading directory...") }
+            if busy { YHULoadingLogo(message: "Loading directory...") }
             if !notice.isEmpty { Text(notice).foregroundColor(YHUTheme.cyan) }
             if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
-            if !loaded && !busy { Button("Reload Directory") { Task { await load() } } }
+            if !loaded && !busy { Text("Pull down to refresh the directory.").font(.footnote).foregroundColor(.secondary) }
             if loaded && !busy && members.isEmpty { Text("No members to show.") }
             ForEach(members) { member in
                 VStack(alignment: .leading, spacing: 6) {

@@ -495,7 +495,7 @@ struct YHUAcademyCallsView: View {
     init(video: Bool) { _call = StateObject(wrappedValue: YHUAcademyCallSession(video: video)) }
 
     var body: some View {
-        ScrollView {
+        YHUPullToRefreshScrollView(action: { if call.room == nil && !call.busy { await call.reload() } }) {
             VStack(alignment: .leading, spacing: 16) {
                 if !call.error.isEmpty { Text(call.error).foregroundColor(.orange) }
                 if !call.message.isEmpty { Text(call.message).accessibilityAddTraits(.updatesFrequently) }
@@ -513,7 +513,6 @@ struct YHUAcademyCallsView: View {
         .navigationTitle(call.video ? "Video Rooms" : "Voice Rooms")
         .navigationBarTitleDisplayMode(.inline)
         .task { await call.reload() }
-        .refreshable { if call.room == nil { await call.reload() } }
         .onDisappear { Task { await call.leave(end: false) } }
         .onChange(of: scenePhase) { phase in if phase == .background { call.pauseMedia() } }
         .confirmationDialog("End this room for everyone?", isPresented: $confirmingEnd, titleVisibility: .visible) {
@@ -538,7 +537,7 @@ struct YHUAcademyCallsView: View {
             .yhuCardLining(cornerRadius: 12)
             Divider()
             Text("Available Rooms").font(.headline)
-            if call.refreshing || call.busy { ProgressView() }
+            if call.refreshing || call.busy { YHULoadingLogo(message: "Updating rooms") }
             if !call.refreshing && call.rooms.isEmpty { Text("No rooms available.").foregroundColor(.secondary) }
             ForEach(call.rooms) { room in
                 VStack(alignment: .leading, spacing: 6) {
@@ -548,7 +547,6 @@ struct YHUAcademyCallsView: View {
                         .buttonStyle(.bordered).disabled(call.busy)
                 }
             }
-            Button("Refresh Rooms") { Task { await call.reload() } }.disabled(call.refreshing || call.busy)
         }
     }
 

@@ -29,8 +29,7 @@ struct YHUBusinessChatsView: View {
             YHUTheme.background.ignoresSafeArea()
 
             if !model.checked {
-                ProgressView("Checking Plazas membership...")
-                    .tint(YHUTheme.cyan)
+                YHULoadingLogo(message: "Checking Plazas membership...")
 
             } else if !model.allowed {
                 VStack(spacing: 14) {
@@ -66,7 +65,7 @@ struct YHUBusinessChatsView: View {
                         Text(
                             model.connected
                                 ? "Live"
-                                : "Refresh fallback"
+                                : "Pull to refresh"
                         )
                         .font(.caption2)
                         .foregroundColor(YHUTheme.muted)
@@ -128,15 +127,6 @@ struct YHUBusinessChatsView: View {
                 if showsNavigationShell {
                     Button("Done") { dismiss() }
                 }
-            }
-
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    Task { await model.verify() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                }
-                .disabled(model.busy || model.loading)
             }
         }
     }
@@ -201,7 +191,7 @@ struct YHUBusinessChatsView: View {
     }
 
     private var overview: some View {
-        ScrollView {
+        YHUPullToRefreshScrollView(action: { await model.verify() }) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("START A BUSINESS CHAT")
                     .font(.caption.bold())
@@ -325,7 +315,6 @@ struct YHUBusinessChatsView: View {
             .frame(maxWidth: 800, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .refreshable { await model.verify() }
     }
 
     private var conversationArea: some View {
@@ -353,7 +342,7 @@ struct YHUBusinessChatsView: View {
     }
 
     private var threadList: some View {
-        ScrollView {
+        YHUPullToRefreshScrollView(action: { await model.refresh() }) {
             LazyVStack(alignment: .leading, spacing: 9) {
                 if model.threads.isEmpty {
                     Text(
@@ -418,7 +407,6 @@ struct YHUBusinessChatsView: View {
             }
             .padding(8)
         }
-        .refreshable { await model.refresh() }
     }
 
     private var threadDetail: some View {
@@ -492,7 +480,7 @@ struct YHUBusinessChatsView: View {
                     .foregroundColor(.orange)
                 }
 
-                ScrollView {
+                YHUPullToRefreshScrollView(action: { if !model.busy { await model.refresh() } }) {
                     LazyVStack(
                         alignment: .leading,
                         spacing: 9
@@ -616,7 +604,7 @@ struct YHUBusinessChatsView: View {
     }
 
     private var blockedMembers: some View {
-        ScrollView {
+        YHUPullToRefreshScrollView(action: { await model.refresh() }) {
             VStack(
                 alignment: .leading,
                 spacing: 12
@@ -656,7 +644,6 @@ struct YHUBusinessChatsView: View {
             }
             .padding(12)
         }
-        .refreshable { await model.refresh() }
     }
 
     private func openSafety(

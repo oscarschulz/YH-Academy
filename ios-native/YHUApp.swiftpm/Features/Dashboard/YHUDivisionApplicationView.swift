@@ -556,9 +556,7 @@ struct YHUDivisionApplicationView: View {
                     .foregroundColor(YHUTheme.cyan)
 
                 if checking {
-                    ProgressView(
-                        "Verifying eligibility and application status..."
-                    )
+                    YHULoadingLogo(message: "Verifying eligibility and application status...")
                 }
 
                 if !errorText.isEmpty {

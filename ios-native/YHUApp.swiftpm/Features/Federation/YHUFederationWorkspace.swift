@@ -108,7 +108,7 @@ struct YHUFederationRequestDetailView: View {
                         }
                     }
                 }
-                if loading { ProgressView("Checking access…") }
+                if loading { YHULoadingLogo(message: "Checking access…") }
                 if apple.pending || apple.displayPrice != nil || !apple.message.isEmpty {
                     Section(header: Text("Apple Payment")) {
                         YHUFormCard {
@@ -119,7 +119,7 @@ struct YHUFederationRequestDetailView: View {
                                 Button("Buy with Apple (\(price))") { Task { await apple.purchase() } }
                                     .disabled(apple.busy)
                             }
-                            if apple.busy { ProgressView() }
+                            if apple.busy { YHULoadingLogo(message: "Checking Apple payment") }
                             if !apple.message.isEmpty { Text(apple.message).foregroundColor(.secondary) }
                         }
                     }

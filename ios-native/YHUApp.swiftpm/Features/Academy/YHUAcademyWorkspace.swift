@@ -315,7 +315,7 @@ struct YHUAcademyCommunityPostView: View {
                 }
                 Section(header: Text("Comments")) {
                     if loading {
-                        ProgressView()
+                        YHULoadingLogo(message: "Loading comments")
                     } else if comments.isEmpty && errorText.isEmpty {
                         Text("No comments yet.")
                     }
@@ -649,10 +649,10 @@ struct YHUAcademyQuestsView: View {
 
     var body: some View {
         List {
-            if loading { ProgressView() }
+            if loading { YHULoadingLogo(message: "Loading quests") }
             if !errorText.isEmpty {
                 Text(errorText).foregroundColor(.orange)
-                Button("Reload quests") { Task { await load() } }.disabled(loading || claiming != nil)
+                Text("Pull down to refresh quests.").font(.footnote).foregroundColor(.secondary)
             }
             if !message.isEmpty { Text(message) }
             if loaded {
@@ -735,9 +735,9 @@ struct YHUAcademyQuestsView: View {
                 if !reloadRequired { message = "Reward claimed." }
                 return
             }
-            errorText = "Claim not confirmed. Reload before retrying."
+            errorText = "Claim not confirmed. Pull down to refresh before retrying."
         } catch {
-            errorText = error.localizedDescription + " Reload before retrying."
+            errorText = error.localizedDescription + " Pull down to refresh before retrying."
         }
         reloadRequired = true
         claiming = nil

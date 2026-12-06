@@ -466,7 +466,7 @@ private struct YHUContactEditorView: View {
         NavigationView {
             Form {
                 if loading {
-                    ProgressView("Loading saved lead...")
+                    YHULoadingLogo(message: "Loading saved lead...")
                 }
 
                 if !errorText.isEmpty {
@@ -853,7 +853,9 @@ struct YHUContactsView: View {
             YHUTheme.background
                 .ignoresSafeArea()
 
-            ScrollView {
+            YHUPullToRefreshScrollView(action: {
+                await reload()
+            }) {
                 VStack(
                     alignment: .leading,
                     spacing: 14
@@ -931,10 +933,7 @@ struct YHUContactsView: View {
                     }
 
                     if loading {
-                        ProgressView(
-                            "Loading contacts..."
-                        )
-                        .tint(YHUTheme.cyan)
+                        YHULoadingLogo(message: "Loading contacts...")
                     }
 
                     if !errorText.isEmpty {
@@ -998,29 +997,13 @@ struct YHUContactsView: View {
                 .frame(maxWidth: .infinity)
                 .padding(16)
             }
-            .refreshable {
-                await reload()
-            }
         }
         .navigationTitle("My Contacts")
         .navigationBarTitleDisplayMode(
             .inline
         )
         .toolbar {
-            ToolbarItemGroup(
-                placement: .navigationBarTrailing
-            ) {
-                Button {
-                    Task {
-                        await reload()
-                    }
-                } label: {
-                    Image(
-                        systemName: "arrow.clockwise"
-                    )
-                }
-                .disabled(loading)
-
+            ToolbarItem(placement: .navigationBarTrailing) {
                 if showsNavigationShell {
                     Button("Done") {
                         dismiss()

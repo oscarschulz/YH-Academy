@@ -481,7 +481,7 @@ struct YHUDashboardSquadView: View {
     }
 
     private var screen: some View {
-        ScrollView {
+        YHUPullToRefreshScrollView(action: { if !working { await refresh() } }) {
             VStack(
                 alignment: .leading,
                 spacing: 16
@@ -495,29 +495,14 @@ struct YHUDashboardSquadView: View {
                         )
 
                     Spacer()
-
-                    Button {
-                        Task {
-                            await refresh()
-                        }
-                    } label: {
-                        Image(
-                            systemName: "arrow.clockwise"
-                        )
-                    }
-                    .disabled(loading || working)
                 }
 
                 if loading {
-                    ProgressView(
-                        "Syncing Squad..."
-                    )
-                    .tint(YHUTheme.cyan)
+                    YHULoadingLogo(message: "Syncing Squad...")
                 }
 
                 if working {
-                    ProgressView("Working...")
-                        .tint(YHUTheme.cyan)
+                    YHULoadingLogo(message: "Working...")
                 }
 
                 if !errorText.isEmpty {
@@ -535,7 +520,7 @@ struct YHUDashboardSquadView: View {
                     )
                 } else if !loaded {
                     Text(
-                        "Squad access is not yet verified. Use Refresh to retry."
+                        "Squad access is not yet verified. Pull down to retry."
                     )
                     .foregroundColor(
                         YHUTheme.muted
@@ -1081,16 +1066,6 @@ struct YHUDashboardSquadView: View {
                         )
 
                     Spacer()
-
-                    Button {
-                        Task {
-                            await refreshMissions()
-                        }
-                    } label: {
-                        Image(
-                            systemName: "arrow.clockwise"
-                        )
-                    }
                 }
 
                 if canManageMissions {

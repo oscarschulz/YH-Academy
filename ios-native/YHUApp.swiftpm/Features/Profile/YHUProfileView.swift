@@ -543,14 +543,15 @@ struct YHUProfileView: View {
     }
 
     var body: some View {
-        ScrollView {
+        YHUPullToRefreshScrollView(action: {
+            await reload()
+        }) {
             VStack(
                 alignment: .leading,
                 spacing: 14
             ) {
                 if loading {
-                    ProgressView("Loading YHU profile...")
-                        .tint(YHUTheme.cyan)
+                    YHULoadingLogo(message: "Loading YHU profile...")
                 }
 
                 if !errorText.isEmpty {
@@ -598,9 +599,6 @@ struct YHUProfileView: View {
         .navigationBarTitleDisplayMode(.inline)
         .tint(YHUTheme.cyan)
         .preferredColorScheme(.dark)
-        .refreshable {
-            await reload()
-        }
         .task {
             await reload()
         }
@@ -1098,8 +1096,7 @@ struct YHUProfileView: View {
                         }
 
                         if saving {
-                            ProgressView("Saving to YHU...")
-                                .tint(YHUTheme.cyan)
+                            YHULoadingLogo(message: "Saving to YHU...")
                         }
 
                         Button("Save Changes") {

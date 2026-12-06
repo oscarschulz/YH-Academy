@@ -158,8 +158,7 @@ struct YHUAccessTerminalView: View {
             Button(action: submitLogin) {
                 HStack(spacing: 9) {
                     if busy {
-                        YHUIndeterminateLoadingBar(tint: YHUTheme.background)
-                            .frame(width: 38, height: 3)
+                        YHULoadingLogo(message: "Signing in", size: 24, onLightSurface: true)
                             .accessibilityHidden(true)
                     }
 

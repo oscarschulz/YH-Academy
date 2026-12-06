@@ -24,7 +24,11 @@ struct YHUWalletView: View {
             ZStack {
                 YHUTheme.background.ignoresSafeArea()
 
-                ScrollView {
+                YHUPullToRefreshScrollView(action: {
+                    await store.load(
+                        currency: selectedCurrency
+                    )
+                }) {
                     VStack(
                         alignment: .leading,
                         spacing: 15
@@ -77,8 +81,7 @@ struct YHUWalletView: View {
                         }
 
                         if store.loading {
-                            ProgressView("Refreshing wallet...")
-                                .tint(YHUTheme.cyan)
+                            YHULoadingLogo(message: "Refreshing wallet...")
                         }
 
                         // YHU_DASH_CONSOLIDATED_20261121_V1 — retained snapshot currency.
@@ -145,7 +148,7 @@ struct YHUWalletView: View {
                         } else if !store.loading &&
                                   store.errorText.isEmpty {
                             Text(
-                                "Wallet data unavailable. Tap Refresh to retry."
+                                "Wallet data unavailable. Pull down to retry."
                             )
                             .foregroundColor(YHUTheme.muted)
                         }
@@ -153,11 +156,6 @@ struct YHUWalletView: View {
                     .frame(maxWidth: 1000)
                     .frame(maxWidth: .infinity)
                     .padding(16)
-                }
-                .refreshable {
-                    await store.load(
-                        currency: selectedCurrency
-                    )
                 }
             }
             .navigationTitle("Wallet")
@@ -169,24 +167,6 @@ struct YHUWalletView: View {
                     Button("Done") {
                         dismiss()
                     }
-                }
-
-                ToolbarItem(
-                    placement: .navigationBarTrailing
-                ) {
-                    Button {
-                        Task {
-                            await store.load(
-                                currency: selectedCurrency
-                            )
-                        }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                    .disabled(
-                        store.loading || store.submitting
-                    )
-                    .accessibilityLabel("Refresh Wallet")
                 }
             }
         }
@@ -352,24 +332,6 @@ struct YHUWalletView: View {
                 }
             }
             .walletSurface(featured: true)
-
-            Button {
-                Task {
-                    await store.load(
-                        currency: selectedCurrency
-                    )
-                }
-            } label: {
-                Label(
-                    "Refresh Wallet",
-                    systemImage: "arrow.clockwise"
-                )
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(
-                store.loading || store.submitting
-            )
         }
     }
 

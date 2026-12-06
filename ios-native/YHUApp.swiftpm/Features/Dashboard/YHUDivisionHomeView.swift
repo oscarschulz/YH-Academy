@@ -7,7 +7,14 @@ private enum YHUDivisionTool {
     case squad, search, contacts, referrals, profile, businessChats, messages
 }
 
+private enum YHUDivisionDestination {
+    case workspace(YHUDivisionWorkspace)
+    case leadMissions, quests, coach, voiceRooms, videoRooms, messages
+    case plazaPatron, patronDesk, businessChats
+}
+
 struct YHUDivisionHomeView: View {
+    @State private var divisionDestination: YHUDivisionDestination?
     let division: String
     let currentUserId: String
     let onReturnToDashboard: () -> Void
@@ -49,7 +56,9 @@ struct YHUDivisionHomeView: View {
         ZStack {
             YHUTheme.background.ignoresSafeArea()
 
-            ScrollView {
+            YHUPullToRefreshScrollView(action: {
+                await reload()
+            }) {
                 VStack(alignment: .leading, spacing: 15) {
                     Label(
                         heading,
@@ -58,11 +67,10 @@ struct YHUDivisionHomeView: View {
                     .font(.title2.bold())
                     .foregroundColor(YHUTheme.gold)
 
-                    if checking {
-                        ProgressView(
-                            "Verifying native division access..."
-                        )
-                        .tint(YHUTheme.cyan)
+                    if !checked && error.isEmpty {
+                        YHULoadingLogo(message: "Checking \(heading) access", size: 40)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
                     }
 
                     if !error.isEmpty {
@@ -117,6 +125,10 @@ struct YHUDivisionHomeView: View {
                                     Text("Current rank: \(rank)")
                                         .foregroundColor(YHUTheme.muted)
                                 }
+                            } else if checking {
+                                YHULoadingLogo(message: "Loading \(heading) progress", size: 40)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 8)
                             } else {
                                 Text(
                                     ledgerError.isEmpty
@@ -148,78 +160,6 @@ struct YHUDivisionHomeView: View {
                             }
                         }
                         .divisionSurface(featured: true)
-
-                        if !workspaces.isEmpty {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Text("WORKSPACE")
-                                    .font(.caption.bold())
-                                    .foregroundColor(YHUTheme.cyan)
-
-                                ForEach(workspaces, id: \.self) { workspace in
-                                    NavigationLink {
-                                        if workspace == .plazas(.plazaDirectory) {
-                                            YHUPlazaDirectoryView(currentUserId: currentUserId)
-                                        } else {
-                                            YHUDivisionWorkspaceView(workspace: workspace)
-                                        }
-                                    } label: {
-                                        Label(workspace.title, systemImage: workspace.icon)
-                                            .font(.caption.bold())
-                                            .frame(maxWidth: .infinity, minHeight: 48)
-                                    }
-                                    .buttonStyle(.bordered)
-                                }
-
-                                if division == "plazas" {
-                                    NavigationLink(destination: YHUPlazaPatronView()) {
-                                        Label("Plaza Patron", systemImage: "person.crop.circle.badge.checkmark")
-                                            .font(.caption.bold())
-                                            .frame(maxWidth: .infinity, minHeight: 48)
-                                    }
-                                    .buttonStyle(.bordered)
-                                    NavigationLink(destination: YHUPlazaPatronDeskView()) {
-                                        Label("Patron Desk", systemImage: "list.bullet.clipboard")
-                                            .font(.caption.bold())
-                                            .frame(maxWidth: .infinity, minHeight: 48)
-                                    }
-                                    .buttonStyle(.bordered)
-                                    action("Business Chats", "bubble.left.and.bubble.right", .businessChats)
-                                } else if division == "academy" {
-                                    NavigationLink(destination: YHUAcademyLeadMissionsView()) {
-                                        Label("Lead & Opportunity Missions", systemImage: "briefcase")
-                                            .font(.caption.bold())
-                                            .frame(maxWidth: .infinity, minHeight: 48)
-                                    }
-                                    .buttonStyle(.bordered)
-                                    NavigationLink(destination: YHUAcademyQuestsView()) {
-                                        Label("Quests", systemImage: "target")
-                                            .font(.caption.bold())
-                                            .frame(maxWidth: .infinity, minHeight: 48)
-                                    }
-                                    .buttonStyle(.bordered)
-                                    NavigationLink(destination: YHUAcademyCoachView()) {
-                                        Label("AI Coach", systemImage: "sparkles")
-                                            .font(.caption.bold())
-                                            .frame(maxWidth: .infinity, minHeight: 48)
-                                    }
-                                    .buttonStyle(.bordered)
-                                    NavigationLink(destination: YHUAcademyCallsView(video: false)) {
-                                        Label("Voice Rooms", systemImage: "mic")
-                                            .font(.caption.bold())
-                                            .frame(maxWidth: .infinity, minHeight: 48)
-                                    }
-                                    .buttonStyle(.bordered)
-                                    NavigationLink(destination: YHUAcademyCallsView(video: true)) {
-                                        Label("Video Rooms", systemImage: "video")
-                                            .font(.caption.bold())
-                                            .frame(maxWidth: .infinity, minHeight: 48)
-                                    }
-                                    .buttonStyle(.bordered)
-                                    action("Messages", "bubble.left.and.bubble.right", .messages)
-                                }
-                            }
-                            .divisionSurface(featured: true)
-                        }
 
                         VStack(
                             alignment: .leading,
@@ -280,33 +220,31 @@ struct YHUDivisionHomeView: View {
                         .foregroundColor(YHUTheme.muted)
                         .divisionSurface()
                     }
-
-                    Button {
-                        Task { await reload() }
-                    } label: {
-                        Label(
-                            "Refresh Division",
-                            systemImage: "arrow.clockwise"
-                        )
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(checking)
                 }
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
                 .padding(16)
             }
-            .refreshable {
-                await reload()
-            }
         }
-        .navigationTitle(heading)
+        .background {
+            NavigationLink(isActive: divisionDestinationIsOpen) {
+                divisionDestinationView
+            } label: {
+                EmptyView()
+            }
+            .accessibilityHidden(true)
+        }
+        .navigationTitle(approved && !workspaces.isEmpty ? "" : heading)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if approved && !workspaces.isEmpty {
+                ToolbarItem(placement: .principal) {
+                    divisionMenu
+                }
+            }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button(action: onReturnToDashboard) {
-                    Label("Dashboard", systemImage: "house").labelStyle(.titleAndIcon)
+                    Label("Dashboard", systemImage: "house").labelStyle(.iconOnly)
                 }
             }
         }
@@ -345,6 +283,78 @@ struct YHUDivisionHomeView: View {
         case "plazas": return YHUPlazaWorkspace.allCases.map(YHUDivisionWorkspace.plazas)
         case "federation": return YHUFederationWorkspace.allCases.map(YHUDivisionWorkspace.federation)
         default: return []
+        }
+    }
+
+    private var divisionMenu: some View {
+        Menu {
+            ForEach(workspaces, id: \.self) { workspace in
+                divisionMenuItem(workspace.title, workspace.icon, .workspace(workspace))
+            }
+            if division == "academy" {
+                divisionMenuItem("Lead & Opportunity Missions", "briefcase", .leadMissions)
+                divisionMenuItem("Quests", "target", .quests)
+                divisionMenuItem("AI Coach", "sparkles", .coach)
+                divisionMenuItem("Voice Rooms", "mic", .voiceRooms)
+                divisionMenuItem("Video Rooms", "video", .videoRooms)
+                divisionMenuItem("Messages", "bubble.left.and.bubble.right", .messages)
+            } else if division == "plazas" {
+                divisionMenuItem("Plaza Patron", "person.crop.circle.badge.checkmark", .plazaPatron)
+                divisionMenuItem("Patron Desk", "list.bullet.clipboard", .patronDesk)
+                divisionMenuItem("Business Chats", "bubble.left.and.bubble.right", .businessChats)
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Text(heading).font(.headline)
+                Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+            }
+            .foregroundColor(YHUTheme.gold)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text("\(heading) navigation"))
+    }
+
+    private func divisionMenuItem(
+        _ title: String,
+        _ icon: String,
+        _ destination: YHUDivisionDestination
+    ) -> some View {
+        Button {
+            guard approved else { return }
+            divisionDestination = destination
+        } label: {
+            Label(title, systemImage: icon)
+        }
+    }
+
+    private var divisionDestinationIsOpen: Binding<Bool> {
+        Binding(
+            get: { divisionDestination != nil },
+            set: { if !$0 { divisionDestination = nil } }
+        )
+    }
+
+    @ViewBuilder
+    private var divisionDestinationView: some View {
+        if let divisionDestination {
+            switch divisionDestination {
+            case .workspace(let workspace):
+                if workspace == .plazas(.plazaDirectory) {
+                    YHUPlazaDirectoryView(currentUserId: currentUserId)
+                } else {
+                    YHUDivisionWorkspaceView(workspace: workspace)
+                }
+            case .leadMissions: YHUAcademyLeadMissionsView()
+            case .quests: YHUAcademyQuestsView()
+            case .coach: YHUAcademyCoachView()
+            case .voiceRooms: YHUAcademyCallsView(video: false)
+            case .videoRooms: YHUAcademyCallsView(video: true)
+            case .messages: memberTool(.messages)
+            case .plazaPatron: YHUPlazaPatronView()
+            case .patronDesk: YHUPlazaPatronDeskView()
+            case .businessChats: memberTool(.businessChats)
+            }
         }
     }
 
@@ -615,8 +625,9 @@ private struct YHUDivisionWorkspaceView: View {
 
     let workspace: YHUDivisionWorkspace
 
+
     var body: some View {
-        ScrollView {
+        YHUPullToRefreshScrollView(action: { await reload() }) {
                 LazyVStack(alignment: .leading, spacing: 12) {
                     Label(workspace.divisionLabel, systemImage: workspace.icon)
                         .font(.caption.bold())
@@ -632,28 +643,9 @@ private struct YHUDivisionWorkspaceView: View {
                     }
 
                     if loading {
-                        if workspace == .academy(.roadmap) {
-                            VStack(spacing: 12) {
-                                Image("YHULogo", bundle: YHUAssets.bundle)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: 44, height: 44)
-                                    .accessibilityHidden(true)
-                                Text("Loading your Roadmap")
-                                    .font(.subheadline.weight(.semibold))
-                                YHUIndeterminateLoadingBar()
-                                    .frame(width: 140, height: 4)
-                                    .accessibilityHidden(true)
-                            }
-                            .frame(maxWidth: 300)
-                            .divisionSurface(featured: true)
+                        YHULoadingLogo(message: "Loading \(workspace.title)", size: 40)
                             .frame(maxWidth: .infinity)
-                            .accessibilityElement(children: .combine)
-                        } else {
-                            ProgressView("Loading…")
-                                .tint(YHUTheme.gold)
-                                .divisionSurface()
-                        }
+                            .padding(.vertical, 8)
                     } else if !error.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             Text(error)
@@ -724,7 +716,6 @@ private struct YHUDivisionWorkspaceView: View {
                 .padding(16)
             }
             .background(YHUTheme.background.ignoresSafeArea())
-            .refreshable { await reload() }
             .navigationTitle(workspace.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -324,7 +324,7 @@ struct YHUPlazaPatronView: View {
 
     var body: some View {
         Form {
-            if loading { ProgressView("Checking Patron status…") }
+            if loading { YHULoadingLogo(message: "Checking Patron status…") }
             if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
             if hasApplication {
                 Section(header: Text("Application status")) {
@@ -562,7 +562,7 @@ struct YHUPlazaPatronDeskView: View {
                         Button(next.button, role: next == .close ? .destructive : nil) { confirming = true }
                             .disabled(saving)
                     }
-                    if saving { ProgressView("Saving status…") }
+                    if saving { YHULoadingLogo(message: "Saving status…") }
                 }
                 .navigationTitle("Review Request")
                 .navigationBarTitleDisplayMode(.inline)
@@ -615,11 +615,13 @@ struct YHUPlazaPatronDeskView: View {
 
     var body: some View {
         Form {
-            if busy { ProgressView() }
+            if busy { YHULoadingLogo(message: "Updating Patron Desk") }
             if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
             if !message.isEmpty { Text(message) }
             if !loaded || needsRefresh {
-                Button("Reload Patron Desk") { Task { await load() } }.disabled(busy || posting)
+                if !busy && !posting {
+                    Text("Pull down to refresh Patron Desk.").font(.footnote).foregroundColor(.secondary)
+                }
             }
             if loaded && !approved {
                 Text("Patron Desk unlocks after YHU approves your application.")
@@ -743,9 +745,9 @@ struct YHUPlazaPatronDeskView: View {
                 await load()
                 return
             }
-            errorText = "Publication not confirmed. Reload the desk before retrying."
+            errorText = "Publication not confirmed. Pull down to refresh the desk before retrying."
         } catch {
-            errorText = error.localizedDescription + " Reload the desk before retrying."
+            errorText = error.localizedDescription + " Pull down to refresh the desk before retrying."
         }
         needsRefresh = true
         posting = false
@@ -833,9 +835,9 @@ struct YHUPlazaMeetupEditor: View {
     var body: some View {
         NavigationView {
             Form {
-                if loading { ProgressView("Loading Plaza regions...") }
+                if loading { YHULoadingLogo(message: "Loading Plaza regions...") }
                 if !loading && regions.isEmpty {
-                    Button("Reload Regions") { Task { await loadRegions() } }.disabled(busy || uncertain)
+                    Text("Pull down to retry loading Plaza regions.").font(.footnote).foregroundColor(.secondary)
                 }
                 Section {
                     Picker("Plaza Region", selection: $region) {
@@ -860,6 +862,9 @@ struct YHUPlazaMeetupEditor: View {
                         .disabled(busy || uncertain || token == nil)
                 }
                 if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
+            }
+            .refreshable {
+                if !loading && !busy && !uncertain { await loadRegions() }
             }
             .navigationTitle(meetup == nil ? "New Meetup" : "Edit Meetup")
             .navigationBarTitleDisplayMode(.inline)

@@ -40,7 +40,7 @@ struct YHUAppleBadgeView: View {
 
     var body: some View {
         NavigationView {
-            ScrollView {
+            YHUPullToRefreshScrollView(action: { await load() }) {
                 VStack(
                     alignment: .leading,
                     spacing: 15
@@ -61,10 +61,7 @@ struct YHUAppleBadgeView: View {
                     .foregroundColor(YHUTheme.muted)
 
                     if loading {
-                        ProgressView(
-                            "Loading App Store prices..."
-                        )
-                        .tint(YHUTheme.cyan)
+                        YHULoadingLogo(message: "Loading App Store prices...")
                     }
 
                     if !YHUAppleBadgePurchases.isConfigured {

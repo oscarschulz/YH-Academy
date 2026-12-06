@@ -274,10 +274,7 @@ struct YHUDashboardSupportView: View {
                                 spacing: 12
                             ) {
                                 if loading {
-                                    ProgressView(
-                                        "Loading assistant history..."
-                                    )
-                                    .tint(YHUTheme.cyan)
+                                    YHULoadingLogo(message: "Loading assistant history...")
                                 }
 
                                 ForEach(messages) { message in
@@ -322,10 +319,7 @@ struct YHUDashboardSupportView: View {
                                 }
 
                                 if sending {
-                                    ProgressView(
-                                        "Sending support ticket..."
-                                    )
-                                    .tint(YHUTheme.cyan)
+                                    YHULoadingLogo(message: "Sending support ticket...")
                                 }
                             }
                             .padding(16)

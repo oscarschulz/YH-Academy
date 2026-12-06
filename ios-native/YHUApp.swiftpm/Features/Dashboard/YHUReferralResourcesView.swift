@@ -206,7 +206,9 @@ struct YHUReferralsView: View {
         ZStack {
             YHUTheme.background.ignoresSafeArea()
 
-            ScrollView {
+            YHUPullToRefreshScrollView(action: {
+                await refresh()
+            }) {
                 VStack(
                     alignment: .leading,
                     spacing: 15
@@ -227,8 +229,7 @@ struct YHUReferralsView: View {
                     .foregroundColor(YHUTheme.muted)
 
                     if loading {
-                        ProgressView("Refreshing referral data...")
-                            .tint(YHUTheme.cyan)
+                        YHULoadingLogo(message: "Refreshing referral data...")
                     }
 
                     if !errorText.isEmpty {
@@ -307,9 +308,6 @@ struct YHUReferralsView: View {
                 .frame(maxWidth: 880)
                 .frame(maxWidth: .infinity)
                 .padding(17)
-            }
-            .refreshable {
-                await refresh()
             }
         }
         .navigationTitle("Referrals")
@@ -429,15 +427,6 @@ struct YHUReferralsView: View {
                     }
 
                     Spacer()
-
-                    Button {
-                        Task {
-                            await refresh()
-                        }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                    .disabled(loading)
                 }
 
                 if history.isEmpty {

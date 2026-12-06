@@ -203,7 +203,7 @@ struct YHUAcademyRoadmapIntakeView: View {
                         Text(message).foregroundColor(.secondary)
                     }
                     if busy {
-                        ProgressView(saving ? "Building your Roadmap…" : "Checking Roadmap status…")
+                        YHULoadingLogo(message: saving ? "Building your Roadmap…" : "Checking Roadmap status…")
                     }
                     if mustVerify {
                         Button("Check Roadmap Status") { Task { await verifySubmission() } }

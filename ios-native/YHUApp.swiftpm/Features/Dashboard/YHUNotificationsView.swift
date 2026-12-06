@@ -889,7 +889,9 @@ struct YHUNotificationsView: View {
                 YHUTheme.background
                     .ignoresSafeArea()
 
-                ScrollView {
+                YHUPullToRefreshScrollView(action: {
+                    await center.refresh()
+                }) {
                     LazyVStack(
                         alignment: .leading,
                         spacing: 12
@@ -918,10 +920,7 @@ struct YHUNotificationsView: View {
                         }
 
                         if center.loading {
-                            ProgressView(
-                                "Syncing notifications..."
-                            )
-                            .tint(YHUTheme.cyan)
+                            YHULoadingLogo(message: "Syncing notifications...")
                         }
 
                         if !center.errorText.isEmpty {
@@ -1082,9 +1081,6 @@ struct YHUNotificationsView: View {
                         }
                     }
                     .padding(16)
-                }
-                .refreshable {
-                    await center.refresh()
                 }
             }
             .navigationTitle("Notifications")
