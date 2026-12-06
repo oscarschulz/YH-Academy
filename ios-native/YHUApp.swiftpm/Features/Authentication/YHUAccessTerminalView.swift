@@ -158,8 +158,9 @@ struct YHUAccessTerminalView: View {
             Button(action: submitLogin) {
                 HStack(spacing: 9) {
                     if busy {
-                        ProgressView()
-                            .tint(YHUTheme.background)
+                        YHUIndeterminateLoadingBar(tint: YHUTheme.background)
+                            .frame(width: 38, height: 3)
+                            .accessibilityHidden(true)
                     }
 
                     Text(

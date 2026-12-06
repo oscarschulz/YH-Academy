@@ -632,8 +632,28 @@ private struct YHUDivisionWorkspaceView: View {
                     }
 
                     if loading {
-                        ProgressView("Loading…")
-                            .divisionSurface()
+                        if workspace == .academy(.roadmap) {
+                            VStack(spacing: 12) {
+                                Image("YHULogo", bundle: YHUAssets.bundle)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 44, height: 44)
+                                    .accessibilityHidden(true)
+                                Text("Loading your Roadmap")
+                                    .font(.subheadline.weight(.semibold))
+                                YHUIndeterminateLoadingBar()
+                                    .frame(width: 140, height: 4)
+                                    .accessibilityHidden(true)
+                            }
+                            .frame(maxWidth: 300)
+                            .divisionSurface(featured: true)
+                            .frame(maxWidth: .infinity)
+                            .accessibilityElement(children: .combine)
+                        } else {
+                            ProgressView("Loading…")
+                                .tint(YHUTheme.gold)
+                                .divisionSurface()
+                        }
                     } else if !error.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             Text(error)

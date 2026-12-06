@@ -18,7 +18,7 @@ struct YHUSplashView: View {
                         Text("UNIVERSE")
                             .font(.system(size: 12, weight: .bold))
                             .tracking(5).foregroundColor(YHUTheme.cyan)
-                        YHUIndeterminateLoadingBar()
+                        YHUIndeterminateLoadingBar(status: "Preparing your universe")
                             .frame(width: 220, height: 4)
                             .padding(.top, 26)
                         Text("Preparing your universe")
@@ -35,7 +35,9 @@ struct YHUSplashView: View {
 
 // This is an indeterminate activity bar, not a fabricated completion percentage.
 // The root still leaves Splash as soon as the real session check finishes.
-private struct YHUIndeterminateLoadingBar: View {
+struct YHUIndeterminateLoadingBar: View {
+    var tint: Color = YHUTheme.gold
+    var status = "Loading"
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var origin = Date()
@@ -46,8 +48,8 @@ private struct YHUIndeterminateLoadingBar: View {
             GeometryReader { geometry in
                 let p = reduceMotion ? 0.5 : YHUMotionMath.cycle(tick.date.timeIntervalSince(origin), duration: 1.4)
                 ZStack(alignment: .leading) {
-                    Capsule().fill(YHUTheme.cyan.opacity(0.15))
-                    Capsule().fill(YHUTheme.cyan)
+                    Capsule().fill(tint.opacity(0.22))
+                    Capsule().fill(tint)
                         .frame(width: geometry.size.width * 0.34)
                         .offset(x: geometry.size.width * CGFloat(-0.34 + 1.34 * p))
                 }
@@ -55,6 +57,6 @@ private struct YHUIndeterminateLoadingBar: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Preparing your universe")
+        .accessibilityLabel(status)
     }
 }
