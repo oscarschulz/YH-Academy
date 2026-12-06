@@ -119,6 +119,7 @@ private struct YHUDashAccess {
     var checked = false
     var hasApplication = false
     var approved = false
+    var workspaceAllowed = false
     var pending = false
     var status = ""
     var error = ""
@@ -154,7 +155,8 @@ private struct YHUDivisionCardBodyHeight: PreferenceKey {
 
 private struct YHUDashDivision: Identifiable {
     let id: String
-    let opensWorkspace: Bool
+    let showMembership: Bool
+    let requestID = UUID()
 }
 
 // YHU_DASH_CONSOLIDATED_20261121_V1: native notification destinations.
@@ -182,7 +184,7 @@ struct YHUDashboardView: View {
     @State private var accountOpen = false
     @State private var showingProfile = false
     @State private var profileAfterAccount = false
-    @State private var openingDivision: String?
+    @State private var divisionEntryAccess: YHUDashAccess?
     @State private var academyHome: [String: Any] = [:]
     @State private var leaderboardMeta: [String: Any] = [:]
     @State private var activityVisual: YHUDashActivity?
@@ -214,25 +216,35 @@ struct YHUDashboardView: View {
     private var divisionIsOpen: Binding<Bool> {
         Binding(
             get: { selectedDivision != nil },
-            set: { if !$0 { selectedDivision = nil } }
+            set: { if !$0 { closeDivision() } }
         )
     }
 
     @ViewBuilder
     private var selectedDivisionScreen: some View {
         if let division = selectedDivision {
-            Group {
-                if division.opensWorkspace {
-                    YHUDivisionHomeView(
-                        division: division.id,
-                        currentUserId: user.id ?? user.uid ?? "",
-                        onReturnToDashboard: { selectedDivision = nil }
-                    )
+            ZStack {
+                YHUTheme.background.ignoresSafeArea()
+
+                if let verified = divisionEntryAccess {
+                    if !division.showMembership && verified.workspaceAllowed && verified.error.isEmpty {
+                        YHUDivisionHomeView(
+                            division: division.id,
+                            currentUserId: user.id ?? user.uid ?? "",
+                            verifiedInitialStatus: verified.status,
+                            onReturnToDashboard: closeDivision
+                        )
+                    } else {
+                        divisionMembership(division, item: verified)
+                    }
                 } else {
-                    divisionMembership(division.id)
+                    YHULoadingLogo(message: "Checking division access", size: 44)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .navigationTitle(division.id == "plazas" ? "Plazas" : division.id.capitalized)
+                        .navigationBarTitleDisplayMode(.inline)
                 }
             }
-            .id(division.id)
+            .task(id: division.requestID) { await verifyDivisionEntry(division) }
         }
     }
 
@@ -641,9 +653,7 @@ struct YHUDashboardView: View {
             showingSupport = true
 
         case "academy", "plazas", "federation":
-            Task {
-                await openDivision(jump.target)
-            }
+            openDivision(jump.target)
 
         default:
             break
@@ -654,17 +664,17 @@ struct YHUDashboardView: View {
     private var nativeBottomNavigation: some View {
         HStack(spacing: 2) {
             navigationAction("Home", "house.fill", isCurrent: true) {
-                selectedDivision = nil
+                closeDivision()
                 Task { await reload() }
             }
             navigationAction("Academy", "star.circle.fill") {
-                Task { await openDivision("academy") }
+                openDivision("academy")
             }
             navigationAction("Plazas", "globe") {
-                Task { await openDivision("plazas") }
+                openDivision("plazas")
             }
             navigationAction("Federation", "hexagon.fill") {
-                Task { await openDivision("federation") }
+                openDivision("federation")
             }
         }
         .frame(maxWidth: horizontalSizeClass == .regular ? 720 : .infinity)
@@ -952,7 +962,8 @@ struct YHUDashboardView: View {
     }
 
     private func check(
-        _ division: String
+        _ division: String,
+        includeScore: Bool = true
     ) async -> YHUDashAccess {
         do {
             let response = try await YHUDash.fetch(
@@ -1000,13 +1011,14 @@ struct YHUDashboardView: View {
                 checked: true,
                 hasApplication: hasApplication,
                 approved: approved,
+                workspaceAllowed: response[authorityKey] as? Bool == true,
                 pending: hasApplication
                     && !approved
                     && pendingStatuses.contains(status),
                 status: status
             )
 
-            if approved {
+            if approved && includeScore {
                 do {
                     result.details = try await YHUDash.fetch(
                         YHUDash.scoreRoute(division)
@@ -1250,20 +1262,27 @@ struct YHUDashboardView: View {
         }
     }
 
+    private func openDivision(_ division: String, showMembership: Bool = false) {
+        guard selectedDivision == nil else { return }
+        divisionEntryAccess = nil
+        selectedDivision = YHUDashDivision(id: division, showMembership: showMembership)
+    }
+
+    private func closeDivision() {
+        selectedDivision = nil
+        divisionEntryAccess = nil
+    }
+
     @MainActor
-    private func openDivision(_ division: String, showMembership: Bool = false) async {
-        guard openingDivision == nil else { return }
+    private func verifyDivisionEntry(_ entry: YHUDashDivision) async {
+        var result = await check(entry.id, includeScore: false)
+        guard !Task.isCancelled, selectedDivision?.requestID == entry.requestID else { return }
 
-        openingDivision = division
-        defer { openingDivision = nil }
-
-        let verifiedAccess = await check(division)
-        guard !Task.isCancelled else { return }
-        access[division] = verifiedAccess
-        selectedDivision = YHUDashDivision(
-            id: division,
-            opensWorkspace: !showMembership && verifiedAccess.checked && verifiedAccess.approved && verifiedAccess.error.isEmpty
-        )
+        if result.approved {
+            result.details = access[entry.id]?.details ?? [:]
+        }
+        access[entry.id] = result
+        divisionEntryAccess = result
     }
 
     private var operatorPanel: some View {
@@ -1381,7 +1400,7 @@ struct YHUDashboardView: View {
 
         return VStack(alignment: .leading, spacing: 12) {
             Button {
-                Task { await openDivision(division) }
+                openDivision(division)
             } label: {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 10) {
@@ -1513,7 +1532,7 @@ struct YHUDashboardView: View {
             Divider().overlay(YHUTheme.goldSeam)
 
             Button {
-                Task { await openDivision(division, showMembership: true) }
+                openDivision(division, showMembership: true)
             } label: {
                 HStack(spacing: 8) {
                     Text("View Membership")
@@ -1530,7 +1549,6 @@ struct YHUDashboardView: View {
         }
         .foregroundColor(.white)
         .dashPanel(featured: true)
-        .disabled(openingDivision != nil)
     }
 
     private func academyPreview(
@@ -1959,8 +1977,8 @@ struct YHUDashboardView: View {
         .dashPanel(featured: true)
     }
 
-    private func divisionMembership(_ division: String) -> some View {
-        let item = access[division] ?? YHUDashAccess()
+    private func divisionMembership(_ entry: YHUDashDivision, item: YHUDashAccess) -> some View {
+        let division = entry.id
 
         let rejected = [
             "rejected",
@@ -1977,7 +1995,7 @@ struct YHUDashboardView: View {
                 (division != "academy" && rejected)
             )
 
-        return YHUPullToRefreshScrollView(action: { await reload() }) {
+        return YHUPullToRefreshScrollView(action: { await verifyDivisionEntry(entry) }) {
             VStack(spacing: 15) {
                 Image(
                     systemName: YHUDash.icon(division)
@@ -2046,12 +2064,12 @@ struct YHUDashboardView: View {
                     .buttonStyle(.bordered)
                 }
 
-                if item.approved && item.error.isEmpty {
+                if item.workspaceAllowed && item.error.isEmpty {
                     NavigationLink {
                         YHUDivisionHomeView(
                             division: division,
                             currentUserId: user.id ?? user.uid ?? "",
-                            onReturnToDashboard: { selectedDivision = nil }
+                            onReturnToDashboard: closeDivision
                         )
                     } label: {
                         Label("Open Workspace", systemImage: "arrow.right.circle")
@@ -2082,7 +2100,7 @@ struct YHUDashboardView: View {
         .navigationTitle("Membership")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingDivisionApplication, onDismiss: {
-            Task { await reload() }
+            Task { await verifyDivisionEntry(entry) }
         }) {
             YHUDivisionApplicationView(
                 kind: division == "academy" ? .academy : division == "plazas" ? .plazas : .federation,

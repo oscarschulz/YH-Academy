@@ -17,8 +17,10 @@ struct YHUDivisionHomeView: View {
     @State private var divisionDestination: YHUDivisionDestination?
     let division: String
     let currentUserId: String
+    var verifiedInitialStatus: String? = nil
     let onReturnToDashboard: () -> Void
 
+    @State private var didUseInitialVerification = false
     @State private var checking = false
     @State private var checked = false
     @State private var approved = false
@@ -251,7 +253,9 @@ struct YHUDivisionHomeView: View {
         .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
-            await reload()
+            let initialStatus = didUseInitialVerification ? nil : verifiedInitialStatus
+            didUseInitialVerification = true
+            await reload(initialStatus: initialStatus)
         }
     }
 
@@ -377,7 +381,7 @@ struct YHUDivisionHomeView: View {
     }
 
     @MainActor
-    private func reload() async {
+    private func reload(initialStatus: String? = nil) async {
         guard !checking else { return }
 
         checking = true
@@ -391,50 +395,46 @@ struct YHUDivisionHomeView: View {
         approved = false
 
         do {
-            let result = try await YHUAPI.requestObject(
-                YHUDash.statusRoute(division)
-            )
+            if let initialStatus {
+                status = initialStatus
+            } else {
+                let result = try await YHUAPI.requestObject(YHUDash.statusRoute(division))
+                guard !Task.isCancelled else { return }
+                status = YHUDash.text(result, "applicationStatus")
+                checked = true
 
-            status = YHUDash.text(
-                result,
-                "applicationStatus"
-            )
-
-            checked = true
-
-            let key =
-                division == "academy"
-                    ? "canEnterAcademy"
-                    : division == "plazas"
-                        ? "canEnterPlaza"
-                        : "canEnterFederation"
-
-            guard result[key] as? Bool == true else {
-                return
+                let key = division == "academy" ? "canEnterAcademy"
+                    : division == "plazas" ? "canEnterPlaza" : "canEnterFederation"
+                guard result[key] as? Bool == true else { return }
             }
 
+            checked = true
             approved = true
 
+            async let academySummary = loadAcademySummary()
             do {
-                ledger = try await YHUAPI.requestObject(
-                    YHUDash.scoreRoute(division)
-                )
+                let score = try await YHUAPI.requestObject(YHUDash.scoreRoute(division))
+                guard !Task.isCancelled else { return }
+                ledger = score
             } catch {
+                guard !Task.isCancelled else { return }
                 ledgerError = error.localizedDescription
             }
 
-            if division == "academy" {
-                home = (
-                    try? await YHUAPI.requestObject(
-                        "/api/academy/home"
-                    )
-                ) ?? [:]
-            }
+            let summary = await academySummary
+            guard !Task.isCancelled else { return }
+            home = summary
 
         } catch {
+            guard !Task.isCancelled else { return }
             checked = true
             self.error = error.localizedDescription
         }
+    }
+
+    private func loadAcademySummary() async -> [String: Any] {
+        guard division == "academy" else { return [:] }
+        return (try? await YHUAPI.requestObject("/api/academy/home")) ?? [:]
     }
 }
 
