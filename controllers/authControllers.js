@@ -1,4 +1,6 @@
 const bcrypt = require('bcrypt');
+const { yhuSupabaseAdmin } = require('../config/supabaseAdmin');
+const { stageYhuLegionSignup } = require('../backend/services/yhuLegionSignupOutbox.cjs');
 const nodemailer = require('nodemailer');
 const jwt = require('jsonwebtoken');
 const { firestore } = require('../config/firebaseAdmin');
@@ -1554,6 +1556,19 @@ await sendOtpMail({
                 referredName: fullName,
                 referredUsername: username,
                 referredBy
+            });
+        }
+
+        if (process.env.YHU_LEGION_SIGNUPS_ENABLED === 'true') {
+            await stageYhuLegionSignup({
+                client: yhuSupabaseAdmin,
+                enabled: true,
+                verificationKey: process.env.YHU_LEGION_ED25519_PUBLIC_PEM,
+                token: req.body?.legionYhuSignupHandoff,
+                uid: userRef.id,
+                registeredAt: createdAt,
+                referredBy,
+                onFailure: () => console.warn('YHU Legion signup capture temporarily unavailable')
             });
         }
 

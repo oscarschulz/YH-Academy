@@ -30,6 +30,8 @@ import {
   setPendingVerifyEmail,
 } from './landingAuth'
 
+import { clearYhuLegionSignup, yhuLegionSignupPayload } from './legionYhuSignupHandoff.mjs'
+
 import './LandingAuthPage.css'
 
 const DEFAULT_FEED = [
@@ -1583,6 +1585,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                     croppedAvatar,
                   referralCode:
                     getReferralCode(),
+                  ...yhuLegionSignupPayload(window, import.meta.env.VITE_YHU_LEGION_SIGNUPS === 'true'),
                 }),
             },
           )
@@ -1613,6 +1616,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
           )
 
           clearReferralCode()
+          clearYhuLegionSignup(window)
 
           setRegister(
             EMPTY_REGISTER,

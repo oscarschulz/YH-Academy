@@ -2,9 +2,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
+import { captureYhuLegionSignup } from './features/landing/legionYhuSignupHandoff.mjs'
 import './index.css'
 import './features/plaza/PlazaWorkspace.css'
 import '../../public/css/yhu-metallic-lining.css'
+
+captureYhuLegionSignup(window, import.meta.env.VITE_YHU_LEGION_SIGNUPS === 'true')
 
 if ('serviceWorker' in navigator) {
   window.addEventListener(
