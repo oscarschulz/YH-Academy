@@ -2481,7 +2481,7 @@ line-height: 1.45;
 @layer yhu-foundation {
 
 .yhu-academy-p1
-[data-yh-dashboard-react-surface="academy-missions"]
+:is([data-yh-dashboard-react-surface="academy-missions"], [data-yh-dashboard-react-surface="academy-video"])
 .academy-lead-missions-hero > .academy-lead-header-actions {
   grid-column: 1 / -1;
   justify-self: start;
@@ -2497,7 +2497,7 @@ line-height: 1.45;
 }
 
 .yhu-academy-p1
-[data-yh-dashboard-react-surface="academy-missions"]
+:is([data-yh-dashboard-react-surface="academy-missions"], [data-yh-dashboard-react-surface="academy-video"])
 .academy-lead-missions-hero > .academy-lead-header-actions {
   display: flex;
   justify-content: flex-start;

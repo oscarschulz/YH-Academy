@@ -1,3 +1,4 @@
+import { formatApplicationSubmittedAt } from './adminApplicationDate.mjs'
 import AdminFilterMenu from './AdminFilterMenu'
 import { useEffect, useMemo, useState } from 'react'
 import { adminFetchJson, getAdminBootstrap, copyAdminText } from './adminApi'
@@ -790,7 +791,7 @@ function ApplicationDrawer({
                 ['Application ID', record.id],
                 ['Type', capWords(record.applicationType)],
                 ['Source', record.source || 'Unknown'],
-                ['Submitted', record.submittedAt || 'Unknown'],
+                ['Date submitted', <ApplicationSubmittedAt value={record.submittedAt} />],
                 ['Score / Tier', federationScore(record)],
                 ['Country of residence', country],
                 ['City of residence', city],
@@ -798,7 +799,7 @@ function ApplicationDrawer({
               ].map(([label, value]) => (
                 <div className="application-meta-item" key={label}>
                   <span>{label}</span>
-                  <strong>{asText(value)}</strong>
+                  <strong>{label === 'Date submitted' ? value : asText(value)}</strong>
                 </div>
               ))}
             </div>
@@ -969,6 +970,11 @@ function ApplicationDrawer({
       </aside>
     </>
   )
+}
+
+export function ApplicationSubmittedAt({ value }) {
+  const date = formatApplicationSubmittedAt(value)
+  return date ? <time dateTime={date.iso}>{date.label}</time> : 'Not recorded'
 }
 
 export default function AdminApplicationsView({
@@ -1328,6 +1334,7 @@ export default function AdminApplicationsView({
               <tr>
                 {[
                   'Name',
+                  'Date submitted',
                   'Email',
                   'Type',
                   'Source',
@@ -1354,6 +1361,10 @@ export default function AdminApplicationsView({
                       <div className="muted mono">
                         {asText(app.id)}
                       </div>
+                    </td>
+
+                    <td data-label="Date submitted">
+                      <ApplicationSubmittedAt value={app.submittedAt} />
                     </td>
 
                     <td data-label="Email">
@@ -1443,7 +1454,7 @@ export default function AdminApplicationsView({
                 ))
               ) : (
                 <tr>
-                  <td colSpan={9} className="muted">
+                  <td colSpan={10} className="muted">
                     No applications match the current filters.
                   </td>
                 </tr>

@@ -1,4 +1,4 @@
-import { Badge, Gate } from './AdminApplicationsView'
+import { ApplicationSubmittedAt, Badge, Gate } from './AdminApplicationsView'
 
 const list = value => Array.isArray(value) ? value : []
 
@@ -192,6 +192,7 @@ export function AdminNewestApplications({
             <tr>
               {[
                 'Name',
+                'Date submitted',
                 'Email',
                 'Type',
                 'Source',
@@ -214,6 +215,10 @@ export function AdminNewestApplications({
                   <div className="muted mono">
                     {app.id || '—'}
                   </div>
+                </td>
+
+                <td data-label="Date submitted">
+                  <ApplicationSubmittedAt value={app.submittedAt} />
                 </td>
 
                 <td data-label="Email">
@@ -281,7 +286,7 @@ export function AdminNewestApplications({
               </tr>
             )) : (
               <tr>
-                <td colSpan={9} className="muted">
+                <td colSpan={10} className="muted">
                   No applications yet.
                 </td>
               </tr>
