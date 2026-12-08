@@ -461,3 +461,77 @@ struct YHUInputSurface: ViewModifier {
             .animation(reduceMotion ? nil : .easeOut(duration: 0.20), value: focused)
     }
 }
+
+// Only Light uses this track. Dark keeps the existing system ProgressView style.
+private struct YHULightProgressStyle: ProgressViewStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        if let value = configuration.fractionCompleted {
+            let fraction = value.isFinite ? min(max(value, 0), 1) : 0
+            VStack(alignment: .leading, spacing: 4) {
+                configuration.label
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule()
+                            .fill(YHUTheme.rgb(0xd7cbb7))
+                            .overlay(Capsule().strokeBorder(YHUTheme.rgb(0x746957), lineWidth: 1))
+                        if fraction > 0 {
+                            Capsule()
+                                .fill(YHUTheme.blue)
+                                .frame(width: proxy.size.width * CGFloat(fraction))
+                        }
+                    }
+                }
+                .frame(height: 8)
+                .accessibilityHidden(true)
+                configuration.currentValueLabel
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(Text(fraction.formatted(.percent.precision(.fractionLength(0)))))
+        } else {
+            ProgressView()
+                .progressViewStyle(CircularProgressViewStyle())
+                .tint(YHUTheme.cyan)
+        }
+    }
+}
+
+private struct YHULightProgressModifier: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if colorScheme == .light {
+            content.progressViewStyle(YHULightProgressStyle())
+        } else {
+            content
+        }
+    }
+}
+
+private struct YHULightEditorModifier: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if colorScheme == .light {
+            if #available(iOS 16.0, *) {
+                content
+                    .foregroundColor(YHUTheme.text)
+                    .tint(YHUTheme.cyan)
+                    .scrollContentBackground(.hidden)
+                    .background(YHUTheme.surface)
+            } else {
+                content
+                    .foregroundColor(YHUTheme.text)
+                    .tint(YHUTheme.cyan)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func yhuProgressAppearance() -> some View { modifier(YHULightProgressModifier()) }
+    func yhuLightEditorSurface() -> some View { modifier(YHULightEditorModifier()) }
+}

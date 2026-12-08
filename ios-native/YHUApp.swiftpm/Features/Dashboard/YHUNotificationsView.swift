@@ -873,6 +873,7 @@ private struct YHUNotificationProfileTarget: Identifiable {
 }
 
 struct YHUNotificationsView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss)
     private var dismiss
 
@@ -914,7 +915,7 @@ struct YHUNotificationsView: View {
                             .font(.caption2.bold())
                             .foregroundColor(
                                 center.connected
-                                    ? .green
+                                    ? (colorScheme == .light ? YHUTheme.success : .green)
                                     : YHUTheme.muted
                             )
                         }
@@ -926,7 +927,7 @@ struct YHUNotificationsView: View {
                         if !center.errorText.isEmpty {
                             Text(center.errorText)
                                 .font(.footnote)
-                                .foregroundColor(.orange)
+                                .foregroundColor(colorScheme == .light ? YHUTheme.warning : .orange)
                         }
 
                         if center.unreadCount > 0 {
@@ -975,7 +976,7 @@ struct YHUNotificationsView: View {
                                     ) {
                                         Text(item.title)
                                             .font(.headline)
-                                            .foregroundColor(.white)
+                                            .foregroundColor(YHUTheme.text)
 
                                         Text(item.relativeDate)
                                             .font(.caption2)
@@ -1055,11 +1056,7 @@ struct YHUNotificationsView: View {
                             )
                             .padding(16)
                             .background(
-                                Color(
-                                    red: 0.043,
-                                    green: 0.113,
-                                    blue: 0.20
-                                )
+                                colorScheme == .light ? (item.isRead ? YHUTheme.surface : YHUTheme.raised) : Color(red: 0.043, green: 0.113, blue: 0.20)
                             )
                             .overlay {
                                 RoundedRectangle(

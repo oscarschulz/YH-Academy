@@ -158,6 +158,7 @@ struct YHUDivisionHomeView: View {
                                     ),
                                     total: 100
                                 )
+                                .yhuProgressAppearance()
                                 .tint(YHUTheme.cyan)
                             }
                         }

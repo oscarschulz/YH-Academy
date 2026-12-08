@@ -11,11 +11,7 @@ enum YHUUtilityDestination: String, Identifiable {
 }
 
 private enum YHUUtilityStyle {
-    static let card = Color(
-        red: 11.0/255,
-        green: 29.0/255,
-        blue: 51.0/255
-    )
+    static let card = YHUTheme.surface
 
     static let border = YHUTheme.cyan.opacity(0.20)
 

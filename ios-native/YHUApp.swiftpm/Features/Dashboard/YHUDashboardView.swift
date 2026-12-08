@@ -1348,6 +1348,7 @@ struct YHUDashboardView: View {
                             value: Double(operatorReadiness),
                             total: 100
                         )
+                        .yhuProgressAppearance()
                         .tint(YHUTheme.cyan)
                         .animation(
                             reduceMotion
@@ -1461,6 +1462,7 @@ struct YHUDashboardView: View {
                         value: Double(data.score),
                         total: 100
                     )
+                    .yhuProgressAppearance()
                     .tint(YHUTheme.cyan)
                     .accessibilityLabel("\(division.capitalized) progress")
                     .accessibilityValue("\(data.score) of 100")

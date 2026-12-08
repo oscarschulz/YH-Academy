@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct YHUAcademyCoachView: View {
+    @Environment(\.colorScheme) private var colorScheme
     private struct Message: Identifiable {
         let id: String
         let role: String
@@ -57,8 +58,15 @@ struct YHUAcademyCoachView: View {
                                 if item.role == "user" { Spacer(minLength: 20) }
                                 VStack(alignment: .leading, spacing: 5) {
                                     Text(item.role == "user" ? "You" : "Academy Coach").font(.caption.bold()).foregroundColor(YHUTheme.cyan)
-                                    Text(item.text).textSelection(.enabled)
-                                }.padding(12).background(YHUDash.panel).cornerRadius(12)
+                                    Text(item.text)
+                                        .foregroundColor(colorScheme == .light ? YHUTheme.text : nil)
+                                        .textSelection(.enabled)
+                                }
+                                .padding(12)
+                                .background(colorScheme == .light
+                                    ? (item.role == "user" ? YHUTheme.raised : YHUTheme.surface)
+                                    : YHUDash.panel)
+                                .cornerRadius(12)
                                 if item.role != "user" { Spacer(minLength: 20) }
                             }.id(item.id)
                         }
@@ -69,7 +77,11 @@ struct YHUAcademyCoachView: View {
                 .onChange(of: messages.count) { _ in proxy.scrollTo("coach-bottom", anchor: .bottom) }
             }
             HStack(alignment: .bottom, spacing: 12) {
-                TextEditor(text: $draft).frame(height: 70).accessibilityLabel("Coach message").disabled(sending || !loaded || needsReload)
+                TextEditor(text: $draft)
+                    .yhuLightEditorSurface()
+                    .frame(height: 70)
+                    .accessibilityLabel("Coach message")
+                    .disabled(sending || !loaded || needsReload)
                 Button { Task { await send() } } label: { Image(systemName: "paperplane.fill").padding(10) }
                     .accessibilityLabel("Send to coach").buttonStyle(.borderedProminent)
                     .disabled(cleanDraft.isEmpty || sending || loading || !loaded || needsReload || (!selected.isEmpty && !access))

@@ -8,12 +8,17 @@ struct YHULoadingLogo: View {
     var onLightSurface = false
     var animated = true
 
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
-            if onLightSurface {
+            if colorScheme == .light {
+                Circle()
+                    .fill(YHUTheme.surface)
+                    .overlay(Circle().strokeBorder(YHUTheme.cyan.opacity(0.45), lineWidth: 1))
+            } else if onLightSurface {
                 Circle().fill(YHUTheme.background)
             }
 
@@ -35,6 +40,6 @@ struct YHULoadingLogo: View {
         Image("YHULogo", bundle: YHUAssets.bundle)
             .resizable()
             .scaledToFit()
-            .frame(width: size * (onLightSurface ? 0.72 : 1), height: size * (onLightSurface ? 0.72 : 1))
+            .frame(width: size * (onLightSurface || colorScheme == .light ? 0.72 : 1), height: size * (onLightSurface || colorScheme == .light ? 0.72 : 1))
     }
 }

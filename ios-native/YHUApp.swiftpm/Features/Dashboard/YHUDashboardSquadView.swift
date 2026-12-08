@@ -961,6 +961,7 @@ struct YHUDashboardSquadView: View {
                     ),
                     total: Double(required)
                 )
+                .yhuProgressAppearance()
                 .tint(YHUTheme.cyan)
 
                 Text(
@@ -1176,6 +1177,7 @@ struct YHUDashboardSquadView: View {
                             ),
                             total: Double(target)
                         )
+                        .yhuProgressAppearance()
                         .tint(YHUTheme.cyan)
 
                         Button("View History") {

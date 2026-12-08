@@ -615,6 +615,7 @@ struct YHUDivisionApplicationView: View {
                         value: Double(current),
                         total: Double(max(1, items.count))
                     )
+                    .yhuProgressAppearance()
                     .tint(YHUTheme.cyan)
 
                     if current == items.count {

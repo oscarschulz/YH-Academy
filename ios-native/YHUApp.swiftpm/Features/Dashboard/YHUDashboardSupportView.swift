@@ -151,6 +151,7 @@ private struct YHUSupportMessage: Identifiable {
 }
 
 struct YHUDashboardSupportView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
 
     @State private var categoryId = "general"
@@ -214,7 +215,7 @@ struct YHUDashboardSupportView: View {
 
                                 Text("YH Dashboard Assistant")
                                     .font(.headline)
-                                    .foregroundColor(.white)
+                                    .foregroundColor(YHUTheme.text)
                             }
                         }
 
@@ -247,13 +248,13 @@ struct YHUDashboardSupportView: View {
                                 "Support ticket: \(ticketCode)"
                             )
                             .font(.caption.bold())
-                            .foregroundColor(.green)
+                            .foregroundColor(colorScheme == .light ? YHUTheme.success : .green)
                         }
 
                         if !feedback.isEmpty {
                             Text(feedback)
                                 .font(.caption)
-                                .foregroundColor(.orange)
+                                .foregroundColor(colorScheme == .light ? YHUTheme.warning : .orange)
                         }
                     }
                     .frame(
@@ -294,7 +295,7 @@ struct YHUDashboardSupportView: View {
 
                                         Text(message.text)
                                             .font(.subheadline)
-                                            .foregroundColor(.white)
+                                            .foregroundColor(YHUTheme.text)
                                             .textSelection(.enabled)
                                     }
                                     .padding(13)
@@ -346,7 +347,7 @@ struct YHUDashboardSupportView: View {
                         spacing: 10
                     ) {
                         ZStack(alignment: .topLeading) {
-                            if messageText.isEmpty {
+                            if messageText.isEmpty && colorScheme == .dark {
                                 Text(category.prompt)
                                     .font(.footnote)
                                     .foregroundColor(
@@ -359,7 +360,20 @@ struct YHUDashboardSupportView: View {
                             TextEditor(
                                 text: $messageText
                             )
+                            .yhuLightEditorSurface()
                             .frame(height: 85)
+                            .accessibilityLabel("Support message")
+                            .overlay(alignment: .topLeading) {
+                                if colorScheme == .light && messageText.isEmpty {
+                                    Text(category.prompt)
+                                        .font(.footnote)
+                                        .foregroundColor(YHUTheme.muted)
+                                        .padding(.top, 9)
+                                        .padding(.leading, 5)
+                                        .allowsHitTesting(false)
+                                        .accessibilityHidden(true)
+                                }
+                            }
                             .padding(5)
                         }
                         .background(
