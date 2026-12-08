@@ -126,7 +126,7 @@ struct YHUAcademyJournalView: View {
                 if !feedback.isEmpty {
                     Section(header: Text("Academy review")) { Text(feedback) }
                 }
-                if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
+                if !errorText.isEmpty { Text(errorText).foregroundColor(YHUTheme.warning) }
                 if !completed {
                     Button("Save Journal") { Task { await submit(review: false) } }
                         .disabled(!valid || !dirty || busy)
@@ -344,7 +344,7 @@ struct YHUAcademyCommunityPostView: View {
                         Button("Cancel", role: .cancel) { showingEditor = false }.disabled(mutating)
                     }
                 }
-                if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
+                if !errorText.isEmpty { Text(errorText).foregroundColor(YHUTheme.warning) }
             }
             .refreshable { await loadComments() }
             .navigationTitle("Community Post")
@@ -557,7 +557,7 @@ struct YHUAcademyCheckInView: View {
                         field("What will you change tomorrow?", $correction)
                     }
                 }
-                if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
+                if !errorText.isEmpty { Text(errorText).foregroundColor(YHUTheme.warning) }
             }
             .disabled(busy || uncertain)
             .navigationTitle("Daily Check-In")
@@ -651,7 +651,7 @@ struct YHUAcademyQuestsView: View {
         List {
             if loading { YHULoadingLogo(message: "Loading quests") }
             if !errorText.isEmpty {
-                Text(errorText).foregroundColor(.orange)
+                Text(errorText).foregroundColor(YHUTheme.warning)
                 Text("Pull down to refresh quests.").font(.footnote).foregroundColor(.secondary)
             }
             if !message.isEmpty { Text(message) }

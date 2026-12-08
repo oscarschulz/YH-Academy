@@ -66,7 +66,7 @@ struct YHUAcademyLeadMissionsView: View {
             if !notice.isEmpty { Text(notice).foregroundColor(YHUTheme.cyan) }
             if busy { YHULoadingLogo(message: "Loading missions...") }
             if !errorText.isEmpty {
-                Text(errorText).foregroundColor(.orange)
+                Text(errorText).foregroundColor(YHUTheme.warning)
                 Button("Retry") { Task { await load(area) } }
             } else if !busy && rows.isEmpty {
                 Text("Nothing to show yet.").foregroundColor(.secondary)
@@ -135,7 +135,7 @@ struct YHUAcademyLeadMissionsView: View {
                     Section(header: Text(title)) {
                         Text("Describe what you completed and include any relevant proof.")
                         TextEditor(text: $proof).frame(minHeight: 120).accessibilityLabel("Completion proof").disabled(saving || uncertain)
-                        if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
+                        if !errorText.isEmpty { Text(errorText).foregroundColor(YHUTheme.warning) }
                     }
                 }
                 .navigationTitle("Completion Proof")

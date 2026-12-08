@@ -37,7 +37,7 @@ struct YHUWelcomeView: View {
                 .shadow(color: YHUTheme.blue.opacity(0.25), radius: 18, x: 0, y: 10)
             Text("WELCOME TO YHU")
                 .font(.system(size: 25, weight: .heavy))
-                .foregroundColor(.white)
+                .foregroundColor(YHUTheme.text)
                 .multilineTextAlignment(.center)
             Text("The Future of Global Networking")
                 .font(.system(size: 15, weight: .medium))
@@ -71,7 +71,7 @@ struct YHUWelcomeView: View {
             Button(action: onLogin) {
                 Text("Log In to Existing Account")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(YHUTheme.text)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 12)
@@ -91,7 +91,7 @@ struct YHUWelcomeView: View {
                 .foregroundColor(YHUTheme.cyan)
                 .frame(width: 32)
             VStack(alignment: .leading, spacing: 5) {
-                Text(name).font(.headline).foregroundColor(.white)
+                Text(name).font(.headline).foregroundColor(YHUTheme.text)
                 Text(description)
                     .font(.system(size: 13))
                     .foregroundColor(YHUTheme.muted)
@@ -101,7 +101,7 @@ struct YHUWelcomeView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(YHUTheme.rgb(0x0b1d34).opacity(0.88))
+        .background(YHUTheme.surface.opacity(0.88))
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(YHUTheme.cyan.opacity(0.18)))
     }

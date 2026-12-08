@@ -1097,7 +1097,6 @@ struct YHUNotificationsView: View {
         }
         .navigationViewStyle(.stack)
         .tint(YHUTheme.cyan)
-        .preferredColorScheme(.dark)
         .fullScreenCover(item: $targetProfile) { profile in
             NavigationView {
                 Group {
@@ -1119,7 +1118,6 @@ struct YHUNotificationsView: View {
                 }
             }
             .navigationViewStyle(.stack)
-            .preferredColorScheme(.dark)
         }
     }
 }

@@ -497,7 +497,7 @@ struct YHUAcademyCallsView: View {
     var body: some View {
         YHUPullToRefreshScrollView(action: { if call.room == nil && !call.busy { await call.reload() } }) {
             VStack(alignment: .leading, spacing: 16) {
-                if !call.error.isEmpty { Text(call.error).foregroundColor(.orange) }
+                if !call.error.isEmpty { Text(call.error).foregroundColor(YHUTheme.warning) }
                 if !call.message.isEmpty { Text(call.message).accessibilityAddTraits(.updatesFrequently) }
                 if let room = call.room {
                     activeRoom(room)

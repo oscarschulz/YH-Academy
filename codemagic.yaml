@@ -166,7 +166,7 @@ workflows:
       - /tmp/xcodebuild_logs/*.log
 
   yhu-ios-internal-upload:
-    name: YHU native 3.1.0 build 12 - Internal TestFlight only
+    name: YHU native 3.1.0 build 13 - Internal TestFlight only
     integrations:
       app_store_connect: "YHU Codemagic"
     instance_type: mac_mini_m2
@@ -197,14 +197,14 @@ workflows:
           set -euo pipefail
           cd "$CM_BUILD_DIR"
           xcode-project build-ipa --project YHUApp.xcodeproj --scheme YHUApp --config Release \
-            --archive-xcargs "MARKETING_VERSION=3.1.0 CURRENT_PROJECT_VERSION=12 ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon"
+            --archive-xcargs "MARKETING_VERSION=3.1.0 CURRENT_PROJECT_VERSION=13 ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon"
           ipa="$(find build/ios/ipa -maxdepth 1 -name '*.ipa' -print -quit)"
           test -s "$ipa"
           plist="$(mktemp)"
           trap 'rm -f "$plist"' EXIT
           unzip -p "$ipa" "Payload/YHUApp.app/Info.plist" > "$plist"
           plutil -extract UILaunchScreen xml1 -o /dev/null "$plist"
-          test "$(plutil -extract CFBundleVersion raw -o - "$plist")" = 12
+          test "$(plutil -extract CFBundleVersion raw -o - "$plist")" = 13
           test "$(plutil -extract CFBundleIdentifier raw -o - "$plist")" = com.younghustlersuniverse.app
     artifacts:
       - build/ios/ipa/*.ipa

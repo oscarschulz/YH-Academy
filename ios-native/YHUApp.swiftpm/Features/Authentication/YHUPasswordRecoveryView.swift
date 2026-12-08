@@ -26,7 +26,7 @@ struct YHUPasswordRecoveryView: View {
                     .shadow(color: YHUTheme.blue.opacity(0.25), radius: 18, x: 0, y: 10)
                 Text(title)
                     .font(.system(size: 24, weight: .heavy))
-                    .foregroundColor(.white)
+                    .foregroundColor(YHUTheme.text)
                     .multilineTextAlignment(.center)
                 Text(subtitle)
                     .font(.system(size: 14))
@@ -34,7 +34,7 @@ struct YHUPasswordRecoveryView: View {
                     .multilineTextAlignment(.center)
                 if let notice {
                     Text(notice)
-                        .foregroundColor(.red).font(.footnote)
+                        .foregroundColor(YHUTheme.error).font(.footnote)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("yhuRecoveryError")
                 }
@@ -44,7 +44,6 @@ struct YHUPasswordRecoveryView: View {
             }
         }
         .onDisappear { resetToken = ""; newPassword = ""; confirmPassword = "" }
-        .preferredColorScheme(.dark)
     }
 
     @ViewBuilder
@@ -166,7 +165,7 @@ struct YHUPasswordRecoveryView: View {
                 isOn: $showPassword
             )
             .tint(YHUTheme.cyan)
-            .foregroundColor(.white)
+            .foregroundColor(YHUTheme.text)
 
             actionButton("Save New Password →") {
                 Task { await saveNewPassword() }
@@ -322,7 +321,7 @@ private struct YHURecoveryFieldModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .font(.system(size: 15))
-            .foregroundColor(.white)
+            .foregroundColor(YHUTheme.text)
             .tint(YHUTheme.cyan)
             .padding(14)
             .background(YHUTheme.background)

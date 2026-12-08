@@ -705,7 +705,6 @@ struct YHUDivisionApplicationView: View {
         )
         .navigationBarTitleDisplayMode(.inline)
         .tint(YHUTheme.cyan)
-        .preferredColorScheme(.dark)
         .task {
             await checkStatus()
         }
@@ -773,7 +772,7 @@ struct YHUDivisionApplicationView: View {
                     .frame(minHeight: 125)
                     .padding(5)
                     .background(
-                        Color.white.opacity(0.08)
+                        YHUTheme.text.opacity(0.08)
                     )
 
             } else {
@@ -794,7 +793,7 @@ struct YHUDivisionApplicationView: View {
                             : .default
                 )
                 .padding(12)
-                .background(Color.white.opacity(0.08))
+                .background(YHUTheme.text.opacity(0.08))
             }
         }
     }

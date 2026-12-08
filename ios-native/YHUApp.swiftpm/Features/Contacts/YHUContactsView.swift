@@ -525,7 +525,6 @@ private struct YHUContactEditorView: View {
             }
         }
         .navigationViewStyle(.stack)
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
             if isLead {
@@ -869,7 +868,7 @@ struct YHUContactsView: View {
 
                     Text("My Contacts")
                         .font(.title2.bold())
-                        .foregroundColor(.white)
+                        .foregroundColor(YHUTheme.text)
 
                     Text(
                         "Contacts from Academy missions and contacts you saved manually."
@@ -907,7 +906,7 @@ struct YHUContactsView: View {
                     )
                     .padding(12)
                     .background(
-                        Color.white.opacity(0.08)
+                        YHUTheme.text.opacity(0.08)
                     )
                     .clipShape(
                         RoundedRectangle(
@@ -1022,7 +1021,6 @@ struct YHUContactsView: View {
                 screen
             }
         }
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
             await reload()
@@ -1089,7 +1087,7 @@ struct YHUContactsView: View {
 
                     Text(item.title)
                         .font(.headline)
-                        .foregroundColor(.white)
+                        .foregroundColor(YHUTheme.text)
                 }
 
                 Spacer()
@@ -1152,7 +1150,7 @@ struct YHUContactsView: View {
             if !item.notes.isEmpty {
                 Text(item.notes)
                     .font(.footnote)
-                    .foregroundColor(.white)
+                    .foregroundColor(YHUTheme.text)
             }
 
             if item.kind == .internalLead &&
@@ -1172,11 +1170,7 @@ struct YHUContactsView: View {
         )
         .padding(15)
         .background(
-            Color(
-                red: 0.043,
-                green: 0.113,
-                blue: 0.2
-            )
+            YHUTheme.adaptive(light: 0xf2e8d6, dark: 0x0b1d33)
         )
         .clipShape(
             RoundedRectangle(

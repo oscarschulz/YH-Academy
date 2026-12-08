@@ -153,7 +153,6 @@ struct YHUPhotoCropView: View {
             .onChange(of: viewport.size) { size in resizeCrop(to: size) }
             }
         }
-        .preferredColorScheme(.dark)
     }
 
     private func resizeCrop(to size: CGSize) {

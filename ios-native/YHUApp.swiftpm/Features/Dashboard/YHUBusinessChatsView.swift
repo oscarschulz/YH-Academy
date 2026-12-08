@@ -140,7 +140,6 @@ struct YHUBusinessChatsView: View {
                 screen
             }
         }
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
             await model.start(user: currentUserId)
@@ -186,7 +185,7 @@ struct YHUBusinessChatsView: View {
                 .font(.headline.bold())
         }
         .frame(maxWidth: .infinity, minHeight: 54)
-        .background(Color.white.opacity(0.06))
+        .background(YHUTheme.text.opacity(0.06))
         .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
@@ -242,7 +241,7 @@ struct YHUBusinessChatsView: View {
                 TextEditor(text: $model.opening)
                     .frame(height: 85)
                     .padding(5)
-                    .background(Color.white.opacity(0.07))
+                    .background(YHUTheme.text.opacity(0.07))
                     .clipShape(
                         RoundedRectangle(cornerRadius: 9)
                     )
@@ -383,7 +382,7 @@ struct YHUBusinessChatsView: View {
                                 )
                             )
                             .font(.caption)
-                            .foregroundColor(.white.opacity(0.75))
+                            .foregroundColor(YHUTheme.text.opacity(0.75))
                             .lineLimit(1)
                         }
                         .padding(10)
@@ -392,7 +391,7 @@ struct YHUBusinessChatsView: View {
                             alignment: .leading
                         )
                         .background(
-                            Color.white.opacity(
+                            YHUTheme.text.opacity(
                                 model.selectedID == thread.id
                                     ? 0.17
                                     : 0.06
@@ -540,7 +539,7 @@ struct YHUBusinessChatsView: View {
                                 alignment: .leading
                             )
                             .background(
-                                Color.white.opacity(0.06)
+                                YHUTheme.text.opacity(0.06)
                             )
                             .clipShape(
                                 RoundedRectangle(cornerRadius: 10)
@@ -558,7 +557,7 @@ struct YHUBusinessChatsView: View {
                         )
                         .padding(4)
                         .background(
-                            Color.white.opacity(0.07)
+                            YHUTheme.text.opacity(0.07)
                         )
                         .clipShape(
                             RoundedRectangle(cornerRadius: 9)
@@ -762,6 +761,5 @@ struct YHUBusinessChatsView: View {
             }
         }
         .navigationViewStyle(.stack)
-        .preferredColorScheme(.dark)
     }
 }

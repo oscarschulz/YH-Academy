@@ -5,11 +5,7 @@ import SwiftUI
 // No direct Firebase/Supabase connection or second database.
 
 enum YHUDash {
-    static let panel = Color(
-        red: 10.0 / 255,
-        green: 27.0 / 255,
-        blue: 47.0 / 255
-    )
+    static let panel = YHUTheme.panel
 
     static let line = YHUTheme.cyan.opacity(0.20)
 
@@ -344,7 +340,7 @@ struct YHUDashboardView: View {
                             if messagesUnread > 0 {
                                 Text(messagesUnread > 99 ? "99+" : "\(messagesUnread)")
                                     .font(.system(size: 8, weight: .bold))
-                                    .foregroundColor(.white)
+                                    .foregroundColor(YHUTheme.text)
                                     .padding(3)
                                     .background(Color.red)
                                     .clipShape(Capsule())
@@ -435,7 +431,6 @@ struct YHUDashboardView: View {
         }
         .navigationViewStyle(.stack)
         .tint(YHUTheme.cyan)
-        .preferredColorScheme(.dark)
         .task {
             notifications.start(
                 user: user.id ?? user.uid ?? ""
@@ -787,7 +782,7 @@ struct YHUDashboardView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Business Chats")
                         .font(.headline)
-                        .foregroundColor(.white)
+                        .foregroundColor(YHUTheme.text)
 
                     Text(
                         access["plazas"]?.approved == true
@@ -1294,7 +1289,7 @@ struct YHUDashboardView: View {
 
             Text(displayName)
                 .font(.system(size: 30, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(YHUTheme.text)
 
             Text("Build in Academy, expand through the Plazas, and earn strategic influence in the Federation.")
                 .font(.subheadline)
@@ -1320,7 +1315,7 @@ struct YHUDashboardView: View {
 
                         Text(operatorRank)
                             .font(.title2.bold())
-                            .foregroundColor(.white)
+                            .foregroundColor(YHUTheme.text)
 
                         if let level = metric(for: "academy").level {
                             Text("Academy Level \(level)")
@@ -1334,7 +1329,7 @@ struct YHUDashboardView: View {
                         alignment: .leading
                     )
                     .padding(16)
-                    .background(Color.white.opacity(0.055))
+                    .background(YHUTheme.text.opacity(0.055))
                     .clipShape(RoundedRectangle(cornerRadius: 14))
 
                     VStack(alignment: .leading, spacing: 7) {
@@ -1371,7 +1366,7 @@ struct YHUDashboardView: View {
                         alignment: .leading
                     )
                     .padding(16)
-                    .background(Color.white.opacity(0.055))
+                    .background(YHUTheme.text.opacity(0.055))
                     .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
             } else if loading {
@@ -1437,7 +1432,7 @@ struct YHUDashboardView: View {
 
                             Text(data.rank)
                                 .font(.subheadline.bold())
-                                .foregroundColor(.white)
+                                .foregroundColor(YHUTheme.text)
                         }
 
                         Spacer(minLength: 8)
@@ -1513,7 +1508,7 @@ struct YHUDashboardView: View {
 
                         Text(data.next)
                             .font(.footnote)
-                            .foregroundColor(.white)
+                            .foregroundColor(YHUTheme.text)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1547,7 +1542,7 @@ struct YHUDashboardView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("View \(title) Membership")
         }
-        .foregroundColor(.white)
+        .foregroundColor(YHUTheme.text)
         .dashPanel(featured: true)
     }
 
@@ -1797,7 +1792,7 @@ struct YHUDashboardView: View {
                 .foregroundColor(YHUTheme.muted)
             }
         }
-        .foregroundColor(.white)
+        .foregroundColor(YHUTheme.text)
         .dashPanel(featured: true)
     }
 
@@ -1837,7 +1832,7 @@ struct YHUDashboardView: View {
                             : "Squad Locked"
                 )
                 .font(.headline)
-                .foregroundColor(.white)
+                .foregroundColor(YHUTheme.text)
 
                 Text(
                     joined
@@ -2008,7 +2003,7 @@ struct YHUDashboardView: View {
                         ? "Plazas" : division.capitalized
                 )
                 .font(.title.bold())
-                .foregroundColor(.white)
+                .foregroundColor(YHUTheme.text)
 
                 Text(item.label)
                     .font(.headline)

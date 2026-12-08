@@ -960,7 +960,6 @@ struct YHUMessagesView: View {
                 screen
             }
         }
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
             await store.start(
@@ -1091,7 +1090,7 @@ struct YHUMessagesView: View {
                                 ) {
                                     Text(room.name)
                                         .font(.subheadline.bold())
-                                        .foregroundColor(.white)
+                                        .foregroundColor(YHUTheme.text)
 
                                     Text(
                                         room.lastMessage.isEmpty
@@ -1123,7 +1122,7 @@ struct YHUMessagesView: View {
                             }
                             .padding(11)
                             .background(
-                                Color.white.opacity(
+                                YHUTheme.text.opacity(
                                     store.selectedID == room.id
                                         ? 0.14
                                         : 0.05
@@ -1169,7 +1168,7 @@ struct YHUMessagesView: View {
                     VStack(alignment: .leading) {
                         Text(room.name)
                             .font(.subheadline.bold())
-                            .foregroundColor(.white)
+                            .foregroundColor(YHUTheme.text)
 
                         Text(
                             room.type == "group"
@@ -1231,7 +1230,7 @@ struct YHUMessagesView: View {
                     }
                 }
                 .padding(12)
-                .background(Color.white.opacity(0.05))
+                .background(YHUTheme.text.opacity(0.05))
 
                 if room.blocked {
                     errorView(
@@ -1288,7 +1287,7 @@ struct YHUMessagesView: View {
                                         spacing: 4
                                     ) {
                                         Text(message.text)
-                                            .foregroundColor(.white)
+                                            .foregroundColor(YHUTheme.text)
 
                                         Text(
                                             (
@@ -1314,7 +1313,7 @@ struct YHUMessagesView: View {
                                     .background(
                                         mine
                                             ? YHUTheme.blue.opacity(0.35)
-                                            : Color.white.opacity(0.08)
+                                            : YHUTheme.text.opacity(0.08)
                                     )
                                     .clipShape(
                                         RoundedRectangle(
@@ -1353,7 +1352,7 @@ struct YHUMessagesView: View {
                     )
                     .padding(5)
                     .background(
-                        Color.white.opacity(0.08)
+                        YHUTheme.text.opacity(0.08)
                     )
                     .clipShape(
                         RoundedRectangle(
@@ -1432,7 +1431,7 @@ struct YHUMessagesView: View {
             Text(
                 String(name.prefix(1)).uppercased()
             )
-            .foregroundColor(.white)
+            .foregroundColor(YHUTheme.text)
 
             if let address = YHUMsg.image(url) {
                 AsyncImage(url: address) { image in
@@ -1593,6 +1592,5 @@ private struct YHUNewChatView: View {
             }
         }
         .navigationViewStyle(.stack)
-        .preferredColorScheme(.dark)
     }
 }

@@ -48,7 +48,7 @@ struct YHUPlazaDirectoryView: View {
                 .listRowBackground(Color.clear)
             if busy { YHULoadingLogo(message: "Loading directory...") }
             if !notice.isEmpty { Text(notice).foregroundColor(YHUTheme.cyan) }
-            if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
+            if !errorText.isEmpty { Text(errorText).foregroundColor(YHUTheme.warning) }
             if !loaded && !busy { Text("Pull down to refresh the directory.").font(.footnote).foregroundColor(.secondary) }
             if loaded && !busy && members.isEmpty { Text("No members to show.") }
             ForEach(members) { member in
@@ -181,7 +181,7 @@ struct YHUPlazaDirectoryView: View {
                         TextEditor(text: $focus).frame(minHeight: 100).accessibilityLabel("Focus")
                     }
                     .disabled(saving || needsReload)
-                    if !message.isEmpty { Text(message).foregroundColor(.orange) }
+                    if !message.isEmpty { Text(message).foregroundColor(YHUTheme.warning) }
                 }
                 .navigationTitle("Directory Profile")
                 .navigationBarTitleDisplayMode(.inline)
@@ -259,7 +259,7 @@ struct YHUPlazaDirectoryView: View {
                     Section(header: Text(member.name)) {
                         TextEditor(text: $draft).frame(minHeight: 110).accessibilityLabel("First message")
                             .disabled(sending || uncertain)
-                        if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
+                        if !errorText.isEmpty { Text(errorText).foregroundColor(YHUTheme.warning) }
                     }
                 }
                 .navigationTitle("Start Business Chat")

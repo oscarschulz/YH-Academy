@@ -297,7 +297,7 @@ struct YHUUniverseSearchView: View {
                         }
                     }
                     .padding(13)
-                    .background(Color.white.opacity(0.08))
+                    .background(YHUTheme.text.opacity(0.08))
                     .clipShape(
                         RoundedRectangle(cornerRadius: 12)
                     )
@@ -347,7 +347,6 @@ struct YHUUniverseSearchView: View {
                 screen
             }
         }
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .onDisappear {
             searchTask?.cancel()
@@ -405,7 +404,7 @@ struct YHUUniverseSearchView: View {
                     ) {
                         Text(member.displayName)
                             .font(.subheadline.bold())
-                            .foregroundColor(.white)
+                            .foregroundColor(YHUTheme.text)
 
                         Text(
                             [
@@ -467,11 +466,7 @@ struct YHUUniverseSearchView: View {
         }
         .padding(14)
         .background(
-            Color(
-                red: 0.043,
-                green: 0.113,
-                blue: 0.20
-            )
+            YHUTheme.adaptive(light: 0xf2e8d6, dark: 0x0b1d33)
         )
         .clipShape(
             RoundedRectangle(cornerRadius: 14)
@@ -907,7 +902,7 @@ struct YHUVisitedMemberView: View {
                         ) {
                             Text(name)
                                 .font(.title2.bold())
-                                .foregroundColor(.white)
+                                .foregroundColor(YHUTheme.text)
 
                             Text(
                                 "@" + YHUSearchText.value(
@@ -940,7 +935,7 @@ struct YHUVisitedMemberView: View {
                             : bio
                     )
                     .font(.subheadline)
-                    .foregroundColor(.white)
+                    .foregroundColor(YHUTheme.text)
 
                     let tags =
                         account["search_tags"] as? [String]
@@ -1030,7 +1025,7 @@ struct YHUVisitedMemberView: View {
                                     post, "body", "text", "content"
                                 ))
                                 .font(.subheadline)
-                                .foregroundColor(.white)
+                                .foregroundColor(YHUTheme.text)
 
                                 HStack(spacing: 16) {
                                     Label("\(YHUSearchText.number(post, "like_count", "likeCount")) likes", systemImage: "heart")
@@ -1041,7 +1036,7 @@ struct YHUVisitedMemberView: View {
                             }
                             .padding(12)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.white.opacity(0.05))
+                            .background(YHUTheme.text.opacity(0.05))
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
                     }
@@ -1056,7 +1051,6 @@ struct YHUVisitedMemberView: View {
         )
         .navigationTitle("Member Profile")
         .navigationBarTitleDisplayMode(.inline)
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
             await load()
@@ -1094,7 +1088,7 @@ struct YHUVisitedMemberView: View {
                 .foregroundColor(YHUTheme.cyan)
             Text(role.isEmpty ? "YH Universe Member" : role)
                 .font(.subheadline.bold())
-                .foregroundColor(.white)
+                .foregroundColor(YHUTheme.text)
             if !track.isEmpty {
                 Text("Role Track: " + track)
                     .font(.caption)
@@ -1102,7 +1096,7 @@ struct YHUVisitedMemberView: View {
             }
             if marketplace {
                 Label("Marketplace Ready", systemImage: "checkmark.seal")
-                    .font(.caption).foregroundColor(.green)
+                    .font(.caption).foregroundColor(YHUTheme.success)
             }
             ForEach(tags.indices, id: \.self) { index in
                 if !tags[index].1.isEmpty {
@@ -1121,7 +1115,7 @@ struct YHUVisitedMemberView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Color.white.opacity(0.05))
+        .background(YHUTheme.text.opacity(0.05))
         .clipShape(RoundedRectangle(cornerRadius: 13))
     }
 

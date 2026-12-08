@@ -99,7 +99,7 @@ struct YHUDivisionHomeView: View {
                                         weight: .bold
                                     )
                                 )
-                                .foregroundColor(.white)
+                                .foregroundColor(YHUTheme.text)
 
                                 let weeklyKey =
                                     division == "academy"
@@ -150,7 +150,7 @@ struct YHUDivisionHomeView: View {
                                 Text(
                                     "Plaza readiness: \(max(0, min(100, readiness)))/100"
                                 )
-                                .foregroundColor(.white)
+                                .foregroundColor(YHUTheme.text)
 
                                 ProgressView(
                                     value: Double(
@@ -250,7 +250,6 @@ struct YHUDivisionHomeView: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
             let initialStatus = didUseInitialVerification ? nil : verifiedInitialStatus
@@ -1025,7 +1024,7 @@ private struct YHUDivisionComposer: View {
                         }
                     }
                 }
-                if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
+                if !errorText.isEmpty { Text(errorText).foregroundColor(YHUTheme.warning) }
             }
             .disabled(busy || uncertain)
             .navigationTitle(kind.title)

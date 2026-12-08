@@ -308,7 +308,7 @@ struct YHUDashboardSupportView: View {
                                     .background(
                                         message.role == "user"
                                             ? YHUTheme.blue.opacity(0.19)
-                                            : Color.white.opacity(0.06)
+                                            : YHUTheme.text.opacity(0.06)
                                     )
                                     .clipShape(
                                         RoundedRectangle(
@@ -363,7 +363,7 @@ struct YHUDashboardSupportView: View {
                             .padding(5)
                         }
                         .background(
-                            Color.white.opacity(0.06)
+                            YHUTheme.text.opacity(0.06)
                         )
                         .clipShape(
                             RoundedRectangle(
@@ -410,7 +410,6 @@ struct YHUDashboardSupportView: View {
             }
         }
         .navigationViewStyle(.stack)
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
             _ = await loadHistory()

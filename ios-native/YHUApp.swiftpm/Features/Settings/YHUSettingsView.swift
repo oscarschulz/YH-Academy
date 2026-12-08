@@ -358,6 +358,7 @@ private struct YHUSettingsPlan: Identifiable {
 }
 
 struct YHUSettingsView: View {
+    @AppStorage("yhu.appearance.v1") private var appearance: YHUAppearance = .dark
     @EnvironmentObject private var session: YHUSession
     @Environment(\.openURL) private var openURL
 
@@ -416,6 +417,7 @@ struct YHUSettingsView: View {
                 spacing: 16
             ) {
                 card(featured: true) { header }
+                appearanceSection
                 subscriptionsSection
                 securitySection
             }
@@ -427,7 +429,6 @@ struct YHUSettingsView: View {
         .navigationTitle("Account Settings")
         .navigationBarTitleDisplayMode(.inline)
         .tint(YHUTheme.cyan)
-        .preferredColorScheme(.dark)
         .task {
             await refresh()
         }
@@ -483,16 +484,28 @@ struct YHUSettingsView: View {
             )
             .padding(16)
             .background(
-                Color(
-                    red: 0.043,
-                    green: 0.113,
-                    blue: 0.20
-                )
+                YHUTheme.adaptive(light: 0xf7f3ea, dark: 0x0b1d33)
             )
             .clipShape(
                 RoundedRectangle(cornerRadius: 15)
             )
             .yhuCardLining(cornerRadius: 15, featured: featured, neutral: YHUTheme.cyan.opacity(0.20))
+    }
+
+    private var appearanceSection: some View {
+        card {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Appearance")
+                    .font(.headline)
+                    .foregroundColor(YHUTheme.text)
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(YHUAppearance.allCases, id: \.self) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+        }
     }
 
     private var header: some View {
@@ -507,7 +520,7 @@ struct YHUSettingsView: View {
 
             Text("Subscriptions, Security & Account")
                 .font(.title2.bold())
-                .foregroundColor(.white)
+                .foregroundColor(YHUTheme.text)
 
             Text(
                 "Your account settings are synchronized with the existing YH Universe backend."
@@ -604,7 +617,7 @@ struct YHUSettingsView: View {
                     ) {
                         Text(plan.name)
                             .font(.headline)
-                            .foregroundColor(.white)
+                            .foregroundColor(YHUTheme.text)
 
                         Group {
                             if plan.appStoreManaged {
@@ -716,7 +729,7 @@ struct YHUSettingsView: View {
                 .foregroundColor(YHUTheme.muted)
 
             Text(value)
-                .foregroundColor(.white)
+                .foregroundColor(YHUTheme.text)
 
             Spacer(minLength: 0)
         }
@@ -740,7 +753,7 @@ struct YHUSettingsView: View {
                 ) {
                     Text("Account Password")
                         .font(.headline)
-                        .foregroundColor(.white)
+                        .foregroundColor(YHUTheme.text)
 
                     Text(
                         "Verify your current password before changing it. You must log in again after a successful change."
@@ -845,7 +858,6 @@ struct YHUSettingsView: View {
             }
         }
         .navigationViewStyle(.stack)
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
     }
 
@@ -904,7 +916,6 @@ struct YHUSettingsView: View {
             }
         }
         .navigationViewStyle(.stack)
-        .preferredColorScheme(.dark)
         .alert(
             "Permanently Delete YHU Account?",
             isPresented: $deletionConfirmation

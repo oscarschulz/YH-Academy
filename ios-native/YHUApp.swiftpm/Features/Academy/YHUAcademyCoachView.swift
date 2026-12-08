@@ -45,7 +45,7 @@ struct YHUAcademyCoachView: View {
                 ForEach(access ? mentors : Array(mentors.prefix(1)), id: \.value) { option in Text(option.label).tag(option.value) }
             }.disabled(loading || sending)
             if !access { Text(accessError.isEmpty ? "Learn From requires an active YHA badge or Learn From entitlement. Manage your YHA badge in Settings." : accessError).font(.caption).foregroundColor(.secondary).padding(.horizontal) }
-            if !errorText.isEmpty { Text(errorText).font(.footnote).foregroundColor(.orange).padding(.horizontal) }
+            if !errorText.isEmpty { Text(errorText).font(.footnote).foregroundColor(YHUTheme.warning).padding(.horizontal) }
             if !responseInfo.isEmpty { Text(responseInfo).font(.caption).foregroundColor(.secondary) }
             ScrollViewReader { proxy in
                 YHUPullToRefreshScrollView(action: { await load() }) {

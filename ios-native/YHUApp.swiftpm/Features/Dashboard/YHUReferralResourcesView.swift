@@ -220,7 +220,7 @@ struct YHUReferralsView: View {
 
                     Text("Invite members. Earn from their purchases.")
                         .font(.title2.bold())
-                        .foregroundColor(.white)
+                        .foregroundColor(YHUTheme.text)
 
                     Text(
                         "Share your Universe link. When someone you invited makes a purchase or payment, you earn 2.81% commission from that payment inside the wallet system."
@@ -334,7 +334,6 @@ struct YHUReferralsView: View {
                 screen
             }
         }
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
             await refresh()
@@ -357,7 +356,7 @@ struct YHUReferralsView: View {
                         : referralLink
                 )
                 .font(.footnote)
-                .foregroundColor(.white)
+                .foregroundColor(YHUTheme.text)
                 .textSelection(.enabled)
 
                 Button {
@@ -399,7 +398,7 @@ struct YHUReferralsView: View {
 
                 Text(value)
                     .font(.headline.bold())
-                    .foregroundColor(.white)
+                    .foregroundColor(YHUTheme.text)
                     .minimumScaleFactor(0.65)
                     .lineLimit(2)
             }
@@ -423,7 +422,7 @@ struct YHUReferralsView: View {
 
                         Text("Referral commission activity")
                             .font(.headline)
-                            .foregroundColor(.white)
+                            .foregroundColor(YHUTheme.text)
                     }
 
                     Spacer()
@@ -484,7 +483,7 @@ struct YHUReferralsView: View {
             HStack(alignment: .top) {
                 Text(name)
                     .font(.subheadline.bold())
-                    .foregroundColor(.white)
+                    .foregroundColor(YHUTheme.text)
 
                 Spacer(minLength: 8)
 
@@ -647,7 +646,7 @@ struct YHUResourcesView: View {
 
                         Text("Partnerships and Resources")
                             .font(.title2.bold())
-                            .foregroundColor(.white)
+                            .foregroundColor(YHUTheme.text)
 
                         LazyVGrid(
                             columns: [
@@ -689,7 +688,7 @@ struct YHUResourcesView: View {
 
                                         Text(resource.name)
                                             .font(.headline)
-                                            .foregroundColor(.white)
+                                            .foregroundColor(YHUTheme.text)
 
                                         Text(resource.copy)
                                             .font(.caption)
@@ -738,7 +737,6 @@ struct YHUResourcesView: View {
             }
         }
         .navigationViewStyle(.stack)
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
     }
 }

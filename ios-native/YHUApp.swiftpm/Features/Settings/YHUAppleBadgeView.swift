@@ -127,7 +127,7 @@ struct YHUAppleBadgeView: View {
                             }
                             .padding(13)
                             .background(
-                                Color.white.opacity(
+                                YHUTheme.text.opacity(
                                     selection == billing.rawValue
                                     ? 0.13 : 0.055
                                 )
@@ -226,7 +226,6 @@ struct YHUAppleBadgeView: View {
             }
         }
         .navigationViewStyle(.stack)
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
             await load()

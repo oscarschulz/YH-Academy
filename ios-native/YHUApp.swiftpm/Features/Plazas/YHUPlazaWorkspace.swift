@@ -100,7 +100,7 @@ struct YHUPlazaOwnedRequestView: View {
                         }
                     }
                 }
-                if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
+                if !errorText.isEmpty { Text(errorText).foregroundColor(YHUTheme.warning) }
                 if isDraft && dirty {
                     Button("Save Draft Changes") { Task { await update(.save) } }
                         .disabled(working || needsReload || draftTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draftTitle.utf16.count > 120 || draftMessage.utf16.count > 1200)
@@ -325,7 +325,7 @@ struct YHUPlazaPatronView: View {
     var body: some View {
         Form {
             if loading { YHULoadingLogo(message: "Checking Patron status…") }
-            if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
+            if !errorText.isEmpty { Text(errorText).foregroundColor(YHUTheme.warning) }
             if hasApplication {
                 Section(header: Text("Application status")) {
                     YHUFormCard {
@@ -555,7 +555,7 @@ struct YHUPlazaPatronDeskView: View {
                             if !request.note.isEmpty { Text("Patron note: \(request.note)") }
                         }
                     }
-                    if !failure.isEmpty { Text(failure).foregroundColor(.orange) }
+                    if !failure.isEmpty { Text(failure).foregroundColor(YHUTheme.warning) }
                     if reloadNeeded {
                         Button("Return and Reload") { dismiss() }
                     } else if let next = request.next {
@@ -616,7 +616,7 @@ struct YHUPlazaPatronDeskView: View {
     var body: some View {
         Form {
             if busy { YHULoadingLogo(message: "Updating Patron Desk") }
-            if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
+            if !errorText.isEmpty { Text(errorText).foregroundColor(YHUTheme.warning) }
             if !message.isEmpty { Text(message) }
             if !loaded || needsRefresh {
                 if !busy && !posting {
@@ -861,7 +861,7 @@ struct YHUPlazaMeetupEditor: View {
                     Button("Delete Meetup", role: .destructive) { confirming = true }
                         .disabled(busy || uncertain || token == nil)
                 }
-                if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
+                if !errorText.isEmpty { Text(errorText).foregroundColor(YHUTheme.warning) }
             }
             .refreshable {
                 if !loading && !busy && !uncertain { await loadRegions() }

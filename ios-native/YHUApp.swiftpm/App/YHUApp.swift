@@ -4,12 +4,13 @@ import SwiftUI
 @MainActor
 struct YHUApp: App {
     @StateObject private var session = YHUSession()
+    @AppStorage("yhu.appearance.v1") private var appearance: YHUAppearance = .dark
 
     var body: some Scene {
         WindowGroup {
             YHURootView()
                 .environmentObject(session)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(appearance.colorScheme)
         }
     }
 }

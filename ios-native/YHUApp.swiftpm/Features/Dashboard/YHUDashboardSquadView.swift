@@ -302,7 +302,6 @@ private struct YHUSquadMissionEditor: View {
             }
         }
         .navigationViewStyle(.stack)
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
     }
 
@@ -560,7 +559,6 @@ struct YHUDashboardSquadView: View {
                 screen
             }
         }
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
             await refresh()
@@ -1795,11 +1793,7 @@ struct YHUDashboardSquadView: View {
             )
             .padding(16)
             .background(
-                Color(
-                    red: 0.043,
-                    green: 0.113,
-                    blue: 0.20
-                )
+                YHUTheme.adaptive(light: 0xf2e8d6, dark: 0x0b1d33)
             )
             .clipShape(
                 RoundedRectangle(

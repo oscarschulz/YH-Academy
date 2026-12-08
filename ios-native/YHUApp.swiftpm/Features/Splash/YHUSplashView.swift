@@ -11,7 +11,7 @@ struct YHUSplashView: View {
                             .shadow(color: YHUTheme.gold.opacity(0.22), radius: 18, x: 0, y: 10)
                         Text("YOUNG HUSTLERS")
                             .font(.system(size: 22, weight: .heavy))
-                            .tracking(2).foregroundColor(.white)
+                            .tracking(2).foregroundColor(YHUTheme.text)
                             .multilineTextAlignment(.center)
                         Text("UNIVERSE")
                             .font(.system(size: 12, weight: .bold))

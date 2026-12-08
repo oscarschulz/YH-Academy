@@ -435,7 +435,6 @@ private struct YHUPhotoCropper: View {
         }
         .navigationViewStyle(.stack)
         .tint(YHUTheme.cyan)
-        .preferredColorScheme(.dark)
     }
 
     private func crop(_ image: UIImage) -> Data? {
@@ -598,7 +597,6 @@ struct YHUProfileView: View {
         .navigationTitle("My Profile")
         .navigationBarTitleDisplayMode(.inline)
         .tint(YHUTheme.cyan)
-        .preferredColorScheme(.dark)
         .task {
             await reload()
         }
@@ -721,7 +719,7 @@ struct YHUProfileView: View {
                         : p.name
                 )
                 .font(.title2.bold())
-                .foregroundColor(.white)
+                .foregroundColor(YHUTheme.text)
 
                 Text(
                     "@" + (
@@ -760,7 +758,7 @@ struct YHUProfileView: View {
         VStack(alignment: .leading) {
             Text(String(count))
                 .font(.headline)
-                .foregroundColor(.white)
+                .foregroundColor(YHUTheme.text)
 
             Text(name)
                 .font(.caption2)
@@ -785,7 +783,7 @@ struct YHUProfileView: View {
                         ? "No bio added yet."
                         : p.bio
                 )
-                .foregroundColor(.white)
+                .foregroundColor(YHUTheme.text)
 
                 if !p.role.isEmpty {
                     Text("Role Track: " + p.role)
@@ -856,7 +854,7 @@ struct YHUProfileView: View {
                 .accessibilityLabel("Write a post")
                 .padding(5)
                 .background(
-                    Color.white.opacity(0.06)
+                    YHUTheme.text.opacity(0.06)
                 )
 
             Button(
@@ -916,7 +914,7 @@ struct YHUProfileView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(p.name.isEmpty ? "YH Member" : p.name)
                                         .font(.subheadline.bold())
-                                        .foregroundColor(.white)
+                                        .foregroundColor(YHUTheme.text)
                                     Text(post["share"] as? Bool == true
                                          ? "Shared post" : "Post")
                                         .font(.caption2)
@@ -934,7 +932,7 @@ struct YHUProfileView: View {
                                 post, [:], ["body", "text", "content"]
                             ))
                             .font(.subheadline)
-                            .foregroundColor(.white)
+                            .foregroundColor(YHUTheme.text)
 
                             HStack(spacing: 18) {
                                 Label("\(max(0, likes)) likes", systemImage: "heart")
@@ -945,7 +943,7 @@ struct YHUProfileView: View {
                         }
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.white.opacity(0.05))
+                        .background(YHUTheme.text.opacity(0.05))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
                 }
@@ -967,7 +965,7 @@ struct YHUProfileView: View {
                             .foregroundColor(YHUTheme.muted)
                         Text(p.memberRole)
                             .font(.subheadline.bold())
-                            .foregroundColor(.white)
+                            .foregroundColor(YHUTheme.text)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 4) {
@@ -976,7 +974,7 @@ struct YHUProfileView: View {
                             .foregroundColor(YHUTheme.muted)
                         Text("Unified profile")
                             .font(.subheadline.bold())
-                            .foregroundColor(.white)
+                            .foregroundColor(YHUTheme.text)
                     }
                 }
 
@@ -1131,7 +1129,6 @@ struct YHUProfileView: View {
             }
         }
         .navigationViewStyle(.stack)
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .interactiveDismissDisabled(hasProfileDraft || saving)
         .confirmationDialog("Discard your profile changes?", isPresented: $showDiscardProfile, titleVisibility: .visible) {
@@ -1181,7 +1178,7 @@ struct YHUProfileView: View {
                 TextField(name, text: text)
                     .padding(12)
                     .background(
-                        Color.white.opacity(0.06)
+                        YHUTheme.text.opacity(0.06)
                     )
                     .textInputAutocapitalization(.never)
             }

@@ -45,7 +45,7 @@ struct YHURegistrationView: View {
                 Button(action: onBackToLogin) {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(YHUTheme.text)
                         .frame(width: 44, height: 44)
                         .background(YHUTheme.background.opacity(0.75))
                         .clipShape(Circle())
@@ -88,7 +88,6 @@ struct YHURegistrationView: View {
                 )
             }
         }
-        .preferredColorScheme(.dark)
     }
 
     private var registrationHeader: some View {
@@ -106,7 +105,7 @@ struct YHURegistrationView: View {
                                 weight: .heavy
                             )
                         )
-                        .foregroundColor(.white)
+                        .foregroundColor(YHUTheme.text)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
 
@@ -316,7 +315,7 @@ struct YHURegistrationView: View {
                         weight: .semibold
                     )
                 )
-                .foregroundColor(.white)
+                .foregroundColor(YHUTheme.text)
 
             HStack(spacing: 14) {
                 if let croppedPhoto {
@@ -396,7 +395,7 @@ struct YHURegistrationView: View {
                         weight: .semibold
                     )
                 )
-                .foregroundColor(.white)
+                .foregroundColor(YHUTheme.text)
 
             HStack(spacing: 12) {
                 Image(systemName: icon)
@@ -406,7 +405,7 @@ struct YHURegistrationView: View {
                 content()
                     .focused($focusedField, equals: title)
                     .font(.system(size: 15))
-                    .foregroundColor(.white)
+                    .foregroundColor(YHUTheme.text)
                     .tint(YHUTheme.cyan)
             }
             .padding(14)

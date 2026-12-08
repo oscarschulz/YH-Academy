@@ -124,7 +124,7 @@ struct YHUFederationRequestDetailView: View {
                         }
                     }
                 }
-                if !errorText.isEmpty { Text(errorText).foregroundColor(.orange) }
+                if !errorText.isEmpty { Text(errorText).foregroundColor(YHUTheme.warning) }
                 if !lead.isEmpty {
                     Section(header: Text("Verified lead details")) {
                         YHUFormCard {

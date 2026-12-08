@@ -39,11 +39,27 @@ enum YHUAssets {
     }()
 }
 
+enum YHUAppearance: String, CaseIterable {
+    case light, dark
+
+    var title: String { self == .light ? "Light" : "Dark" }
+    var colorScheme: ColorScheme { self == .light ? .light : .dark }
+}
+
 enum YHUTheme {
-    static let background = rgb(0x020713)
-    static let cyan = rgb(0x67e8f9)
-    static let blue = rgb(0x168fff)
-    static let muted = rgb(0xadcbe0)
+    static let background = adaptive(light: 0xfffdfa, dark: 0x020713)
+    static let panel = adaptive(light: 0xf7f3ea, dark: 0x0a1b2f)
+    static let surface = adaptive(light: 0xffffff, dark: 0x0b1d33)
+    static let raised = adaptive(light: 0xf2e8d6, dark: 0x123d5c)
+    static let text = adaptive(light: 0x201a12, dark: 0xffffff)
+    static let muted = adaptive(light: 0x62594d, dark: 0xadcbe0)
+    static let cyan = adaptive(light: 0x755613, dark: 0x67e8f9)
+    static let blue = adaptive(light: 0x5f440d, dark: 0x168fff)
+    static let onAccent = adaptive(light: 0xffffff, dark: 0x020713)
+    static let warning = adaptive(light: 0x85430a, dark: 0xff9500)
+    static let success = adaptive(light: 0x22633a, dark: 0x34c759)
+    static let error = adaptive(light: 0xa12730, dark: 0xff949c)
+
     static let gold = rgb(0xFCD45C)
     static let goldSeam = rgb(0xAB823D).opacity(0.78)
     static let metallicGold = LinearGradient(
@@ -56,6 +72,15 @@ enum YHUTheme {
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
+
+    static func adaptive(light: UInt32, dark: UInt32) -> Color {
+        Color(uiColor: UIColor(dynamicProvider: { traits in
+            let value = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: CGFloat((value >> 16) & 255) / 255,
+                           green: CGFloat((value >> 8) & 255) / 255,
+                           blue: CGFloat(value & 255) / 255, alpha: 1)
+        }))
+    }
 
     static func rgb(_ value: UInt32) -> Color {
         Color(red: Double((value >> 16) & 255) / 255,
@@ -116,7 +141,7 @@ struct YHUGoldPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold))
-            .foregroundColor(isEnabled ? YHUTheme.background : YHUTheme.muted)
+            .foregroundColor(isEnabled ? YHUTheme.rgb(0x201a12) : YHUTheme.muted)
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
             .background(
@@ -142,6 +167,7 @@ extension EnvironmentValues {
 // recreated by every Login/Register route change or every text-field edit.
 struct YHUBackground: View {
     var showsDockedCraft = false
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var origin = Date()
@@ -150,22 +176,27 @@ struct YHUBackground: View {
         GeometryReader { geometry in
             ZStack {
                 YHUTheme.background
-                Image("YHUAuthBackground", bundle: YHUAssets.bundle)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .clipped()
-                    .opacity(0.65)
-                LinearGradient(
-                    colors: [YHUTheme.background.opacity(0.15), YHUTheme.background.opacity(0.65)],
-                    startPoint: .top, endPoint: .bottom
-                )
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0,
-                                        paused: reduceMotion || scenePhase != .active)) { tick in
-                    YHUAmbientCanvas(
-                        time: reduceMotion ? 0 : max(0, tick.date.timeIntervalSince(origin)),
-                        showsDockedCraft: showsDockedCraft && !reduceMotion
+                if colorScheme == .dark {
+                    Image("YHUAuthBackground", bundle: YHUAssets.bundle)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .clipped()
+                        .opacity(0.65)
+                    LinearGradient(
+                        colors: [YHUTheme.background.opacity(0.15), YHUTheme.background.opacity(0.65)],
+                        startPoint: .top, endPoint: .bottom
                     )
+                    TimelineView(.animation(minimumInterval: 1.0 / 30.0,
+                                            paused: reduceMotion || scenePhase != .active)) { tick in
+                        YHUAmbientCanvas(
+                            time: reduceMotion ? 0 : max(0, tick.date.timeIntervalSince(origin)),
+                            showsDockedCraft: showsDockedCraft && !reduceMotion
+                        )
+                    }
+                } else {
+                    RadialGradient(colors: [YHUTheme.raised.opacity(0.65), YHUTheme.background],
+                                   center: .topLeading, startRadius: 0, endRadius: 680)
                 }
             }
             .clipped()
@@ -304,8 +335,8 @@ private struct YHUAuthCardSurface: View {
         ZStack {
             LinearGradient(
                 colors: registration
-                    ? [YHUTheme.rgb(0x0d223e).opacity(0.94), YHUTheme.rgb(0x030c1d).opacity(0.97)]
-                    : [YHUTheme.rgb(0x091d37).opacity(0.90), YHUTheme.rgb(0x020d1f).opacity(0.92), YHUTheme.rgb(0x05192d).opacity(0.92)],
+                    ? [YHUTheme.adaptive(light: 0xffffff, dark: 0x0d223e).opacity(0.94), YHUTheme.adaptive(light: 0xf7f3ea, dark: 0x030c1d).opacity(0.97)]
+                    : [YHUTheme.adaptive(light: 0xffffff, dark: 0x091d37).opacity(0.90), YHUTheme.adaptive(light: 0xfffdfa, dark: 0x020d1f).opacity(0.92), YHUTheme.adaptive(light: 0xf7f3ea, dark: 0x05192d).opacity(0.92)],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             )
             YHUCardSweep()
@@ -403,7 +434,7 @@ struct YHUPrimaryButton: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 16, weight: .bold))
-                .foregroundColor(YHUTheme.background)
+                .foregroundColor(YHUTheme.onAccent)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 12)
@@ -422,7 +453,7 @@ struct YHUInputSurface: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(YHUTheme.rgb(focused ? 0x06182e : 0x030e1f).opacity(0.96))
+            .background(YHUTheme.adaptive(light: focused ? 0xfffdfa : 0xf7f3ea, dark: focused ? 0x06182e : 0x030e1f).opacity(0.96))
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14)
                 .stroke(YHUTheme.cyan.opacity(focused ? 0.95 : 0.27), lineWidth: 1))

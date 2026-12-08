@@ -24,7 +24,7 @@ struct YHUPhase1SignedInView: View {
                             size: 24,
                             weight: .bold
                         ))
-                        .foregroundColor(.white)
+                        .foregroundColor(YHUTheme.text)
                         .multilineTextAlignment(.center)
 
                     Text(
@@ -38,7 +38,7 @@ struct YHUPhase1SignedInView: View {
                     Text(
                         "Your existing YHU account is authenticated."
                     )
-                    .foregroundColor(.white)
+                    .foregroundColor(YHUTheme.text)
                     .multilineTextAlignment(.center)
 
                     Text(
@@ -63,7 +63,6 @@ struct YHUPhase1SignedInView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .preferredColorScheme(.dark)
     }
 }
 
@@ -82,7 +81,7 @@ struct YHUPhase1UnavailableView: View {
 
                 Text("Session Check Unavailable")
                     .font(.title3.bold())
-                    .foregroundColor(.white)
+                    .foregroundColor(YHUTheme.text)
 
                 Text(message)
                     .font(.footnote)

@@ -40,7 +40,7 @@ struct YHUWalletView: View {
 
                         Text("Universal Wallet")
                             .font(.title2.bold())
-                            .foregroundColor(.white)
+                            .foregroundColor(YHUTheme.text)
 
                         Text(
                             "Manage your balance, payment methods and payout requests."
@@ -59,13 +59,13 @@ struct YHUWalletView: View {
                                     } label: {
                                         Text(item.1)
                                             .font(.caption.bold())
-                                            .foregroundColor(.white)
+                                            .foregroundColor(YHUTheme.text)
                                             .padding(.horizontal, 13)
                                             .frame(minHeight: 40)
                                             .background(
                                                 tab == item.0
                                                     ? YHUTheme.gold.opacity(0.12)
-                                                    : Color.white.opacity(0.075)
+                                                    : YHUTheme.text.opacity(0.075)
                                             )
                                             .clipShape(
                                                 RoundedRectangle(
@@ -171,7 +171,6 @@ struct YHUWalletView: View {
             }
         }
         .navigationViewStyle(.stack)
-        .preferredColorScheme(.dark)
         .tint(YHUTheme.cyan)
         .task {
             await store.load(
@@ -354,7 +353,7 @@ struct YHUWalletView: View {
                 )
             )
             .font(.title3.bold())
-            .foregroundColor(.white)
+            .foregroundColor(YHUTheme.text)
             .minimumScaleFactor(0.7)
             .lineLimit(1)
 
@@ -677,7 +676,7 @@ struct YHUWalletView: View {
                 )
                 .frame(height: 78)
                 .padding(5)
-                .background(Color.white.opacity(0.07))
+                .background(YHUTheme.text.opacity(0.07))
                 .clipShape(
                     RoundedRectangle(cornerRadius: 9)
                 )
@@ -724,7 +723,7 @@ private struct YHUWalletSurface: ViewModifier {
                 alignment: .leading
             )
             .background(
-                Color.white.opacity(0.06)
+                YHUTheme.text.opacity(0.06)
             )
             .yhuCardLining(cornerRadius: 14, featured: featured, neutral: YHUTheme.cyan.opacity(0.18))
             .clipShape(

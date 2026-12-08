@@ -47,7 +47,6 @@ struct YHUAccessTerminalView: View {
                 otpExpiresAt = Date().addingTimeInterval(120)
             }
         }
-        .preferredColorScheme(.dark)
     }
 
     private var loginHeader: some View {
@@ -60,7 +59,7 @@ struct YHUAccessTerminalView: View {
                 .accessibilityLabel("Young Hustlers Universe")
             Text(verificationRequired ? "YOUNG HUSTLERS UNIVERSE" : "Access Terminal")
                 .font(.system(size: verificationRequired ? 21 : 25, weight: .heavy, design: .rounded))
-                .foregroundColor(.white)
+                .foregroundColor(YHUTheme.text)
                 .multilineTextAlignment(.center)
                 .padding(.top, 10)
             Text(verificationRequired
@@ -311,7 +310,7 @@ struct YHUAccessTerminalView: View {
                     weight: .semibold
                 )
             )
-            .foregroundColor(.white.opacity(0.9))
+            .foregroundColor(YHUTheme.text.opacity(0.9))
     }
 
     private func submitLogin() {
@@ -467,7 +466,7 @@ private struct YHULoginFieldStyle: ViewModifier {
         content
             .font(.system(size: 15))
             .tint(YHUTheme.cyan)
-            .foregroundColor(.white)
+            .foregroundColor(YHUTheme.text)
             .padding(.horizontal, 15)
             .frame(minHeight: 54)
             .modifier(YHUInputSurface(focused: focused))
