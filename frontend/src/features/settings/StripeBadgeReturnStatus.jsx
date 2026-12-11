@@ -62,19 +62,16 @@ export default function StripeBadgeReturnStatus({ onSynced }) {
     return () => { current = false }
   }, [automatic, division, payment, sessionId])
 
-  if (!params) return null
+  if (!params || (automatic && outcome?.result)) return null
 
   const checking = automatic && !outcome
-  const result = automatic && !checking ? outcome?.result : null
-  const until = result?.expiresAt ? new Date(result.expiresAt).toLocaleDateString() : ''
   let message = 'Stripe checkout returned. This badge activates after payment confirmation. If you already paid, do not purchase again.'
   if (automatic) {
     message = checking
       ? 'Confirming your Stripe payment and activating your badge…'
-      : result
-        ? `Your badge is active${until ? ' until ' + until : ''}. No new payment was made.`
-        : 'Your badge has not been confirmed yet. If you already paid, refresh this page or contact YHU support. Do not purchase again.'
+      : 'Your badge has not been confirmed yet. If you already paid, refresh this page or contact YHU support. Do not purchase again.'
   }
+
   return (
     <section aria-label="Stripe badge payment status" aria-busy={checking}>
       <p role="status">{message}</p>
