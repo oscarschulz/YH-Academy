@@ -3,6 +3,7 @@ import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import ConversationDialog from './ConversationDialog'
 import '../../app/MemberWorkspaces.css'
+import './MessageBubbleLayout.css'
 import { conversationHistoryState } from './conversationHistoryState.js'
 import { getStoredAuthToken, getCurrentUserId, normalizeId, getMemberId, normalizeRoom, normalizeMessage, formatMessageTime, isRoomBlocked, isRoomRestricted, useMessagesInbox, getMessagesInbox, updateMessagesInbox, loadMessagesInbox, rememberMessageProfile, hydrateMessageProfile, mergeMessageHistory, messageTimeIso, messagesOwner } from './messagesUtils.js'
 import { startTransition,
@@ -85,6 +86,9 @@ export default function MessagesWorkspace({
   const [actionPending, setActionPending] = useState('')
   const [failedAvatars, setFailedAvatars] = useState({})
   const [historyErrorByRoom, setHistoryErrorByRoom] = useState({})
+  const [historyViewer, setHistoryViewer] = useState(null)
+  const localViewerId = getCurrentUserId()
+  const currentViewerId = historyViewer?.owner === messagesOwner() ? historyViewer.id : localViewerId
   const roomLoadRef = useRef(0)
   const historyLoadsRef = useRef(new Map())
   const arrivalsRef = useRef(new Map())
@@ -315,6 +319,7 @@ export default function MessagesWorkspace({
   const loadHistory =
     useCallback(async roomId => {
     if (!roomId || historyLoadsRef.current.has(roomId)) return
+    const owner = messagesOwner()
     const ticket = {}
     historyLoadsRef.current.set(roomId, ticket)
     setHistoryErrorByRoom(current => {
@@ -331,7 +336,8 @@ export default function MessagesWorkspace({
         { method: 'GET', cache: 'no-store' }
       )
       if (!Array.isArray(result?.messages)) throw new Error('Message history response was incomplete.')
-      if (!mountedRef.current || historyLoadsRef.current.get(roomId) !== ticket) return
+      if (!mountedRef.current || historyLoadsRef.current.get(roomId) !== ticket || owner !== messagesOwner()) return
+      if (normalizeId(result.viewerId)) setHistoryViewer({ id: normalizeId(result.viewerId), owner })
       const messages = result.messages.map(normalizeMessage)
       setMessagesByRoom(current => ({
         ...current,
@@ -1199,7 +1205,7 @@ export default function MessagesWorkspace({
                         )}
                       </div>
 
-                      <div>
+                      <div className="yh-dashboard-dm-thread-identity">
                         <strong>
                           {
                             activeRoom.name
@@ -1345,12 +1351,9 @@ export default function MessagesWorkspace({
                           message,
                           index,
                         ) => {
-                          const mine =
-                            Boolean(
-                              getCurrentUserId() &&
-                                message.authorId ===
-                                  getCurrentUserId(),
-                            )
+                          const mine = typeof message.isOwnMessage === 'boolean'
+                            ? message.isOwnMessage
+                            : Boolean(currentViewerId && message.authorId === currentViewerId)
 
                           return (
                             <article

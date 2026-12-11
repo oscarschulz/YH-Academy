@@ -70,7 +70,12 @@ test('authenticated REST history fetch receives only approved data and is privat
             listChatMessages(room, viewer, limit) {
                 calls.push([room, viewer, limit]);
                 if (viewer !== 'fixture-viewer') throw Object.assign(new Error('Denied'), { statusCode: 403 });
-                return [{ id: 'fixture-message' }];
+                return [
+                    { id: 'fixture-message', authorId: 'fixture-viewer' },
+                    { id: 'legacy-own', authorId: 'linked-firebase' },
+                    { id: 'someone-else', authorId: 'fixture-outside-author' },
+                    { id: 'display-name-only', author: 'Same Display Name' }
+                ];
             }
         }),
         console: { error() {} }
@@ -85,10 +90,14 @@ test('authenticated REST history fetch receives only approved data and is privat
             status(code) { this.statusCode = code; return this; },
             json(payload) { this.payload = payload; }
         };
-        await context.exports.getRoomMessages({ user: { id: viewer }, params: { id: 'fixture-room' }, query: { limit: 100 } }, res);
+        await context.exports.getRoomMessages({ user: { id: viewer, firebaseUid: 'linked-firebase' }, params: { id: 'fixture-room' }, query: { limit: 100 } }, res);
         assert.equal(res.headers['Cache-Control'], 'private, no-store');
         assert.equal(res.statusCode, status);
         assert.equal(res.payload.messages?.[0]?.id, status === 200 ? 'fixture-message' : undefined);
+        if (status === 200) {
+            assert.equal(res.payload.viewerId, 'fixture-viewer');
+            assert.deepEqual(Array.from(res.payload.messages, m => m.isOwnMessage), [true, true, false, false]);
+        }
     }
     assert.deepEqual(calls, [
         ['fixture-room', 'fixture-viewer', 100],

@@ -145,10 +145,15 @@ exports.getRoomMessages =
                         limit
                     );
 
+            const viewerIds = new Set([viewer.id, viewer.firebaseUid].filter(Boolean));
             return res.json({
                 success: true,
                 roomId,
-                messages
+                viewerId: viewer.id,
+                messages: messages.map((message) => ({
+                    ...message,
+                    isOwnMessage: viewerIds.has(sanitizeText(message.authorId))
+                }))
             });
         } catch (error) {
             console.error(

@@ -1,0 +1,26 @@
+/* Direction and name spacing for both the desktop and compact Messages views. */
+body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-dashboard-dm-thread-identity {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .15rem .5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-dashboard-dm-message-list > .yh-dashboard-dm-message {
+  align-self: flex-start;
+  width: fit-content;
+}
+
+body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-dashboard-dm-message-list > .yh-dashboard-dm-message.is-mine {
+  align-self: flex-end;
+}
+
+body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-dashboard-dm-message-list:dir(rtl) > .yh-dashboard-dm-message {
+  align-self: flex-end;
+}
+
+body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-dashboard-dm-message-list:dir(rtl) > .yh-dashboard-dm-message.is-mine {
+  align-self: flex-start;
+}
