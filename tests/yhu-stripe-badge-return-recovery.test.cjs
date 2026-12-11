@@ -1,0 +1,94 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { runInNewContext } = require('node:vm');
+const { verifyStripeBadgeCheckout } = require('../backend/services/yhuStripeBadgeRecovery');
+const { isEntitlementActive } = require('../backend/services/yhuSubscriptionAccess');
+const now = Date.now();
+const created = Math.floor(now / 1000) - 120;
+const expiry = new Date((created + 30 * 86400) * 1000).toISOString();
+
+function fixture(division, billingPlan = 'one_time') {
+  const userId = 'member_one', id = 'existing_checkout', amount = division === 'academy' ? 281 : 2812;
+  const metadata = { kind: 'verified_badge', paymentLedgerId:id, userId, badgeDivision:division, billingPlan };
+  const payment = { id, payerUid:userId, sourceDivision:division, sourceFeature:'verified_badge', provider:'stripe',
+    status:'checkout_started', providerPaymentId:'cs_live_fixture', currency:'USD', amount:amount/100, metadata };
+  const session = { id:payment.providerPaymentId, livemode:true, mode:'payment', status:'complete', payment_status:'paid',
+    client_reference_id:id, amount_total:amount, currency:'usd', customer:null, payment_intent:'pi_fixture', metadata:{...metadata} };
+  const intent = { id:'pi_fixture', livemode:true, status:'succeeded', amount_received:amount, currency:'usd', customer:null, latest_charge:'ch_fixture' };
+  const charge = { id:'ch_fixture', livemode:true, paid:true, captured:true, refunded:false, disputed:false,
+    amount_refunded:0, amount, currency:'usd', payment_intent:intent.id, customer:null, created };
+  const stripe = {checkout:{sessions:{retrieve:async()=>session}},paymentIntents:{retrieve:async()=>intent},charges:{retrieve:async()=>charge}};
+  return {payment, session, intent, charge, stripe, division, billingPlan, userId, live:true, now};
+}
+
+const source = readFileSync(require.resolve('../server.js'), 'utf8');
+const start = source.indexOf("app.post('/api/payments/badges/:division/sync-paid-stripe-checkout'");
+const end = source.indexOf("\napp.use('/api', apiRoutes);",start);
+function route(f) {
+  let badge = { status:'pending_payment', paymentLedgerId:f.payment.id, provider:'stripe', providerPaymentId:f.session.id, billingPlan:f.billingPlan };
+  let stored = badge, writes = 0, handler;
+  runInNewContext(source.slice(start,end),{
+    app:{post(_url,_auth,h){handler=h}},requireApiUser(){},sanitizeText:s=>s||'',normalizeYHVerifiedBadgeDivision:s=>s,
+    normalizeYHBadgeBillingPlan:s=>s,isEntitlementActive,verifyStripeBadgeCheckout,getStripeClient:()=>f.stripe,process:{env:{NODE_ENV:'production'}},
+    paymentLedgerRepo:{getPaymentRecordById:async()=>f.payment},verifiedBadgeSupabaseRepo:{getVerifiedBadgeRecord:async()=>stored,mapVerifiedBadgeRecord:x=>x},
+    getYHVerifiedBadgePlan:()=>({}),buildActiveYHVerifiedBadgePayload:(_plan,p,ctx)=>({...ctx,active:true,status:'active',paymentLedgerId:p.id}),
+    firestore:{collection:()=>({doc:()=>({})}),runTransaction:async fn=>fn({
+      get:async()=>({exists:true,data:()=>({verificationBadges:{[f.division]:badge}})}),
+      set:(_ref,props)=>{badge=props.verificationBadges[f.division];writes++}
+    })},syncServerYhuUserToSupabase:async()=>{},syncYHVerifiedBadgeStatusToSupabase:async x=>{stored=x.badge}
+  });
+  return {get writes(){return writes}, async handle({userId=f.userId,sessionId}={}){
+    const res={statusCode:200,set(){},status(s){this.statusCode=s;return this},sendStatus(s){return this.status(s)},json(body){this.body=body;return this}};
+    await handler({user:{id:userId},params:{division:f.division},body:{payment:f.payment.id,...(sessionId?{sessionId}:{})}},res);
+    return res;
+  }};
+}
+
+for(const division of ['academy','federation']){
+  test(division+' legacy one-time return activates and replay does not extend/write',async()=>{
+    const f=fixture(division), app=route(f);
+    const first=await app.handle(); assert.equal(first.statusCode,200);assert.equal(first.body.active,true);assert.equal(first.body.expiresAt,expiry);
+    const replay=await app.handle({sessionId:f.session.id});assert.equal(replay.body.expiresAt,expiry);assert.equal(app.writes,1);
+  });
+  test(division+' lifetime uses verified charge with no expiry',async()=>{
+    const f=fixture(division,'lifetime');const app=route(f);
+    const res=await app.handle();assert.equal(res.body.active,true);assert.equal(res.body.expiresAt,'');assert.equal(app.writes,1);
+  });
+}
+for(const [reason,mutate] of [
+  ['abandoned checkout',f=>{f.session.status='open';f.session.payment_status='unpaid'}],
+  ['refunded charge',f=>{f.charge.refunded=true;f.charge.amount_refunded=1}],
+  ['disputed charge',f=>{f.charge.disputed=true}],
+  ['wrong amount',f=>{f.intent.amount_received--}],
+  ['wrong division',f=>{f.session.metadata.badgeDivision='federation'}],
+  ['wrong plan',f=>{f.session.metadata.billingPlan='lifetime'}],
+  ['expired one-time pass',f=>{f.charge.created-=31*86400}],
+  ['wrong Stripe mode',f=>{f.session.livemode=false}],
+]){
+  test(reason+' cannot activate',async()=>{
+    const f=fixture('academy');mutate(f);
+    await assert.rejects(verifyStripeBadgeCheckout(f),{statusCode:409});
+    const app=route(f);assert.equal((await app.handle()).statusCode,409);assert.equal(app.writes,0);
+  });
+}
+test('wrong owner and mismatched return session cannot activate',async()=>{
+  const app=route(fixture('federation'));
+  assert.equal((await app.handle({userId:'another_member'})).statusCode,404);
+  assert.equal((await app.handle({sessionId:'cs_live_different'})).statusCode,409);
+  assert.equal(app.writes,0);
+});
+
+test('only abandoned badge checkouts omit the status label', async () => {
+  const raw = readFileSync(require.resolve('../frontend/src/features/settings/settingsUtils.js'), 'utf8');
+  const moduleUrl = 'data:text/javascript;base64,' + Buffer.from(raw.replace(/^import[^\n]+\n/, 'const clearClientAuthState = () => {};')).toString('base64');
+  const { statusLabel } = await import(moduleUrl);
+  for (const division of ['academy','federation']) {
+    const item = { key:'verified_badge', division };
+    assert.equal(statusLabel({...item,status:'checkout_started'}), '');
+    assert.equal(statusLabel({...item,status:'active',active:true}), 'Active');
+    assert.equal(statusLabel({...item,status:'expired'}), 'Expired');
+  }
+  assert.equal(statusLabel({key:'other',status:'checkout_started'}),'Checkout Started');
+});

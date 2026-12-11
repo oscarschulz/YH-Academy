@@ -13,7 +13,7 @@ async function confirmStripeBadge(division, payment, sessionId) {
         body: JSON.stringify({ payment, ...(sessionId ? { sessionId } : {}) }),
       })
       if (result?.active === true) return result
-      throw Error('Badge not active yet')
+      throw Object.assign(new Error('Badge not active yet'), { status: 409 })
     } catch (error) {
       if (delay === retryDelays.at(-1) || ![409, 503].includes(error?.status)) throw error
     }
@@ -44,7 +44,7 @@ function readStripeBadgeReturn(search) {
 export default function StripeBadgeReturnStatus({ onSynced }) {
   const params = readStripeBadgeReturn(window.location.search)
   const { division, payment, sessionId, billingPlan } = params || {}
-  const automatic = Boolean(division && (!billingPlan || billingPlan === 'monthly'))
+  const automatic = Boolean(division && (!billingPlan || ['monthly', 'one_time', 'lifetime'].includes(billingPlan)))
   const [outcome, setOutcome] = useState(null)
   const onSyncedRef = useRef(onSynced)
   useEffect(() => { onSyncedRef.current = onSynced }, [onSynced])
@@ -63,11 +63,9 @@ export default function StripeBadgeReturnStatus({ onSynced }) {
   }, [automatic, division, payment, sessionId])
 
   // Verify in the background; only surface a warning if confirmation did not finish.
-  if (!params || (automatic && (!outcome || outcome.result))) return null
+  if (!automatic || !outcome || outcome.result) return null
 
-  const message = automatic
-    ? 'Your badge has not been confirmed yet. If you already paid, refresh this page or contact YHU support. Do not purchase again.'
-    : 'Stripe checkout returned. This badge activates after payment confirmation. If you already paid, do not purchase again.'
+  const message = 'Your badge has not been confirmed yet. If you already paid, refresh this page or contact YHU support. Do not purchase again.'
 
   return (
     <section aria-label="Stripe badge payment status">

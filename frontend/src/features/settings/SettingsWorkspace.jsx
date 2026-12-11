@@ -131,6 +131,8 @@ function SubscriptionCard({
       checkoutEndpoint,
     )
 
+  const badgeStatusLabel = statusLabel(item)
+
   const activatedAt =
     formatDate(
       item.activatedAt ||
@@ -166,15 +168,11 @@ function SubscriptionCard({
             </p>
           </div>
 
-          <span
-            className={`yh-dashboard-settings-status is-${statusTone(
-              item,
-            )}`}
-          >
-            {statusLabel(
-              item,
-            )}
-          </span>
+          {badgeStatusLabel && (
+            <span className={`yh-dashboard-settings-status is-${statusTone(item)}`}>
+              {badgeStatusLabel}
+            </span>
+          )}
         </div>
 
         <div className="yh-dashboard-settings-subscription-meta">

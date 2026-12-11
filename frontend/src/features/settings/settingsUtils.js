@@ -243,7 +243,7 @@ export function statusLabel(item = {}) {
     status ===
     'checkout_started'
   ) {
-    return 'Checkout Started'
+    return planKey(item) === 'verified_badge' ? '' : 'Checkout Started'
   }
 
   if (

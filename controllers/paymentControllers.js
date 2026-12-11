@@ -2129,7 +2129,7 @@ async function createVerifiedBadgeStripeCheckoutSession(req, res) {
             division: plan.division,
             billingPlan,
             payment: initial.payment.id,
-            ...(isMonthly ? { session_id: '{CHECKOUT_SESSION_ID}' } : {})
+            session_id: '{CHECKOUT_SESSION_ID}'
         });
 
         const cancelUrl = buildStripeCheckoutReturnUrl(returnOrigin, returnPath, {

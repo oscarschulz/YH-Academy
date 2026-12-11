@@ -14,7 +14,7 @@ const realtimeSupabaseRepo = require('./backend/repositories/realtimeSupabaseRep
 const paymentLedgerRepo = require('./backend/repositories/paymentLedgerRepo');
 const { buildStripeCheckoutReturnUrl, resolveStripeCheckoutOrigin } = require('./backend/services/yhuStripeBadgeReturnUrl');
 const { hasEntitlementExpired, isEntitlementActive } = require('./backend/services/yhuSubscriptionAccess');
-const { verifyStripeMonthlyBadgeCheckout } = require('./backend/services/yhuStripeBadgeRecovery');
+const { verifyStripeBadgeCheckout } = require('./backend/services/yhuStripeBadgeRecovery');
 const verifiedBadgeSupabaseRepo = require('./backend/repositories/verifiedBadgeSupabaseRepo');
 const academyFirestoreRepo = require('./backend/repositories/academyFirestoreRepo');
 const academyCommunityRepo = require('./backend/repositories/academyCommunityFirestoreRepo');
@@ -15502,7 +15502,22 @@ app.post('/api/payments/badges/:division/sync-paid-stripe-checkout', requireApiU
             payment.sourceDivision !== division || payment.sourceFeature !== 'verified_badge' ||
             payment.provider !== 'stripe' || badge?.paymentLedgerId !== paymentId) return res.sendStatus(404);
 
-        // The webhook may have already replaced the session reference with its subscription.
+        const billingPlan = payment.metadata?.billingPlan || 'monthly';
+        if (!['monthly', 'one_time', 'lifetime'].includes(billingPlan)) return res.sendStatus(409);
+        const matchesCheckoutEntitlement = (entitlement, proof) => {
+            if (!isEntitlementActive(entitlement) || entitlement.provider !== 'stripe' ||
+                entitlement.paymentLedgerId !== paymentId ||
+                normalizeYHBadgeBillingPlan(entitlement.billingPlan || 'monthly') !== billingPlan) return false;
+            if (billingPlan === 'monthly') return entitlement.providerSubscriptionId === proof.subscriptionId;
+            return !entitlement.providerSubscriptionId &&
+                [proof.sessionId, proof.paymentIntentId].includes(entitlement.providerPaymentId);
+        };
+        const matchesExpiry = (entitlement, proof) => billingPlan === 'lifetime'
+            ? !entitlement.expiresAt
+            : Date.parse(entitlement.expiresAt) === Date.parse(proof.expiresAt);
+        const isTerminalPayment = (status) => ['cancelled', 'canceled', 'expired', 'failed', 'refunded', 'disputed', 'revoked'].includes(status);
+
+        // The webhook may have already replaced the session reference with a Stripe subscription or intent.
         // Use the saved session only if it is bound to that same active Stripe subscription.
         const checkoutSessionFor = (record, entitlement) => {
             const reference = record?.providerPaymentId || '';
@@ -15510,25 +15525,29 @@ app.post('/api/payments/badges/:division/sync-paid-stripe-checkout', requireApiU
             if (reference.startsWith('sub_') && isEntitlementActive(entitlement) &&
                 entitlement.provider === 'stripe' && entitlement.providerSubscriptionId === reference &&
                 record.metadata?.stripeSubscriptionId === reference) return record.metadata?.stripeCheckoutSessionId;
+            if (billingPlan !== 'monthly' && reference.startsWith('pi_') &&
+                record.metadata?.stripePaymentIntentId === reference) return record.metadata?.stripeCheckoutSessionId;
             return '';
         };
+        if (isTerminalPayment(payment.status)) return res.sendStatus(409);
         const sessionId = checkoutSessionFor(payment, badge);
         if (!sessionId || (requestedSession && requestedSession !== sessionId)) {
             return res.status(409).json({ success: false, message: 'This checkout is no longer the current badge payment.' });
         }
-        const verified = await verifyStripeMonthlyBadgeCheckout({
-            stripe: getStripeClient(), payment: { ...payment, providerPaymentId: sessionId }, userId, division,
+        const verified = await verifyStripeBadgeCheckout({
+            stripe: getStripeClient(), payment: { ...payment, providerPaymentId: sessionId }, userId, division, billingPlan,
             live: process.env.NODE_ENV === 'production'
         });
         const [latestPayment, latestBadge] = await read();
         if (!latestPayment || checkoutSessionFor(latestPayment, latestBadge) !== verified.sessionId ||
             latestPayment.payerUid !== userId || latestPayment.provider !== 'stripe' ||
             latestPayment.sourceDivision !== division || latestPayment.sourceFeature !== 'verified_badge' ||
-            latestPayment.status === 'refunded' || latestBadge?.paymentLedgerId !== paymentId) {
+            isTerminalPayment(latestPayment.status) || (latestPayment.metadata?.billingPlan || 'monthly') !== billingPlan ||
+            latestBadge?.paymentLedgerId !== paymentId) {
             return res.status(409).json({ success: false, message: 'This checkout is no longer the current badge payment.' });
         }
-        if (isEntitlementActive(latestBadge) && latestBadge.provider === 'stripe' &&
-            latestBadge.providerSubscriptionId === verified.subscriptionId) {
+        if (matchesCheckoutEntitlement(latestBadge, verified)) {
+            if (billingPlan === 'lifetime') return res.json({ success: true, active: true, expiresAt: '' });
             // Never extend access past the period Stripe verified on this return.
             const savedExpiry = Date.parse(latestBadge.expiresAt);
             const expiresAt = Number.isFinite(savedExpiry)
@@ -15543,33 +15562,32 @@ app.post('/api/payments/badges/:division/sync-paid-stripe-checkout', requireApiU
         const plan = getYHVerifiedBadgePlan(division);
         const badgePayload = buildActiveYHVerifiedBadgePayload(plan, latestPayment, {
             provider: 'stripe', providerPaymentId: verified.sessionId, providerSubscriptionId: verified.subscriptionId,
-            billingPlan: 'monthly', expiresAt: verified.expiresAt, verifiedBy: 'stripe-checkout-reconciliation'
+            billingPlan, expiresAt: verified.expiresAt, verifiedBy: 'stripe-checkout-reconciliation'
         });
         const ref = firestore.collection('users').doc(userId);
-        await firestore.runTransaction(async tx => {
+        const reconciledBadge = await firestore.runTransaction(async tx => {
             const snap = await tx.get(ref);
             const current = snap.exists ? snap.data()?.verificationBadges?.[division] : null;
             const pendingCurrentCheckout = ['pending_payment', 'checkout_started'].includes(current?.status) &&
                 current?.provider === 'stripe' && (current.providerPaymentId === verified.sessionId ||
                     // Older pending badge records did not copy the checkout session from the ledger.
                     (!current.providerPaymentId && current.providerStatus === 'checkout_session_created' && !requestedSession));
-            const recoveredCheckout = isEntitlementActive(current) && current?.provider === 'stripe' &&
-                current.providerPaymentId === verified.sessionId && current.providerSubscriptionId === verified.subscriptionId &&
-                Date.parse(current.expiresAt) === Date.parse(verified.expiresAt);
+            const recoveredCheckout = matchesCheckoutEntitlement(current, verified) && matchesExpiry(current, verified);
             if (current?.paymentLedgerId !== paymentId || (!pendingCurrentCheckout && !recoveredCheckout)) {
                 throw Object.assign(new Error('The account badge changed during verification.'), { statusCode: 409 });
             }
+            if (recoveredCheckout) return current;
             tx.set(ref, { verificationBadges: { [division]: badgePayload }, updatedAt: new Date().toISOString() }, { merge: true });
+            return badgePayload;
         });
         await syncServerYhuUserToSupabase(ref, 'payment:stripe-checkout-reconciliation');
         await syncYHVerifiedBadgeStatusToSupabase({
             userId, userEmail: sanitizeText(latestPayment.payerEmail), userName: sanitizeText(latestPayment.payerName),
-            division, badge: badgePayload
+            division, badge: reconciledBadge
         });
         const savedRow = await verifiedBadgeSupabaseRepo.getVerifiedBadgeRecord(userId, division);
         const saved = savedRow ? verifiedBadgeSupabaseRepo.mapVerifiedBadgeRecord(savedRow) : null;
-        if (!isEntitlementActive(saved) || saved.providerSubscriptionId !== verified.subscriptionId ||
-            Date.parse(saved.expiresAt) !== Date.parse(verified.expiresAt)) {
+        if (!matchesCheckoutEntitlement(saved, verified) || !matchesExpiry(saved, verified)) {
             return res.status(503).json({ success: false, message: 'Stripe is verified, but YHU has not finished syncing this badge.' });
         }
         return res.json({ success: true, active: true, expiresAt: verified.expiresAt });

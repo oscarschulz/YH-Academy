@@ -7,10 +7,10 @@ const stripeId = (value, prefix) => {
 function requireProof(value) {
     if (!value) throw Object.assign(new Error('Stripe has not verified a current paid badge period for this checkout.'), { statusCode: 409 });
 }
-function metadataMatches(metadata, paymentId, userId, division) {
+function metadataMatches(metadata, paymentId, userId, division, billingPlan = 'monthly') {
     return metadata?.kind === 'verified_badge' &&
         metadata.paymentLedgerId === paymentId && metadata.userId === userId &&
-        metadata.badgeDivision === division && metadata.billingPlan === 'monthly';
+        metadata.badgeDivision === division && metadata.billingPlan === billingPlan;
 }
 
 async function verifyStripeMonthlyBadgeCheckout({ stripe, payment, userId, division, live, now = Date.now() }) {
@@ -79,4 +79,56 @@ async function verifyStripeMonthlyBadgeCheckout({ stripe, payment, userId, divis
     return { sessionId, subscriptionId, expiresAt };
 }
 
-module.exports = { verifyStripeMonthlyBadgeCheckout };
+async function verifyStripeSingleBadgeCheckout({ stripe, payment, userId, division, live, billingPlan, now = Date.now() }) {
+    const sessionId = stripeId(payment?.providerPaymentId, live ? 'cs_live_' : 'cs_test_');
+    requireProof(['one_time', 'lifetime'].includes(billingPlan) &&
+        payment?.metadata?.billingPlan === billingPlan &&
+        sessionId && payment.id && payment.payerUid === userId &&
+        payment.sourceDivision === division && payment.sourceFeature === 'verified_badge' &&
+        payment.provider === 'stripe');
+
+    const amount = Math.round(Number(payment.amount) * 100);
+    const currency = String(payment.currency || '').toLowerCase();
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    requireProof(amount > 0 && /^[a-z]{3}$/.test(currency) &&
+        session.id === sessionId && session.livemode === live && session.mode === 'payment' &&
+        session.status === 'complete' && session.payment_status === 'paid' &&
+        session.client_reference_id === payment.id &&
+        metadataMatches(session.metadata, payment.id, userId, division, billingPlan) &&
+        session.amount_total === amount && session.currency === currency);
+
+    const intentId = stripeId(session.payment_intent, 'pi_');
+    requireProof(intentId);
+    const intent = await stripe.paymentIntents.retrieve(intentId);
+    const chargeId = stripeId(intent.latest_charge, 'ch_');
+    const customerId = stripeId(session.customer, 'cus_');
+    requireProof((session.customer == null || customerId) &&
+        intent.id === intentId && intent.livemode === live && intent.status === 'succeeded' &&
+        intent.amount_received === amount && intent.currency === currency &&
+        (customerId ? stripeId(intent.customer, 'cus_') === customerId : intent.customer == null) &&
+        chargeId);
+
+    const charge = await stripe.charges.retrieve(chargeId);
+    requireProof(charge.id === chargeId && charge.livemode === live && charge.paid === true &&
+        charge.captured === true && charge.refunded === false && charge.disputed === false &&
+        charge.amount_refunded === 0 && charge.amount === amount && charge.currency === currency &&
+        stripeId(charge.payment_intent, 'pi_') === intentId &&
+        (customerId ? stripeId(charge.customer, 'cus_') === customerId : charge.customer == null));
+
+    // Replaying a checkout must not restart a 30-day pass.
+    const chargedAt = charge.created * 1000;
+    const until = chargedAt + 30 * 86400 * 1000;
+    requireProof(Number.isSafeInteger(charge.created) && chargedAt > 0 && chargedAt <= now &&
+        (billingPlan === 'lifetime' || until > now));
+    return {
+        sessionId, paymentIntentId: intentId, subscriptionId: '',
+        billingPlan, expiresAt: billingPlan === 'lifetime' ? '' : new Date(until).toISOString()
+    };
+}
+
+function verifyStripeBadgeCheckout(options) {
+    if (options.billingPlan === 'monthly') return verifyStripeMonthlyBadgeCheckout(options);
+    return verifyStripeSingleBadgeCheckout(options);
+}
+
+module.exports = { verifyStripeMonthlyBadgeCheckout, verifyStripeBadgeCheckout };
