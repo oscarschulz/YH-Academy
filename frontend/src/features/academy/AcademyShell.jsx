@@ -1018,7 +1018,8 @@ export default function AcademyShell({
 
 /* YHU_REACT_ACADEMY_STANDALONE_SHELL_PARITY */
 
-function AcademyCoachLauncher({ onToast }) {
+function AcademyCoachLauncher({ onToast, floating = false }) {
+  const ui = useUiCopy()
   const [coachOpen, setCoachOpen] = useState(false)
   const [yhaCheckoutOpen, setYhaCheckoutOpen] = useState(false)
   const coachOpening = useRef(false)
@@ -1057,10 +1058,20 @@ function AcademyCoachLauncher({ onToast }) {
     }
   }
 
+  const launcher = (
+    <button type="button"
+      className={floating ? 'yhu-academy-assistant-launcher' : 'academy-react-progress-link'}
+      aria-label={ui("Ask AI Coach")} aria-haspopup="dialog" aria-expanded={coachOpen}
+      onClick={openCoach}
+    >
+      {floating && <img src="/assets/yh-ai-robot-avatar.png" alt="" />}
+      <YHUText value={"Ask AI Coach"} />
+    </button>
+  )
+
   return (
     <>
-      <button type="button" className="academy-react-progress-link"
-        aria-haspopup="dialog" onClick={openCoach}><YHUText value={"Ask AI Coach"} /></button>
+      {floating ? createPortal(launcher, document.body) : launcher}
       <AcademyAiCoachRectModal
         open={coachOpen}
         onClose={closeCoach}
@@ -1079,7 +1090,7 @@ function AcademyCoachLauncher({ onToast }) {
   )
 }
 
-function AcademyDailyProgress({ stats, onMissionOpen, onToast, loading = false }) {
+function AcademyDailyProgress({ stats, onMissionOpen, onToast, loading = false, showCoach = true }) {
   return (
     <details className="academy-header-progress">
       <summary><YHUText value={"Daily Progress"} /></summary>
@@ -1095,7 +1106,7 @@ function AcademyDailyProgress({ stats, onMissionOpen, onToast, loading = false }
           aria-valuenow={loading ? undefined : stats.progress}>
           {!loading && <span style={{ width: stats.progress + '%' }} />}
         </div>
-        <AcademyCoachLauncher onToast={onToast} />
+        {showCoach && <AcademyCoachLauncher onToast={onToast} />}
         <div className="action-steps-compact" id="blueprint-list">
           {stats.missions.slice(0, 3).map((mission, i) => (
             <button key={mission?.id || i} type="button"
@@ -1276,7 +1287,7 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, onToast, childre
               <ul className="channel-list academy-channel-list">
                 {standaloneNavigation.map(item => navItem(item, 'sidebar'))}
               </ul>
-              <AcademyDailyProgress stats={stats} onToast={onToast} loading={academyHome == null}
+              <AcademyDailyProgress stats={stats} onToast={onToast} showCoach={false} loading={academyHome == null}
                 onMissionOpen={() => open('roadmap')} />
             </div>
           </div>
@@ -1297,6 +1308,7 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, onToast, childre
           {children}
         </main>
       </div>
+      <AcademyCoachLauncher onToast={onToast} floating />
     </div>
   )
 }

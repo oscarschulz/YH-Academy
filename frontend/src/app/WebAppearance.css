@@ -94,6 +94,21 @@ html {
   }
 }
 
+/* Keep the two Academy corner controls aligned, including on compact screens. */
+body[data-yh-view="academy"] {
+  --yhu-academy-corner-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 767px) {
+  body[data-yh-view="academy"] {
+    --yhu-academy-corner-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+
+body[data-yh-view="academy"] .yhu-appearance-toggle:not(.yhu-appearance-toggle--header) {
+  bottom: var(--yhu-academy-corner-bottom);
+}
+
 /* Give the member theme control its own space above Support. */
 body[data-yh-view="hub"] .yhu-appearance-toggle {
   bottom: calc(76px + env(safe-area-inset-bottom));

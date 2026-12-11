@@ -2869,7 +2869,7 @@ export default function PlazaOpportunitiesWorkspace({
           </div>
 
           {loading && (
-            <UniverseLoading title="Loading Plaza opportunities..." inline />
+            <UniverseLoading title="Loading Plaza Opportunities…" inline />
           )}
 
           {error &&

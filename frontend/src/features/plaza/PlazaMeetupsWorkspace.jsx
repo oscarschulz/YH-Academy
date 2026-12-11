@@ -1132,7 +1132,7 @@ export default function PlazaMeetupsWorkspace({
           </form>
 
           {loading && (
-            <UniverseLoading title="Loading Plaza meetups..." inline />
+            <UniverseLoading title="Loading Plaza Meetups…" inline />
           )}
 
           {!loading &&

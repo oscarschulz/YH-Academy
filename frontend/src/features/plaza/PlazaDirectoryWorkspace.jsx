@@ -2048,7 +2048,7 @@ export default function PlazaDirectoryWorkspace({
           </div>
 
           {loading && (
-            <UniverseLoading title="Loading Plaza directory..." inline />
+            <UniverseLoading title="Loading Plaza Directory…" inline />
           )}
 
           {error &&

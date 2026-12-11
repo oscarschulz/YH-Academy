@@ -1171,7 +1171,7 @@ export default function PlazaConversationsWorkspace({
           </div>
 
           {loading && (
-            <UniverseLoading title="Loading conversations..." inline />
+            <UniverseLoading title="Loading Conversations…" inline />
           )}
 
           {!loading &&

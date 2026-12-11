@@ -2689,7 +2689,7 @@ export default function PlazaRequestsWorkspace({
           </form>
 
           {loading && (
-            <UniverseLoading title="Loading Plaza requests..." inline />
+            <UniverseLoading title="Loading Plaza Requests…" inline />
           )}
 
           {!loading &&

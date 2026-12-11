@@ -3275,3 +3275,40 @@ cursor: not-allowed;
     flex: 1 1 100%;
   }
 }
+
+/* The assistant is portaled to the body so scrolling the Academy cannot hide it. */
+body[data-yh-view="academy"] .yhu-academy-assistant-launcher {
+  position: fixed;
+  z-index: 161;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(var(--yhu-academy-corner-bottom, 16px) + 52px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: 10px;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
+  font: 650 .82rem / 1.25 var(--yhu-web-body-font);
+  box-shadow: var(--yhu-web-shadow);
+  cursor: pointer;
+}
+
+body[data-yh-view="academy"] .yhu-academy-assistant-launcher:hover {
+  background: var(--yhu-web-hover);
+}
+
+body[data-yh-view="academy"] .yhu-academy-assistant-launcher:focus-visible {
+  outline: 2px solid var(--yhu-web-link);
+  outline-offset: 2px;
+}
+
+body[data-yh-view="academy"] .yhu-academy-assistant-launcher > img {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  object-fit: contain;
+}
