@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  academyInboxAvatarInitials,
   academyInboxAvatarPatchSources,
   academyInboxAvatarSources,
   normalizeAcademyInboxAvatar,
@@ -33,15 +32,15 @@ test('falls through malformed fields, retains alternate sources and removes dupl
   }), ['/images/first.png', 'https://example.test/alternate.jpg'])
 })
 
-test('uses two name initials or a person glyph for generic or unavailable names', () => {
-  assert.equal(academyInboxAvatarInitials('  María Café '), 'MC')
-  assert.equal(academyInboxAvatarInitials('山田'), '山')
-  assert.equal(academyInboxAvatarInitials('🚀 Zed'), 'Z')
-  assert.equal(academyInboxAvatarInitials('Direct Message'), '')
-  assert.equal(academyInboxAvatarInitials('Private Group'), '')
-  assert.equal(academyInboxAvatarInitials('???'), '')
+test('first-party brand defaults yield the person fallback, while actual photos remain', () => {
+  assert.deepEqual(academyInboxAvatarSources({
+    avatarUrl: '/images/logo.png?old-default=1',
+    avatar: 'https://www.younghustlersuniverse.com/images/newlogojpg.jpg',
+    recipientAvatar: '/uploads/academy/profile/actual.jpg',
+  }), ['/uploads/academy/profile/actual.jpg'])
+  assert.equal(normalizeAcademyInboxAvatar('/pwa/yhu-gold-64.png'), '')
+  assert.equal(normalizeAcademyInboxAvatar('https://example.test/images/logo.png'), 'https://example.test/images/logo.png')
 })
-
 
 test('partial room events preserve current avatar; explicit removal and replacement apply', () => {
   const current = ['/images/current.png']

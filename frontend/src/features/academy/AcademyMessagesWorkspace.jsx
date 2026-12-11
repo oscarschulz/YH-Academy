@@ -2125,7 +2125,7 @@ export default function AcademyMessagesWorkspace({
                     )
                   }
                 >
-                  <AcademyInboxAvatar sources={room.avatarSources} name={room.name} />
+                  <AcademyInboxAvatar sources={room.avatarSources} />
 
                   <span className="academy-messages-inbox-copy">
                     <strong>

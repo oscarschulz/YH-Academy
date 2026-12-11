@@ -1,4 +1,14 @@
 const LOCAL_AVATAR_BASE = 'https://academy-avatar.invalid'
+const BRAND_PLACEHOLDER_PATHS = new Set([
+  '/images/logo.png', '/images/logo.avif', '/images/newlogojpg.jpg',
+  '/pwa/yhu-gold-64.png', '/pwa/yhu-gold-192.png', '/pwa/yhu-gold-512.png',
+])
+
+function isBrandPlaceholder(url) {
+  const isFirstParty = url.origin === LOCAL_AVATAR_BASE ||
+    ['younghustlersuniverse.com', 'www.younghustlersuniverse.com'].includes(url.hostname)
+  return isFirstParty && BRAND_PLACEHOLDER_PATHS.has(url.pathname.toLowerCase())
+}
 
 export function normalizeAcademyInboxAvatar(value) {
   if (typeof value !== 'string') return ''
@@ -13,7 +23,7 @@ export function normalizeAcademyInboxAvatar(value) {
   if (/^https?:\/\//i.test(candidate)) {
     try {
       const parsed = new URL(candidate)
-      return parsed.username || parsed.password ? '' : parsed.href
+      return parsed.username || parsed.password || isBrandPlaceholder(parsed) ? '' : parsed.href
     } catch {
       return ''
     }
@@ -27,7 +37,9 @@ export function normalizeAcademyInboxAvatar(value) {
   }
   try {
     const parsed = new URL('/' + relative, LOCAL_AVATAR_BASE)
-    return parsed.origin === LOCAL_AVATAR_BASE ? parsed.pathname + parsed.search + parsed.hash : ''
+    return parsed.origin === LOCAL_AVATAR_BASE && !isBrandPlaceholder(parsed)
+      ? parsed.pathname + parsed.search + parsed.hash
+      : ''
   } catch {
     return ''
   }
@@ -53,10 +65,4 @@ export function academyInboxAvatarPatchSources(room, currentSources) {
   return AVATAR_SOURCE_KEYS.some(key => Object.hasOwn(room, key))
     ? academyInboxAvatarSources(room)
     : currentSources
-}
-
-export function academyInboxAvatarInitials(name) {
-  if (typeof name !== 'string' || /^(direct message|private group)$/i.test(name.trim())) return ''
-  const initials = name.trim().split(/\s+/u).map(word => word.match(/[\p{L}\p{N}]/u)?.[0]).filter(Boolean)
-  return initials.slice(0, 2).join('').toLocaleUpperCase()
 }
