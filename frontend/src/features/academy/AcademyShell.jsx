@@ -840,7 +840,7 @@ export default function AcademyShell({
                   type="button"
                   className="academy-mobile-nav-item academy-mobile-nav-item-secondary"
                   onClick={onBack}
-                ><YHUText value={"← Go back to Universe"} /></button>
+                ><span aria-hidden="true">{"\u2190 "}</span><YHUText value="Dashboard" /></button>
               </div>
             )}
           </div>
@@ -854,7 +854,7 @@ export default function AcademyShell({
             type="button"
             className="btn-secondary academy-back-universe-btn academy-top-universe-btn"
             onClick={onBack}
-          ><YHUText value={"← Go back to Universe"} /></button>
+          ><span aria-hidden="true">{"\u2190 "}</span><YHUText value="Dashboard" /></button>
         </div>
         <div className="academy-header-tools" aria-label={memberUiCopy("Academy navigation")}>
           <div className="channel-content hide-scrollbar">
@@ -1247,7 +1247,7 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, onToast, childre
               {standaloneNavigation.map(item => navItem(item, 'mobile'))}
               <div className="academy-mobile-nav-divider" aria-hidden="true" />
               <button type="button" className="academy-mobile-nav-item academy-mobile-nav-item-secondary"
-                onClick={() => open('dashboard')}><YHUText value={"← Go back to Universe"} /></button>
+                onClick={() => open('dashboard')}><span aria-hidden="true">{"\u2190 "}</span><YHUText value="Dashboard" /></button>
             </div>
           </div>
           <img src="/images/newlogojpg.jpg" alt="YH Logo" />
@@ -1255,7 +1255,7 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, onToast, childre
         </div>
         <div className="nav-actions academy-universe-return-actions">
           <button type="button" className="btn-secondary academy-back-universe-btn academy-top-universe-btn"
-            id="btn-academy-back-universe" onClick={() => open('dashboard')}><YHUText value={"← Go back to Universe"} /></button>
+            id="btn-academy-back-universe" onClick={() => open('dashboard')}><span aria-hidden="true">{"\u2190 "}</span><YHUText value="Dashboard" /></button>
         </div>
         <div className="academy-header-tools" aria-label={memberUiCopy("Academy navigation")}>
           <div className="channel-content hide-scrollbar">
