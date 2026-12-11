@@ -1,0 +1,28 @@
+.yhu-member-photo {
+  display: grid;
+  place-items: center;
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  color: inherit;
+}
+.yhu-member-photo > .yhu-member-photo-image {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  visibility: hidden;
+}
+.yhu-member-photo > .yhu-member-photo-image.is-ready { visibility: visible; }
+.yhu-member-photo > .yhu-member-photo-image.is-ready + .yhu-member-photo-icon { visibility: hidden; }
+.yhu-member-photo > .yhu-member-photo-icon {
+  display: block;
+  inline-size: 58%;
+  block-size: 58%;
+  max-inline-size: 32px;
+  max-block-size: 32px;
+}

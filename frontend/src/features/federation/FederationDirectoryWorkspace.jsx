@@ -1,4 +1,5 @@
-import { clean, safeObject, normalizeMember, buildRedactedName, redactMember, getVisibilityMode, initials } from './federationDirectoryUtils.js'
+import MemberAvatar from '../../app/MemberAvatar.jsx'
+import { clean, safeObject, normalizeMember, buildRedactedName, redactMember, getVisibilityMode } from './federationDirectoryUtils.js'
 import {
   useCallback,
   useEffect,
@@ -673,21 +674,7 @@ export default function FederationDirectoryWorkspace({
                   >
                     <div className="yh-federation-directory-member-head">
                       <div className="yh-federation-directory-avatar">
-                        {!member.__redacted &&
-                        member.avatar ? (
-                          <img
-                            src={
-                              member.avatar
-                            }
-                            alt=""
-                          />
-                        ) : (
-                          <span>
-                            {initials(
-                              member.name,
-                            )}
-                          </span>
-                        )}
+                        <MemberAvatar src={member.__redacted ? '' : member.avatar} />
                       </div>
 
                       <div>
@@ -847,7 +834,7 @@ export default function FederationDirectoryWorkspace({
                 {profileCover && <img className="yh-federation-directory-profile-cover" src={profileCover} alt="" />}
                 <div className="yh-federation-directory-member-head">
                   <div className="yh-federation-directory-avatar">
-                    {profileAvatar ? <img src={profileAvatar} alt="" /> : initials(profile?.fullName || selected.name)}
+                    <MemberAvatar src={profileAvatar} />
                   </div>
                   <div>
                     <strong>{clean(profile?.fullName || profile?.displayName) || selected.name}</strong>

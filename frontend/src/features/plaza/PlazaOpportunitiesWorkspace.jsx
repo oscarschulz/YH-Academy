@@ -1,3 +1,4 @@
+import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
 import UniverseLoading from '../../app/UniverseLoading'
@@ -2923,20 +2924,7 @@ export default function PlazaOpportunitiesWorkspace({
 
                     <div className="yh-plaza-feed-react-author">
                       <div className="yh-plaza-feed-react-avatar">
-                        {item.authorAvatar ? (
-                          <img
-                            src={
-                              item.authorAvatar
-                            }
-                            alt=""
-                          />
-                        ) : (
-                          <span>
-                            {item.authorName
-                              .charAt(0)
-                              .toUpperCase()}
-                          </span>
-                        )}
+                        <MemberAvatar src={item.authorAvatar} />
                       </div>
 
                       <div>

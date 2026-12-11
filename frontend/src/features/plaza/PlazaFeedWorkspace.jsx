@@ -1,3 +1,4 @@
+import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import UniverseLoading from '../../app/UniverseLoading'
@@ -1312,20 +1313,7 @@ onToast?.(
 
                     <div className="yh-plaza-feed-react-author">
                       <div className="yh-plaza-feed-react-avatar">
-                        {item.authorAvatar ? (
-                          <img
-                            src={
-                              item.authorAvatar
-                            }
-                            alt=""
-                          />
-                        ) : (
-                          <span>
-                            {item.authorName
-                              .charAt(0)
-                              .toUpperCase()}
-                          </span>
-                        )}
+                        <MemberAvatar src={item.authorAvatar} />
                       </div>
 
                       <div>
@@ -1465,25 +1453,7 @@ onToast?.(
 
                 <div className="yh-plaza-directory-profile-head">
                   <div className="yh-plaza-directory-profile-avatar">
-                    {profile?.avatar ? (
-                      <img
-                        src={
-                          profile.avatar
-                        }
-                        alt=""
-                      />
-                    ) : (
-                      <span>
-                        {clean(
-                          profile?.fullName ||
-                            profileFallback
-                              ?.authorName ||
-                            'Y',
-                        )
-                          .charAt(0)
-                          .toUpperCase()}
-                      </span>
-                    )}
+                    <MemberAvatar src={profile?.avatar} />
                   </div>
 
                   <div>

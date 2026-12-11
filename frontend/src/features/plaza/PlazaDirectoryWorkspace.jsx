@@ -1,3 +1,4 @@
+import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
 import UniverseLoading from '../../app/UniverseLoading'
@@ -2095,20 +2096,7 @@ export default function PlazaDirectoryWorkspace({
 
                   <div className="yh-plaza-directory-member-head">
                     <div className="yh-plaza-feed-react-avatar">
-                      {item.avatar ? (
-                        <img
-                          src={
-                            item.avatar
-                          }
-                          alt=""
-                        />
-                      ) : (
-                        <span>
-                          {item.name
-                            .charAt(0)
-                            .toUpperCase()}
-                        </span>
-                      )}
+                      <MemberAvatar src={item.avatar} />
                     </div>
 
                     <div>
@@ -2348,25 +2336,7 @@ export default function PlazaDirectoryWorkspace({
 
                 <div className="yh-plaza-directory-profile-head">
                   <div className="yh-plaza-directory-profile-avatar">
-                    {profile?.avatar ? (
-                      <img
-                        src={
-                          profile.avatar
-                        }
-                        alt=""
-                      />
-                    ) : (
-                      <span>
-                        {clean(
-                          profile?.fullName ||
-                            profileFallback
-                              ?.name ||
-                            'Y',
-                        )
-                          .charAt(0)
-                          .toUpperCase()}
-                      </span>
-                    )}
+                    <MemberAvatar src={profile?.avatar} />
                   </div>
 
                   <div>

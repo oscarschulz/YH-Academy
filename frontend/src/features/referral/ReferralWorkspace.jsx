@@ -1,3 +1,4 @@
+import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
 import '../../app/MemberWorkspaces.css'
@@ -426,14 +427,7 @@ export default function ReferralWorkspace({
                           }
                         >
                           <div className="yh-universe-referral-avatar">
-                            {String(
-                              name ||
-                                'Y',
-                            )
-                              .charAt(
-                                0,
-                              )
-                              .toUpperCase()}
+                            <MemberAvatar src={item.avatar || item.avatarUrl || item.profilePhoto} />
                           </div>
 
                           <div className="yh-universe-referral-item-main">

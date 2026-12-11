@@ -1,3 +1,4 @@
+import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
 import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
@@ -938,24 +939,8 @@ export default function DashboardUniverseSearch({
                           )
                         }
                       >
-                        <span
-                          className="yh-dashboard-search-result-avatar"
-                          style={
-                            member.avatar
-                              ? {
-                                  backgroundImage:
-                                    `url("${member.avatar}")`,
-                                }
-                              : undefined
-                          }
-                        >
-                          {member.avatar
-                            ? ''
-                            : member.displayName
-                                .charAt(
-                                  0,
-                                )
-                                .toUpperCase()}
+                        <span className="yh-dashboard-search-result-avatar">
+                          <MemberAvatar src={member.avatar} />
                         </span>
 
                         <span className="yh-dashboard-search-result-copy">

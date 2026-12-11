@@ -1,3 +1,4 @@
+import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
@@ -84,7 +85,6 @@ export default function MessagesWorkspace({
   const actionsRef = useRef(null)
   const actionBusyRef = useRef(false)
   const [actionPending, setActionPending] = useState('')
-  const [failedAvatars, setFailedAvatars] = useState({})
   const [historyErrorByRoom, setHistoryErrorByRoom] = useState({})
   const [historyViewer, setHistoryViewer] = useState(null)
   const localViewerId = getCurrentUserId()
@@ -134,7 +134,6 @@ export default function MessagesWorkspace({
     setRoomFilter(filter)
   }
 
-  const avatarFailed = url => setFailedAvatars(current => ({ ...current, [url]: true }))
 
   /* YHU_PROFILE_DM_ROOM_HANDOFF_PARITY */
   const initialRoomHandledRef = useRef('')
@@ -1110,24 +1109,7 @@ export default function MessagesWorkspace({
                       }
                     >
                       <span className="yh-dashboard-dm-room-avatar">
-                        {room.avatar && !failedAvatars[room.avatar] ? (
-                          <img
-                            src={
-                              room.avatar
-                            }
-                            onError={() => avatarFailed(room.avatar)}
-                            alt=""
-                          />
-                        ) : (
-                          String(
-                            room.name ||
-                              'Y',
-                          )
-                            .charAt(
-                              0,
-                            )
-                            .toUpperCase()
-                        )}
+                        <MemberAvatar src={room.avatar} />
                       </span>
 
                       <span className="yh-dashboard-dm-room-copy">
@@ -1185,24 +1167,7 @@ export default function MessagesWorkspace({
 
                     <div className="yh-dashboard-dm-thread-person">
                       <div className="yh-dashboard-dm-thread-avatar">
-                        {activeRoom.avatar && !failedAvatars[activeRoom.avatar] ? (
-                          <img
-                            src={
-                              activeRoom.avatar
-                            }
-                            onError={() => avatarFailed(activeRoom.avatar)}
-                            alt=""
-                          />
-                        ) : (
-                          String(
-                            activeRoom.name ||
-                              'Y',
-                          )
-                            .charAt(
-                              0,
-                            )
-                            .toUpperCase()
-                        )}
+                        <MemberAvatar src={activeRoom.avatar} />
                       </div>
 
                       <div className="yh-dashboard-dm-thread-identity">

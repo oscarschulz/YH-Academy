@@ -1,3 +1,4 @@
+import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { useWebLanguage } from "../../app/webLanguage"
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
@@ -8,7 +9,9 @@ import './AcademyShell.css'
 import UniverseLoading from '../../app/UniverseLoading'
 import { ACADEMY_NAVIGATION } from './academyNavigation'
 import { createPortal } from 'react-dom'
-import { apiFetch } from '../../services/api/apiClient'
+import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
+import { readOwnProfile } from '../profile/profileApi.js'
+import { selectProfileAvatar } from '../profile/profileAvatar.js'
 import SettingsWorkspace from '../settings/SettingsWorkspace'
 
 
@@ -666,12 +669,16 @@ export default function AcademyShell({
     useState(readAcademyRoadmapBadge)
   const membershipLastCheckedAt = useRef(0)
   const [memberName, setMemberName] = useState('Hustler')
+  const [memberAvatar, setMemberAvatar] = useState('')
   const normalizedKey = activeKey === 'academy'
     ? 'academy-roadmap' : activeKey
 
   /* YHU_ACADEMY_PROFILE_HEADER_SYNC */
   useEffect(() => {
-    const syncMemberName = () => {
+    let active = true
+    let requestVersion = 0
+    let owner = getStoredAuthToken()
+    const syncMemberName = event => {
       try {
         const name = localStorage.getItem('yh_user_name') ||
           sessionStorage.getItem('yh_user_name') ||
@@ -680,13 +687,25 @@ export default function AcademyShell({
 
         setMemberName(String(name).trim() || 'Hustler')
       } catch { /* Optional browser storage unavailable; continue without persistence. */ }
+      const token = getStoredAuthToken()
+      if (token !== owner) { owner = token; setMemberAvatar('') }
+      const version = ++requestVersion
+      const confirmed = event?.detail?.confirmedIdentity
+      if (confirmed) { setMemberAvatar(selectProfileAvatar(confirmed)); return }
+      if (!token) return
+      void readOwnProfile('academy').then(result => {
+        if (active && version === requestVersion && token === getStoredAuthToken()) {
+          setMemberAvatar(selectProfileAvatar(result?.profile))
+        }
+      }).catch(() => {})
     }
 
     const onStorage = event => {
       if (
         event.key === null ||
         event.key === 'yh_user_name' ||
-        event.key === 'yh_user_username'
+        event.key === 'yh_user_username' ||
+        event.key === 'yh_token' || event.key === 'token'
       ) {
         syncMemberName()
       }
@@ -699,6 +718,7 @@ export default function AcademyShell({
     window.addEventListener('focus', syncMemberName)
 
     return () => {
+      active = false
       window.removeEventListener('yh:profile-updated', syncMemberName)
       window.removeEventListener('storage', onStorage)
       window.removeEventListener('focus', syncMemberName)
@@ -981,7 +1001,7 @@ export default function AcademyShell({
                 onClick={() => onProfileOpen()}
               >
                 <span className="member-avatar">
-                  {memberName.slice(0, 1).toUpperCase()}
+                  <MemberAvatar src={memberAvatar} />
                 </span>
                 <span className="member-name">{memberName}</span>
               </button>

@@ -1,3 +1,4 @@
+import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
 import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
@@ -1353,7 +1354,7 @@ export default function DashboardSquad({
                           return (
                             <div className="yh-game-squad-member-row"
                               key={member.userId || index}>
-                              <span>{name.charAt(0).toUpperCase()}</span>
+                              <span><MemberAvatar src={member.avatar || member.avatarUrl || member.avatar_url || member.photoURL} /></span>
                               <div>
                                 <strong>{name}</strong>
                                 <small>{member.role || <YHUStaticCopy value={"member"} />}</small>

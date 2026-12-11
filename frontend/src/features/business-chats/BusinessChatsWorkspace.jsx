@@ -1,9 +1,10 @@
+import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import '../../app/MemberWorkspaces.css'
 import UniverseLoading from '../../app/UniverseLoading'
-import { PURPOSES, JOB_SEARCH_HINT, clean, safeArray, getStoredToken, isJobPurpose, normalizeDivision, formatDate, normalizeConversation, normalizeMember, normalizeBlock, isBlocked as isBusinessBlocked, isClosed, isLocked as isBusinessLocked, conversationUpdatedAt, dedupeConversations, conversationMeta, initials, readLastSeen, writeLastSeen, readCache, writeCache, readPurposeCache, writePurposeCache, filterBusinessMembersForSearch, selectBusinessConversationId, businessChatSessionKey } from './businessChatsUtils.js'
+import { PURPOSES, JOB_SEARCH_HINT, clean, safeArray, getStoredToken, isJobPurpose, normalizeDivision, formatDate, normalizeConversation, normalizeMember, normalizeBlock, isBlocked as isBusinessBlocked, isClosed, isLocked as isBusinessLocked, conversationUpdatedAt, dedupeConversations, conversationMeta, readLastSeen, writeLastSeen, readCache, writeCache, readPurposeCache, writePurposeCache, filterBusinessMembersForSearch, selectBusinessConversationId, businessChatSessionKey } from './businessChatsUtils.js'
 import { startTransition,
   useCallback,
   useEffect,
@@ -834,20 +835,7 @@ export default function BusinessChatsWorkspace({
                         >
                           <div className="yh-business-chat-member-main">
                             <div className="yh-business-chat-avatar">
-                              {member.avatar ? (
-                                <img
-                                  src={
-                                    member.avatar
-                                  }
-                                  alt=""
-                                />
-                              ) : (
-                                <span>
-                                  {initials(
-                                    member.name,
-                                  )}
-                                </span>
-                              )}
+                              <MemberAvatar src={member.avatar} />
                             </div>
 
                             <div>

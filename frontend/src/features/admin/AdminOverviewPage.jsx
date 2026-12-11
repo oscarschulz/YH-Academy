@@ -1,3 +1,4 @@
+import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { useEffect, useState } from 'react'
 import AdminApplicationsView from './AdminApplicationsView'
 import AdminMembersView from './AdminMembersView'
@@ -419,7 +420,7 @@ export default function AdminOverviewPage() {
               </div>
             </div>
             <div className="app-admin-mini">
-              <div className="admin-avatar">A</div>
+              <div className="admin-avatar"><MemberAvatar /></div>
             </div>
           </div>
           <div className="app-topbar-tools">
@@ -475,7 +476,7 @@ export default function AdminOverviewPage() {
               Export State
             </button>
             <div className="admin-chip">
-              <div className="admin-avatar">A</div>
+              <div className="admin-avatar"><MemberAvatar /></div>
               <div>
                 <strong>Admin</strong>
                 <span>Control Room</span>

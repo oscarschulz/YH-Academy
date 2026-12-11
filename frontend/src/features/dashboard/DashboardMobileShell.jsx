@@ -1,5 +1,7 @@
+import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
-import { useEffect, useRef } from 'react'
+import { useContext, useEffect, useRef } from 'react'
+import { DashboardIdentity } from './DashboardIdentityContext.js'
 import DashboardUniverseSearch from './DashboardUniverseSearch'
 import { useRouteScopedBoolean } from '../../hooks/useRouteScopedBoolean'
 
@@ -53,19 +55,6 @@ const MOBILE_COMMAND = [
   ['logout', 'Log out'],
 ]
 
-function getMobileProfileInitial() {
-  try {
-    const name =
-      localStorage.getItem('yh_user_name') ||
-      sessionStorage.getItem('yh_user_name') ||
-      localStorage.getItem('yh_user_username') ||
-      ''
-    return String(name).trim().charAt(0).toUpperCase() || 'Y'
-  } catch {
-    return 'Y'
-  }
-}
-
 export default function DashboardMobileShell({
   activeWorkspace,
   onNavigate,
@@ -73,6 +62,7 @@ export default function DashboardMobileShell({
   onProfileOpen,
 }) {
   const memberUiCopy = useUiCopy()
+  const identity = useContext(DashboardIdentity)
 
   const division = ['academy', 'plazas', 'federation'].includes(activeWorkspace?.division)
     ? activeWorkspace.division
@@ -168,7 +158,7 @@ export default function DashboardMobileShell({
         <div className="yh-mobile-app-actions">
           <div className="yh-mobile-notification-host" id="yh-mobile-notification-host" aria-label={memberUiCopy("Notifications")} />
           <button type="button" className="yh-mobile-app-profile" id="yh-mobile-app-profile" aria-label={memberUiCopy("Open profile")} onClick={() => onProfileOpen?.('')}>
-            <span id="yh-mobile-app-profile-initial">{getMobileProfileInitial()}</span>
+            <MemberAvatar sources={identity?.avatarSources} />
           </button>
         </div>
       </header>
