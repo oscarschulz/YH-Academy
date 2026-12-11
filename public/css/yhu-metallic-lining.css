@@ -406,8 +406,16 @@
 /* Keep page texture off the text while leaving it visible between panels. */
 :root {
   --yhu-glass-panel: rgba(11, 24, 42, .92);
+  --yhu-glass-panel-in-progress: rgba(15, 35, 57, .93);
   --yhu-dialog-surface: linear-gradient(160deg, #12233b 0%, #0b1729 50%, #080f1c 100%);
   --yhu-dialog-scrim: rgba(3, 8, 17, .74);
+}
+
+:root[data-yhu-appearance="bright"] {
+  --yhu-glass-panel: var(--yhu-web-surface);
+  --yhu-glass-panel-in-progress: var(--yhu-web-hover);
+  --yhu-dialog-surface: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface));
+  --yhu-dialog-scrim: var(--yhu-web-overlay);
 }
 
 .roadmap-clean-shell :is(.academy-roadmap-overview, .roadmap-transform-card:not(.roadmap-mission-board), .roadmap-mission-day-card) {
@@ -420,7 +428,7 @@
   background: var(--yhu-glass-panel);
 }
 .roadmap-clean-shell .roadmap-mission-day-card.is-in-progress {
-  background: rgba(15, 35, 57, .93);
+  background: var(--yhu-glass-panel-in-progress);
 }
 
 /* The backdrop blurs the page, not the modal contents. */

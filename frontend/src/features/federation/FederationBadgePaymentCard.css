@@ -62,4 +62,19 @@
   margin-top: auto;
   text-decoration: none;
 }
+
+:root[data-yhu-appearance="bright"] .yh-federation-badge-payment-card {
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
+}
+:root[data-yhu-appearance="bright"] .yh-federation-badge-payment-card strong {
+  color: var(--yhu-web-text);
+}
+:root[data-yhu-appearance="bright"] .yh-federation-badge-kicker {
+  color: var(--yhu-web-link);
+}
+:root[data-yhu-appearance="bright"] .yh-federation-badge-payment-card :is(p, .yh-federation-badge-note, .yh-federation-badge-legal) {
+  color: var(--yhu-web-muted);
+}
 }

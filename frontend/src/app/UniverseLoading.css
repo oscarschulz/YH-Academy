@@ -66,3 +66,15 @@
 .yhu-universe-loading--panel .yhu-universe-loading-track {
   background: var(--yhu-web-edge);
 }
+
+/* The first route transition uses the saved appearance before the app mounts. */
+:root[data-yhu-appearance="bright"] .yhu-universe-loading:not(.yhu-universe-loading--panel) {
+  background: radial-gradient(ellipse at center, var(--yhu-web-canvas), var(--yhu-web-surface) 70%);
+  color: var(--yhu-web-text);
+}
+:root[data-yhu-appearance="bright"] .yhu-universe-loading p {
+  color: var(--yhu-web-muted);
+}
+:root[data-yhu-appearance="bright"] .yhu-universe-loading-track {
+  background: var(--yhu-web-edge);
+}

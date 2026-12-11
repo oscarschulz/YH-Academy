@@ -251,6 +251,14 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
         );
 }
 
+:root[data-yhu-appearance="bright"] body[data-yh-view="hub"][data-yh-page="dashboard"]
+.yh-game-division-card[data-yh-game-division] {
+    border-color: transparent;
+    background: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box,
+                var(--yhu-web-gold-edge) border-box;
+    box-shadow: var(--yhu-web-shadow);
+}
+
 body[data-yh-view="hub"][data-yh-page="dashboard"]
 .yh-game-division-top {
     display: grid;
