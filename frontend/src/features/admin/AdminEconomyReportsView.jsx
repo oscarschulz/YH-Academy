@@ -18,7 +18,7 @@ function money(value, currency = 'USD') {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: code,
-      maximumFractionDigits: 0
+      maximumFractionDigits: 2
     }).format(Number.isFinite(amount) ? amount : 0)
   } catch {
     return `${code} ${Number.isFinite(amount) ? amount : 0}`
@@ -514,7 +514,21 @@ function Economy({ state, search, refresh }) {
                       <div className="muted">{payout.provider || 'manual'}</div>
                     </td>
                     <td><strong>{money(payout.amount, payout.currency)}</strong></td>
-                    <td>{destination}</td>
+                    <td>
+                      {destination}
+                      {payout.sourceFeature === 'universe_referral_withdrawal' && payout.status === 'processing' && (
+                        <div>
+                          {bankDestination?.id === id ? (
+                            <>
+                              <div>{bankDestination.bankCountry} · {bankDestination.accountName}</div>
+                              <div>{bankDestination.accountNumber}</div>
+                              <button type="button" onClick={() => setBankDestination(null)}>Hide bank details</button>
+                            </>
+                          ) : <button type="button" onClick={() => revealReferralDestination(id)}>View bank details</button>}
+                          {bankDisclosureError && <span role="alert">{bankDisclosureError}</span>}
+                        </div>
+                      )}
+                    </td>
                     <td>
                       <strong>
                         {[payout.sourceDivision,payout.sourceFeature]
@@ -812,6 +826,20 @@ export default function AdminEconomyReportsView({
   search = '',
   refresh
 }) {
+  const [bankDestination,setBankDestination] = useState(null)
+  const [bankDisclosureError,setBankDisclosureError] = useState('')
+  const revealReferralDestination = async (id) => {
+    setBankDestination(null)
+    setBankDisclosureError('')
+    try {
+      const result = await adminFetchJson('/api/admin/economy/payouts/' + encodeURIComponent(id) + '/referral-bank-destination')
+      if (!result?.destination) throw new Error('Bank details are unavailable.')
+      setBankDestination({ id, ...result.destination })
+    } catch (problem) {
+      setBankDisclosureError(problem.message || 'Could not open the bank destination.')
+    }
+  }
+
   if (view === 'economy') {
     return <Economy state={state} search={search} refresh={refresh} />
   }

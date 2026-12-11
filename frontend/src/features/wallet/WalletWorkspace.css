@@ -63,3 +63,14 @@
 .yhu-react-wallet button:focus-visible,.yhu-react-wallet :is(input,textarea,select):focus-visible{outline:2px solid #7ccefc;outline-offset:2px}}
 @media(max-width:980px){@layer yhu-foundation{.yhu-react-wallet .yhu-wallet-stats,.yhu-react-wallet .yhu-wallet-division-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}}}
 @media(max-width:680px){@layer yhu-foundation{.yhu-react-wallet{padding:10px}.yhu-react-wallet .yhu-wallet-surface{padding:14px}.yhu-react-wallet .yhu-wallet-header{flex-direction:column;align-items:stretch}.yhu-react-wallet .yhu-wallet-stats,.yhu-react-wallet .yhu-wallet-division-breakdown,.yhu-react-wallet .yhu-wallet-form-grid{grid-template-columns:1fr}.yhu-react-wallet .yhu-wallet-ledger-card{flex-direction:column}.yhu-react-wallet .yhu-wallet-ledger-side{text-align:left;margin-left:0}}}
+
+.yhu-referral-withdrawal-form fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  border: 0;
+  padding: 0;
+  margin: 12px 0;
+}
+.yhu-referral-withdrawal-form label { display: grid; gap: 5px; }
+.yhu-referral-withdrawal-form input { min-width: 0; padding: 8px; border: 1px solid #a47735; border-radius: 6px; background: transparent; color: inherit; }

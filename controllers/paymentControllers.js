@@ -3783,6 +3783,7 @@ async function resolveAcademyWithdrawalBalance(viewerId = '', currency = 'USD') 
         .catch(() => []);
 
     const reservedWithdrawals = existingPayouts.reduce((total, payout) => {
+        if (payout.sourceFeature === 'universe_referral_withdrawal') return total;
         const payoutCurrency = normalizeWithdrawalCurrency(payout.currency || cleanCurrency);
 
         if (payoutCurrency !== cleanCurrency) return total;
@@ -3851,6 +3852,9 @@ async function createWithdrawalRequest(req, res) {
         const viewer = getViewer(req);
         const body = req.body || {};
         const amount = Math.max(0, toNumber(body.amount, 0));
+        if (cleanLower(body.sourceFeature) === 'universe_referral_withdrawal') {
+            return res.status(400).json({ success:false, message:'Use Referral Money in Universal Wallet.' });
+        }
 
         if (!viewer.id) {
             return res.status(401).json({
@@ -3940,7 +3944,8 @@ async function createWithdrawalRequest(req, res) {
 async function listMyPayouts(req, res) {
     try {
         const viewer = getViewer(req);
-        const payouts = await paymentLedgerRepo.listPayoutsForUser(viewer.id, 120);
+        const payouts = (await paymentLedgerRepo.listPayoutsForUser(viewer.id, 120))
+            .filter(item => item.sourceFeature !== 'universe_referral_withdrawal');
 
         return res.json({
             success: true,

@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const express = require('express');
 const { Timestamp } = require('firebase-admin/firestore');
 const { firestore } = require('../config/firebaseAdmin');
+const { yhuSupabaseAdmin } = require('../config/supabaseAdmin');
 const academyFirestoreRepo = require('../backend/repositories/academyFirestoreRepo');
 const academyLeadSupabaseRepo = require('../backend/repositories/academyLeadSupabaseRepo');
 const adminBroadcastSupabaseRepo = require('../backend/repositories/adminBroadcastSupabaseRepo');
@@ -3768,6 +3769,19 @@ apiRouter.get('/api/admin/plaza/requests', requireAdminSession, async (req, res)
       message: 'Failed to load Plaza request routing desk.'
     });
   }
+});
+
+apiRouter.get('/api/admin/economy/payouts/:payoutId/referral-bank-destination', requireAdminSession, async (req, res) => {
+  res.set('Cache-Control','private, no-store');
+  if (req.adminSession?.role !== 'Super Admin') return res.sendStatus(403);
+  const id = cleanText(req.params.payoutId);
+  if (!/^referral_withdrawal_[0-9a-f-]{36}$/.test(id)) return res.sendStatus(404);
+  const {data,error} = await yhuSupabaseAdmin.rpc('yhu_referral_bank_destination',{p_id:id});
+  if (error) return res.status(503).json({success:false,message:'Bank destination is temporarily unavailable.'});
+  if (!data) return res.status(404).json({success:false,message:'Bank details are available during processing only.'});
+  // Audit the access without recording bank details.
+  console.info('referral_payout_destination_access', { id, actor: req.adminSession.username });
+  return res.json({success:true,destination:data});
 });
 
 apiRouter.post('/api/admin/economy/payouts/:payoutId/status', requireAdminSession, async (req, res) => {

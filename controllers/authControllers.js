@@ -14,7 +14,7 @@ const { resolveStripeCheckoutOrigin } = require('../backend/services/yhuStripeBa
 
 const USERS_COLLECTION = 'users';
 const UNIVERSE_REFERRAL_LEDGER_COLLECTION = 'universeReferralLedger';
-const UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT = Number(process.env.UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT || 2.81);
+const { UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT } = require('../backend/services/yhuReferralPolicy');
 const UNIVERSE_REFERRAL_COMMISSION_CURRENCY = String(process.env.UNIVERSE_REFERRAL_COMMISSION_CURRENCY || 'USD').trim().toUpperCase() || 'USD';
 const OTP_FROM_EMAIL = process.env.OTP_FROM_EMAIL || 'YH Universe <otp@younghustlersuniverse.com>';
 const OTP_REPLY_TO = process.env.OTP_REPLY_TO || 'support@younghustlersuniverse.com';

@@ -863,6 +863,15 @@ async function updatePayoutRecordStatus(payoutId = '', input = {}) {
         normalizePayoutStatus(
             requestedStatus
         );
+    const isReferralWithdrawal = current.sourceFeature === 'universe_referral_withdrawal';
+    if (isReferralWithdrawal && ['paid','rejected','failed'].includes(currentStatus)) {
+        if (status === currentStatus) return mapPayoutRecordRow(row);
+        throw Object.assign(new Error('This referral withdrawal is closed. A new request is required.'), { statusCode: 409 });
+    }
+    if (isReferralWithdrawal && (
+        (input.provider && normalizePaymentProvider(input.provider) !== 'manual') ||
+        (input.method && normalizePayoutMethod(input.method) !== 'local_bank')
+    )) throw Object.assign(new Error('Referral withdrawals require manual bank review.'), { statusCode: 400 });
 
     /*
      * Payout state machine.
@@ -980,6 +989,15 @@ async function updatePayoutRecordStatus(payoutId = '', input = {}) {
     data.rejectedAt = toIso(patch.rejectedAt || current.rejectedAt);
     data.failedAt = toIso(patch.failedAt || current.failedAt);
 
+    if (isReferralWithdrawal) {
+        const {data:saved,error} = await yhuSupabaseAdmin.from(TABLE)
+            .update({status:data.status,provider_status:data.providerStatus,provider_payment_id:data.providerPaymentId,
+                paid_at_source:data.paidAt || null,updated_at_source:data.updatedAt,updated_at:data.updatedAt,data})
+            .eq('id',row.id).eq('status',row.status).eq('updated_at',row.updated_at).select('*').maybeSingle();
+        if (error) throw new Error('Could not update the referral withdrawal.');
+        if (!saved) throw Object.assign(new Error('Referral withdrawal changed during review. Reload before retrying.'), { statusCode: 409 });
+        return mapPayoutRecordRow(saved);
+    }
     const saved = await upsertLedgerRow('payout', cleanId, data);
     return mapPayoutRecordRow(saved);
 }
@@ -1023,11 +1041,7 @@ function buildUniverseReferralCommissionId(paymentId = '') {
     return ('universe_ref_comm_' + cleanPaymentId).slice(0, 240);
 }
 
-const UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT = Math.max(
-    0,
-    toNumber(process.env.UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT || 2.81, 2.81)
-);
-const UNIVERSE_REFERRAL_COMMISSION_RATE = UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT / 100;
+const { UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT, UNIVERSE_REFERRAL_COMMISSION_RATE } = require('../services/yhuReferralPolicy');
 
 async function resolveUniverseReferralAttributionForPayer(payment = {}) {
     const payerUid = cleanText(payment.payerUid);

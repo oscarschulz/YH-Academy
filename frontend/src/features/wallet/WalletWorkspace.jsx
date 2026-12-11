@@ -11,6 +11,7 @@ import {
   methodIcon, methodHint, ledgerTitle, ledgerMeta
 } from './walletUtils'
 import './WalletWorkspace.css'
+import ReferralMoneyPanel from './ReferralMoneyPanel'
 import tutorialScriptUrl from '../tutorials/yh-division-tutorials.js?url'
 
 const WALLET_CACHE_KEY =
@@ -21,6 +22,7 @@ const DASHBOARD_STATE_KEY =
 
 const WALLET_TABS = [
   ['overview', 'Overview'],
+  ['referral-money', 'Referral Money'],
   ['payment-methods', 'Payment Methods'],
   ['payout-methods', 'Payout Methods'],
   ['request-withdrawal', 'Request Withdrawal'],
@@ -774,6 +776,8 @@ export default function WalletWorkspace({
             {error}
           </div>
         )}
+
+        {activeTab === 'referral-money' && <ReferralMoneyPanel />}
 
         {activeTab ===
           'overview' && (

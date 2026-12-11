@@ -211,7 +211,7 @@ export default function ReferralWorkspace({
             <h3 className="yh-universe-referral-title yh-academy-parent-title"><YHUText value={"Invite members. Earn from their purchases."} /></h3>
 
             <p className="yh-universe-referral-copy yh-academy-parent-muted">
-              Share your Universe link. When someone you invited makes an eligible purchase, you earn {referral.commissionRatePercent ?? 2.81}% commission after payment confirmation.
+              Share your Universe link. When someone you invited makes an eligible purchase, you earn {referral.commissionRatePercent ?? 28.12}% commission after payment confirmation.
             </p>
 
             <div className="yh-universe-referral-link-row">

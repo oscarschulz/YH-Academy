@@ -16,6 +16,7 @@ const federationInfluenceControllers = require('../controllers/federationInfluen
 const aiNurtureControllers = require('../controllers/aiNurtureControllers');
 const publicLandingController = require('../controllers/publicLandingController');
 const paymentControllers = require('../controllers/paymentControllers');
+const referralMoney = require('../controllers/referralMoneyControllers');
 const universeCollectionsControllers = require('../controllers/universeCollectionsControllers');
 const universeCollectionsReadControllers = require('../controllers/universeCollectionsReadControllers');
 const aiNurtureGate = require('../backend/middlewares/aiNurtureGate');
@@ -400,6 +401,8 @@ router.post('/payments/badges/:division/unsubscribe', auth, paymentControllers.u
 router.post('/payments/federation/connect/requests/:requestId/ledger', auth, paymentControllers.createFederationPaidIntroLedger);
 router.post('/payments/plaza/opportunities/:opportunityId/ledger', auth, paymentControllers.createPlazaOpportunityPaymentLedger);
 
+router.get('/payouts/referral-money', auth, referralMoney.getReferralMoney);
+router.post('/payouts/referral-money/withdrawals', auth, referralMoney.requestReferralWithdrawal);
 router.get('/payouts/options', auth, paymentControllers.getPayoutOptions);
 router.get('/payouts/balance', auth, paymentControllers.getMyPayoutBalance);
 router.get('/payouts/my-ledger', auth, paymentControllers.listMyPayouts);

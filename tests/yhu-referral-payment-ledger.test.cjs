@@ -41,6 +41,7 @@ function fixture(){
    if(id.includes('firebaseAdmin'))return {firestore};
    if(id.includes('supabaseAdmin'))return {yhuSupabaseAdmin:{from:()=>query()}};
    if(id.includes('yhuUsersSupabaseRepo'))return users;
+   if(id === '../services/yhuReferralPolicy') return require('../backend/services/yhuReferralPolicy');
    return require(id);
  }});
  const options={payment:structuredClone(records[0].data),proof:{sessionId:'cs_live_Proof',paymentIntentId:'pi_paid',paidAt:'2026-12-11T14:07:38Z'}};
@@ -51,7 +52,7 @@ test('verified checkout creates one 2.81% commission and replay does not duplica
  await f.repo.recordVerifiedStripeBadgeCheckoutPayment(f.options);
  await f.repo.recordVerifiedStripeBadgeCheckoutPayment(f.options);
  const rows=await f.repo.listEarnedUniverseReferralCommissions('referrer');
- assert.equal(f.records.length,2);assert.equal(rows.length,1);assert.equal(rows[0].commissionAmount,0.79);
+ assert.equal(f.records.length,2);assert.equal(rows.length,1);assert.equal(rows[0].commissionAmount,7.91);
  assert.equal(rows[0].sourcePaymentId,'Payment_One');assert.equal(f.records[0].status,'paid');
  assert.equal((await f.repo.listEarnedUniverseReferralCommissions('unrelated')).length,0);
  f.records[0].status='refunded';
