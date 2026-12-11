@@ -14,6 +14,7 @@ import {
 import { io } from 'socket.io-client'
 import { apiFetch } from '../../services/api/apiClient'
 import AcademyInboxAvatar from './AcademyInboxAvatar.jsx'
+import AcademyMessageActions from './AcademyMessageActions.jsx'
 import { academyInboxAvatarPatchSources } from './academyInboxAvatar.js'
 
 function MessageAttachment({
@@ -2327,13 +2328,15 @@ export default function AcademyMessagesWorkspace({
                         message,
                       )
 
+                    const actionMessageId = own ? getMessageId(message) : ''
+
                     return (
                       <article
                         className={`academy-message-bubble ${
                           own
                             ? 'is-own'
                             : 'is-other'
-                        }`}
+                        }${actionMessageId ? ' has-message-actions' : ''}`}
                         key={
                           getMessageId(
                             message,
@@ -2371,57 +2374,12 @@ export default function AcademyMessagesWorkspace({
                           )}
                         </small>
 
-                        {own && getMessageId(message) && (
-                          <div className="roadmap-mission-actions academy-message-actions">
-                            <button
-                              type="button"
-                              className="academy-ui-button academy-ui-button--secondary"
-                              disabled={
-                                messageActionBusy ===
-                                ('edit:' + getMessageId(message))
-                              }
-                              onClick={() =>
-                                void runMessageAction(
-                                  'edit',
-                                  message,
-                                )
-                              }
-                            ><YHUText value={"Edit"} /></button>
-
-                            <button
-                              type="button"
-                              className="academy-ui-button academy-ui-button--secondary"
-                              disabled={
-                                messageActionBusy ===
-                                ('hide:' + getMessageId(message))
-                              }
-                              onClick={() =>
-                                void runMessageAction(
-                                  'unsend-me',
-                                  message,
-                                )
-                              }
-                            >
-                              Unsend for Me
-                            </button>
-
-                            <button
-                              type="button"
-                              className="academy-ui-button academy-ui-button--secondary"
-                              disabled={
-                                messageActionBusy ===
-                                ('delete:' + getMessageId(message))
-                              }
-                              onClick={() =>
-                                void runMessageAction(
-                                  'unsend-everyone',
-                                  message,
-                                )
-                              }
-                            >
-                              Unsend for Everyone
-                            </button>
-                          </div>
+                        {actionMessageId && (
+                          <AcademyMessageActions
+                            messageId={actionMessageId}
+                            busy={messageActionBusy}
+                            onAction={action => void runMessageAction(action, message)}
+                          />
                         )}
                       </article>
                     )
