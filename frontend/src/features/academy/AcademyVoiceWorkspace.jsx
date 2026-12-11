@@ -1,3 +1,4 @@
+import AcademyLoungeDialog from './AcademyLoungeDialog.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import {
@@ -2516,32 +2517,16 @@ export default function AcademyVoiceWorkspace({
       )}
 
       {createOpen && (
-        <div
-          className="academy-voice-create-overlay"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !createBusy) {
-              setCreateOpen(false)
-            }
-          }}
-        >
-          <form
-            className="academy-voice-create-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="academy-voice-create-heading"
-            onSubmit={createRoom}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && !createBusy) {
-                setCreateOpen(false)
-              }
-            }}
-          >
+        <AcademyLoungeDialog variant="voice" busy={createBusy}
+          labelledBy="academy-voice-create-heading" describedBy="academy-voice-create-description"
+          onClose={() => setCreateOpen(false)}>
+          <form className="academy-voice-create-dialog" onSubmit={createRoom}>
             <header className="academy-voice-create-header">
               <div className="academy-profile-card-kicker"><YHUText value={"Live Audio"} /></div>
               <h2 id="academy-voice-create-heading">
                 Start Voice Lounge
               </h2>
-              <p>
+              <p id="academy-voice-create-description">
                 Give your room a name and a topic before going live.
               </p>
             </header>
@@ -2584,7 +2569,7 @@ export default function AcademyVoiceWorkspace({
               </button>
             </footer>
           </form>
-        </div>
+        </AcademyLoungeDialog>
       )}
     </section>
   )

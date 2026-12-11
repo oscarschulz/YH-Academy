@@ -1,5 +1,6 @@
+import AcademyLoungeDialog from './AcademyLoungeDialog.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
-import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import { YHUText } from "../../app/YHUText.jsx"
 import {
   useCallback,
   useEffect,
@@ -537,7 +538,6 @@ function videoJoinError(error) {
 export default function AcademyVideoWorkspace({
   onToast,
 }) {
-  const memberUiCopy = useUiCopy()
 
   const streamRef =
     useRef(null)
@@ -1218,12 +1218,9 @@ export default function AcademyVideoWorkspace({
       )}
 
       {createOpen && (
-        <div
-          className="modal-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-label={memberUiCopy("Start Video Call")}
-        >
+        <AcademyLoungeDialog variant="video" busy={createBusy}
+          labelledBy="academy-video-create-heading" describedBy="academy-video-create-description"
+          onClose={() => setCreateOpen(false)}>
           <form
             className="modal-content academy-lead-form-grid"
             onSubmit={
@@ -1233,7 +1230,10 @@ export default function AcademyVideoWorkspace({
             <div className="academy-lead-form-span-2">
               <div className="academy-profile-card-kicker"><YHUText value={"Live Video"} /></div>
 
-              <h2><YHUText value={"Start Video Call"} /></h2>
+              <h2 id="academy-video-create-heading"><YHUText value={"Start Video Call"} /></h2>
+              <p id="academy-video-create-description" className="academy-lounge-create-description">
+                <YHUText value="Give your room a name and a topic before going live" />
+              </p>
             </div>
 
             <label className="form-group academy-lead-form-span-2">
@@ -1295,7 +1295,7 @@ export default function AcademyVideoWorkspace({
               </button>
             </div>
           </form>
-        </div>
+        </AcademyLoungeDialog>
       )}
     </section>
   )
