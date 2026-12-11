@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const paymentLedgerRepo = require('../backend/repositories/paymentLedgerRepo');
 const verifiedBadgeSupabaseRepo = require('../backend/repositories/verifiedBadgeSupabaseRepo');
 const federationConnectSupabaseRepo = require('../backend/repositories/federationConnectSupabaseRepo');
+const { buildStripeBadgeReturnUrl, resolveStripeBadgeOrigin } = require('../backend/services/yhuStripeBadgeReturnUrl');
 
 function cleanText(value, fallback = '') {
     if (value === null || value === undefined) return fallback;
@@ -2122,6 +2123,8 @@ async function createVerifiedBadgeStripeCheckoutSession(req, res) {
             });
         }
 
+        const returnOrigin = resolveStripeBadgeOrigin(process.env, req);
+        const returnPath = req.body?.returnTo || req.body?.returnPath;
         const stripe = getBadgeStripeClient();
         const billingPlan = normalizeVerifiedBadgeBillingPlan(req.body?.billingPlan || 'monthly');
         const billingMeta = buildVerifiedBadgeBillingMetadata(plan, billingPlan);
@@ -2136,14 +2139,14 @@ async function createVerifiedBadgeStripeCheckoutSession(req, res) {
             providerStatus: 'checkout_starting'
         });
 
-        const successUrl = buildBadgeReturnUrl(req, {
+        const successUrl = buildStripeBadgeReturnUrl(returnOrigin, returnPath, {
             badge_checkout: 'stripe-success',
             division: plan.division,
             billingPlan,
             payment: initial.payment.id
         });
 
-        const cancelUrl = buildBadgeReturnUrl(req, {
+        const cancelUrl = buildStripeBadgeReturnUrl(returnOrigin, returnPath, {
             badge_checkout: 'stripe-cancelled',
             division: plan.division,
             billingPlan,
