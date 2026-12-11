@@ -104,3 +104,34 @@ body[data-yh-view="hub"] .yhu-appearance-toggle {
     bottom: calc(136px + env(safe-area-inset-bottom));
   }
 }
+
+/* Shared by the YHU Admin panel, sign-in, charts and portal dialogs. */
+:root {
+  --yhu-admin-canvas: #0b1019;
+  --yhu-admin-canvas-end: #101828;
+  --yhu-admin-sidebar: #111827;
+  --yhu-admin-elevated: #172131;
+  --yhu-admin-elevated-alt: #111a29;
+  --yhu-admin-neutral-rgb: 255 255 255;
+  --yhu-admin-line: #445064;
+  --yhu-admin-subline: #343e4e;
+  --yhu-admin-accent: #a9c9ff;
+  --yhu-admin-blue: #6aa4ff;
+  --yhu-admin-cyan: #22d3ee;
+  --yhu-admin-shadow: 0 14px 36px rgb(0 0 0 / .28);
+}
+
+:root[data-yhu-appearance="bright"] {
+  --yhu-admin-canvas: #f7f8fb;
+  --yhu-admin-canvas-end: #edf1f7;
+  --yhu-admin-sidebar: #f1f4f9;
+  --yhu-admin-elevated: #ffffff;
+  --yhu-admin-elevated-alt: #edf2f8;
+  --yhu-admin-neutral-rgb: 15 23 42;
+  --yhu-admin-line: #a3afbf;
+  --yhu-admin-subline: #c5cfdc;
+  --yhu-admin-accent: #173e7b;
+  --yhu-admin-blue: #2456a6;
+  --yhu-admin-cyan: #08677c;
+  --yhu-admin-shadow: 0 14px 36px rgb(15 23 42 / .12);
+}

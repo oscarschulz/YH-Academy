@@ -166,7 +166,7 @@ function TrendChart({ monthly }) {
           <polyline
             points={growth}
             fill="none"
-            stroke="#22d3ee"
+            stroke="var(--yhu-admin-cyan)"
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -175,7 +175,7 @@ function TrendChart({ monthly }) {
           <polyline
             points={revenue}
             fill="none"
-            stroke="#4d8bff"
+            stroke="var(--yhu-admin-blue)"
             strokeWidth="4"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -187,7 +187,7 @@ function TrendChart({ monthly }) {
               cx={x(index)}
               cy={yRevenue(item.revenue)}
               r="4.5"
-              fill="#4d8bff"
+              fill="var(--yhu-admin-blue)"
             />
           ))}
 
@@ -197,7 +197,7 @@ function TrendChart({ monthly }) {
               cx={x(index)}
               cy={yMembers(item.members)}
               r="3.2"
-              fill="#22d3ee"
+              fill="var(--yhu-admin-cyan)"
             />
           ))}
         </svg>
@@ -215,7 +215,7 @@ function TrendChart({ monthly }) {
         <span className="chart-legend-item">
           <i
             className="chart-legend-swatch"
-            style={{ background: '#4d8bff' }}
+            style={{ background: 'var(--yhu-admin-blue)' }}
           />
           Revenue Trend
         </span>
@@ -223,7 +223,7 @@ function TrendChart({ monthly }) {
         <span className="chart-legend-item">
           <i
             className="chart-legend-swatch"
-            style={{ background: '#22d3ee' }}
+            style={{ background: 'var(--yhu-admin-cyan)' }}
           />
           Growth Index
         </span>

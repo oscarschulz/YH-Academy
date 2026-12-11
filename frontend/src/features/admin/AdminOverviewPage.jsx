@@ -149,7 +149,7 @@ export default function AdminOverviewPage() {
   useEffect(() => {
     const stylesheet = document.createElement('link')
     stylesheet.rel = 'stylesheet'
-    stylesheet.href = '/admin-react-panel.css'
+    stylesheet.href = '/admin-react-panel.css?v=appearance-1'
     document.head.appendChild(stylesheet)
 
     const previousTitle = document.title

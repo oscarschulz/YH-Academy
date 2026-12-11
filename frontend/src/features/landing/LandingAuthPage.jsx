@@ -2130,10 +2130,10 @@ export default function LandingAuthPage({
             <WebAppearanceToggle inHeader />
 
             <nav className="yh-l09-nav-links">
-              <a href="#mobile"><span lang={code} dir={dir}>{t("mobile")}</span></a>
-              <a href="#divisions"><span lang={code} dir={dir}>{t("divisions")}</span></a>
+              <a href="#mobile"><span lang={code} dir={dir}>{code === "en" ? "Mobile" : t("mobile")}</span></a>
+              <a href="#divisions"><span lang={code} dir={dir}>{code === "en" ? "Divisions" : t("divisions")}</span></a>
               <button type="button" onClick={enterTerminal}>
-                <span lang={code} dir={dir}>{t("terminal")}</span>
+                <span lang={code} dir={dir}>{code === "en" ? "Terminal" : t("terminal")}</span>
               </button>
               <button
                 type="button"
@@ -2155,10 +2155,10 @@ export default function LandingAuthPage({
             {mobileMenuOpen && (
               <nav className="yh-l09-mobile-menu">
                 <a href="#mobile" onClick={() => setMobileMenuOpen(false)}>
-                  <span lang={code} dir={dir}>{t("mobile")}</span>
+                  <span lang={code} dir={dir}>{code === "en" ? "Mobile" : t("mobile")}</span>
                 </a>
                 <a href="#divisions" onClick={() => setMobileMenuOpen(false)}>
-                  <span lang={code} dir={dir}>{t("divisions")}</span>
+                  <span lang={code} dir={dir}>{code === "en" ? "Divisions" : t("divisions")}</span>
                 </a>
                 <button type="button" onClick={enterTerminal}><YHUText value={"Sign in →"} /></button>
               </nav>
@@ -2433,7 +2433,7 @@ export default function LandingAuthPage({
                   src="/images/newlogojpg.jpg"
                   alt="Young Hustlers Universe"
                 />
-                <h1><span lang={code} dir={dir}>{t("terminal")}</span></h1>
+                <h1><span lang={code} dir={dir}>{code === "en" ? "Terminal" : t("terminal")}</span></h1>
                 <p><YHUText value={"Secure entry to your divisions"} /></p>
               </div>
 

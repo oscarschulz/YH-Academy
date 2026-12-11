@@ -38,9 +38,9 @@ export default function AdminActionModal({
   const fieldStyle = {
     width: '100%',
     boxSizing: 'border-box',
-    border: '1px solid rgba(255,255,255,.14)',
-    background: 'rgba(255,255,255,.06)',
-    color: '#f8fafc',
+    border: '1px solid var(--yhu-admin-line)',
+    background: 'rgb(var(--yhu-admin-neutral-rgb) / .06)',
+    color: 'var(--yhu-web-text)',
     borderRadius: 12,
     padding: '11px 12px'
   }
@@ -58,7 +58,7 @@ export default function AdminActionModal({
         position: 'fixed',
         inset: 0,
         zIndex: 30000,
-        background: 'rgba(0,0,0,.68)',
+        background: 'var(--yhu-web-overlay)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -84,12 +84,12 @@ export default function AdminActionModal({
           width: 'min(94vw, 620px)',
           maxHeight: '86vh',
           overflow: 'auto',
-          background: '#0b1220',
-          border: '1px solid rgba(255,255,255,.14)',
+          background: 'var(--yhu-admin-elevated)',
+          border: '1px solid var(--yhu-admin-line)',
           borderRadius: 18,
-          boxShadow: '0 24px 80px rgba(0,0,0,.48)',
+          boxShadow: 'var(--yhu-admin-shadow)',
           padding: 20,
-          color: '#f8fafc'
+          color: 'var(--yhu-web-text)'
         }}
       >
         <div style={{
@@ -103,7 +103,7 @@ export default function AdminActionModal({
               fontSize: '.75rem',
               textTransform: 'uppercase',
               letterSpacing: '.14em',
-              color: '#8bb3ff',
+              color: 'var(--yhu-admin-accent)',
               fontWeight: 700
             }}><YHUText value={"Admin Action"} /></div>
 
@@ -111,7 +111,7 @@ export default function AdminActionModal({
               {title}
             </h3>
 
-            <p style={{ margin: 0, color: '#98a4b8' }}>
+            <p style={{ margin: 0, color: 'var(--yhu-web-muted)' }}>
               {description}
             </p>
           </div>
@@ -192,7 +192,7 @@ export default function AdminActionModal({
         </div>
 
         {error && (
-          <p role="alert" style={{ color: '#fca5a5' }}>
+          <p role="alert" style={{ color: 'var(--yhu-web-danger)' }}>
             {error}
           </p>
         )}

@@ -31,7 +31,7 @@ export default function AdminLoginPage() {
     for (const config of [
       {
         rel: 'stylesheet',
-        href: '/admin-login.css'
+        href: '/admin-login.css?v=appearance-1'
       }
     ]) {
       const link = document.createElement('link')

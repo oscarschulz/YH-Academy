@@ -1,15 +1,15 @@
 :root {
-  --bg: var(--yhu-web-surface);
+  --bg: var(--yhu-admin-canvas);
   --panel: var(--yhu-web-surface);
   --panel-2: var(--yhu-web-surface);
-  --line: rgba(255,255,255,.09);
+  --line: var(--yhu-admin-line);
   --text: var(--yhu-web-text);
   --muted: var(--yhu-web-muted);
-  --blue: #4d8bff;
+  --blue: var(--yhu-admin-blue);
   --purple: #8b5cf6;
   --red: #ef4444;
   --green: #22c55e;
-  --shadow: 0 20px 50px rgba(0, 0, 0, .30);
+  --shadow: var(--yhu-admin-shadow);
 }
 
 * { box-sizing: border-box; }
@@ -25,7 +25,7 @@ body {
   background:
     radial-gradient(circle at top left, rgba(77,139,255,.18), transparent 28%),
     radial-gradient(circle at top right, rgba(139,92,246,.14), transparent 24%),
-    linear-gradient(180deg, #050812 0%, #09111f 100%);
+    linear-gradient(180deg, var(--yhu-admin-canvas) 0%, var(--yhu-admin-canvas-end) 100%);
 }
 
 .admin-auth-shell {
@@ -118,7 +118,7 @@ body {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(255,255,255,.04);
+  background: rgb(var(--yhu-admin-neutral-rgb) / .04);
   color: var(--text);
   padding: 14px 16px;
   outline: none;
@@ -136,7 +136,7 @@ body {
   padding: 14px 16px;
   font-weight: 600;
   cursor: pointer;
-  background: linear-gradient(135deg, var(--blue), #2f68d8);
+  background: linear-gradient(135deg, #1d4ed8, #1e40af);
   color: #fff;
 }
 
@@ -153,11 +153,11 @@ body {
 }
 
 .admin-auth-message.error {
-  color: #ffb4b4;
+  color: var(--yhu-web-danger);
 }
 
 .admin-auth-message.success {
-  color: #9ff0b5;
+  color: var(--yhu-web-success);
 }
 
 .admin-auth-foot {
