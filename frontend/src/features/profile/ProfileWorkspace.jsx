@@ -37,6 +37,25 @@ function DefaultProfileAvatar() {
   )
 }
 
+function ProfileAvatarImage({ src }) {
+  const [status, setStatus] = useState('loading')
+  if (status === 'failed') return null
+  return <img
+    className={status === 'ready' ? 'yhu-profile-avatar-photo is-avatar-ready' : 'yhu-profile-avatar-photo'}
+    src={src}
+    alt=""
+    onLoad={({ currentTarget }) => setStatus(currentTarget.naturalWidth > 0 ? 'ready' : 'failed')}
+    onError={() => setStatus('failed')}
+  />
+}
+
+function ProfileAvatar({ src }) {
+  return <>
+    {src && <ProfileAvatarImage key={src} src={src} />}
+    <DefaultProfileAvatar />
+  </>
+}
+
 function YHUProfileMediaCropper({ file, kind, onApply, onCancel, onToast }) {
   const memberUiCopy = useUiCopy()
 
@@ -1429,9 +1448,7 @@ export default function ProfileWorkspace({
 
             <div className="yhu-profile-resume-identity">
               <div className="yhu-profile-resume-avatar">
-                {profile.avatar
-                  ? <img src={profile.avatar} alt="" />
-                  : <DefaultProfileAvatar />}
+                <ProfileAvatar src={profile.avatar} />
               </div>
               <div className="yhu-profile-resume-identity-copy">
                 <h2>{profile.displayName}</h2>
@@ -1619,8 +1636,7 @@ export default function ProfileWorkspace({
                       <article key={post.id || index} className="yhu-profile-post">
                         <div className="yhu-profile-post-head">
                           <div className="yhu-profile-post-avatar">
-                            {profile.avatar ? <img src={profile.avatar} alt="" />
-                              : <DefaultProfileAvatar />}
+                            <ProfileAvatar src={profile.avatar} />
                           </div>
                           <div className="yhu-profile-post-author">
                             <strong>{profile.displayName}</strong>
@@ -1740,9 +1756,7 @@ export default function ProfileWorkspace({
 
                   <div className="yhu-p2-avatar-row">
                     <div className="yhu-p2-avatar">
-                      {!removeAvatar && (avatarPreview || profile?.avatar)
-                        ? <img src={avatarPreview || profile.avatar} alt="" />
-                        : <DefaultProfileAvatar />}
+                      <ProfileAvatar src={removeAvatar ? '' : avatarPreview || profile?.avatar} />
                     </div>
 
                     <div className="yhu-p2-avatar-controls">

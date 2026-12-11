@@ -1,4 +1,5 @@
 import { getStoredAuthToken as readYhuAuthToken } from '../../services/api/apiClient'
+import { selectProfileAvatar } from './profileAvatar.js'
 
 export function clean(value = '') {
   return String(value || '').trim()
@@ -106,20 +107,7 @@ export function normalizeProfile(
       ) ||
       'Focused on execution, consistency, and long-term growth inside YH Universe.',
 
-    avatar: academy?.profile_avatar_removed === true ? '' : first(
-      academy?.avatar,
-      academy?.avatar_url,
-      academy?.avatarUrl,
-      academy?.profile_photo,
-      academy?.profilePhoto,
-      academy?.photoURL,
-      universe?.avatar,
-      universe?.avatar_url,
-      universe?.avatarUrl,
-      universe?.profile_photo,
-      universe?.profilePhoto,
-      universe?.photoURL,
-    ),
+    avatar: selectProfileAvatar(academy, universe),
 
     coverPhoto: academy?.profile_cover_removed === true ? '' : first(
       academy?.cover_photo,
