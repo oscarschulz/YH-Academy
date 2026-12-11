@@ -12,10 +12,11 @@ import {
   useEffect,
   useMemo,
   useState,
-  startTransition,
+  useRef,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import './FederationAccessWorkspace.css'
+import { readFederationAccess } from './federationWorkspaceReads.js'
 
 const ROLE_OPTIONS = [
   'Founder',
@@ -328,11 +329,14 @@ export default function FederationAccessWorkspace({
     setError,
   ] = useState('')
 
+  const accessInFlight = useRef(false)
   const loadAccess =
     useCallback(
       async (
         refresh = false,
       ) => {
+        if (accessInFlight.current) return
+        accessInFlight.current = true
         if (refresh) {
           setRefreshing(
             true,
@@ -344,18 +348,8 @@ export default function FederationAccessWorkspace({
         setError('')
 
         try {
-          const result =
-            await apiFetch(
-              '/api/federation/me',
-              {
-                method: 'GET',
-                cache: 'no-store',
-              },
-            )
-
-          setMe(
-            result || {},
-          )
+          const result = await readFederationAccess(apiFetch)
+          setMe(result)
 
           setForm(
             (current) => ({
@@ -407,10 +401,11 @@ export default function FederationAccessWorkspace({
         } catch (
           loadError
         ) {
-          const message =
-            loadError?.message ||
-            'Could not load Federation access state.'
+          const message = loadError?.name === 'TimeoutError' || loadError?.name === 'AbortError'
+            ? 'Federation access is taking too long. Please retry.'
+            : loadError?.message || 'Could not load Federation access state.'
 
+          if (loadError?.status === 401 || loadError?.status === 403) setMe(null)
           setError(message)
 
           onToast?.(
@@ -418,6 +413,7 @@ export default function FederationAccessWorkspace({
             'error',
           )
         } finally {
+          accessInFlight.current = false
           setLoading(false)
           setRefreshing(false)
         }
@@ -426,7 +422,7 @@ export default function FederationAccessWorkspace({
     )
 
   useEffect(() => {
-    startTransition(() => { void loadAccess(refreshVersion > 0) })
+    void loadAccess(refreshVersion > 0)
   }, [loadAccess, refreshVersion])
 
 
@@ -815,7 +811,6 @@ export default function FederationAccessWorkspace({
 
   const readiness = getFederationStrategicReadinessState()
   const accessMember = me?.member || {}
-  const accessReferrals = me?.referrals || {}
 
   if (loading) {
     return (
@@ -860,11 +855,12 @@ export default function FederationAccessWorkspace({
           </header>
 
           {error && (
-            <div className="yh-federation-access-state is-error">
+            <div className="yh-federation-access-state is-error" role="alert">
               {error}
             </div>
           )}
 
+          {me && <>
           <section className="yh-federation-access-status-card">
             <div className="yh-federation-access-status-head">
               <div>
@@ -919,9 +915,9 @@ export default function FederationAccessWorkspace({
                         </div>
                       ))}
                     </div>
-                    <p>
-                      Referral pipeline: {Number(accessReferrals.total || 0)} total, {Number(accessReferrals.pending || 0)} in review, {Number(accessReferrals.approved || 0)} approved.
-                    </p>
+                    <button type="button" className="yh-fed-action yh-fed-action-secondary" onClick={() => onWorkspaceOpen?.('federation-referrals')}>
+                      <YHUText value="View Referrals" />
+                    </button>
                     <p>
                   Your Federation
                   access is active.
@@ -1936,6 +1932,7 @@ export default function FederationAccessWorkspace({
               <p><YHUText value={"Full Federation member identity and operating details stay protected until approved access is active."} /></p>
             </article>
           </section>
+          </>}
         </div>
       </div>
     </section>

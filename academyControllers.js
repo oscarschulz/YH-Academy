@@ -181,14 +181,57 @@ function applyAcademySocialStatsToProfileResponse(profileResponse = {}, socialPr
 
 /* PATCH: Universe profile timeout guard v1 */
 function withUniverseProfileTimeout(promise, timeoutMs = 2500, fallback = null) {
+    let timer;
     return Promise.race([
         promise,
         new Promise((resolve) => {
-            setTimeout(() => resolve(fallback), timeoutMs);
+            timer = setTimeout(() => resolve(fallback), timeoutMs);
         })
-    ]);
+    ]).finally(() => clearTimeout(timer));
 }
 /* END PATCH: Universe profile timeout guard v1 */
+
+// Optional enrichment must not block the core profile on dependency failure.
+function readOptionalProfileData(label, read, timeoutMs = 2500) {
+    return withUniverseProfileTimeout(
+        Promise.resolve().then(read).catch((error) => {
+            console.warn(label, error?.message || error);
+            return null;
+        }),
+        timeoutMs,
+        null
+    );
+}
+
+async function readProfileUserSnapshot(uid, userRef) {
+    const timedOut = Symbol('profile read timed out');
+    let primarySnapshot;
+    let primaryError;
+    try {
+        primarySnapshot = await withUniverseProfileTimeout(userRef.get(), 2500, timedOut);
+        if (primarySnapshot === timedOut) {
+            primaryError = new Error('Profile account lookup timed out.');
+        } else if (primarySnapshot?.exists) {
+            return { snapshot: primarySnapshot, primaryAvailable: true };
+        }
+    } catch (error) {
+        primaryError = error;
+    }
+
+    // Use the existing exact-UID mirror without repeating the failed Firestore read.
+    const secondarySnapshot = await withUniverseProfileTimeout(
+        academyMemberProfileSupabaseRepo.getProfileSnapshotByUid(uid, userRef),
+        2500,
+        timedOut
+    );
+    if (secondarySnapshot === timedOut) throw new Error('Profile mirror lookup timed out.');
+    if (secondarySnapshot?.exists) {
+        return { snapshot: secondarySnapshot, primaryAvailable: !primaryError };
+    }
+    if (primaryError) throw primaryError;
+    return { snapshot: primarySnapshot, primaryAvailable: true };
+}
+
 
 function buildPublicLandingEventLocation(req = {}) {
     const body = req && req.body && typeof req.body === 'object' ? req.body : {};
@@ -9628,11 +9671,7 @@ exports.getUniverseProfile = async (req, res) => {
         }
 
         const userRef = firestore.collection('users').doc(uid);
-        let userSnapshot = await userRef.get();
-
-        if (!userSnapshot.exists) {
-            userSnapshot = await getAcademyMemberProfileSupabaseSnapshot(uid, userRef);
-        }
+        const { snapshot: userSnapshot, primaryAvailable } = await readProfileUserSnapshot(uid, userRef);
 
         if (!userSnapshot.exists) {
             return res.status(404).json({
@@ -9647,11 +9686,15 @@ exports.getUniverseProfile = async (req, res) => {
          * Canonical access repair/self-heal must happen
          * before building the Universe profile response.
          */
-        userData = await applyUniverseProfileSameEmailApprovalMirrorV1({
-            uid,
-            userRef,
-            userData
-        });
+        // If the primary account store is unhealthy, return its existing mirror
+        // without trying to repair the primary from a timed-out read.
+        if (primaryAvailable) {
+            userData = await applyUniverseProfileSameEmailApprovalMirrorV1({
+                uid,
+                userRef,
+                userData
+            });
+        }
 
         const canonicalAccessRepairPatchV1 =
             buildUniverseProfileCanonicalAccessSelfHealPatchV1(
@@ -9659,6 +9702,7 @@ exports.getUniverseProfile = async (req, res) => {
             );
 
         if (
+            primaryAvailable &&
             Object.keys(
                 canonicalAccessRepairPatchV1
             ).length &&
@@ -9713,55 +9757,19 @@ exports.getUniverseProfile = async (req, res) => {
                 });
         }
 
-        const storedAcademyProfile =
-            await withUniverseProfileTimeout(
-                academyFirestoreRepo
-                    .getCurrentProfile(uid)
-                    .catch(() => null),
-                2500,
-                null
-            ) || {};
-
-        const academyProfile =
-            buildAcademyProfileResponse(
-                uid,
-                userData,
-                storedAcademyProfile
-            );
-
-        /*
-         * Keep /api/universe/profile lightweight.
-         * Full social profile hydration is intentionally
-         * excluded from this endpoint.
-         */
-        try {
-            if (
-                typeof academyCommunityRepo
-                    .getMemberSocialCounts ===
-                'function'
-            ) {
-                const socialCounts =
-                    await withUniverseProfileTimeout(
-                        academyCommunityRepo
-                            .getMemberSocialCounts({
-                                userId: uid,
-                                viewerId: uid
-                            }),
-                        2500,
-                        null
-                    );
-
-                applyAcademySocialStatsToProfileResponse(
-                    academyProfile,
-                    socialCounts
-                );
-            }
-        } catch (socialCountError) {
-            console.warn(
-                'getUniverseProfile social count fallback:',
-                socialCountError?.message || socialCountError
-            );
-        }
+        // Run independent enrichment reads together; don't add their deadlines.
+        const [storedAcademyProfile, socialCounts, academyAccessState, plazaDirectoryRaw] = await Promise.all([
+            readOptionalProfileData('Universe profile stored profile unavailable:', () =>
+                academyFirestoreRepo.getCurrentProfile(uid)),
+            readOptionalProfileData('Universe profile social counts unavailable:', () =>
+                academyCommunityRepo.getMemberSocialCounts?.({ userId: uid, viewerId: uid })),
+            readOptionalProfileData('Universe profile access snapshot unavailable:', () =>
+                academyFirestoreRepo.getAccessState(uid)),
+            readOptionalProfileData('Universe profile directory snapshot unavailable:', () =>
+                getUniverseSafeDoc('plazaDirectoryProfiles', uid))
+        ]);
+        const academyProfile = buildAcademyProfileResponse(uid, userData, storedAcademyProfile || {});
+        applyAcademySocialStatsToProfileResponse(academyProfile, socialCounts);
 
         const academyApplication =
             userData.academyApplication && typeof userData.academyApplication === 'object'
@@ -9777,20 +9785,6 @@ exports.getUniverseProfile = async (req, res) => {
             userData.federationApplication && typeof userData.federationApplication === 'object'
                 ? userData.federationApplication
                 : null;
-
-        let academyAccessState = null;
-
-        try {
-            academyAccessState =
-                await withUniverseProfileTimeout(
-                    academyFirestoreRepo
-                        .getAccessState(uid),
-                    2500,
-                    null
-                );
-        } catch (_) {
-            academyAccessState = null;
-        }
 
         const academyStatus =
             resolveUniverseDivisionStatus([
@@ -9839,16 +9833,6 @@ exports.getUniverseProfile = async (req, res) => {
         const isFederationMember =
             userData.hasFederationAccess === true ||
             federationStatus === 'approved';
-
-        const plazaDirectoryRaw =
-            await withUniverseProfileTimeout(
-                getUniverseSafeDoc(
-                    'plazaDirectoryProfiles',
-                    uid
-                ),
-                2500,
-                null
-            );
 
         const divisions = {
             academy: buildUniverseDivisionState({
@@ -10121,50 +10105,26 @@ exports.getCurrentProfile = async (req, res) => {
         }
 
         const userRef = firestore.collection('users').doc(uid);
-        let userSnapshot = await userRef.get();
-
-        if (!userSnapshot.exists) {
-            userSnapshot = await getAcademyMemberProfileSupabaseSnapshot(uid, userRef);
-        }
+        const { snapshot: userSnapshot } = await readProfileUserSnapshot(uid, userRef);
         const userData = userSnapshot.exists ? (userSnapshot.data() || {}) : {};
-        const storedProfile = await academyFirestoreRepo.getCurrentProfile(uid) || {};
-        const profileResponse = buildAcademyProfileResponse(uid, userData, storedProfile);
+        const [storedProfile, socialCounts, socialProfile] = await Promise.all([
+            readOptionalProfileData('Academy profile stored profile unavailable:', () =>
+                academyFirestoreRepo.getCurrentProfile(uid)),
+            readOptionalProfileData('Academy profile social counts unavailable:', () =>
+                academyCommunityRepo.getMemberSocialCounts?.({ userId: uid, viewerId: uid })),
+            readOptionalProfileData('Academy profile recent posts unavailable:', () =>
+                academyCommunityRepo.getMemberProfile({ viewerId: uid, targetUserId: uid }))
+        ]);
+        const profileResponse = buildAcademyProfileResponse(uid, userData, storedProfile || {});
         profileResponse.verificationBadges = buildYHVerificationBadges(userData);
+        applyAcademySocialStatsToProfileResponse(profileResponse, socialCounts);
+        applyAcademySocialStatsToProfileResponse(profileResponse, socialProfile);
+        profileResponse.mutual_friend_count = 0;
+        profileResponse.mutualFriendCount = 0;
+        profileResponse.recentPostsAvailable = Array.isArray(socialProfile?.recent_posts)
+            || Array.isArray(socialProfile?.recentPosts);
 
-            /* PATCH: Use lightweight server-backed social counts for current profile v1 */
-            try {
-                if (typeof academyCommunityRepo.getMemberSocialCounts === 'function') {
-                    const socialCounts = await academyCommunityRepo.getMemberSocialCounts({
-                        userId: uid,
-                        viewerId: uid
-                    });
-
-                    applyAcademySocialStatsToProfileResponse(profileResponse, socialCounts);
-                    profileResponse.mutual_friend_count = 0;
-                    profileResponse.mutualFriendCount = 0;
-                }
-            } catch (socialCountError) {
-                console.warn('getCurrentProfile social count fallback:', socialCountError?.message || socialCountError);
-            }
-
-            try {
-                const socialProfile = await academyCommunityRepo.getMemberProfile({
-                    viewerId: uid,
-                    targetUserId: uid
-                });
-
-                applyAcademySocialStatsToProfileResponse(profileResponse, socialProfile);
-                profileResponse.mutual_friend_count = 0;
-                profileResponse.mutualFriendCount = 0;
-            } catch (socialProfileError) {
-                console.warn('getCurrentProfile full social profile skipped:', socialProfileError?.message || socialProfileError);
-            }
-            /* END PATCH: Use lightweight server-backed social counts for current profile v1 */
-
-            return res.json({
-                success: true,
-                profile: profileResponse
-            });
+        return res.json({ success: true, profile: profileResponse });
     } catch (error) {
         console.error('getCurrentProfile error:', error);
         return res.status(500).json({

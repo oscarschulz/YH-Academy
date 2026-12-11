@@ -2717,12 +2717,13 @@ async function buildMySubscriptionsSnapshot(viewer = {}) {
     }
 
     const userData = userSnap.data() || {};
-    const badges = await loadVerifiedBadgeStatusesSupabaseMerged(viewer, userData);
-
-    const payments = await paymentLedgerRepo.listPaymentsForUser(viewer.id, 120).catch((error) => {
-        console.error('build subscriptions payment ledger load error:', error);
-        return [];
-    });
+    const [badges, payments] = await Promise.all([
+        loadVerifiedBadgeStatusesSupabaseMerged(viewer, userData),
+        paymentLedgerRepo.listPaymentsForUser(viewer.id, 120).catch((error) => {
+            console.error('build subscriptions payment ledger load error:', error);
+            return [];
+        })
+    ]);
 
     const badgePlans = Object.values(VERIFIED_BADGE_PLANS).map((plan) => {
         const badge = badges[plan.division] && typeof badges[plan.division] === 'object'
@@ -2865,6 +2866,8 @@ async function buildMySubscriptionsSnapshot(viewer = {}) {
 }
 
 async function listMySubscriptions(req, res) {
+    res.set('Cache-Control', 'private, no-store');
+
     try {
         const viewer = getViewer(req);
         const snapshot = await buildMySubscriptionsSnapshot(viewer);

@@ -20,9 +20,9 @@
   align-items: flex-start;
   gap: 18px;
   padding: 20px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 20px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-requests-hero h1 {
@@ -33,7 +33,7 @@
 .yh-federation-request-card > p,
 .yh-federation-request-payment-panel p,
 .yh-federation-unlocked-lead p {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   line-height: 1.55;
 }
 
@@ -62,9 +62,9 @@
   display: grid;
   gap: 5px;
   padding: 16px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 16px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-requests-summary strong {
@@ -72,7 +72,7 @@
 }
 
 .yh-federation-requests-summary small {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-requests-toolbar {
@@ -98,9 +98,9 @@
 
 .yh-federation-request-card {
   padding: 18px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-request-card-head {
@@ -137,13 +137,13 @@
   gap: 4px;
   padding: 11px;
   border-radius: 13px;
-  background: rgba(148, 163, 184, .06);
+  background: var(--yhu-web-hover);
 }
 
 .yh-federation-request-metrics small,
 .yh-federation-request-deal-grid small,
 .yh-federation-unlocked-grid small {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-request-note,.yh-federation-request-payment-panel {
@@ -152,7 +152,7 @@
   margin-top: 14px;
   padding: 14px;
   border-radius: 15px;
-  background: rgba(148, 163, 184, .05);
+  background: var(--yhu-web-hover);
 }
 
 .yh-federation-unlocked-lead {
@@ -166,7 +166,7 @@
 }
 
 .yh-federation-request-note span {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-request-deal {
@@ -174,7 +174,7 @@
 }
 
 .yh-federation-request-deal > p {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-request-payment-actions {
@@ -193,7 +193,8 @@
   padding: 10px;
   border-radius: 12px;
   border: 1px solid rgba(239, 68, 68, .22);
-  background: rgba(239, 68, 68, .05);
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-danger);
 }
 
 .yh-federation-requests-state {
@@ -201,9 +202,9 @@
   gap: 8px;
   margin-top: 18px;
   padding: 20px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 }
 

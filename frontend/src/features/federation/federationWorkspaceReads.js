@@ -1,12 +1,28 @@
 const options = () => ({ method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(15000) })
 
-export async function readFederationReferralOverview(request) {
-  // /me already returns the same live snapshot as the dedicated referrals endpoint.
-  const me = await request('/api/federation/me', options())
-  if (!me || (me.canEnterFederation === true && !me.referrals)) {
-    throw new Error('The Federation referral snapshot was not returned. Please retry.')
+const ACCESS_URL = '/api/federation/me?includeReferrals=0'
+
+export async function readFederationAccess(request) {
+  const me = await request(ACCESS_URL, options())
+  if (typeof me?.canEnterFederation !== 'boolean') {
+    throw new Error('Federation access could not be verified. Please retry.')
   }
   return me
+}
+
+export async function readFederationReferralOverview(request) {
+  const [access, detail] = await Promise.allSettled([
+    readFederationAccess(request),
+    request('/api/federation/referrals', options()),
+  ])
+  if (access.status === 'rejected') throw access.reason
+  const me = access.value
+  if (!me.canEnterFederation) return me
+  if (detail.status === 'rejected') throw detail.reason
+  if (!detail.value?.referrals || !Array.isArray(detail.value.referrals.recent)) {
+    throw new Error('The Federation referral snapshot was not returned. Please retry.')
+  }
+  return { ...me, referrals: detail.value.referrals }
 }
 
 export async function readFederationDirectory(request) {
@@ -27,9 +43,10 @@ export async function readFederationDirectory(request) {
 }
 
 // Keep authorization checks before starting protected detail reads.
-// Referral totals already come from /me; do not request them twice.
+// Referral details are optional, not a dependency of membership or Command.
 const commandExtras = [
   [0, '/api/federation/directory'],
+  [2, '/api/federation/referrals'],
   [3, '/api/federation/deal-rooms'],
   [4, '/api/federation/influence?limit=50'],
   [5, '/api/federation/connect/opportunities'],
@@ -40,7 +57,7 @@ export async function readFederationCommand(request, onCore = () => {}) {
   // The server independently protects /command. Overlap its read with /me,
   // but render nothing protected until both checks pass. Start extra reads after the core.
   const [access, core] = await Promise.allSettled([
-    Promise.resolve().then(() => request('/api/federation/me', options())),
+    readFederationAccess(request),
     Promise.resolve().then(() => request('/api/federation/command', options())),
   ])
   if (access.status === 'rejected') throw access.reason
@@ -63,11 +80,15 @@ export async function readFederationCommand(request, onCore = () => {}) {
   return { me, settled }
 }
 
-export async function readFederationMyRequests(request, isApproved) {
-  const me = await request('/api/federation/me', options())
-  if (!me || typeof me !== 'object') throw new Error('Federation access could not be verified.')
+export async function readFederationMyRequests(request, isApproved = me => me.canEnterFederation) {
+  const [access, detail] = await Promise.allSettled([
+    readFederationAccess(request),
+    request('/api/federation/connect/my-requests', options()),
+  ])
+  if (access.status === 'rejected') throw access.reason
+  const me = access.value
   if (!isApproved(me)) return { me, requests: [] }
-  const result = await request('/api/federation/connect/my-requests', options())
-  if (!Array.isArray(result?.requests)) throw new Error('Federation requests could not be verified. Please retry.')
-  return { me, requests: result.requests }
+  if (detail.status === 'rejected') throw detail.reason
+  if (!Array.isArray(detail.value?.requests)) throw new Error('Federation requests could not be verified. Please retry.')
+  return { me, requests: detail.value.requests }
 }

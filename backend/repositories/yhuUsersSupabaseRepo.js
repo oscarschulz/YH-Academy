@@ -302,23 +302,67 @@ function getCanonicalUidPriority(
         : 99;
 }
 
-async function listCanonicalUsers(
-    {
-        limit = 5000
-    } = {}
-) {
-    const safeLimit =
-        Math.max(
-            1,
-            Math.min(
-                5000,
-                Math.trunc(
-                    Number(limit) ||
-                    5000
-                )
-            )
-        );
+async function scanCanonicalUsersById(safeLimit, pageSize = 500) {
+    const exactCount = async () => {
+        const { count, error } = await yhuSupabaseAdmin
+            .from(TABLE).select('id', { count: 'exact', head: true });
+        if (error || !Number.isSafeInteger(count)) {
+            throw new Error('Canonical user count unavailable.', { cause: error });
+        }
+        return count;
+    };
 
+    const count = await exactCount();
+    if (count > safeLimit) {
+        const error = new Error('Canonical user scan exceeds safe limit.');
+        error.permanent = true;
+        throw error;
+    }
+
+    const rows = [];
+    const seen = new Set();
+    let cursor;
+    while (rows.length < count) {
+        let query = yhuSupabaseAdmin.from(TABLE).select('*').order('id', { ascending: true });
+        if (cursor !== undefined) query = query.gt('id', cursor);
+        const { data, error } = await query.limit(Math.min(pageSize, count - rows.length));
+        if (error || !Array.isArray(data) || !data.length || data.length > count - rows.length) {
+            throw new Error('Incomplete canonical user keyset page.', { cause: error });
+        }
+
+        for (const row of data) {
+            const id = cleanText(row?.id);
+            if (!id || seen.has(id)) {
+                throw new Error('Duplicate or missing canonical row ID.');
+            }
+            seen.add(id);
+            rows.push(row);
+        }
+        cursor = data[data.length - 1].id;
+    }
+
+    if (await exactCount() !== count) {
+        throw new Error('Canonical user set changed during keyset scan.');
+    }
+    return rows;
+}
+
+async function readFederationCanonicalUserRows(limit) {
+    try {
+        return await scanCanonicalUsersById(limit);
+    } catch (error) {
+        if (error?.permanent) throw error;
+        try {
+            // A smaller second pass also recovers from provider response-size/page limits.
+            return await scanCanonicalUsersById(limit, 125);
+        } catch (retryError) {
+            console.error('Federation canonical keyset scan failed:', retryError?.message, retryError?.cause?.code || '');
+            throw retryError;
+        }
+    }
+}
+
+async function readStrictCanonicalUserRows(safeLimit) {
     // Complete paginated canonical scan; refuse partial results.
     const { count, error: countError } = await yhuSupabaseAdmin
         .from(TABLE).select('id', { count: 'exact', head: true });
@@ -375,6 +419,31 @@ async function listCanonicalUsers(
     ) {
         throw new Error('Canonical user set changed during scan.');
     }
+
+    return rows;
+}
+
+async function listCanonicalUsers(
+    {
+        limit = 5000,
+        federationRead = false
+    } = {}
+) {
+    const safeLimit =
+        Math.max(
+            1,
+            Math.min(
+                5000,
+                Math.trunc(
+                    Number(limit) ||
+                    5000
+                )
+            )
+        );
+
+    const rows = federationRead
+        ? await readFederationCanonicalUserRows(safeLimit)
+        : await readStrictCanonicalUserRows(safeLimit);
 
     const grouped =
         new Map();

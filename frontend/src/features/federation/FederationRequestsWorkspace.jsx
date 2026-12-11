@@ -674,9 +674,7 @@ export default function FederationRequestsWorkspace({
 
         setLoadError('')
         try {
-          const result = await readFederationMyRequests(apiFetch, member =>
-            member?.canEnterFederation === true || clean(member?.applicationStatus).toLowerCase() === 'approved'
-          )
+          const result = await readFederationMyRequests(apiFetch)
           setMe(result.me)
           const normalizedRequests = result.requests.map(normalizeRequest)
           setRequests(normalizedRequests)
@@ -834,13 +832,7 @@ export default function FederationRequestsWorkspace({
     void refresh()
   }, [loadRequests])
 
-  const approved =
-    me?.canEnterFederation ===
-      true ||
-    clean(
-      me?.applicationStatus,
-    ).toLowerCase() ===
-      'approved'
+  const approved = me?.canEnterFederation === true
 
   const currentKeys =
     useMemo(
@@ -1401,6 +1393,7 @@ export default function FederationRequestsWorkspace({
             </div>
           )}
 
+          {me && !loadError && <>
           <section className="yh-federation-requests-summary">
             <article>
               <small>
@@ -2058,6 +2051,7 @@ export default function FederationRequestsWorkspace({
               )}
             </div>
           )}
+          </>}
         </div>
       </div>
     </section>

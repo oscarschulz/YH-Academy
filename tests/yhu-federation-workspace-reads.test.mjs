@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFederationDirectory, readFederationReferralOverview } from '../frontend/src/features/federation/federationWorkspaceReads.js'
 
 const allowed = { canEnterFederation: true }
-const mini = { member: { id: 'qa' }, ...allowed, referrals: { total: 2 } }
+const mini = { member: { id: 'qa' }, ...allowed, referrals: { total: 2, recent: [] } }
 const directory = { members: [{ id: 'qa-member' }] }
 const failure = status => Object.assign(new Error('API error'), { status })
 const readers = ({ access = allowed, result = directory } = {}) => {
@@ -19,15 +19,21 @@ const readers = ({ access = allowed, result = directory } = {}) => {
   } }
 }
 
-test('uses the official referral snapshot from exactly one request', async () => {
+test('reads lightweight access and the official referral snapshot independently', async () => {
   const seen = []
-  const data = await readFederationReferralOverview(async url => { seen.push(url); return mini })
+  const data = await readFederationReferralOverview(async url => {
+    seen.push(url)
+    return url.includes('/me?') ? { ...allowed, member: { id: 'qa' } } : { referrals: mini.referrals }
+  })
   assert.equal(data.referrals.total, 2)
-  assert.deepEqual(seen, ['/api/federation/me'])
+  assert.deepEqual(seen, ['/api/federation/me?includeReferrals=0', '/api/federation/referrals'])
 })
 
-test('unapproved referrals can render locked without another request', async () => {
-  const data = await readFederationReferralOverview(async () => ({ canEnterFederation: false }))
+test('unapproved referrals render locked even when the protected endpoint refuses access', async () => {
+  const data = await readFederationReferralOverview(async url => {
+    if (url.endsWith('/referrals')) throw failure(403)
+    return { canEnterFederation: false }
+  })
   assert.equal(data.canEnterFederation, false)
 })
 

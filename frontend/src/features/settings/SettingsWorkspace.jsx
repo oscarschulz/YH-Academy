@@ -447,6 +447,8 @@ export default function SettingsWorkspace({
               SUBSCRIPTIONS_ENDPOINT,
               {
                 method: 'GET',
+                cache: 'no-store',
+                signal: AbortSignal.timeout(15000),
               },
             )
 
@@ -457,15 +459,10 @@ export default function SettingsWorkspace({
             return result
           }
 
-          setSnapshot(
-            result &&
-            typeof result ===
-              'object'
-              ? result
-              : {
-                  paymentPlans: [],
-                },
-          )
+          if (!Array.isArray(result?.paymentPlans)) {
+            throw new Error('Subscription details were not returned. Please try again.')
+          }
+          setSnapshot(result)
 
           setError('')
 
@@ -479,8 +476,9 @@ export default function SettingsWorkspace({
           }
 
           const message =
-            loadError?.message ||
-            'Failed to load subscriptions and payment plans.'
+            loadError?.name === 'TimeoutError' || loadError?.name === 'AbortError'
+              ? 'Subscription details are taking too long. Please try again.'
+              : loadError?.message || 'Failed to load subscriptions and payment plans.'
 
           setError(message)
 
@@ -1659,7 +1657,10 @@ returnTo:
                     </div>
                   ) : error ? (
                     <div className="yh-dashboard-settings-loading is-error">
-                      {error}
+                      <span role="alert">{error}</span>{' '}
+                      <button type="button" className="btn-secondary" onClick={() => loadSettings().catch(() => {})}>
+                        Try Again
+                      </button>
                     </div>
                   ) : !plans.length ? (
                     <div className="yh-dashboard-settings-loading">

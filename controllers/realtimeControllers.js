@@ -100,6 +100,8 @@ exports.getRooms = async (req, res) => {
 
 exports.getRoomMessages =
     async (req, res) => {
+        // Private conversation history must not be revalidated against a cached snapshot.
+        res.set('Cache-Control', 'private, no-store');
         try {
             const viewer =
                 getViewerFromRequest(

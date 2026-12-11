@@ -314,7 +314,7 @@ export default function MessagesWorkspace({
 
   const loadHistory =
     useCallback(async roomId => {
-    if (!roomId) return
+    if (!roomId || historyLoadsRef.current.has(roomId)) return
     const ticket = {}
     historyLoadsRef.current.set(roomId, ticket)
     setHistoryErrorByRoom(current => {
@@ -328,7 +328,7 @@ export default function MessagesWorkspace({
     try {
       const result = await apiFetch(
         '/api/realtime/rooms/' + encodeURIComponent(roomId) + '/messages?limit=100',
-        { method: 'GET' }
+        { method: 'GET', cache: 'no-store' }
       )
       if (!Array.isArray(result?.messages)) throw new Error('Message history response was incomplete.')
       if (!mountedRef.current || historyLoadsRef.current.get(roomId) !== ticket) return
@@ -429,7 +429,7 @@ export default function MessagesWorkspace({
     setActionsOpen(false)
     const room = getMessagesInbox().find(item => item.id === cleanId)
     if (room) setRoomFilter(room.roomType)
-    socketRef.current?.emit('joinRoom', { roomId: cleanId })
+    socketRef.current?.emit('joinRoom', { roomId: cleanId, includeHistory: false })
     await Promise.all([
       loadHistory(cleanId),
       markRead(cleanId),
@@ -469,6 +469,7 @@ export default function MessagesWorkspace({
         if (activeRoomIdRef.current) {
           socket.emit('joinRoom', {
             roomId: activeRoomIdRef.current,
+            includeHistory: false,
           })
         }
         if (activeRoomIdRef.current) {

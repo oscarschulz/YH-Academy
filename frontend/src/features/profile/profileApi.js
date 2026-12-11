@@ -116,7 +116,7 @@ export function readOwnProfile(source) {
   const existing = ownProfileRequests.get(source)
   if (session && existing?.session === session) return existing.promise
   const promise = apiFetch(source === 'academy' ? '/api/academy/profile' : '/api/universe/profile', {
-    method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(8000),
+    method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(12000),
   })
   if (!session) return promise
   const active = { session, promise }

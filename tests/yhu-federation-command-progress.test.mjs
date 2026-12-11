@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFederationCommand, readFederationMyRequests } from '../frontend/src/features/federation/federationWorkspaceReads.js'
 
-const allowed = { canEnterFederation: true, referrals: { total: 3 } }
+const allowed = { canEnterFederation: true }
 const isApproved = me => me?.canEnterFederation === true
 const apiError = status => Object.assign(new Error('API error'), { status })
 const core = { command: { stats: { approvedMembers: 7 } } }
 
-test('shows Command before a slow optional read and uses the single referral snapshot from /me', async () => {
+test('shows Command before optional reads and requests referrals separately', async () => {
   const calls = []
   let release
   const delayed = new Promise(resolve => { release = resolve })
@@ -17,20 +17,21 @@ test('shows Command before a slow optional read and uses the single referral sna
     calls.push(url)
     assert.equal(options.method, 'GET')
     assert.ok(options.signal instanceof AbortSignal)
-    if (url.endsWith('/me')) return allowed
+    if (url.includes('/me?')) return allowed
     if (url.endsWith('/command')) return core
     if (url.endsWith('/directory')) return delayed
+    if (url.endsWith('/referrals')) return { referrals: { total: 3 } }
     return {}
   }, initial)
   const early = await published
-  assert.equal(early.me.referrals.total, 3)
+  assert.equal(early.me.referrals, undefined)
   assert.deepEqual(early.settled[1].value, core)
   assert.equal(early.settled[0], undefined)
-  assert.deepEqual(calls, ['/api/federation/me', '/api/federation/command'])
+  assert.deepEqual(calls, ['/api/federation/me?includeReferrals=0', '/api/federation/command'])
   release({ members: [] })
   assert.deepEqual((await finished).settled[0].value, { members: [] })
-  assert.equal(calls.length, 7)
-  assert.ok(!calls.includes('/api/federation/referrals'))
+  assert.equal(calls.length, 8)
+  assert.equal((await finished).settled[2].value.referrals.total, 3)
 })
 
 test('Command never publishes or fans out without access', async () => {
@@ -41,13 +42,13 @@ test('Command never publishes or fans out without access', async () => {
     return { canEnterFederation: false }
   }, () => assert.fail())
   assert.deepEqual(data.settled, [])
-  assert.deepEqual(calls, ['/api/federation/me', '/api/federation/command'])
+  assert.deepEqual(calls, ['/api/federation/me?includeReferrals=0', '/api/federation/command'])
 })
 
 test('optional Command errors are reported without preventing the core render', async () => {
   let published = false
   const data = await readFederationCommand(async url => {
-    if (url.endsWith('/me')) return allowed
+    if (url.includes('/me?')) return allowed
     if (url.endsWith('/command')) return core
     if (url.endsWith('/directory')) throw apiError(500)
     return {}
@@ -60,7 +61,7 @@ test('optional Command errors are reported without preventing the core render', 
 test('invalid or denied core Command response is never shown as success', async () => {
   for (const result of [{}, apiError(403)]) {
     await assert.rejects(readFederationCommand(async url => {
-      if (url.endsWith('/me')) return allowed
+      if (url.includes('/me?')) return allowed
       if (url.endsWith('/command') && result instanceof Error) throw result
       return result
     }, () => assert.fail()), result instanceof Error ? { status: 403 } : /could not be verified/)
@@ -69,12 +70,16 @@ test('invalid or denied core Command response is never shown as success', async 
 
 test('My Requests preserves access checking and distinguishes legitimate empty from failed', async () => {
   const calls = []
-  const noAccess = await readFederationMyRequests(async url => { calls.push(url); return { canEnterFederation: false } }, isApproved)
+  const noAccess = await readFederationMyRequests(async url => {
+    calls.push(url)
+    if (url.includes('my-requests')) throw apiError(403)
+    return { canEnterFederation: false }
+  }, isApproved)
   assert.deepEqual(noAccess.requests, [])
-  assert.deepEqual(calls, ['/api/federation/me'])
-  await assert.rejects(readFederationMyRequests(async url => url.endsWith('/me') ? allowed : {}, isApproved), /could not be verified/)
-  await assert.rejects(readFederationMyRequests(async url => { if (url.endsWith('/me')) return allowed; throw apiError(500) }, isApproved), { status: 500 })
-  assert.deepEqual((await readFederationMyRequests(async url => url.endsWith('/me') ? allowed : { requests: [] }, isApproved)).requests, [])
+  assert.deepEqual(calls, ['/api/federation/me?includeReferrals=0', '/api/federation/connect/my-requests'])
+  await assert.rejects(readFederationMyRequests(async url => url.includes('/me?') ? allowed : {}, isApproved), /could not be verified/)
+  await assert.rejects(readFederationMyRequests(async url => { if (url.includes('/me?')) return allowed; throw apiError(500) }, isApproved), { status: 500 })
+  assert.deepEqual((await readFederationMyRequests(async url => url.includes('/me?') ? allowed : { requests: [] }, isApproved)).requests, [])
 })
 
 test('starts the independently protected Command read while /me is still pending', async () => {
@@ -82,7 +87,7 @@ test('starts the independently protected Command read while /me is still pending
   const waiting = new Promise(resolve => { finishMe = resolve })
   const coreStarted = new Promise(resolve => { started = resolve })
   const pending = readFederationCommand(async url => {
-    if (url.endsWith('/me')) return waiting
+    if (url.includes('/me?')) return waiting
     if (url.endsWith('/command')) { started(); return core }
     return {}
   }, () => { published = true })

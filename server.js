@@ -4860,6 +4860,10 @@ io.on('connection', (socket) => {
             }
 
             socket.join(roomId);
+            // Clients that already fetch authenticated REST history only subscribe for live updates.
+            // The membership check above always applies, and older clients still receive history.
+            if (room?.includeHistory === false) return;
+
 
             const registeredRoom =
                 await realtimeSupabaseRepo
@@ -10678,7 +10682,7 @@ function buildFederationReferralCode(userId = '', name = '') {
     return `YHF-${base}-${suffix}`;
 }
 
-async function getFederationUserState(req) {
+async function getFederationUserState(req, { ensureReferralCode = false } = {}) {
     const userId =
         sanitizeText(
             req.user?.id
@@ -10754,7 +10758,7 @@ async function getFederationUserState(req) {
             )
             : null;
 
-if (approved && member && !member.referralCode) {
+if (ensureReferralCode && approved && member && !member.referralCode) {
     const nextCode =
         buildFederationReferralCode(
             userId,
@@ -10914,11 +10918,23 @@ function mapFederationDealRoomDoc(docSnap) {
     };
 }
 
-async function listCanonicalServerUserRecords() {
+let federationCanonicalUsersInFlight = null;
+function listFederationCanonicalServerUserRecords() {
+    // Coalesce simultaneous Federation-only reads; do not reuse stale snapshots later.
+    if (!federationCanonicalUsersInFlight) {
+        federationCanonicalUsersInFlight = listCanonicalServerUserRecords(true).finally(() => {
+            federationCanonicalUsersInFlight = null;
+        });
+    }
+    return federationCanonicalUsersInFlight;
+}
+
+async function listCanonicalServerUserRecords(federationRead = false) {
     const canonicalUsers =
         await yhuUsersSupabaseRepo
             .listCanonicalUsers({
-                limit: 5000
+                limit: 5000,
+                federationRead
             });
 
     return canonicalUsers
@@ -10952,7 +10968,7 @@ async function getFederationReferralSnapshot(member = {}) {
     const memberUserId = sanitizeText(member.userId || member.id);
 
     const canonicalUsers =
-        await listCanonicalServerUserRecords();
+        await listFederationCanonicalServerUserRecords();
 
     const referredApplications = [];
 
@@ -11090,6 +11106,7 @@ async function getFederationReferralSnapshot(member = {}) {
 }
 app.get('/api/federation/me', requireApiUser, async (req, res) => {
     try {
+        const includeReferrals = req.query?.includeReferrals !== '0';
         const fedState = await getFederationUserState(req);
         const user = fedState.user || {};
 
@@ -11115,9 +11132,21 @@ app.get('/api/federation/me', requireApiUser, async (req, res) => {
             ''
         );
 
-        const referrals = fedState.member
-            ? await getFederationReferralSnapshot(fedState.member)
-            : null;
+        let referrals = null;
+        if (includeReferrals && fedState.approved) {
+            try {
+                const referralState = fedState.member?.referralCode
+                    ? fedState
+                    : await getFederationUserState(req, { ensureReferralCode: true });
+                if (referralState.approved && referralState.member?.referralCode) {
+                    fedState.member = referralState.member;
+                    referrals = await getFederationReferralSnapshot(referralState.member);
+                }
+            } catch (error) {
+                // Membership and application details stay available during referral data failures.
+                console.error('federation me referral snapshot error:', error?.message || error);
+            }
+        }
 
         return res.json({
             success: true,
@@ -11142,7 +11171,7 @@ app.get('/api/federation/me', requireApiUser, async (req, res) => {
 app.get('/api/federation/directory', requireApiUser, requireFederationApiAccess, async (req, res) => {
     try {
         const canonicalUsers =
-            await listCanonicalServerUserRecords();
+            await listFederationCanonicalServerUserRecords();
 
         const members =
             canonicalUsers
@@ -11409,7 +11438,12 @@ async function listFederationMergedRequestsForUser(userId = '', limit = 100) {
             console.error('Federation requests read fallback:', index === 0 ? 'Supabase' : 'Firestore', result.reason?.message);
         }
     });
-    const primary = results[0].status === 'fulfilled' ? results[0].value : [];
+    if (results[0].status === 'rejected') {
+        const error = new Error('Federation requests are temporarily unavailable from the primary data source.');
+        error.statusCode = 503;
+        throw error;
+    }
+    const primary = results[0].value;
     const fallback = results[1].status === 'fulfilled' ? results[1].value : [];
     return mergeFederationRowsById(primary, fallback)
         .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
@@ -11483,7 +11517,7 @@ async function listFederationMergedDealRoomsForUser(userId = '', limit = 100) {
 
 app.get('/api/federation/command', requireApiUser, requireFederationApiAccess, async (req, res) => {
     try {
-        const fedState = await getFederationUserState(req);
+        const fedState = req.federationState;
 
         if (!fedState.approved) {
             return res.status(403).json({
@@ -11492,8 +11526,17 @@ app.get('/api/federation/command', requireApiUser, requireFederationApiAccess, a
             });
         }
 
-        const canonicalUsers =
-            await listCanonicalServerUserRecords();
+        const [canonicalUsers, requests, connectOpportunitiesCount] = await Promise.all([
+            listFederationCanonicalServerUserRecords(),
+            listFederationMergedRequestsForUser(fedState.userId, 100).catch(error => {
+                console.error('federation command requests unavailable:', error?.message || error);
+                return null;
+            }),
+            countSupabaseFederationReadyLeadMissions().catch(error => {
+                console.error('federation command opportunities count unavailable:', error?.message || error);
+                return null;
+            })
+        ]);
 
         const members =
             canonicalUsers
@@ -11510,17 +11553,6 @@ app.get('/api/federation/command', requireApiUser, requireFederationApiAccess, a
                         )
                 );
 
-        const requests = await listFederationMergedRequestsForUser(fedState.userId, 100);
-
-        let connectOpportunitiesCount = 0;
-
-        try {
-            connectOpportunitiesCount = await countSupabaseFederationReadyLeadMissions();
-        } catch (error) {
-            console.error('federation command Supabase opportunities count error:', error?.message || error);
-            connectOpportunitiesCount = 0;
-        }
-
         const countries = new Set(members.map((member) => member.country).filter(Boolean));
         const categories = new Set(members.map((member) => member.category).filter(Boolean));
 
@@ -11534,13 +11566,13 @@ app.get('/api/federation/command', requireApiUser, requireFederationApiAccess, a
                     countriesActive: countries.size,
                     sectorsLive: categories.size,
                     connectOpportunities: connectOpportunitiesCount,
-                    myRequests: requests.length,
-                    pendingRequests: requests.filter((item) =>
+                    myRequests: requests?.length ?? null,
+                    pendingRequests: requests?.filter((item) =>
                         ['pending_admin_match', 'pending_review'].includes(String(item.status || '').toLowerCase())
-                    ).length,
-                    completedRequests: requests.filter((item) =>
+                    ).length ?? null,
+                    completedRequests: requests?.filter((item) =>
                         String(item.status || '').toLowerCase() === 'completed'
-                    ).length
+                    ).length ?? null
                 }
             }
         });
@@ -11643,7 +11675,7 @@ app.get('/api/federation/connect/my-requests', requireApiUser, requireFederation
     } catch (error) {
         console.error('federation connect my-requests Supabase override error:', error);
 
-        return res.status(500).json({
+        return res.status(error?.statusCode === 503 ? 503 : 500).json({
             success: false,
             source: 'supabase-merged',
             message: 'Failed to load your Federation Connect requests.'
@@ -11655,7 +11687,9 @@ app.get('/api/federation/connect/my-requests', requireApiUser, requireFederation
 
 app.get('/api/federation/referrals', requireApiUser, requireFederationApiAccess, async (req, res) => {
     try {
-        const fedState = await getFederationUserState(req);
+        const fedState = req.federationState?.member?.referralCode
+            ? req.federationState
+            : await getFederationUserState(req, { ensureReferralCode: true });
 
         if (!fedState.approved) {
             return res.status(403).json({
@@ -11664,6 +11698,7 @@ app.get('/api/federation/referrals', requireApiUser, requireFederationApiAccess,
             });
         }
 
+        if (!fedState.member?.referralCode) throw new Error('Federation referral code unavailable.');
         const referrals = await getFederationReferralSnapshot(fedState.member);
 
         return res.json({

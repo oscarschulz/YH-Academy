@@ -158,6 +158,20 @@
   color: var(--yhu-web-muted);
 }
 
+.yh-federation-connect-requests-section:has(> .yh-federation-connect-summary) {
+  display: grid;
+  gap: 14px;
+}
+
+.yh-federation-connect-requests-section:has(> .yh-federation-connect-summary) > :is(h2, p, .yh-federation-connect-summary) {
+  margin: 0;
+}
+
+.yh-federation-connect-requests-section:has(> .yh-federation-connect-summary) > p {
+  color: var(--yhu-web-muted);
+  line-height: 1.55;
+}
+
 .yh-federation-connect-request-form,
 .yh-federation-connect-requests-section {
   margin-top: 22px;
