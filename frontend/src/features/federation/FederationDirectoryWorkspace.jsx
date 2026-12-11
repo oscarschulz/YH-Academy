@@ -7,6 +7,8 @@ import {
   useState,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
+import UniverseLoading from '../../app/UniverseLoading'
+import { readFederationDirectory } from './federationWorkspaceReads.js'
 import './FederationDirectoryWorkspace.css'
 import { badgeIsActive } from './FederationBadgePaymentCard'
 
@@ -28,6 +30,7 @@ function normalizeFederationAvatarUrl(value = "") {
 
 export default function FederationDirectoryWorkspace({
   refreshVersion = 0,
+  active = true,
   onDataChanged,
   onToast,
   onWorkspaceOpen,
@@ -88,78 +91,42 @@ export default function FederationDirectoryWorkspace({
   const [messageBusy, setMessageBusy] = useState(false)
   const [profileMessage, setProfileMessage] = useState('')
 
-  const loadDirectory =
-    useCallback(
-      async (
-        refresh = false,
-      ) => {
-        if (refresh) {
-          setRefreshing(
-            true,
-          )
-        } else {
-          setLoading(true)
-        }
+  const [loadError, setLoadError] = useState('')
+  const inFlight = useRef(false)
+  const hasLoaded = useRef(false)
 
-        try {
-          const [
-            meResult,
-            directoryResult,
-          ] =
-            await Promise.all([
-              apiFetch(
-                '/api/federation/me',
-                {
-                  method:
-                    'GET',
-                  cache:
-                    'no-store',
-                },
-              ),
-
-              apiFetch(
-                '/api/federation/directory',
-                {
-                  method:
-                    'GET',
-                  cache:
-                    'no-store',
-                },
-              ),
-            ])
-
-          setMe(
-            meResult || {},
-          )
-
-          setMembers(
-            Array.isArray(
-              directoryResult?.members,
-            )
-              ? directoryResult.members.map(
-                  normalizeMember,
-                )
-              : [],
-          )
-        } catch (
-          error
-        ) {
-          onToast?.(
-            error?.message ||
-              'Could not load Federation Directory.',
-            'error',
-          )
-        } finally {
-          setLoading(false)
-          setRefreshing(false)
-        }
-      },
-      [onToast],
-    )
+  const loadDirectory = useCallback(async (refresh = false) => {
+    if (inFlight.current) return
+    inFlight.current = true
+    if (refresh) setRefreshing(true)
+    else setLoading(true)
+    setLoadError('')
+    try {
+      const result = await readFederationDirectory(apiFetch)
+      setMe(result.me)
+      setMembers(result.members.map(normalizeMember))
+      hasLoaded.current = true
+    } catch (error) {
+      if (error?.status === 401 || error?.status === 403) {
+        setMe(null)
+        setMembers([])
+        setSelected(null)
+        setProfile(null)
+        hasLoaded.current = false
+      }
+      setLoadError(error?.name === 'TimeoutError' || error?.name === 'AbortError'
+        ? 'Federation Directory is taking too long. Please retry.'
+        : error?.message || 'Could not load Federation Directory.')
+    } finally {
+      inFlight.current = false
+      setLoading(false)
+      setRefreshing(false)
+    }
+  }, [])
 
   useEffect(() => {
-    void loadDirectory(refreshVersion > 0)
-  }, [loadDirectory, refreshVersion])
+    if (active) void loadDirectory(hasLoaded.current)
+  }, [active, loadDirectory, refreshVersion])
 
   const mode =
     getVisibilityMode(
@@ -449,10 +416,7 @@ export default function FederationDirectoryWorkspace({
   if (loading) {
     return (
       <section className="yh-dashboard-react-workspace yh-federation-directory-react-workspace">
-        <div className="yh-federation-directory-state">
-          Loading Federation
-          Directory...
-        </div>
+        <UniverseLoading title="Loading Federation Directory..." embedded />
       </section>
     )
   }
@@ -504,6 +468,15 @@ export default function FederationDirectoryWorkspace({
             </button>
           </header>
 
+          {loadError && (
+            <div className="yh-federation-directory-state" role="alert">
+              <p>{loadError}</p>
+              <button type="button" className="yh-fed-action yh-fed-action-secondary" disabled={refreshing}
+                onClick={() => void loadDirectory(true)}>Retry</button>
+            </div>
+          )}
+
+          {(!loadError || me) && <>
           {mode !==
             'full' && (
             <section className="yh-federation-directory-lock-note">
@@ -823,6 +796,7 @@ export default function FederationDirectoryWorkspace({
               )}
             </div>
           )}
+          </>}
         </div>
       </div>
 

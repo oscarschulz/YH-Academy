@@ -147,6 +147,7 @@ export default function FederationWorkspace({
       id: 'federation-directory',
       content: (
         <FederationDirectoryWorkspace
+            active={activeKey === "federation-directory"}
             refreshVersion={refreshVersion}
             onDataChanged={onDataChanged}
           onToast={onToast}
@@ -169,6 +170,7 @@ export default function FederationWorkspace({
       id: 'federation-referrals',
       content: (
         <FederationReferralsWorkspace
+            active={activeKey === "federation-referrals"}
             refreshVersion={refreshVersion}
             onDataChanged={onDataChanged}
           onToast={onToast}

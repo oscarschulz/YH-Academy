@@ -631,7 +631,7 @@ export default function PlazaPatronWorkspace({
 
             <button
               type="button"
-              className="btn-secondary"
+              className="yh-plaza-button--secondary"
               disabled={
                 refreshing
               }

@@ -7,6 +7,7 @@ import {
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import './FederationRequestsWorkspace.css'
+import UniverseLoading from '../../app/UniverseLoading'
 
 const STATUS_OPTIONS = [
   ['all', 'All Requests'],
@@ -1318,10 +1319,7 @@ export default function FederationRequestsWorkspace({
   if (loading) {
     return (
       <section className="yh-dashboard-react-workspace yh-federation-requests-react-workspace">
-        <div className="yh-federation-requests-state">
-          Loading your
-          Federation requests...
-        </div>
+        <UniverseLoading title="Loading your Federation requests..." embedded />
       </section>
     )
   }

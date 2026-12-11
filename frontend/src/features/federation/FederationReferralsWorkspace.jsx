@@ -7,13 +7,15 @@ import {
   useEffect,
   useMemo,
   useState,
-  startTransition,
+  useRef,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import './FederationReferralsWorkspace.css'
+import { readFederationReferralOverview } from './federationWorkspaceReads.js'
 
 export default function FederationReferralsWorkspace({
   refreshVersion = 0,
+  active = true,
   onToast,
 }) {
   const yhuReviewedCopy = useYhuReviewedCopy()
@@ -45,100 +47,40 @@ export default function FederationReferralsWorkspace({
     setError,
   ] = useState('')
 
-  const loadReferrals =
-    useCallback(
-      async (
-        refresh = false,
-      ) => {
-        if (refresh) {
-          setRefreshing(
-            true,
-          )
-        } else {
-          setLoading(true)
-        }
-
-        setError('')
-
-        try {
-          const meResult =
-            await apiFetch(
-              '/api/federation/me',
-              {
-                method:
-                  'GET',
-
-                cache:
-                  'no-store',
-              },
-            )
-
-          setMe(
-            meResult || {},
-          )
-
-          const approved =
-            meResult
-              ?.canEnterFederation ===
-              true
-
-          if (!approved) {
-            setSnapshot(
-              normalizeSnapshot(
-                {},
-                meResult
-                  ?.member ||
-                  {},
-              ),
-            )
-            return
-          }
-
-          const result =
-            await apiFetch(
-              '/api/federation/referrals',
-              {
-                method:
-                  'GET',
-
-                cache:
-                  'no-store',
-              },
-            )
-
-          setSnapshot(
-            normalizeSnapshot(
-              result?.referrals ||
-                {},
-              meResult
-                ?.member ||
-                {},
-            ),
-          )
-        } catch (
-          loadError
-        ) {
-          const message =
-            loadError?.message ||
-            'Failed to load Federation referrals.'
-
-          setError(message)
-
-          onToast?.(
-            message,
-            'error',
-          )
-        } finally {
-          setLoading(false)
-          setRefreshing(false)
-        }
-      },
-      [onToast],
-    )
+  const inFlight = useRef(false)
+  const hasLoaded = useRef(false)
+  const loadReferrals = useCallback(async (refresh = false) => {
+    if (inFlight.current) return
+    inFlight.current = true
+    if (refresh) setRefreshing(true)
+    else setLoading(true)
+    setError('')
+    try {
+      const state = await readFederationReferralOverview(apiFetch)
+      setMe(state)
+      setSnapshot(normalizeSnapshot(
+        state.canEnterFederation === true ? state.referrals : {},
+        state.member || {},
+      ))
+      hasLoaded.current = true
+    } catch (loadError) {
+      if (loadError?.status === 401 || loadError?.status === 403) {
+        setMe(null)
+        setSnapshot(normalizeSnapshot())
+      }
+      setError(loadError?.name === 'TimeoutError' || loadError?.name === 'AbortError'
+        ? 'Federation Referrals is taking too long. Please retry.'
+        : loadError?.message || 'Failed to load Federation referrals.')
+    } finally {
+      inFlight.current = false
+      setLoading(false)
+      setRefreshing(false)
+    }
+  }, [])
 
   useEffect(() => {
-    startTransition(() => { void loadReferrals(refreshVersion > 0) })
-  }, [loadReferrals, refreshVersion])
+    if (active) void loadReferrals(hasLoaded.current)
+  }, [active, loadReferrals, refreshVersion])
 
   const approved =
     me?.canEnterFederation ===
@@ -235,6 +177,18 @@ export default function FederationReferralsWorkspace({
     return (
       <section className="yh-dashboard-react-workspace yh-federation-referrals-react-workspace yhu-fed-workspace-loading">
         <UniverseLoading title="Loading Federation referrals..." embedded />
+      </section>
+    )
+  }
+
+  if (!approved && error) {
+    return (
+      <section className="yh-dashboard-react-workspace yh-federation-referrals-react-workspace">
+        <div className="yh-federation-referrals-state is-error" role="alert">
+          <p>{error}</p>
+          <button type="button" className="yh-fed-action yh-fed-action-secondary" disabled={refreshing}
+            onClick={() => void loadReferrals(true)}>Retry</button>
+        </div>
       </section>
     )
   }

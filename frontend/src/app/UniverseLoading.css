@@ -78,3 +78,14 @@
 :root[data-yhu-appearance="bright"] .yhu-universe-loading-track {
   background: var(--yhu-web-edge);
 }
+
+.yhu-universe-loading--panel {
+  width: 100%;
+  box-sizing: border-box;
+}
+.yhu-universe-loading--panel .yhu-universe-loading-track span {
+  background: linear-gradient(90deg, #a36a21, #e8b753);
+}
+:root[data-yhu-appearance="bright"] .yhu-universe-loading--panel .yhu-universe-loading-track span {
+  background: linear-gradient(90deg, #79551e, #a76b20);
+}

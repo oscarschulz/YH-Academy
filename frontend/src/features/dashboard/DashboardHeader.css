@@ -328,3 +328,20 @@
     cursor: default;
   }
 }
+
+/* The notification copy already uses the app appearance tokens. */
+:root[data-yhu-appearance="bright"] #notif-dropdown {
+  background: var(--yhu-web-surface);
+  border-color: var(--yhu-web-edge);
+  box-shadow: var(--yhu-web-shadow);
+}
+:root[data-yhu-appearance="bright"] #notif-dropdown .yhu-dashboard-notif-entry {
+  background: var(--yhu-web-canvas);
+  border-color: var(--yhu-web-edge);
+}
+:root[data-yhu-appearance="bright"] #notif-dropdown .yhu-dashboard-notif-entry:hover:not(:disabled) {
+  background: var(--yhu-web-hover);
+}
+:root[data-yhu-appearance="bright"] #notif-dropdown .yhu-dashboard-notif-copy .notif-time {
+  color: var(--yhu-web-muted);
+}

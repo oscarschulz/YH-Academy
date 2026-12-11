@@ -206,3 +206,22 @@ white-space: nowrap;
   }
 }
 }
+
+/* Standalone Plaza hero actions stay compact; only the text column may expand. */
+.yh-plaza-react-hero > button.yh-plaza-button--secondary {
+  flex: 0 0 auto;
+  width: max-content;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 18px;
+  align-self: flex-start;
+  white-space: nowrap;
+}
+:root[data-yhu-appearance="bright"] .yh-plaza-react-hero > button.yh-plaza-button--secondary {
+  color: var(--yhu-web-text);
+  background: var(--yhu-web-canvas);
+  border-color: var(--yhu-web-edge);
+}
+:root[data-yhu-appearance="bright"] .yh-plaza-react-hero > button.yh-plaza-button--secondary:hover:not(:disabled) {
+  background: var(--yhu-web-hover);
+}

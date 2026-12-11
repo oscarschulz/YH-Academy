@@ -19,6 +19,13 @@ import { createPortal } from 'react-dom'
 import './ProfileWorkspace.css'
 
 
+/* Current uploads are cropped to a wide cover; keep old portrait logos out of the banner. */
+function ProfileCoverImage({ src }) {
+  const [visible, setVisible] = useState(false)
+  return <img src={src} alt="" className={visible ? "is-cover-ready" : undefined}
+    onLoad={({ currentTarget }) => setVisible(currentTarget.naturalWidth >= currentTarget.naturalHeight && currentTarget.naturalHeight > 0)} />
+}
+
 function YHUProfileMediaCropper({ file, kind, onApply, onCancel, onToast }) {
   const memberUiCopy = useUiCopy()
 
@@ -1393,7 +1400,7 @@ export default function ProfileWorkspace({
               <section className="yhu-profile-hero" aria-label={memberUiCopy("Profile overview")}>
             <div className="yhu-profile-resume-banner">
               {profile.coverPhoto && (
-                <img src={profile.coverPhoto} alt="" />
+                <ProfileCoverImage key={profile.coverPhoto} src={profile.coverPhoto} />
               )}
 
 
