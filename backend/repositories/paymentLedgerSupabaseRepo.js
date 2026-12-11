@@ -934,6 +934,13 @@ async function updatePayoutRecordStatus(payoutId = '', input = {}) {
         throw error;
     }
 
+    // A charge reversal after a request was filed may remove its balance backing.
+    if (isReferralWithdrawal && ['approved','processing'].includes(status)) {
+        const {data:backed,error} = await yhuSupabaseAdmin.rpc('yhu_referral_withdrawal_is_backed', {p_uid:current.receiverUid});
+        if (error) throw Object.assign(new Error('Could not verify available referral funds.'), {statusCode:503});
+        if (backed !== true) throw Object.assign(new Error('Referral earnings no longer cover the reserved withdrawals. Do not send funds.'), {statusCode:409});
+    }
+
     const patch = {
         ...input,
         id: cleanId,

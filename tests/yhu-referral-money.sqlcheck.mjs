@@ -16,6 +16,7 @@ try {
     grant select,insert,update on public.yhu_payment_ledger_records to service_role;`);
   await db.exec(readFileSync(new URL('../supabase/migrations/20261211150500_yhu_referral_money.sql', import.meta.url),'utf8'));
   await db.exec(readFileSync(new URL('../supabase/migrations/20261211150600_yhu_referral_money_bank_privacy.sql', import.meta.url),'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261211152500_yhu_referral_withdrawal_backing.sql', import.meta.url),'utf8'));
   const has = (await db.query(`select has_function_privilege('anon','public.yhu_referral_wallet_balance(text)','execute') a,
     has_function_privilege('authenticated','public.yhu_submit_referral_withdrawal(text,uuid,bigint,text,text,text,text)','execute') u,
     has_function_privilege('service_role','public.yhu_referral_wallet_balance(text)','execute') s`)).rows[0];
@@ -42,6 +43,13 @@ try {
   assert.equal((await db.query('select public.yhu_referral_bank_destination($1) as a',[queued.id])).rows[0].a,null);
   await db.query("update public.yhu_payment_ledger_records set status='processing' where source_document_id=$1",[queued.id]);
   assert.equal((await db.query('select public.yhu_referral_bank_destination($1) as a',[queued.id])).rows[0].a.accountNumber,'1234567');
+  const backed=async()=> (await db.query("select public.yhu_referral_withdrawal_is_backed('referrer') as a")).rows[0].a;
+  assert.equal(await backed(),true);
+  await db.exec("update public.yhu_payment_ledger_records set status='refunded' where source_document_id='p'");
+  assert.equal(await backed(),false);
+  assert.equal((await db.query('select public.yhu_referral_bank_destination($1) as a',[queued.id])).rows[0].a,null);
+  await db.exec("update public.yhu_payment_ledger_records set status='paid' where source_document_id='p'");
+
 
   assert.equal((await submit('another',1,500)).error,'request_conflict');
   assert.equal((await submit('referrer',1,200)).error,'request_conflict');
