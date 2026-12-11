@@ -19,7 +19,7 @@
 }
 
 /* The Universe masthead is branding with a navigation action, not a boxed control. */
-:root[data-yhu-appearance="bright"] body .yhu-global-nav > .yhu-nav-brand {
+:root[data-yhu-appearance="bright"] body .yhu-dashboard-global-header .yhu-global-nav > .yhu-nav-brand {
   border: 0 !important;
 }
 
