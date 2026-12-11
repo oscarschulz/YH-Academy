@@ -7,6 +7,7 @@ const verifiedBadgeSupabaseRepo = require('../backend/repositories/verifiedBadge
 const federationConnectSupabaseRepo = require('../backend/repositories/federationConnectSupabaseRepo');
 const { buildStripeCheckoutReturnUrl, resolveStripeCheckoutOrigin } = require('../backend/services/yhuStripeBadgeReturnUrl');
 const { hasEntitlementExpired, isEntitlementActive } = require('../backend/services/yhuSubscriptionAccess');
+const { scheduleStripeBadgeCancellation } = require('../backend/services/yhuStripeBadgeCancellation');
 
 function cleanText(value, fallback = '') {
     if (value === null || value === undefined) return fallback;
@@ -2459,96 +2460,7 @@ async function createVerifiedBadgePaymentLedger(req, res) {
 }
 
 async function unsubscribeVerifiedBadge(req, res) {
-    try {
-        const viewer = getViewer(req);
-        const plan = getVerifiedBadgePlan(req.params.division || req.body?.division);
-
-        if (!viewer.id) {
-            return res.status(401).json({
-                success: false,
-                message: 'Unauthorized.'
-            });
-        }
-
-        if (!plan) {
-            return res.status(400).json({
-                success: false,
-                message: 'Invalid badge division. Use academy or federation.'
-            });
-        }
-
-        const userRef = firestore.collection('users').doc(viewer.id);
-        const userSnap = await userRef.get();
-
-        if (!userSnap.exists) {
-            return res.status(404).json({
-                success: false,
-                message: 'User account not found.'
-            });
-        }
-
-        const userData = userSnap.data() || {};
-        const badges = userData.verificationBadges && typeof userData.verificationBadges === 'object'
-            ? userData.verificationBadges
-            : {};
-
-        const currentBadge = badges[plan.division] && typeof badges[plan.division] === 'object'
-            ? badges[plan.division]
-            : {};
-
-        const nowIso = new Date().toISOString();
-        const currentStatus = cleanLower(currentBadge.status || '');
-        const wasActive = currentBadge.active === true || currentStatus === 'active' || currentStatus === 'verified';
-
-        const nextBadge = {
-            ...currentBadge,
-            active: false,
-            status: 'cancelled',
-            subscriptionStatus: 'cancelled',
-            division: plan.division,
-            code: plan.code,
-            amountMonthly: toNumber(currentBadge.amountMonthly || plan.amountMonthly, plan.amountMonthly),
-            currency: cleanText(currentBadge.currency || plan.currency || 'USD').toUpperCase() || 'USD',
-            interval: cleanText(currentBadge.interval || plan.interval || 'month'),
-            asset: cleanText(currentBadge.asset || plan.asset),
-            cancelledAt: nowIso,
-            unsubscribedAt: nowIso,
-            deactivatedAt: nowIso,
-            updatedAt: nowIso,
-            unsubscribedBy: viewer.id
-        };
-
-        await userRef.set({
-            verificationBadges: {
-                [plan.division]: nextBadge
-            },
-            updatedAt: nowIso
-        }, { merge: true });
-
-        await syncVerifiedBadgeStatusToSupabase({
-            userId: viewer.id,
-            userData,
-            viewer,
-            division: plan.division,
-            badge: nextBadge
-        });
-
-        return res.json({
-            success: true,
-            message: wasActive
-                ? `${plan.code} badge unsubscribed.`
-                : `${plan.code} badge is already inactive.`,
-            division: plan.division,
-            badge: nextBadge
-        });
-    } catch (error) {
-        console.error('unsubscribe verified badge error:', error);
-
-        return res.status(error.statusCode || 500).json({
-            success: false,
-            message: error?.message || 'Failed to unsubscribe verified badge.'
-        });
-    }
+    return unsubscribePaymentPlan(req, res);
 }
 
 function isVerifiedBadgeActiveState(badge = {}) {
@@ -2621,7 +2533,10 @@ function buildPaymentPlanSubscriptionItem({ plan = {}, badge = {}, payment = nul
         paymentStatus: cleanLower(badge.paymentStatus || payment?.status || ''),
         activatedAt: cleanText(badge.activatedAt || badge.approvedAt || ''),
         expiresAt: cleanText(badge.expiresAt || ''),
-        cancelledAt: cleanText(badge.cancelledAt || badge.unsubscribedAt || ''),
+        cancelledAt: cleanText(badge.cancelledAt || ''),
+        cancelAtPeriodEnd: badge.cancelAtPeriodEnd === true,
+        renewalEndsAt: cleanText(badge.renewalEndsAt),
+        canStopRenewal: badge.provider === 'stripe' && badge.billingPlan === 'monthly',
         unsubscribeEndpoint: `/api/payments/subscriptions/${encodeURIComponent(plan.division)}/unsubscribe`,
         checkoutEndpoint: `/api/payments/badges/${encodeURIComponent(plan.division)}/checkout-session`,
         checkoutMethod: 'POST',
@@ -2648,7 +2563,7 @@ function buildPaymentPlanSubscriptionItem({ plan = {}, badge = {}, payment = nul
                     'Premium strategic identity inside Federation'
                 ],
             billingNote: `${plan.code} is billed monthly unless another billing option is selected later.`,
-            cancellationNote: 'You can unsubscribe from Dashboard Settings. Access connected to the subscription will be deactivated after cancellation.'
+            cancellationNote: 'This stops the next Stripe renewal. Your badge and included access stay active until the date shown in Active until.'
         },
         ...(plan.division === 'academy' ? {
             unlocksLearnFrom: active,
@@ -2966,180 +2881,115 @@ async function listMySubscriptions(req, res) {
 }
 
 async function unsubscribePaymentPlan(req, res) {
+    res.set('Cache-Control', 'private, no-store');
     try {
         const viewer = getViewer(req);
         const plan = getVerifiedBadgePlan(req.params.division || req.body?.division);
-
-        if (!viewer.id) {
-            return res.status(401).json({
-                success: false,
-                message: 'Unauthorized.'
-            });
-        }
-
-        if (!plan) {
-            return res.status(400).json({
-                success: false,
-                message: 'Invalid subscription division. Use academy or federation.'
-            });
-        }
+        if (!viewer.id) return res.status(401).json({ success: false, message: 'Unauthorized.' });
+        if (!plan) return res.status(400).json({ success: false, message: 'Invalid subscription division.' });
 
         const userRef = firestore.collection('users').doc(viewer.id);
         const userSnap = await userRef.get();
-
-        if (!userSnap.exists) {
-            return res.status(404).json({
-                success: false,
-                message: 'User account not found.'
-            });
-        }
+        if (!userSnap.exists) return res.status(404).json({ success: false, message: 'User account not found.' });
 
         const userData = userSnap.data() || {};
-        const badges = userData.verificationBadges && typeof userData.verificationBadges === 'object'
-            ? userData.verificationBadges
-            : {};
+        const merged = await loadVerifiedBadgeStatusesSupabaseMerged(viewer, userData);
+        const currentBadge = merged[plan.division] || {};
+        if (currentBadge.provider !== 'stripe' || currentBadge.billingPlan !== 'monthly' ||
+            !isVerifiedBadgeActiveState(currentBadge) || currentBadge.paymentStatus !== 'paid') {
+            return res.status(409).json({ success: false, message: 'Only an active monthly Stripe badge can be cancelled here.' });
+        }
 
-        const currentBadge = badges[plan.division] && typeof badges[plan.division] === 'object'
-            ? badges[plan.division]
-            : {};
-
-        const wasActive = isVerifiedBadgeActiveState(currentBadge);
-        const nowIso = new Date().toISOString();
-        const payments = await paymentLedgerRepo.listPaymentsForUser(viewer.id, 120).catch((error) => {
-            console.error('unsubscribe payment plan ledger lookup error:', error);
-            return [];
-        });
-
-        const matchedPayment = findVerifiedBadgePaymentForPlan(payments, plan, currentBadge, viewer);
-
-        const paymentLedgerId = cleanText(currentBadge.paymentLedgerId || matchedPayment?.id || '');
-        const provider = cleanLower(currentBadge.provider || matchedPayment?.provider || 'manual');
-        const providerSubscriptionId = cleanText(
-            currentBadge.providerSubscriptionId ||
-            currentBadge.stripeSubscriptionId ||
-            matchedPayment?.providerSubscriptionId ||
-            matchedPayment?.metadata?.providerSubscriptionId ||
-            matchedPayment?.metadata?.stripeSubscriptionId ||
-            ''
-        );
-
-        let providerCancellation = null;
-
-        if (providerSubscriptionId && provider === 'stripe') {
-            const stripe = getBadgeStripeClient();
-
-            try {
-                providerCancellation = await stripe.subscriptions.cancel(providerSubscriptionId);
-            } catch (stripeError) {
-                console.error('stripe subscription cancellation error:', stripeError);
-
-                return res.status(502).json({
-                    success: false,
-                    message: stripeError?.message || 'Stripe subscription cancellation failed.'
-                });
+        const paymentLedgerId = cleanText(currentBadge.paymentLedgerId);
+        let subscriptionId = cleanText(currentBadge.providerSubscriptionId || currentBadge.stripeSubscriptionId);
+        if (paymentLedgerId && !subscriptionId) {
+            const payment = await paymentLedgerRepo.getPaymentRecordById(paymentLedgerId);
+            if (payment?.id === paymentLedgerId && payment.payerUid === viewer.id &&
+                payment.sourceDivision === plan.division && payment.sourceFeature === 'verified_badge' &&
+                payment.provider === 'stripe') {
+                subscriptionId = cleanText(payment.metadata?.stripeSubscriptionId || payment.providerSubscriptionId || payment.metadata?.providerSubscriptionId);
             }
         }
-
-        const nextBadge = {
-            ...currentBadge,
-            active: false,
-            status: 'cancelled',
-            subscriptionStatus: 'cancelled',
-            paymentStatus: cleanLower(currentBadge.paymentStatus || '') === 'paid'
-                ? 'paid_cancelled'
-                : 'cancelled',
-            division: plan.division,
-            code: plan.code,
-            amountMonthly: toNumber(currentBadge.amountMonthly || plan.amountMonthly, plan.amountMonthly),
-            currency: cleanText(currentBadge.currency || plan.currency || 'USD').toUpperCase() || 'USD',
-            interval: cleanText(currentBadge.interval || plan.interval || 'month'),
-            asset: cleanText(currentBadge.asset || plan.asset),
-            cancelledAt: nowIso,
-            unsubscribedAt: nowIso,
-            deactivatedAt: nowIso,
-            updatedAt: nowIso,
-            unsubscribedBy: viewer.id,
-            providerCancellationId: cleanText(providerCancellation?.id || '')
+        const currentPointer = userData.verificationBadges?.[plan.division];
+        const samePaidBadge = (badge) => {
+            const linkedSubscription = cleanText(badge?.providerSubscriptionId || badge?.stripeSubscriptionId);
+            return badge?.paymentLedgerId === paymentLedgerId && badge?.provider === 'stripe' &&
+                (!linkedSubscription || linkedSubscription === subscriptionId) &&
+                isVerifiedBadgeActiveState(badge) && badge?.paymentStatus === 'paid' && badge?.billingPlan === 'monthly';
         };
-
-        await userRef.set({
-            verificationBadges: {
-                [plan.division]: nextBadge
-            },
-            updatedAt: nowIso
-        }, { merge: true });
-
-        await syncVerifiedBadgeStatusToSupabase({
+        if (!samePaidBadge(currentPointer)) {
+            return res.status(409).json({ success: false, message: 'The active badge changed. Refresh Settings before trying again.' });
+        }
+        const scheduled = await scheduleStripeBadgeCancellation({
+            stripe: getBadgeStripeClient(),
+            subscriptionId,
             userId: viewer.id,
-            userData,
-            viewer,
             division: plan.division,
-            badge: nextBadge
+            paymentLedgerId,
+            live: process.env.NODE_ENV === 'production',
+            paidUntil: currentBadge.expiresAt
         });
 
-        if (paymentLedgerId) {
-            await paymentLedgerRepo.upsertPaymentRecord({
-                id: paymentLedgerId,
-                sourceDivision: plan.division,
-                sourceFeature: plan.sourceFeature,
-                sourceRecordId: `${viewer.id}_${plan.division}`,
-
-                payerUid: viewer.id,
-                payerEmail: viewer.email,
-                payerName: viewer.name,
-
-                provider,
-                providerOptions: ['stripe', 'oxapay', 'manual'],
-                providerPaymentId: cleanText(currentBadge.providerPaymentId),
-                providerStatus: 'user_unsubscribed',
-
-                status: 'cancelled',
-                paymentMethod: cleanText(currentBadge.paymentMethod || 'manual'),
-
-                amount: toNumber(currentBadge.amountMonthly || plan.amountMonthly, plan.amountMonthly),
-                currency: cleanText(currentBadge.currency || plan.currency || 'USD').toUpperCase() || 'USD',
-
-                platformCommissionAmount: toNumber(currentBadge.amountMonthly || plan.amountMonthly, plan.amountMonthly),
-                operatorPayoutAmount: 0,
-
-                metadata: {
-                    badgeDivision: plan.division,
-                    badgeCode: plan.code,
-                    badgeAsset: plan.asset,
-                    badgePublicName: plan.publicName,
-                    billingInterval: plan.interval,
-                    userId: viewer.id,
-                    userEmail: viewer.email,
-                    userName: viewer.name,
-                    unsubscribedAt: nowIso,
+        // Do not mark a paid ledger row cancelled or revoke the entitlement here.
+        let nextBadge;
+        let syncPending = false;
+        try {
+            nextBadge = await firestore.runTransaction(async (tx) => {
+                const latest = await tx.get(userRef);
+                const badge = latest.data()?.verificationBadges?.[plan.division];
+                if (!samePaidBadge(badge)) throw Error('YHU badge changed while scheduling cancellation.');
+                const nowIso = new Date().toISOString();
+                const mostRecentExpiry = Date.parse(badge.expiresAt);
+                const verifiedExpiry = Date.parse(scheduled.expiresAt);
+                const expiry = Number.isFinite(mostRecentExpiry) ? Math.min(mostRecentExpiry, verifiedExpiry) : verifiedExpiry;
+                const updated = {
+                    ...badge,
+                    providerSubscriptionId: subscriptionId,
+                    cancelAtPeriodEnd: true,
+                    renewalEndsAt: scheduled.renewalEndsAt,
+                    expiresAt: new Date(expiry).toISOString(),
+                    unsubscribedAt: badge.unsubscribedAt || nowIso,
                     unsubscribedBy: viewer.id,
-                    previousBadgeStatus: cleanText(currentBadge.status),
-                    providerSubscriptionId,
-                    providerCancellationId: cleanText(providerCancellation?.id || '')
-                }
-            }).catch((ledgerError) => {
-                console.error('unsubscribe payment ledger update error:', ledgerError);
+                    updatedAt: nowIso
+                };
+                tx.set(userRef, { verificationBadges: { [plan.division]: updated }, updatedAt: nowIso }, { merge: true });
+                return updated;
             });
+
+            const synced = await syncVerifiedBadgeStatusToSupabase({
+                userId: viewer.id, userData, viewer, division: plan.division, badge: nextBadge
+            });
+            syncPending = !synced;
+        } catch (syncError) {
+            syncPending = true;
+            console.error('Stripe badge cancellation confirmed; YHU settings sync pending:', syncError);
         }
 
-        const snapshot = await buildMySubscriptionsSnapshot(viewer);
-
+        let snapshot;
+        if (!syncPending) {
+            try {
+                snapshot = await buildMySubscriptionsSnapshot(viewer);
+            } catch (_) {
+                syncPending = true;
+            }
+        }
         return res.json({
             success: true,
-            message: wasActive
-                ? `${plan.code} subscription unsubscribed.`
-                : `${plan.code} subscription was already inactive.`,
+            message: syncPending
+                ? 'Stripe confirmed that renewal is off. Settings has not finished updating.'
+                : 'Renewal is off. Your badge and access stay active until the date shown.',
             division: plan.division,
-            badge: nextBadge,
-            providerCancellation,
-            snapshot
+            cancelAtPeriodEnd: true,
+            expiresAt: nextBadge?.expiresAt || scheduled.expiresAt,
+            ...(snapshot ? { snapshot } : {})
         });
     } catch (error) {
-        console.error('unsubscribe payment plan error:', error);
-
-        return res.status(error.statusCode || 500).json({
+        console.error('schedule verified badge cancellation error:', error);
+        const expected = [409, 503].includes(error.statusCode);
+        return res.status(expected ? error.statusCode : 502).json({
             success: false,
-            message: error?.message || 'Failed to unsubscribe payment plan.'
+            message: error.statusCode === 409 ? error.message :
+                'Stripe cancellation could not be confirmed. Your YHU access was not changed. Try again or contact YHU support.'
         });
     }
 }

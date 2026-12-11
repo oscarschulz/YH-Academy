@@ -7063,7 +7063,8 @@ async function syncStripeRecurringEntitlementFromMetadata({
     expiresAt = '',
     invoiceId = '',
     customerId = '',
-    eventType = ''
+    eventType = '',
+    cancelAtPeriodEnd = false
 } = {}) {
     const kind =
         sanitizeText(
@@ -7173,6 +7174,20 @@ async function syncStripeRecurringEntitlementFromMetadata({
             return false;
         }
 
+        const division = normalizeYHVerifiedBadgeDivision(metadata.badgeDivision);
+        const owner = sanitizeText(metadata.userId);
+        if (!owner || payment.payerUid !== owner || !division || payment.sourceDivision !== division ||
+            payment.provider !== 'stripe' || !subscriptionId) return false;
+
+        // A period-end update is not a renewal payment. Preserve the paid record
+        // and the precisely bounded entitlement written by the unsubscribe route.
+        if (eventType === 'customer.subscription.updated' && cancelAtPeriodEnd) return true;
+        const userSnap = await firestore.collection('users').doc(owner).get();
+        const current = userSnap.exists ? userSnap.data()?.verificationBadges?.[division] : null;
+        const currentSubscriptionId = sanitizeText(current?.providerSubscriptionId || current?.stripeSubscriptionId);
+        if (currentSubscriptionId && currentSubscriptionId !== subscriptionId) return true;
+        if (current?.cancelAtPeriodEnd === true && currentSubscriptionId === subscriptionId) return true;
+
         await syncYHVerifiedBadgePaymentStatus(
             payment,
             cleanEntitlementStatus,
@@ -7257,8 +7272,19 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
 
                 if (paymentLedgerId && session.payment_status === 'paid') {
                     const payment = await resolveYHVerifiedBadgePaymentFromWebhook(paymentLedgerId, '');
+                    const checkoutSubscription = getStripeExpandableId(session.subscription);
+                    let alreadyScheduled = false;
+                    if (payment && checkoutSubscription && payment.payerUid === sanitizeText(metadata.userId) &&
+                        payment.sourceDivision === normalizeYHVerifiedBadgeDivision(metadata.badgeDivision)) {
+                        const owner = await firestore.collection('users').doc(payment.payerUid).get();
+                        const badge = owner.exists ? owner.data()?.verificationBadges?.[payment.sourceDivision] : null;
+                        alreadyScheduled = badge?.cancelAtPeriodEnd === true &&
+                            badge?.providerSubscriptionId === checkoutSubscription &&
+                            badge?.paymentLedgerId === paymentLedgerId;
+                    }
 
-                    if (payment) {
+                    // A delayed checkout replay must not move a scheduled badge's paid-through date.
+                    if (payment && !alreadyScheduled) {
                         await syncYHVerifiedBadgePaymentStatus(payment, 'paid', {
                             provider: 'stripe',
                             providerPaymentId: sanitizeText(session.subscription || session.payment_intent || session.id),
@@ -7579,7 +7605,9 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
                         ),
 
                     eventType:
-                        event.type
+                        event.type,
+                    cancelAtPeriodEnd:
+                        subscription.cancel_at_period_end === true
                 });
             }
         }

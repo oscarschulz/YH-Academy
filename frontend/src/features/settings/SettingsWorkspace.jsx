@@ -114,9 +114,12 @@ function SubscriptionCard({
       'federation',
     ].includes(division)
 
+  const renewalOff = verifiedBadge && active && item.cancelAtPeriodEnd === true
   const canUnsubscribe =
     active &&
     !included &&
+    !renewalOff &&
+    (!verifiedBadge || item.canStopRenewal === true) &&
     Boolean(
       unsubscribeEndpoint,
     )
@@ -198,7 +201,9 @@ function SubscriptionCard({
       </div>
 
       <div className="yh-dashboard-settings-subscription-actions">
-        {canUnsubscribe ? (
+        {renewalOff ? (
+          <span>Renewal off</span>
+        ) : canUnsubscribe ? (
           <button
             type="button"
             className="btn-secondary yh-dashboard-settings-unsubscribe-btn"
@@ -1643,7 +1648,7 @@ returnTo:
                   </span>
 
                   <small>
-                    Active subscriptions show an unsubscribe button. Inactive plans are shown for visibility.
+                    When you turn off Stripe renewal, your badge stays active until the date shown.
                   </small>
                 </div>
 
