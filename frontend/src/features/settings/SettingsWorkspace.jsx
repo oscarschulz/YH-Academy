@@ -10,6 +10,7 @@ import {
 import { apiFetch } from '../../services/api/apiClient'
 import { createPortal } from 'react-dom'
 import StripeBadgeReturnStatus from './StripeBadgeReturnStatus.jsx'
+import BadgeUnsubscribeDialog from './BadgeUnsubscribeDialog.jsx'
 
 function SubscriptionCard({
   item,
@@ -208,11 +209,7 @@ function SubscriptionCard({
             type="button"
             className="btn-secondary yh-dashboard-settings-unsubscribe-btn"
             disabled={busy}
-            onClick={() =>
-              onUnsubscribe(
-                item,
-              )
-            }
+            onClick={(event) => onUnsubscribe(item, event.currentTarget)}
           >
             {busy
               ? 'Working...'
@@ -315,6 +312,8 @@ export default function SettingsWorkspace({
     passwordBusy,
     setPasswordBusy,
   ] = useState(false)
+
+  const [unsubscribeDialog, setUnsubscribeDialog] = useState(null)
 
   const [
     deleteOpen,
@@ -963,8 +962,19 @@ export default function SettingsWorkspace({
       }
     }
 
+  const requestUnsubscribe = (item, trigger) => {
+    if (planKey(item) === 'verified_badge' &&
+      ['academy', 'federation'].includes(planDivision(item))) {
+      setUnsubscribeDialog({ item, trigger })
+      return
+    }
+    if (window.confirm(subscriptionConfirmationText(item, 'unsubscribe'))) {
+      void unsubscribe(item)
+    }
+  }
+
   const unsubscribe =
-    async (item) => {
+    async (item, fromBadgeDialog = false) => {
       const endpoint =
         planUnsubscribeEndpoint(
           item,
@@ -974,21 +984,9 @@ export default function SettingsWorkspace({
         planCode(item)
 
       if (!endpoint) {
-        onToast?.(
-          'Missing unsubscribe endpoint for this subscription.',
-          'error',
-        )
-        return
-      }
-
-      if (
-        !window.confirm(
-          subscriptionConfirmationText(
-            item,
-            'unsubscribe',
-          ),
-        )
-      ) {
+        const message = 'Missing unsubscribe endpoint for this subscription.'
+        if (fromBadgeDialog) throw new Error(message)
+        onToast?.(message, 'error')
         return
       }
 
@@ -1017,7 +1015,7 @@ export default function SettingsWorkspace({
           )
         }
 
-        await refreshSettingsAfterMutation()
+        await refreshSettingsAfterMutation().catch(() => {})
 
         onToast?.(
           result?.message ||
@@ -1025,6 +1023,7 @@ export default function SettingsWorkspace({
           'success',
         )
       } catch (error) {
+        if (fromBadgeDialog) throw error
         onToast?.(
           error?.message ||
             'Failed to unsubscribe.',
@@ -1695,9 +1694,7 @@ returnTo:
                             onSubscribe={
                               subscribe
                             }
-                            onUnsubscribe={
-                              unsubscribe
-                            }
+                            onUnsubscribe={requestUnsubscribe}
                             onBadgeAvail={
                               openBadge
                             }
@@ -1934,6 +1931,16 @@ returnTo:
             </form>
           </div>
         </div>
+      )}
+
+      {unsubscribeDialog && (
+        <BadgeUnsubscribeDialog
+          code={planCode(unsubscribeDialog.item)}
+          activeUntil={formatDate(subscriptionExpiry(unsubscribeDialog.item))}
+          trigger={unsubscribeDialog.trigger}
+          onDismiss={() => setUnsubscribeDialog(null)}
+          onConfirm={() => unsubscribe(unsubscribeDialog.item, true)}
+        />
       )}
 
       {deleteOpen && (

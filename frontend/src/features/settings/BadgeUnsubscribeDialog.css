@@ -1,0 +1,38 @@
+.yh-dashboard-profile-modal-card.yh-badge-unsubscribe-dialog {
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  color: var(--yhu-web-text);
+  overflow: auto;
+}
+
+.yh-badge-unsubscribe-dialog:not([open]) {
+  display: none;
+}
+
+.yh-badge-unsubscribe-dialog::backdrop {
+  background: rgba(2, 6, 23, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+.yh-badge-unsubscribe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .75rem;
+  padding: 1.125rem 1.5rem;
+}
+
+.yh-badge-unsubscribe-error {
+  color: var(--yhu-web-text);
+  border-inline-start: 3px solid #f87171;
+  margin: 1rem 1.5rem 0;
+  padding-inline-start: .75rem;
+}
+
+@media (max-width: 420px) {
+  .yh-badge-unsubscribe-actions > button {
+    width: 100%;
+  }
+}
