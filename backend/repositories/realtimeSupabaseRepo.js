@@ -1652,7 +1652,46 @@ async function getBootstrap(userId) {
     };
 }
 
-async function enrichRoomForViewer(room = {}, viewerId = '') {
+function getDirectRoomPeerId(room, viewerId) {
+    if (sanitizeText(room.room_type || room.type).toLowerCase() !== 'dm' || !viewerId) return '';
+    const ids = safeArray(room.member_ids).map(normalizeUserId).filter(Boolean);
+    return ids.includes(viewerId) ? ids.find(id => id !== viewerId) || '' : '';
+}
+
+async function loadAcademyDirectRoomAvatars(rooms, viewerId) {
+    const ids = [...new Set(rooms.map(room => getDirectRoomPeerId(room, viewerId)).filter(Boolean))];
+    if (!ids.length) return new Map();
+
+    try {
+        // Existing profile mirror, selected only for peers in the viewer's visible DMs.
+        // Project the removal flag, not the rest of the profile JSON.
+        const { data, error } = await yhuSupabaseAdmin
+            .from('yhu_academy_member_profiles')
+            .select('user_id,avatar,profile_photo,photo_url,removed:data->profile_avatar_removed')
+            .in('user_id', ids)
+            .abortSignal(AbortSignal.timeout(1200));
+        if (error) return new Map();
+
+        const requested = new Set(ids);
+        const avatars = new Map();
+        for (const profile of safeArray(data)) {
+            const id = normalizeUserId(profile.user_id);
+            if (!requested.has(id)) continue;
+            if (profile.removed === true) {
+                avatars.set(id, '');
+            } else {
+                const avatar = [profile.avatar, profile.profile_photo, profile.photo_url].map(value => sanitizeText(value)).find(Boolean);
+                if (avatar) avatars.set(id, avatar);
+            }
+        }
+        return avatars;
+    } catch {
+        // The photo lookup is optional. Never fail to open the inbox over it.
+        return new Map();
+    }
+}
+
+async function enrichRoomForViewer(room = {}, viewerId = '', academyAvatarLookup = new Map()) {
     const normalizedViewerId = normalizeUserId(viewerId);
     const memberIds = safeArray(room.member_ids)
         .map((value) => normalizeUserId(value))
@@ -1675,13 +1714,17 @@ async function enrichRoomForViewer(room = {}, viewerId = '') {
     const roomType = sanitizeText(room.room_type || room.type || 'group').toLowerCase();
 
     if (roomType === 'dm') {
-        const recipient = participantSummaries[0] || null;
-        const recipientId = sanitizeText(recipient?.id || otherMemberIds[0]);
+        const recipientId = getDirectRoomPeerId(room, normalizedViewerId);
+        const recipient = participantSummaries.find(user => normalizeUserId(user.id) === recipientId) || null;
         const recipientName =
             sanitizeText(recipient?.display_name || recipient?.fullName || recipient?.username) ||
             sanitizeText(room.name) ||
             'Direct Message';
-        const recipientAvatar = sanitizeText(recipient?.avatar);
+        const recipientDoc = recipientId ? participantDocs[otherMemberIds.indexOf(recipientId)] : null;
+        const academyAvatars = await academyAvatarLookup;
+        const recipientAvatar = academyAvatars.has(recipientId)
+            ? academyAvatars.get(recipientId)
+            : recipientDoc?.profile_avatar_removed === true ? '' : sanitizeText(recipient?.avatar);
 
         return {
             ...room,
@@ -2358,11 +2401,13 @@ async function getRooms(userId) {
             )
             .slice(0, 100);
 
+    const academyAvatars = loadAcademyDirectRoomAvatars(rooms, normalizedUserId);
     return Promise.all(
         rooms.map((room) =>
             enrichRoomForViewer(
                 room,
-                normalizedUserId
+                normalizedUserId,
+                academyAvatars
             )
         )
     );
