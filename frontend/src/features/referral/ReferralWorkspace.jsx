@@ -1,7 +1,6 @@
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
 import '../../app/MemberWorkspaces.css'
-import UniverseLoading from '../../app/UniverseLoading'
 import { readCache, writeCache, formatMoney, formatDate, getDisplayName, getStatusLabel, getStatusTone } from './referralUtils.js'
 import { startTransition,
   useCallback,
@@ -337,11 +336,8 @@ export default function ReferralWorkspace({
               </button>
             </div>
 
-            <div className="yh-universe-referral-list">
-              {loading &&
-              !referrals.length ? (
-                <UniverseLoading title="Loading recent referrals…" variant="panel" />
-              ) : !referrals.length ? (
+            <div className="yh-universe-referral-list" aria-busy={loading}>
+              {!referrals.length && loading ? null : !referrals.length ? (
                 <div className="yh-universe-referral-empty"><YHUText value={"No referrals yet. Copy your link and invite your first member into YH Universe."} /></div>
               ) : (
                 referrals
