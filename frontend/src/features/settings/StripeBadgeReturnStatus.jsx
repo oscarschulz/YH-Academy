@@ -28,7 +28,7 @@ function requestBadgeConfirmation(division, payment, sessionId) {
   return task
 }
 
-export function readStripeBadgeReturn(search) {
+function readStripeBadgeReturn(search) {
   const params = new URLSearchParams(search)
   const division = params.get('division')
   const payment = params.get('payment') || ''
