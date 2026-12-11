@@ -1,0 +1,57 @@
+/* Dark controls only. The router keeps Dashboard and its own tools untouched.
+   Scope to the document, not a workspace wrapper, to cover portal dialogs. */
+:root[data-yhu-appearance="dark"][data-yhu-dark-outside-dashboard="true"] {
+  --yhu-action-edge-dark: #c89343;
+  --yhu-action-edge-hover-dark: #f0cd82;
+}
+
+:root[data-yhu-appearance="dark"][data-yhu-dark-outside-dashboard="true"] body :is(
+  button, [role="button"], [role="tab"],
+  input:is([type="button"], [type="submit"], [type="reset"]),
+  a:is(.btn, .btn-primary, .btn-secondary, .yh-react-btn-primary, .yh-react-btn-secondary,
+       .yhu-member-primary, .yhu-member-secondary, .yhu-plaza-spa-dashboard-link, .button,
+       [class*="-button--"]),
+  details > summary
+):not([hidden], [class~="sr-only"], [class~="visually-hidden"]) {
+  box-sizing: border-box;
+  border: 1px solid var(--yhu-action-edge-dark) !important;
+}
+
+:root[data-yhu-appearance="dark"][data-yhu-dark-outside-dashboard="true"] body :is(
+  button, [role="button"], [role="tab"],
+  input:is([type="button"], [type="submit"], [type="reset"]),
+  a:is(.btn, .btn-primary, .btn-secondary, .yh-react-btn-primary, .yh-react-btn-secondary,
+       .yhu-member-primary, .yhu-member-secondary, .yhu-plaza-spa-dashboard-link, .button,
+       [class*="-button--"]),
+  details > summary
+):not([hidden], [class~="sr-only"], [class~="visually-hidden"]):hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--yhu-action-edge-hover-dark) !important;
+}
+
+:root[data-yhu-appearance="dark"][data-yhu-dark-outside-dashboard="true"] body :is(
+  button, [role="button"], [role="tab"],
+  input:is([type="button"], [type="submit"], [type="reset"]),
+  a:is(.btn, .btn-primary, .btn-secondary, .yh-react-btn-primary, .yh-react-btn-secondary,
+       .yhu-member-primary, .yhu-member-secondary, .yhu-plaza-spa-dashboard-link, .button,
+       [class*="-button--"]),
+  details > summary
+):not([hidden], [class~="sr-only"], [class~="visually-hidden"]):is(:disabled, [aria-disabled="true"]) {
+  border-style: dashed !important;
+}
+
+:root[data-yhu-appearance="dark"][data-yhu-dark-outside-dashboard="true"] body :is(
+  button, [role="button"], [role="tab"],
+  input:is([type="button"], [type="submit"], [type="reset"]),
+  a:is(.btn, .btn-primary, .btn-secondary, .yh-react-btn-primary, .yh-react-btn-secondary,
+       .yhu-member-primary, .yhu-member-secondary, .yhu-plaza-spa-dashboard-link, .button,
+       [class*="-button--"]),
+  details > summary
+):not([hidden], [class~="sr-only"], [class~="visually-hidden"]):focus-visible {
+  outline: 2px solid var(--yhu-action-edge-hover-dark);
+  outline-offset: 2px;
+}
+
+/* Match Bright Mode: the Universe masthead is branding, not a boxed control. */
+:root[data-yhu-appearance="dark"][data-yhu-dark-outside-dashboard="true"] body .yhu-dashboard-global-header .yhu-global-nav > .yhu-nav-brand {
+  border: 0 !important;
+}

@@ -1,0 +1,43 @@
+/* Neutral surfaces in the shared Dark Mode. Dashboard and Bright Mode retain their original tokens. */
+:root[data-yhu-appearance="dark"][data-yhu-dark-outside-dashboard="true"] {
+  --yhu-glass-panel: var(--yhu-web-surface);
+  --yhu-glass-panel-in-progress: var(--yhu-web-hover);
+  --yhu-dialog-surface: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface));
+}
+
+/* Older card renderers still specify their own blue/green fill.
+   Keep artwork, text, badges, and colored status indicators separate. */
+:root[data-yhu-appearance="dark"][data-yhu-dark-outside-dashboard="true"] body :is(
+  .yh-federation-badge-payment-card,
+  .yhae-hero,
+  .yhae-hero aside,
+  .yhae-real-card[data-mission-status="completed"],
+  .yhae-playbook-card.is-selected,
+  .yhae-warning-panel,
+  .yhae-ai-status-panel,
+  .yhae-full-mission-detail section,
+  .academy-roadmap-loading-card,
+  .yhu-video-tile,
+  .roadmap-clean-shell .roadmap-mission-day-card.is-current,
+  .yhu-wallet-stat-card,
+  .yhu-wallet-panel,
+  .yhu-wallet-method-card,
+  .yhu-wallet-ledger-card,
+  .yhu-wallet-division-card,
+  .yhu-legal-doc article,
+  .yhu-legal-doc--safety .card,
+  .collections-stat-card,
+  .collections-card:not(.is-mission-playbook),
+  .nurture-page :is(.card, .mentor-pack-card, .ai-nurture-v2-card, .source-discovery-card,
+    .batch-history-card, .source-detail-card, .source-detail-score, .source-detail-evidence-card)
+) {
+  background: var(--yhu-web-surface);
+}
+
+:root[data-yhu-appearance="dark"][data-yhu-dark-outside-dashboard="true"] body :is(
+  .roadmap-clean-shell .roadmap-mission-day-card.is-current,
+  .yhae-playbook-card.is-selected,
+  .collections-card:not(.is-mission-playbook):is(:hover, .is-selected)
+) {
+  background: var(--yhu-web-hover);
+}
