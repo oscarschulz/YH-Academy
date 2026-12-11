@@ -176,7 +176,7 @@ export default function FederationReferralsWorkspace({
   if (loading) {
     return (
       <section className="yh-dashboard-react-workspace yh-federation-referrals-react-workspace yhu-fed-workspace-loading">
-        <UniverseLoading title="Loading Federation referrals..." embedded />
+        <UniverseLoading title="Loading Federation referrals..." variant="stage" />
       </section>
     )
   }

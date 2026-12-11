@@ -416,7 +416,7 @@ export default function FederationDirectoryWorkspace({
   if (loading) {
     return (
       <section className="yh-dashboard-react-workspace yh-federation-directory-react-workspace yhu-fed-workspace-loading">
-        <UniverseLoading title="Loading Federation Directory..." embedded />
+        <UniverseLoading title="Loading Federation Directory..." variant="stage" />
       </section>
     )
   }

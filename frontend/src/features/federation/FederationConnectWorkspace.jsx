@@ -1139,7 +1139,7 @@ export default function FederationConnectWorkspace({
   if (loading) {
     return (
       <section className="yh-dashboard-react-workspace yh-federation-connect-react-workspace yhu-fed-workspace-loading">
-        <UniverseLoading title="Loading Federation Connect..." embedded />
+        <UniverseLoading title="Loading Federation Connect..." variant="stage" />
       </section>
     )
   }

@@ -591,7 +591,7 @@ export default function FederationDealRoomsWorkspace({
   if (loading) {
     return (
       <section className="yh-dashboard-react-workspace yh-federation-deal-rooms-react-workspace yhu-fed-workspace-loading">
-        <UniverseLoading title="Loading Federation Deal Rooms..." embedded />
+        <UniverseLoading title="Loading Federation Deal Rooms..." variant="stage" />
       </section>
     )
   }

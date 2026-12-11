@@ -1620,7 +1620,7 @@ export default function FederationCommandWorkspace({
   if (loading) {
     return (
       <section className="yh-dashboard-react-workspace yh-federation-command-react-workspace yhu-fed-workspace-loading">
-        <UniverseLoading title="Loading Federation Command..." embedded />
+        <UniverseLoading title="Loading Federation Command..." variant="stage" />
       </section>
     )
   }

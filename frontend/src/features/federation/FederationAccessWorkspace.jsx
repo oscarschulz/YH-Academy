@@ -820,7 +820,7 @@ export default function FederationAccessWorkspace({
   if (loading) {
     return (
       <section className="yh-dashboard-react-workspace yh-federation-access-react-workspace yhu-fed-workspace-loading">
-        <UniverseLoading title="Loading Federation access..." embedded />
+        <UniverseLoading title="Loading Federation access..." variant="stage" />
       </section>
     )
   }

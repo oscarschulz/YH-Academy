@@ -89,3 +89,20 @@
 :root[data-yhu-appearance="bright"] .yhu-universe-loading--panel .yhu-universe-loading-track span {
   background: linear-gradient(90deg, #79551e, #a76b20);
 }
+
+/* Use the original branded loader inside a workspace without covering the top navigation. */
+.yhu-universe-loading.yhu-universe-loading--stage {
+  position: static;
+  z-index: auto;
+  width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--yhu-web-text);
+}
+
+:root[data-yhu-appearance="bright"] .yhu-universe-loading.yhu-universe-loading--stage {
+  background: transparent;
+}

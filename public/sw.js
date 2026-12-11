@@ -1,4 +1,4 @@
-const CACHE = 'yhu-static-v2'
+const CACHE = 'yhu-static-v3'
 
 const PRECACHE = [
   '/manifest.webmanifest',
@@ -30,7 +30,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request
 
-  if (request.method !== 'GET') return
+  // Range requests are for chunks of a resource; do not serve or cache them as full files.
+  if (request.method !== 'GET' || request.headers.has('range')) return
 
   const url = new URL(request.url)
 
@@ -58,21 +59,26 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached
+  const store = caches.open(CACHE).catch(() => null)
+  const cached = store.then((cache) => cache?.match(request)).catch(() => null)
+  let copy
+  const network = cached.then(async (hit) => {
+    if (hit) return hit
+    const response = await fetch(request)
+    if (response.status === 200 && response.ok) {
+      try { copy = response.clone() } catch { /* Continue with the original response. */ }
+    }
+    return response
+  })
 
-      return fetch(request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone()
-
-          caches.open(CACHE).then((cache) => {
-            cache.put(request, copy)
-          })
-        }
-
-        return response
-      })
+  event.respondWith(network)
+  event.waitUntil(
+    network.then(async () => {
+      if (!copy) return
+      const cache = await store
+      if (cache) await cache.put(request, copy)
+    }).catch(() => {
+      // Storage failures should never block a valid network asset.
     })
   )
 })

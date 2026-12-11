@@ -1285,7 +1285,7 @@ export default function FederationRequestsWorkspace({
   if (loading) {
     return (
       <section className="yh-dashboard-react-workspace yh-federation-requests-react-workspace yhu-fed-workspace-loading">
-        <UniverseLoading title="Loading your Federation requests..." embedded />
+        <UniverseLoading title="Loading your Federation requests..." variant="stage" />
       </section>
     )
   }

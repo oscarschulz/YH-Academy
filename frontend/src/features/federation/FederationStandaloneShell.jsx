@@ -90,11 +90,7 @@ export default function FederationStandaloneShell({ sectionId, children }) {
     }
   }, [mobileMenuOpen, setMobileMenuOpen])
 
-  const goBack = () => {
-    const routerHistoryIndex = Number(window.history.state?.idx)
-    if (Number.isInteger(routerHistoryIndex) && routerHistoryIndex > 0) navigate(-1)
-    else navigate('/dashboard', { replace: true })
-  }
+  const goBack = () => navigate('/dashboard', { replace: true })
 
   if (stylesheetState !== 'ready') {
     return (
