@@ -15588,9 +15588,11 @@ app.post('/api/realtime/live-rooms/:roomId/join', requireApiUser, async (req, re
             roomId: req.params.roomId
         });
 
+        const userId = sanitizeText(req.user.id);
         return res.json({
             success: true,
-            room
+            room,
+            viewerCanEnd: Boolean(userId && userId === room.host_user_id)
         });
     } catch (error) {
         console.error('join live room error:', error);

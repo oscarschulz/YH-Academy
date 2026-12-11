@@ -911,6 +911,7 @@ export default function DashboardPage() {
         'business_chat',
         'plaza-business-chat',
         'plaza_business_chat',
+        'plazas-conversations',
       ].includes(
         normalized,
       )
@@ -967,12 +968,19 @@ export default function DashboardPage() {
 
     if (
       normalized === 'main-chat' ||
-      normalized === 'chat'
+      normalized === 'chat' ||
+      normalized === 'academy-post'
     ) {
       await openVerifiedNotificationWorkspace(
         'academy',
         'academy-community',
       )
+      return
+    }
+
+    if (['plaza-requests', 'plazas-requests', 'plaza-meetups', 'plazas-meetups', 'plaza-patron-desk', 'plazas-patron-desk'].includes(normalized)) {
+      const workspace = normalized.replace(/^plaza-/, 'plazas-')
+      await openVerifiedNotificationWorkspace('plazas', workspace)
       return
     }
 

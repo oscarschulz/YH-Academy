@@ -480,6 +480,7 @@ function DashboardNotificationSession({
                 '/api/realtime/notifications',
                 {
                   method: 'GET',
+                  cache: 'no-store',
                 },
               ),
 
@@ -487,6 +488,7 @@ function DashboardNotificationSession({
                 '/api/member/system-notifications',
                 {
                   method: 'GET',
+                  cache: 'no-store',
                 },
               ),
 
@@ -683,6 +685,7 @@ function DashboardNotificationSession({
       'focus',
       handleFocus,
     )
+    window.addEventListener('online', handleFocus)
 
     window.addEventListener(
       'message',
@@ -701,7 +704,7 @@ function DashboardNotificationSession({
             })
           }
         },
-        30000,
+        12000,
       )
 
     return () => {
@@ -724,6 +727,7 @@ function DashboardNotificationSession({
         'focus',
         handleFocus,
       )
+      window.removeEventListener('online', handleFocus)
 
       window.removeEventListener(
         'message',

@@ -1,3 +1,4 @@
+const { notifyPlazaInteraction } = require('../services/plazaInteractionNotifications');
 const { yhuSupabaseAdmin } = require('../../config/supabaseAdmin');
 const adminPlazaSupabaseRepo = require('./adminPlazaSupabaseRepo');
 const plazaEventLedgerSupabaseRepo = require('./plazaEventLedgerSupabaseRepo');
@@ -635,6 +636,23 @@ async function routePlazaRequest(requestId = '', body = {}, adminName = 'admin')
     },
     updated_at_source: nextData.updatedAt
   });
+
+  if (cleanLower(nextStatus) !== cleanLower(currentStatus)) {
+    await notifyPlazaInteraction({
+      kind: 'request-status', id: cleanId,
+      recipient: current.owner_user_id || data.authorId || data.authorFirebaseUid,
+      version: current.updated_at_source || data.updatedAt, state: nextStatus
+    });
+  }
+
+  const priorPatronId = cleanText(data.patronUserId);
+  const nextPatronId = cleanText(nextData.patronUserId);
+  if (nextPatronId && nextPatronId !== priorPatronId && cleanLower(nextStatus) !== 'draft') {
+    await notifyPlazaInteraction({
+      kind: 'patron-assignment', id: cleanId, recipient: nextPatronId,
+      version: current.updated_at_source || data.updatedAt, state: nextPatronId
+    });
+  }
 
   return await getAdminRequestById(cleanId);
 }

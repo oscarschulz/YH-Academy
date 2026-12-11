@@ -5301,9 +5301,9 @@ async function endLiveRoom({ userId, roomId } = {}) {
     if (!row) throw new Error('Live room not found.');
 
     const data = rowData(row);
-    const hostId = sanitizeText(data.host_user_id || data.hostUserId || row.owner_user_id);
+    const hostId = mapLiveRoomRow(row).host_user_id;
 
-    if (hostId && hostId !== normalizedUserId) {
+    if (!hostId || hostId !== normalizedUserId) {
         throw new Error('Only the host can end this live room.');
     }
 

@@ -4723,58 +4723,53 @@ function getFederationConnectionRequestNotificationMeta(request = {}, action = '
 
 async function appendFederationConnectionRequestNotificationToRequester(request = {}, action = 'status') {
   const requesterUid = cleanText(request.requesterUid);
+  const requestId = cleanText(request.id);
+  if (!requesterUid || !requestId) return false;
 
-  if (!requesterUid) return false;
-
-  const userRef = firestore.collection('users').doc(requesterUid);
-  const userSnap = await userRef.get();
-
-  if (!userSnap.exists) return false;
-
-  const user = userSnap.data() || {};
-  const nowIso = new Date().toISOString();
   const meta = getFederationConnectionRequestNotificationMeta(request, action);
-
+  const createdAt = cleanText(request.updatedAt) || new Date().toISOString();
+  const key = crypto.createHash('sha256').update(JSON.stringify([
+    requesterUid, requestId, action, request.status, createdAt
+  ])).digest('hex').slice(0, 40);
   const notification = {
-    id: `fedreq_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    id: 'fedreq_' + key,
     title: meta.title,
     text: meta.text,
-    message: meta.text,
-    body: meta.text,
     target: 'federation-requests',
-    targetType: 'federation-requests',
-    target_type: 'federation-requests',
-    targetId: cleanText(request.id || ''),
-    target_id: cleanText(request.id || ''),
+    targetId: requestId,
     color: meta.color,
     avatarStr: meta.avatarStr,
-    initial: meta.avatarStr,
     source: 'admin-federation-connect',
     notificationType: 'federation-connect-request',
-    requestId: cleanText(request.id || ''),
     requestStatus: cleanText(request.status || ''),
     isRead: false,
-    is_read: false,
-    read: false,
-    createdAt: nowIso,
-    created_at: nowIso
+    createdAt
   };
 
-  await userRef.set({
-    inProductReviewNotifications: prependUserInProductNotification(
-      user.inProductReviewNotifications,
-      notification
-    ),
-    updatedAt: nowIso
-  }, { merge: true });
-  /* PATCH: Admin User Notifications Supabase sync after Firestore write */
-  await syncAdminUserInProductNotificationsFromUserRef(userRef, 'admin:user-notification-write');
-  /* END PATCH: Admin User Notifications Supabase sync after Firestore write */
-    /* PATCH: Admin yhu_users Supabase safe write sync */
-    await syncAdminYhuUserToSupabase(userRef, 'admin:userRef-write');
-    /* END PATCH: Admin yhu_users Supabase safe write sync */
-
-  return true;
+  // The member bell reads this scoped store directly. A Supabase-only
+  // member should not need a legacy Firestore user document to be notified.
+  let saved;
+  try {
+    saved = await userNotificationsSupabaseRepo.upsertNotification(requesterUid, notification, {
+      source: 'admin:federation-connect',
+      sourceField: 'inProductReviewNotifications'
+    });
+  } catch (error) {
+    console.warn('Federation request notification not saved:', error?.message);
+    return false;
+  }
+  if (saved?.data && typeof global.yhEmitRealtimeNotification === 'function') {
+    try {
+      global.yhEmitRealtimeNotification(requesterUid, {
+        ...saved.data,
+        isRead: saved.is_read === true || saved.data.isRead === true,
+        readAt: saved.read_at_source || saved.data.readAt
+      }, 'member-system');
+    } catch (error) {
+      console.warn('Federation request notification live delivery skipped:', error?.message);
+    }
+  }
+  return Boolean(saved);
 }
 
 /* PATCH: Supabase Patron application admin review override v1 */

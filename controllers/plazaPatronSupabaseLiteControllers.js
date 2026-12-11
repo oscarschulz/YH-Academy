@@ -1,3 +1,4 @@
+const { notifyPlazaInteraction } = require('../backend/services/plazaInteractionNotifications');
 const patronRepo = require('../backend/repositories/plazaPatronSupabaseRepo');
 const regionsRepo = require('../backend/repositories/plazaDirectoryRegionsSupabaseRepo');
 const requestsRepo = require('../backend/repositories/plazaBridgeRequestsSupabaseRepo');
@@ -622,6 +623,15 @@ exports.updatePatronRoutedRequestStatus = async (
                         expectedUpdatedAt
                     }
                 );
+
+        if (cleanStatus(current.status) !== cleanStatus(status) &&
+            cleanStatus(request?.status) === cleanStatus(status)) {
+            await notifyPlazaInteraction({
+                kind: 'request-status', id: requestId,
+                recipient: current.authorId || current.authorFirebaseUid,
+                actor: viewer, version: expectedUpdatedAt, state: status
+            });
+        }
 
         return res.json({
             success: true,

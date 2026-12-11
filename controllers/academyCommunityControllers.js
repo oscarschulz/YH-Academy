@@ -110,6 +110,31 @@ async function createCommunityNotificationV1(
         return null;
     }
 }
+async function notifyAcademyReshareV1(viewer, post) {
+    // Only use the resolved original from the persisted share, never body-supplied recipient data.
+    const source = post?.share;
+    const recipient = sanitizeText(source?.sourceAuthorId);
+    if (!recipient || !post?.id || recipient === sanitizeText(viewer?.id)) return;
+    try {
+        const visible = await academyCommunityRepo.getFeedEngagementWatchIds(recipient, [source.sourcePostId, post.id]);
+        if (!visible.includes(source.sourcePostId) || !visible.includes(post.id)) return;
+        const actorName = getCommunityNotificationActorNameV1(viewer);
+        await createCommunityNotificationV1({
+            notificationId: `academy_post_share_${post.id}_${recipient}`,
+            userId: recipient,
+            notificationType: 'academy-post-share',
+            source: 'academy-community',
+            title: 'Your post was shared',
+            body: `${actorName} shared your Academy post.`,
+            target: 'academy-post',
+            targetId: source.sourcePostId,
+            avatarStr: getCommunityNotificationActorInitialV1(viewer),
+            createdAt: post.created_at
+        }, 'post-share notification');
+    } catch (error) {
+        console.warn('Academy share notification visibility check failed:', error?.message);
+    }
+}
 /* END PATCH: Academy community canonical notification producers v1 */
 
 exports.getFeed = async (req, res) => {
@@ -343,7 +368,10 @@ exports.createPost = async (req, res) => {
                             : null
                 });
 
-        if (post?.share?.sourcePostId) wakeAcademyFeedCounts(req, post.share.sourcePostId);
+        if (post?.share?.sourcePostId) {
+            wakeAcademyFeedCounts(req, post.share.sourcePostId);
+            await notifyAcademyReshareV1(viewer, post);
+        }
 
         try {
             await publicLandingEventsRepo

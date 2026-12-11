@@ -1093,6 +1093,11 @@ font-size: clamp(1.3rem, 2vw, 1.65rem);
   min-width: 0;
 }
 
+.yhu-academy-p1 .academy-feed-comment + .academy-feed-comment-form,
+.yhu-academy-p1 .academy-feed-comment > .roadmap-mission-actions + .academy-feed-comment-form {
+  margin-block-start: 10px;
+}
+
 .yhu-academy-p1 .academy-feed-comment-form
   .btn-primary {
   width: auto;

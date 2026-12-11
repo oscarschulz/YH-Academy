@@ -1,3 +1,4 @@
+const { notifyPlazaInteraction } = require('../backend/services/plazaInteractionNotifications');
 const bridgeRequestsRepo = require('../backend/repositories/plazaBridgeRequestsSupabaseRepo');
 
 function sanitizeText(value, fallback = '') {
@@ -1348,6 +1349,14 @@ exports.advanceRequestStatus = async (req, res) => {
                     expectedUpdatedAt
                 }
             );
+
+        if (sanitizeText(request?.status) === nextStatus) {
+            await notifyPlazaInteraction({
+                kind: 'request-status', id: requestId,
+                recipient: current.authorId || current.authorFirebaseUid,
+                actor: viewer, version: expectedUpdatedAt, state: nextStatus
+            });
+        }
 
         return res.json({
             success: true,

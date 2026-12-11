@@ -2201,12 +2201,6 @@ export default function AcademyVoiceWorkspace({
                   <YHUText value={"Join live conversations with Academy members or start your own room."} />
                 </p>
 
-                <small>
-                  <YHUText value={connected
-                    ? 'Realtime connected'
-                    : 'Connecting realtime...'} />
-                </small>
-
                 <div className="academy-voice-actions">
                 <button
                   type="button"
@@ -2352,7 +2346,7 @@ export default function AcademyVoiceWorkspace({
               {isHost && (
                 <button type="button" className="yhu-voice-control yhu-voice-control--exit"
                   disabled={ending} onClick={() => void endRoom()}>
-                  {ending ? 'Ending...' : 'End Room'}
+                  <YHUText value={ending ? 'Ending...' : 'End Live'} />
                 </button>
               )}
             </section>

@@ -1,3 +1,4 @@
+const { notifyPlazaInteraction } = require('../backend/services/plazaInteractionNotifications');
 const meetupsRepo = require('../backend/repositories/plazaMeetupsSupabaseRepo');
 const patronRepo = require('../backend/repositories/plazaPatronSupabaseRepo');
 const regionsRepo = require('../backend/repositories/plazaDirectoryRegionsSupabaseRepo');
@@ -885,6 +886,15 @@ exports.updatePatronMeetupStatus = async (
                                 .toISOString()
                     }
                 );
+
+        const priorPatronStatus = sanitizeText(currentMeetup.patronStatus || currentMeetup.raw?.patronStatus || 'none');
+        const savedPatronStatus = sanitizeText(meetup?.patronStatus || meetup?.raw?.patronStatus);
+        if (priorPatronStatus.toLowerCase() !== savedPatronStatus.toLowerCase() && savedPatronStatus) {
+            await notifyPlazaInteraction({
+                kind: 'meetup-status', id: meetupId, recipient: currentMeetup.hostId,
+                actor: viewer, version: currentMeetup.updatedAt, state: savedPatronStatus
+            });
+        }
 
         return res.json({
             success: true,

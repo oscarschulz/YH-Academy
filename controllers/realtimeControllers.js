@@ -414,6 +414,7 @@ exports.getNotifications = async (req, res) => {
                 );
             }).length;
 
+        res.set('Cache-Control', 'private, no-store');
         return res.json({
             success: true,
             notifications,
