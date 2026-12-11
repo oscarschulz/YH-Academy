@@ -149,11 +149,6 @@ export const WORKSPACES = {
     label: 'Business Chats',
   },
 
-  messages: {
-    id: 'messages',
-    label: 'Messages',
-  },
-
   profile: {
     id: 'profile',
     label: 'Profile',

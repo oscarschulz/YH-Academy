@@ -46,7 +46,6 @@ const MOBILE_NAV = [
 
 const MOBILE_COMMAND = [
   ['wallet', 'Wallet'],
-  ['messages', 'Messages'],
   ['business-chats', 'Business Chats'],
   ['referral', 'Referral'],
   ['my-contacts', 'My Contacts'],

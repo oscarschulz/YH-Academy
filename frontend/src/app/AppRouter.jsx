@@ -1,5 +1,6 @@
 import { YHUText as YHUStaticCopy } from "./YHUText.jsx"
 import UniverseLoading from './UniverseLoading'
+import { legacyDashboardMessagesTarget } from './academyMessagesPath.js'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 
@@ -43,6 +44,12 @@ function FederationLegacyCheckoutRedirect() {
   )
 }
 
+function DashboardOrAcademyMessagesRoute() {
+  const { pathname, search } = useLocation()
+  const target = legacyDashboardMessagesTarget(pathname, search)
+  return target ? <Navigate to={target} replace /> : <WorkspaceRoute workspaceId="dashboard" />
+}
+
 export default function AppRouter() {
   return (
     <Suspense
@@ -77,7 +84,7 @@ export default function AppRouter() {
 
       <Route
         path="/dashboard"
-        element={<WorkspaceRoute workspaceId="dashboard" />}
+        element={<DashboardOrAcademyMessagesRoute />}
       />
 
       <Route
@@ -113,7 +120,7 @@ export default function AppRouter() {
 
       <Route
         path="/messages"
-        element={<WorkspaceRoute workspaceId="messages" />}
+        element={<DashboardOrAcademyMessagesRoute />}
       />
 
       <Route

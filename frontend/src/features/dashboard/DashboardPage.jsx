@@ -9,7 +9,7 @@ import FederationApplicationModal from './FederationApplicationModal'
 import { getDashboardWorkspace } from './dashboardWorkspaceMap'
 import { getCachedDivisionAccessState, verifyDivisionAccess } from './dashboardAccess'
 import WalletWorkspace from '../wallet/WalletWorkspace'
-import MessagesWorkspace from '../messages/MessagesWorkspace'
+import { academyMessagesPath } from '../../app/academyMessagesPath.js'
 import ReferralWorkspace from '../referral/ReferralWorkspace'
 import MyContactsWorkspace from '../contacts/MyContactsWorkspace'
 import ResourcesWorkspace from '../resources/ResourcesWorkspace'
@@ -69,7 +69,7 @@ function WorkspaceSurface({ workspace, onToast, onWorkspaceOpen }) {
 /* YHU_DASHBOARD_PHASE3_CANONICAL_ROUTING */
 /* YHU_DASHBOARD_FINISH_V2 */
 const DASHBOARD_RESOURCE_KEYS = new Set([
-  'wallet', 'messages', 'referral', 'my-contacts',
+  'wallet', 'referral', 'my-contacts',
   'resources', 'profile', 'business-chats',
 ])
 
@@ -80,9 +80,6 @@ function dashboardResourceState(key, params = new URLSearchParams()) {
     url: '',
     ...(key === 'profile'
       ? { memberId: params.get('memberId') || '', messagesReturnRoomId: params.get('messagesReturnRoomId') || '' }
-      : {}),
-    ...(key === 'messages'
-      ? { roomId: params.get('messagesRoomId') || '' }
       : {}),
     ...(key === 'business-chats'
       ? { conversationId: params.get('conversationId') || '' }
@@ -199,13 +196,6 @@ export default function DashboardPage() {
   /* YHU_PROFILE_DM_ROOM_HANDOFF_PARITY */
 
   const [activeWorkspace, setActiveWorkspace] = useState(() => {
-    if (window.location.pathname === '/messages') {
-      return dashboardResourceState(
-        'messages',
-        new URLSearchParams(window.location.search)
-      )
-    }
-
     if (window.location.pathname === '/business-chats') {
       return dashboardResourceState(
         'business-chats',
@@ -218,12 +208,6 @@ export default function DashboardPage() {
     }
 
     const params = new URLSearchParams(window.location.search)
-    const roomId = params.get('messagesRoomId')?.trim() || ''
-
-    if (roomId) {
-      return dashboardResourceState('messages', params)
-    }
-
     const key = params.get('workspace') || ''
 
     if (
@@ -242,16 +226,6 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let cancelled = false
-
-    if (location.pathname === '/messages') {
-      syncRouteWorkspace(
-        dashboardResourceState(
-          'messages',
-          new URLSearchParams(location.search)
-        )
-      )
-      return undefined
-    }
 
     if (location.pathname === '/business-chats') {
       syncRouteWorkspace(
@@ -277,13 +251,6 @@ export default function DashboardPage() {
     }
 
     const params = new URLSearchParams(location.search)
-    const roomId = params.get('messagesRoomId')?.trim() || ''
-
-    if (roomId) {
-      syncRouteWorkspace(dashboardResourceState('messages', params))
-      return undefined
-    }
-
     const key = params.get('workspace') || ''
 
     if (key === 'settings') {
@@ -407,20 +374,7 @@ export default function DashboardPage() {
 
     if (!openFromQuery && !openFromSession) return
 
-    syncRouteWorkspace(current => {
-      if (
-        current?.key === 'messages' &&
-        current?.roomId
-      ) {
-        return current
-      }
-
-      return {
-        key: 'wallet',
-        division: 'resources',
-        url: '',
-      }
-    })
+    syncRouteWorkspace({ key: 'wallet', division: 'resources', url: '' })
   }, [syncRouteWorkspace])
 
   /* YHU_BUSINESS_CHATS_LEGACY_HANDOFF */
@@ -841,7 +795,7 @@ export default function DashboardPage() {
     closeApplications()
 
     if (workspaceKey === 'messages') {
-      navigate('/messages', navigationOptions)
+      navigate(academyMessagesPath(), navigationOptions)
       return
     }
 
@@ -935,18 +889,8 @@ export default function DashboardPage() {
       normalized === 'dm' ||
       normalized === 'messages'
     ) {
-      const roomId = String(targetId || '').trim()
-
-      if (roomId) {
-        closeApplications()
-
-        navigate(
-          '/dashboard?messagesRoomId=' +
-          encodeURIComponent(roomId)
-        )
-      } else {
-        handleUtilityOpen('messages')
-      }
+      closeApplications()
+      navigate(academyMessagesPath(String(targetId || '')))
 
       return
     }
@@ -1173,13 +1117,7 @@ export default function DashboardPage() {
   }
 
   const handleProfileMessageOpen = (roomId = '') => {
-    const id = String(roomId || '').trim()
-
-    navigate(
-      id
-        ? '/messages?messagesRoomId=' + encodeURIComponent(id)
-        : '/messages'
-    )
+    navigate(academyMessagesPath(roomId))
   }
 
   const handleLogout = async () => {
@@ -1285,7 +1223,7 @@ export default function DashboardPage() {
       id={academyMainId}
       data-chat-mode={academyChatMode}
       data-yhu-communication-workspace={
-        ['messages', 'business-chats'].includes(activeWorkspace?.key)
+        activeWorkspace?.key === 'business-chats'
           ? activeWorkspace.key
           : undefined
       }
@@ -1308,17 +1246,6 @@ export default function DashboardPage() {
                 <WalletWorkspace
                   onToast={showToast}
                   onBack={handleDashboardOpen}
-                />
-              ) : activeWorkspace.key === 'messages' ? (
-                <MessagesWorkspace
-                  initialRoomId={activeWorkspace.roomId || ''}
-                  onToast={showToast}
-                  onProfileOpen={(room) =>
-                    handleProfileOpen(
-                      room?.recipientId || '',
-                      room?.id || '',
-                    )
-                  }
                 />
               ) : activeWorkspace.key === 'referral' ? (
                 <ReferralWorkspace
@@ -1344,7 +1271,7 @@ export default function DashboardPage() {
                   backLabel={activeWorkspace.messagesReturnRoomId ? 'Back to Messages' : 'Back'}
                   onBack={() => {
                     if (activeWorkspace.messagesReturnRoomId) {
-                      navigate('/messages?messagesRoomId=' + encodeURIComponent(activeWorkspace.messagesReturnRoomId))
+                      navigate(academyMessagesPath(activeWorkspace.messagesReturnRoomId))
                     } else handleDashboardOpen()
                   }}
                   onOpenMessages={(roomId) => {

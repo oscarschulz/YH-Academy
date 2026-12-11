@@ -15,6 +15,7 @@ import {
 
 import DashboardPage from '../features/dashboard/DashboardPage'
 import AcademyWorkspace from '../features/academy/AcademyWorkspace'
+import { academyMessagesPath } from './academyMessagesPath.js'
 import { AcademyStandaloneShell, AcademyLoadingScreen } from '../features/academy/AcademyShell'
 import PlazaWorkspace from '../features/plaza/PlazaWorkspace'
 import tutorialScriptUrl from '../features/tutorials/yh-division-tutorials.js?url'
@@ -696,7 +697,7 @@ export default function WorkspaceRoute({
     }
   }
 
-  if (workspaceId === 'dashboard' || workspaceId === 'messages') {
+  if (workspaceId === 'dashboard') {
     return <DashboardPage />
   }
 
@@ -725,16 +726,11 @@ export default function WorkspaceRoute({
           backLabel={messagesReturnRoomId ? 'Back to Messages' : 'Back'}
           onBack={() => {
             navigate(messagesReturnRoomId
-              ? '/messages?messagesRoomId=' + encodeURIComponent(messagesReturnRoomId)
+              ? academyMessagesPath(messagesReturnRoomId)
               : targetMemberId ? '/academy/community' : '/dashboard')
           }}
           onToast={showToast}
-          onOpenMessages={(roomId) =>
-            navigate(
-              '/dashboard?messagesRoomId=' +
-              encodeURIComponent(String(roomId || ''))
-            )
-          }
+          onOpenMessages={roomId => navigate(academyMessagesPath(roomId))}
         />
 
         <RouteToast

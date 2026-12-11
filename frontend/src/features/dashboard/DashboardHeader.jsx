@@ -7,7 +7,6 @@ import {
   verifyDivisionAccess,
 } from './dashboardAccess'
 import { getDashboardWorkspace } from './dashboardWorkspaceMap'
-import { useMessagesInbox, loadMessagesInbox } from '../messages/messagesUtils.js'
 
 /* YHU_DASHBOARD_4A_DIRECT_NAV */
 /* YHU_SETTINGS_UNIFIED_20261028 */
@@ -19,22 +18,6 @@ export default function DashboardHeader({
 
   const { code, dir, t } = useWebLanguage()
   const navigate = useNavigate()
-  const messageRooms = useMessagesInbox()
-  const messagesUnread = messageRooms.reduce((sum, room) => sum + Math.max(0, Number(room.unreadCount) || 0), 0)
-
-  useEffect(() => {
-    const refresh = () => {
-      if (!document.hidden) void loadMessagesInbox().catch(() => {})
-    }
-    refresh()
-    window.addEventListener('focus', refresh)
-    document.addEventListener('visibilitychange', refresh)
-    return () => {
-      window.removeEventListener('focus', refresh)
-      document.removeEventListener('visibilitychange', refresh)
-    }
-  }, [])
-
   const [
     busyDivision,
     setBusyDivision,
@@ -342,15 +325,6 @@ export default function DashboardHeader({
             <YHUText value={label} />
           </button>
         ))}
-
-        <button
-          type="button"
-          className="yhu-nav-link"
-          onClick={() => navigate('/messages')}
-        >
-          <span lang={code} dir={dir}>{code === 'en' ? 'Messages' : t("messages")}</span>
-          {messagesUnread > 0 && <span className="yh-direct-message-nav-badge" data-yh-direct-message-badge aria-label={messagesUnread + ' unread messages'}>{messagesUnread > 99 ? '99+' : messagesUnread}</span>}
-        </button>
 
         <button
           type="button"

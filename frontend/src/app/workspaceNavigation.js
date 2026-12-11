@@ -6,7 +6,6 @@ import {
 
 const WORKSPACE_REACT_PATHS = {
   dashboard: '/dashboard',
-  messages: '/messages',
   academy: '/academy',
   plaza: '/plaza',
   federation: '/federation',

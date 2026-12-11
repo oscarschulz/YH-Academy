@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import { readMessagesTab, writeMessagesTab } from './academyMessagesTab.js'
@@ -107,6 +108,8 @@ export default function AcademyMessagesWorkspace({
   const yhuReviewedCopy = useYhuReviewedCopy()
 
   const memberUiCopy = useUiCopy()
+  const [routeParams, setRouteParams] = useSearchParams()
+  const routeRoomId = routeParams.get('messagesRoomId')?.trim() || ''
 
   const socketRef =
     useRef(null)
@@ -1101,6 +1104,21 @@ export default function AcademyMessagesWorkspace({
         2500,
       )
     }
+
+  // Old Dashboard links and profile actions point here. Only open a room the
+  // authenticated inbox has returned; do not join a room from the URL alone.
+  useEffect(() => {
+    if (!routeRoomId || roomsLoading) return
+    const targetRoom = rooms.find(room => room.roomId === routeRoomId)
+    const timer = window.setTimeout(() => {
+      if (!targetRoom) return
+      const next = new URLSearchParams(routeParams)
+      next.delete('messagesRoomId')
+      setRouteParams(next, { replace: true })
+      if (activeRoomRef.current !== routeRoomId) void openRoom(targetRoom)
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [routeRoomId, routeParams, rooms, roomsLoading, setRouteParams])
 
   useEffect(() => {
     if (!rooms.length) {

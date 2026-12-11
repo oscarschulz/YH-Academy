@@ -663,18 +663,6 @@ export default function DashboardSidebar({
           ><YHUText value={"Wallet"} /></UtilityButton>
 
           <UtilityButton
-            workspaceKey="messages"
-            id="btn-open-yh-messages"
-            className="yh-direct-messages-open-btn"
-            icon="/assets/academy/icons/academy-icon-messages.png"
-            onClick={() =>
-              handleUtilityOpen(
-                'messages',
-              )
-            }
-          ><YHUText value={"Messages"} /></UtilityButton>
-
-          <UtilityButton
             workspaceKey="business-chats"
             id="btn-open-yh-business-chats"
             className="yh-business-chat-open-btn"
