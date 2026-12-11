@@ -8,6 +8,9 @@ const publicLandingEventsRepo = require('../backend/repositories/publicLandingEv
 const yhuSupabaseMirrorRepo = require('../backend/repositories/yhuSupabaseMirrorRepo');
 const yhuUsersSupabaseRepo = require('../backend/repositories/yhuUsersSupabaseRepo');
 const geocodingService = require('../backend/services/geocodingService');
+const referralPaymentLedger = require('../backend/repositories/paymentLedgerRepo');
+const { buildYhuReferralSummary } = require('../backend/services/yhuReferralSummary');
+const { resolveStripeCheckoutOrigin } = require('../backend/services/yhuStripeBadgeReturnUrl');
 
 const USERS_COLLECTION = 'users';
 const UNIVERSE_REFERRAL_LEDGER_COLLECTION = 'universeReferralLedger';
@@ -119,7 +122,6 @@ const addMinutesToIsoFromValue = (value, minutes = 0) => {
 
 const usersCollection = () => firestore.collection(USERS_COLLECTION);
 const universeReferralLedgerCollection = () => firestore.collection(UNIVERSE_REFERRAL_LEDGER_COLLECTION);
-const universeReferralCommissionLedgerCollection = () => firestore.collection('universeReferralCommissionLedger');
 
 function normalizeUniverseReferralCode(value = '') {
     return String(value || '')
@@ -276,6 +278,10 @@ async function createPendingUniverseReferralLedger({
 }
 
 function buildUniverseReferralBaseUrl(req = {}) {
+    if (process.env.NODE_ENV === 'production') {
+        try { return resolveStripeCheckoutOrigin(process.env, req); }
+        catch { return 'https://www.younghustlersuniverse.com'; }
+    }
     const envBase = String(
         process.env.PUBLIC_BASE_URL ||
         process.env.APP_BASE_URL ||
@@ -2451,112 +2457,30 @@ exports.getMyUniverseReferrals = async (req, res) => {
         const universeReferral = await ensureUniverseReferralForUser(userId, userData);
         const referralCode = normalizeUniverseReferralCode(universeReferral?.code);
 
-        const [registeredInvitedSnapshot, ledgerSnapshot, commissionSnapshot] = await Promise.all([
-            usersCollection()
-                .where('referredBy.referrerUid', '==', userId)
-                .get(),
-            universeReferralLedgerCollection()
-                .where('referrerUid', '==', userId)
-                .limit(200)
-                .get(),
-            universeReferralCommissionLedgerCollection()
-                .where('referrerUid', '==', userId)
-                .limit(400)
-                .get()
-                .catch(() => ({ docs: [] }))
+        res.set('Cache-Control', 'private, no-store');
+        const [registeredInvitedSnapshot, ledgerSnapshot, earned] = await Promise.all([
+            usersCollection().where('referredBy.referrerUid', '==', userId).get(),
+            universeReferralLedgerCollection().where('referrerUid', '==', userId).get(),
+            referralPaymentLedger.listEarnedUniverseReferralCommissions(userId)
         ]);
-
-        const commissionRecords = commissionSnapshot.docs
-            .map((doc) => {
-                const data = doc.data() || {};
-
-                return {
-                    id: doc.id,
-                    referredUid: String(data.referredUid || '').trim(),
-                    sourcePaymentId: String(data.sourcePaymentId || '').trim(),
-                    sourceDivision: String(data.sourceDivision || '').trim().toLowerCase(),
-                    sourceFeature: String(data.sourceFeature || '').trim().toLowerCase(),
-                    paymentAmount: Number(data.paymentAmount || data.grossAmount || 0) || 0,
-                    commissionAmount: Number(data.commissionAmount || data.amount || 0) || 0,
-                    commissionRatePercent: Number(data.commissionRatePercent || UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT) || UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT,
-                    currency: String(data.currency || UNIVERSE_REFERRAL_COMMISSION_CURRENCY).trim().toUpperCase(),
-                    status: String(data.status || 'available').trim().toLowerCase(),
-                    earnedAt: String(data.earnedAt || data.createdAt || '').trim()
-                };
-            })
-            .sort((a, b) => String(b.earnedAt || '').localeCompare(String(a.earnedAt || '')));
-
-        const commissionByReferredUid = commissionRecords.reduce((map, item) => {
-            if (!item.referredUid) return map;
-
-            if (!map[item.referredUid]) {
-                map[item.referredUid] = {
-                    count: 0,
-                    amount: 0,
-                    latestAt: '',
-                    latestPaymentId: '',
-                    latestSourceDivision: '',
-                    latestSourceFeature: ''
-                };
-            }
-
-            map[item.referredUid].count += 1;
-            map[item.referredUid].amount += Number(item.commissionAmount || 0) || 0;
-
-            if (String(item.earnedAt || '') > String(map[item.referredUid].latestAt || '')) {
-                map[item.referredUid].latestAt = item.earnedAt || '';
-                map[item.referredUid].latestPaymentId = item.sourcePaymentId || '';
-                map[item.referredUid].latestSourceDivision = item.sourceDivision || '';
-                map[item.referredUid].latestSourceFeature = item.sourceFeature || '';
-            }
-
-            return map;
-        }, {});
-
-        const referrals = ledgerSnapshot.docs
-            .map((doc) => {
-                const data = doc.data() || {};
-                const referredUid = String(data.referredUid || '').trim();
-                const commissionSummary = commissionByReferredUid[referredUid] || {};
-                const commissionCount = Number(commissionSummary.count || data.commissionCount || 0) || 0;
-                const commissionAmount = Number(commissionSummary.amount || data.totalCommissionAmount || 0) || 0;
-                const latestCommissionAt = String(commissionSummary.latestAt || data.latestCommissionAt || '').trim();
-
-                return {
-                    id: doc.id,
-                    referredUid,
-                    referredEmail: String(data.referredEmail || '').trim().toLowerCase(),
-                    referredName: String(data.referredName || '').trim(),
-                    referredUsername: String(data.referredUsername || '').trim(),
-                    referralCode: normalizeUniverseReferralCode(data.referralCode),
-                    status: commissionCount > 0
-                        ? 'commission_earned'
-                        : String(data.status || 'pending').trim().toLowerCase(),
-                    rewardStatus: commissionCount > 0
-                        ? 'commission_created'
-                        : String(data.rewardStatus || 'awaiting_payment').trim().toLowerCase(),
-                    qualifiedDivision: String(commissionSummary.latestSourceDivision || data.qualifiedDivision || '').trim().toLowerCase(),
-                    sourceFeature: String(commissionSummary.latestSourceFeature || '').trim().toLowerCase(),
-                    commissionRatePercent: Number(data.commissionRatePercent || UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT) || UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT,
-                    commissionCount,
-                    commissionAmount,
-                    rewardAmount: commissionAmount,
-                    currency: String(data.currency || UNIVERSE_REFERRAL_COMMISSION_CURRENCY).trim().toUpperCase(),
-                    capturedAt: String(data.capturedAt || '').trim(),
-                    qualifiedAt: String(data.qualifiedAt || latestCommissionAt || '').trim(),
-                    latestCommissionAt,
-                    rewardCreatedAt: latestCommissionAt,
-                    latestCommissionPaymentId: String(commissionSummary.latestPaymentId || data.latestCommissionPaymentId || '').trim(),
-                    payoutRecordId: String(data.payoutRecordId || '').trim()
-                };
-            })
-            .sort((a, b) => String((b.latestCommissionAt || b.capturedAt) || '').localeCompare(String((a.latestCommissionAt || a.capturedAt) || '')));
-
-        const total = registeredInvitedSnapshot.size;
-        const payingReferrals = referrals.filter((item) => Number(item.commissionCount || 0) > 0).length;
-        const commissionedPayments = commissionRecords.length;
-        const pending = Math.max(0, total - payingReferrals);
-        const totalEarned = commissionRecords.reduce((sum, item) => sum + (Number(item.commissionAmount) || 0), 0);
+        const registered = registeredInvitedSnapshot.docs.map(doc => {
+            const user = doc.data() || {};
+            return {
+                referredUid: doc.id,
+                referredName: user.fullName || user.displayName || user.name,
+                referredEmail: user.email,
+                referredUsername: user.username,
+                referralCode: user.referredBy?.code,
+                capturedAt: user.referredBy?.capturedAt || user.referralCapturedAt
+            };
+        }).filter(item => item.referredUid !== userId);
+        const attributed = ledgerSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }))
+            .filter(item => item.referredUid && item.referredUid !== userId);
+        const summary = buildYhuReferralSummary({
+            registered, attributed, earned,
+            currency: UNIVERSE_REFERRAL_COMMISSION_CURRENCY,
+            commissionRatePercent: UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT
+        });
 
         const baseUrl = buildUniverseReferralBaseUrl(req);
         const referralLink = baseUrl && referralCode
@@ -2572,19 +2496,7 @@ exports.getMyUniverseReferrals = async (req, res) => {
                 commissionRatePercent: UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT,
                 currency: UNIVERSE_REFERRAL_COMMISSION_CURRENCY
             },
-            stats: {
-                total,
-                pending,
-                qualified: payingReferrals,
-                payingReferrals,
-                commissionedPayments,
-                rewardCreated: commissionedPayments,
-                totalEarned,
-                currency: UNIVERSE_REFERRAL_COMMISSION_CURRENCY,
-                commissionRatePercent: UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT
-            },
-            referrals: referrals.slice(0, 25),
-            commissions: commissionRecords.slice(0, 25)
+            ...summary
         });
     } catch (error) {
         console.error('getMyUniverseReferrals error:', error);

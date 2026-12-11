@@ -15546,7 +15546,11 @@ app.post('/api/payments/badges/:division/sync-paid-stripe-checkout', requireApiU
             latestBadge?.paymentLedgerId !== paymentId) {
             return res.status(409).json({ success: false, message: 'This checkout is no longer the current badge payment.' });
         }
+        const postVerifiedPayment = () => paymentLedgerRepo.recordVerifiedStripeBadgeCheckoutPayment({
+            payment: latestPayment, proof: verified
+        });
         if (matchesCheckoutEntitlement(latestBadge, verified)) {
+            await postVerifiedPayment();
             if (billingPlan === 'lifetime') return res.json({ success: true, active: true, expiresAt: '' });
             // Never extend access past the period Stripe verified on this return.
             const savedExpiry = Date.parse(latestBadge.expiresAt);
@@ -15590,6 +15594,7 @@ app.post('/api/payments/badges/:division/sync-paid-stripe-checkout', requireApiU
         if (!matchesCheckoutEntitlement(saved, verified) || !matchesExpiry(saved, verified)) {
             return res.status(503).json({ success: false, message: 'Stripe is verified, but YHU has not finished syncing this badge.' });
         }
+        await postVerifiedPayment();
         return res.json({ success: true, active: true, expiresAt: verified.expiresAt });
     } catch (error) {
         if (error?.statusCode === 409) return res.status(409).json({ success: false, message: error.message });

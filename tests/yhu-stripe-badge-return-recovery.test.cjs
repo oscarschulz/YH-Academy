@@ -32,7 +32,7 @@ function route(f) {
   runInNewContext(source.slice(start,end),{
     app:{post(_url,_auth,h){handler=h}},requireApiUser(){},sanitizeText:s=>s||'',normalizeYHVerifiedBadgeDivision:s=>s,
     normalizeYHBadgeBillingPlan:s=>s,isEntitlementActive,verifyStripeBadgeCheckout,getStripeClient:()=>f.stripe,process:{env:{NODE_ENV:'production'}},
-    paymentLedgerRepo:{getPaymentRecordById:async()=>f.payment},verifiedBadgeSupabaseRepo:{getVerifiedBadgeRecord:async()=>stored,mapVerifiedBadgeRecord:x=>x},
+    paymentLedgerRepo:{getPaymentRecordById:async()=>f.payment,recordVerifiedStripeBadgeCheckoutPayment:async({proof})=>{assert.ok(proof.paidAt); f.accounted=true}},verifiedBadgeSupabaseRepo:{getVerifiedBadgeRecord:async()=>stored,mapVerifiedBadgeRecord:x=>x},
     getYHVerifiedBadgePlan:()=>({}),buildActiveYHVerifiedBadgePayload:(_plan,p,ctx)=>({...ctx,active:true,status:'active',paymentLedgerId:p.id}),
     firestore:{collection:()=>({doc:()=>({})}),runTransaction:async fn=>fn({
       get:async()=>({exists:true,data:()=>({verificationBadges:{[f.division]:badge}})}),
@@ -49,7 +49,7 @@ function route(f) {
 for(const division of ['academy','federation']){
   test(division+' legacy one-time return activates and replay does not extend/write',async()=>{
     const f=fixture(division), app=route(f);
-    const first=await app.handle(); assert.equal(first.statusCode,200);assert.equal(first.body.active,true);assert.equal(first.body.expiresAt,expiry);
+    const first=await app.handle(); assert.equal(first.statusCode,200);assert.equal(first.body.active,true);assert.equal(first.body.expiresAt,expiry);assert.equal(f.accounted,true);
     const replay=await app.handle({sessionId:f.session.id});assert.equal(replay.body.expiresAt,expiry);assert.equal(app.writes,1);
   });
   test(division+' lifetime uses verified charge with no expiry',async()=>{
@@ -70,7 +70,7 @@ for(const [reason,mutate] of [
   test(reason+' cannot activate',async()=>{
     const f=fixture('academy');mutate(f);
     await assert.rejects(verifyStripeBadgeCheckout(f),{statusCode:409});
-    const app=route(f);assert.equal((await app.handle()).statusCode,409);assert.equal(app.writes,0);
+    const app=route(f);assert.equal((await app.handle()).statusCode,409);assert.equal(app.writes,0);assert.equal(f.accounted,undefined);
   });
 }
 test('wrong owner and mismatched return session cannot activate',async()=>{

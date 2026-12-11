@@ -98,6 +98,10 @@ export default function ReferralWorkspace({
   const stats =
     snapshot?.stats || {}
 
+  const formatEarnings = (amounts, amount, currency) => Array.isArray(amounts) && amounts.length
+    ? amounts.map(entry => formatMoney(entry.amount, entry.currency)).join(' · ')
+    : formatMoney(amount, currency)
+
   const referrals =
     Array.isArray(
       snapshot?.referrals,
@@ -207,7 +211,7 @@ export default function ReferralWorkspace({
             <h3 className="yh-universe-referral-title yh-academy-parent-title"><YHUText value={"Invite members. Earn from their purchases."} /></h3>
 
             <p className="yh-universe-referral-copy yh-academy-parent-muted">
-              Share your Universe link. When someone you invited makes a purchase or payment, you earn 2.81% commission from that payment inside the wallet system.
+              Share your Universe link. When someone you invited makes an eligible purchase, you earn {referral.commissionRatePercent ?? 2.81}% commission after payment confirmation.
             </p>
 
             <div className="yh-universe-referral-link-row">
@@ -297,15 +301,8 @@ export default function ReferralWorkspace({
               <span><YHUText value={"Total Earned"} /></span>
 
               <strong>
-                {formatMoney(
-                  Number(
-                    stats.totalEarned ||
-                      0,
-                  ),
-                  stats.currency ||
-                    referral.currency ||
-                    'USD',
-                )}
+                {formatEarnings(stats.earnedByCurrency, Number(stats.totalEarned || 0),
+                  stats.currency || referral.currency || 'USD')}
               </strong>
             </article>
           </div>
@@ -477,10 +474,7 @@ export default function ReferralWorkspace({
 
                               {earned && (
                                 <span>
-                                  {formatMoney(
-                                    rewardAmount,
-                                    currency,
-                                  )}
+                                  {formatEarnings(item.earnedByCurrency, rewardAmount, currency)}
                                 </span>
                               )}
                             </div>

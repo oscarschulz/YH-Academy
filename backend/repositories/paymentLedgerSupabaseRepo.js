@@ -1,5 +1,7 @@
 const { firestore } = require('../../config/firebaseAdmin');
 const { yhuSupabaseAdmin } = require('../../config/supabaseAdmin');
+const yhuUsers = require('./yhuUsersSupabaseRepo');
+const { createHash } = require('node:crypto');
 
 const TABLE = 'yhu_payment_ledger_records';
 
@@ -493,7 +495,7 @@ async function listRows(recordType = '', limit = 300) {
     return Array.isArray(data) ? data : [];
 }
 
-async function upsertLedgerRow(recordType = '', id = '', data = {}) {
+async function upsertLedgerRow(recordType = '', id = '', data = {}, { insertOnce = false } = {}) {
     const cleanId = cleanText(id);
     const collectionPath = collectionPathForRecordType(recordType);
     const documentPath = sourceDocumentPathFor(recordType, cleanId);
@@ -551,11 +553,13 @@ async function upsertLedgerRow(recordType = '', id = '', data = {}) {
 
     const { data: saved, error } = await yhuSupabaseAdmin
         .from(TABLE)
-        .upsert(row, { onConflict: 'source_document_path' })
+        .upsert(row, { onConflict: 'source_document_path', ignoreDuplicates: insertOnce })
         .select('*')
-        .single();
+        .maybeSingle();
 
     if (error) throw new Error('Payment ledger Supabase upsert failed: ' + error.message);
+    if (!saved && insertOnce) return getRow(recordType, cleanId);
+    if (!saved) throw new Error('Payment ledger Supabase upsert did not return a row.');
     return saved;
 }
 
@@ -1015,7 +1019,7 @@ function isInactiveUniverseReferralAccount(userData = {}) {
 }
 
 function buildUniverseReferralCommissionId(paymentId = '') {
-    const cleanPaymentId = normalizeLedgerIdPart(paymentId || String(Date.now()));
+    const cleanPaymentId = normalizeLedgerIdPart(paymentId);
     return ('universe_ref_comm_' + cleanPaymentId).slice(0, 240);
 }
 
@@ -1031,8 +1035,15 @@ async function resolveUniverseReferralAttributionForPayer(payment = {}) {
 
     if (!payerUid) return null;
 
-    const payerSnap = await usersCol.doc(payerUid).get().catch(() => null);
-    const payerData = payerSnap?.exists ? (payerSnap.data() || {}) : {};
+    const canonicalUser = async (uid) => {
+        const row = await yhuUsers.getByUid(uid);
+        if (row) return { ...row.raw_data, ...row.data, email: row.email || row.data?.email || row.raw_data?.email,
+            accountStatus: row.is_deleted ? 'deleted' : row.account_status || row.data?.accountStatus || row.raw_data?.accountStatus };
+        const snap = await usersCol.doc(uid).get();
+        return snap.exists ? snap.data() : null;
+    };
+    const payerData = await canonicalUser(payerUid) || {};
+    if (isInactiveUniverseReferralAccount({ accountStatus: payerData.accountStatus })) return null;
     const referredBy = payerData.referredBy && typeof payerData.referredBy === 'object'
         ? payerData.referredBy
         : {};
@@ -1044,11 +1055,10 @@ async function resolveUniverseReferralAttributionForPayer(payment = {}) {
     if (!referrerUid) {
         const fallbackSnap = await universeReferralLedgerCol
             .where('referredUid', '==', payerUid)
-            .limit(1)
-            .get()
-            .catch(() => null);
+            .limit(2)
+            .get();
 
-        const fallbackDoc = fallbackSnap && !fallbackSnap.empty ? fallbackSnap.docs[0] : null;
+        const fallbackDoc = fallbackSnap?.size === 1 ? fallbackSnap.docs[0] : null;
         const fallbackData = fallbackDoc?.data?.() || {};
 
         referrerUid = cleanText(fallbackData.referrerUid);
@@ -1058,10 +1068,8 @@ async function resolveUniverseReferralAttributionForPayer(payment = {}) {
 
     if (!referrerUid || referrerUid === payerUid) return null;
 
-    const referrerSnap = await usersCol.doc(referrerUid).get().catch(() => null);
-    if (!referrerSnap?.exists) return null;
-
-    const referrerData = referrerSnap.data() || {};
+    const referrerData = await canonicalUser(referrerUid);
+    if (!referrerData) return null;
     const referrerEmail = cleanText(referrerData.email).toLowerCase();
 
     if (referrerEmail && payerEmail && referrerEmail === payerEmail) return null;
@@ -1092,7 +1100,7 @@ async function resolveUniverseReferralAttributionForPayer(payment = {}) {
     };
 }
 
-async function maybeCreateUniverseReferralCommissionForPayment(payment = {}) {
+async function maybeCreateUniverseReferralCommissionForPayment(payment = {}, { strict = false } = {}) {
     try {
         const paymentId = cleanText(payment.id);
         const paymentStatus = normalizePaymentStatus(payment.status);
@@ -1104,18 +1112,19 @@ async function maybeCreateUniverseReferralCommissionForPayment(payment = {}) {
         if (sourceDivision === 'wallet' || sourceFeature.includes('withdrawal')) return null;
         if (sourceDivision === 'universe' && sourceFeature === 'referral_commission') return null;
 
-        const commissionId = buildUniverseReferralCommissionId(paymentId);
-        const existing = await getRow('universe_referral_commission', commissionId).catch(() => null);
-
-        if (existing) {
-            return mapCommissionRecordFromData(rowData(existing), existing.source_document_id);
+        // Keep the legacy id for prior rows; new rows use the exact, case-sensitive payment id.
+        const legacyId = buildUniverseReferralCommissionId(paymentId);
+        const legacy = await getRow('universe_referral_commission', legacyId);
+        if (legacy && cleanText(legacy.source_payment_id || rowData(legacy).sourcePaymentId) === paymentId) {
+            return mapCommissionRecordFromData(rowData(legacy), legacy.source_document_id);
         }
+        const commissionId = 'universe_ref_comm_v2_' + createHash('sha256').update(paymentId).digest('hex');
 
         const attribution = await resolveUniverseReferralAttributionForPayer(payment);
         if (!attribution?.referrerUid) return null;
 
         const commissionAmount = roundMoney(paymentAmount * UNIVERSE_REFERRAL_COMMISSION_RATE);
-        if (commissionAmount <= 0) return null;
+        if (!(UNIVERSE_REFERRAL_COMMISSION_RATE > 0)) return null;
 
         const now = nowIso();
         const currency = normalizeCurrency(payment.currency || 'USD');
@@ -1160,24 +1169,103 @@ async function maybeCreateUniverseReferralCommissionForPayment(payment = {}) {
                 sourceFeature
             },
 
-            createdAt: now,
+            earnedAt: toIso(payment.paidAt) || now,
+            createdAt: toIso(payment.paidAt) || now,
             updatedAt: now
         };
 
         const saved = await upsertLedgerRow(
             'universe_referral_commission',
             commissionId,
-            commissionPayload
+            commissionPayload,
+            { insertOnce: true }
         );
 
         return mapCommissionRecordFromData(rowData(saved), saved.source_document_id);
     } catch (error) {
+        if (strict) throw error;
         console.error('maybe create universe referral commission error:', error);
         return null;
     }
 }
 
+async function listEarnedUniverseReferralCommissions(referrerUid) {
+    const member = cleanText(referrerUid);
+    if (!member) return [];
+    const commissionRows = [];
+    let after;
+    for (;;) {
+        let q = yhuSupabaseAdmin.from(TABLE).select('*')
+            .eq('record_type','universe_referral_commission').eq('referrer_uid',member)
+            .order('id',{ ascending: true }).limit(250);
+        if (after !== undefined) q = q.gt('id',after);
+        const { data, error } = await q;
+        if (error || !Array.isArray(data)) throw new Error('Referral commission ledger unavailable.');
+        commissionRows.push(...data);
+        if (data.length < 250) break;
+        after = data.at(-1).id;
+    }
+    const eligible = commissionRows.filter(row => ['available','approved','earned','paid','settled'].includes(cleanLower(row.status)) &&
+        row.source_payment_id && row.referred_uid && row.referred_uid !== member);
+    const ids = [...new Set(eligible.map(row => row.source_payment_id))];
+    const payments = new Map();
+    for (let i=0;i<ids.length;i+=80) {
+        const {data,error} = await yhuSupabaseAdmin.from(TABLE)
+            .select('source_document_id,payer_uid,status,paid_at_source,currency')
+            .eq('record_type','payment').in('source_document_id',ids.slice(i,i+80));
+        if (error || !Array.isArray(data)) throw new Error('Referral source payments unavailable.');
+        for (const pay of data) payments.set(pay.source_document_id,pay);
+    }
+    return eligible.flatMap(row => {
+        const pay = payments.get(row.source_payment_id);
+        if (!pay || pay.status !== 'paid' || !pay.paid_at_source || pay.payer_uid !== row.referred_uid ||
+            normalizeCurrency(pay.currency) !== normalizeCurrency(row.currency)) return [];
+        return [{
+            ...mapCommissionRecordFromData(rowData(row),row.source_document_id),
+            id: row.source_document_id, referredUid: row.referred_uid, sourcePaymentId: row.source_payment_id,
+            commissionAmount: toNumber(row.commission_amount,0), currency: normalizeCurrency(row.currency),
+            earnedAt: pay.paid_at_source, status: row.status
+        }];
+    });
+}
+
+async function recordVerifiedStripeBadgeCheckoutPayment({ payment, proof }) {
+    const row = await getRow('payment',payment.id);
+    const current = row && mapPaymentRecordRow(row);
+    const refs = [proof.sessionId, proof.paymentIntentId, proof.subscriptionId].filter(Boolean);
+    const same = current && current.payerUid === payment.payerUid && current.sourceDivision === payment.sourceDivision &&
+        current.sourceFeature === 'verified_badge' && current.provider === 'stripe' &&
+        refs.includes(current.providerPaymentId) &&
+        Math.round(current.amount * 100) === Math.round(payment.amount * 100) && current.currency === payment.currency &&
+        (current.metadata?.billingPlan || 'monthly') === (payment.metadata?.billingPlan || 'monthly');
+    if (!same || !['checkout_started','pending','pending_payment','paid'].includes(current.status)) {
+        throw Object.assign(new Error('The paid checkout is no longer the current payment.'), { statusCode: 409 });
+    }
+
+    let settled = current;
+    if (current.status !== 'paid') {
+        const paidAt = toIso(proof.paidAt);
+        if (!paidAt) throw new Error('Verified Stripe charge date missing.');
+        const next = mapPaymentDataFromInput({
+            id: current.id, status:'paid', paidAt, providerStatus:'checkout_verified',
+            metadata: { stripeCheckoutSessionId: proof.sessionId, ...(proof.paymentIntentId ? {stripePaymentIntentId:proof.paymentIntentId} : {}),
+                ...(proof.subscriptionId ? {stripeSubscriptionId:proof.subscriptionId} : {}) }
+        },rowData(row));
+        const {data,error} = await yhuSupabaseAdmin.from(TABLE).update({
+            status: 'paid', provider_status: next.providerStatus, paid_at_source: paidAt,
+            updated_at_source: next.updatedAt, updated_at: next.updatedAt, data: next
+        }).eq('id',row.id).eq('status',row.status).eq('updated_at',row.updated_at).select('*').maybeSingle();
+        if (error) throw new Error('Failed to post verified Stripe badge payment.');
+        if (!data) throw Object.assign(new Error('The payment changed while confirming. Please retry.'),{statusCode:409});
+        settled = mapPaymentRecordRow(data);
+    }
+    await maybeCreateUniverseReferralCommissionForPayment(settled, { strict:true });
+    return settled;
+}
+
 module.exports = {
+    listEarnedUniverseReferralCommissions,
+    recordVerifiedStripeBadgeCheckoutPayment,
     upsertPaymentRecord,
     getPaymentRecordById,
     updatePaymentRecordStatus,

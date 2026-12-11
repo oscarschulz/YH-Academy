@@ -76,7 +76,8 @@ async function verifyStripeMonthlyBadgeCheckout({ stripe, payment, userId, divis
         charge.refunded === false && charge.disputed === false && charge.amount_refunded === 0 &&
         charge.amount === amount && charge.currency === currency && stripeId(charge.payment_intent, 'pi_') === intentId &&
         stripeId(charge.customer, 'cus_') === customerId);
-    return { sessionId, subscriptionId, expiresAt };
+    requireProof(Number.isSafeInteger(charge.created) && charge.created > 0 && charge.created * 1000 <= now);
+    return { sessionId, paymentIntentId: intentId, subscriptionId, expiresAt, paidAt: new Date(charge.created * 1000).toISOString() };
 }
 
 async function verifyStripeSingleBadgeCheckout({ stripe, payment, userId, division, live, billingPlan, now = Date.now() }) {
@@ -122,7 +123,7 @@ async function verifyStripeSingleBadgeCheckout({ stripe, payment, userId, divisi
         (billingPlan === 'lifetime' || until > now));
     return {
         sessionId, paymentIntentId: intentId, subscriptionId: '',
-        billingPlan, expiresAt: billingPlan === 'lifetime' ? '' : new Date(until).toISOString()
+        billingPlan, paidAt: new Date(chargedAt).toISOString(), expiresAt: billingPlan === 'lifetime' ? '' : new Date(until).toISOString()
     };
 }
 

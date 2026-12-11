@@ -1,7 +1,7 @@
 import { getStoredAuthToken } from '../../services/api/apiClient'
 
 export const REFERRAL_CACHE_KEY =
-  'yh_universe_referral_snapshot_v1'
+  'yh_universe_referral_snapshot_v2'
 
 // YHU_REFERRAL_ACCOUNT_SCOPE_PATCH05
 function referralScopedCacheKey() {
