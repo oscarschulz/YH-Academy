@@ -8,6 +8,7 @@ import { captureYhuLegionSignup } from './features/landing/legionYhuSignupHandof
 import './index.css'
 import './features/plaza/PlazaWorkspace.css'
 import '../../public/css/yhu-metallic-lining.css'
+import './app/BrightModeControls.css'
 
 captureYhuLegionSignup(window, import.meta.env.VITE_YHU_LEGION_SIGNUPS === 'true')
 

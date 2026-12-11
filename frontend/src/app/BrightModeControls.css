@@ -1,0 +1,64 @@
+/* Shared across the public, member and admin web routes, including portals.
+   Unlayered: older workspace styles can otherwise remove the control edge. */
+:root[data-yhu-appearance="bright"] {
+  --yhu-action-edge-bright: #946315;
+  --yhu-action-edge-hover-bright: #744705;
+  --yhu-field-edge-bright: #737373;
+}
+
+:root[data-yhu-appearance="bright"] body :is(
+  button, [role="button"], [role="tab"],
+  input:is([type="button"], [type="submit"], [type="reset"]),
+  a:is(.btn, .btn-primary, .btn-secondary, .yh-react-btn-primary, .yh-react-btn-secondary,
+       .yhu-member-primary, .yhu-member-secondary, .yhu-plaza-spa-dashboard-link,
+       [class*="yh-plaza-button"]),
+  details > summary
+):not([hidden], [class~="sr-only"], [class~="visually-hidden"]) {
+  box-sizing: border-box;
+  border: 1px solid var(--yhu-action-edge-bright) !important;
+}
+
+:root[data-yhu-appearance="bright"] body :is(
+  button, [role="button"], [role="tab"], input:is([type="button"], [type="submit"], [type="reset"]),
+  a:is(.btn, .btn-primary, .btn-secondary, .yh-react-btn-primary, .yh-react-btn-secondary,
+       .yhu-member-primary, .yhu-member-secondary, .yhu-plaza-spa-dashboard-link,
+       [class*="yh-plaza-button"]),
+  details > summary
+):hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--yhu-action-edge-hover-bright) !important;
+}
+
+:root[data-yhu-appearance="bright"] body :is(
+  button, [role="button"], [role="tab"], input:is([type="button"], [type="submit"], [type="reset"])
+):is(:disabled, [aria-disabled="true"]) {
+  border-style: dashed !important;
+}
+
+/* Match form fields by function, not by each workspace's class name. Native
+   checkboxes, radios, range, file pickers and status chips keep their styles. */
+:root[data-yhu-appearance="bright"] body :is(
+  input:not([type]),
+  input:is([type="text"], [type="search"], [type="email"], [type="password"], [type="tel"],
+           [type="url"], [type="number"], [type="date"], [type="datetime-local"], [type="time"],
+           [type="month"], [type="week"]),
+  textarea, select, [role="textbox"],
+  [role="combobox"]:not(:has(input), button, [role="button"]),
+  [contenteditable="true"][aria-multiline]
+):not([hidden], [class~="sr-only"], [class~="visually-hidden"]) {
+  box-sizing: border-box;
+  border: 1px solid var(--yhu-field-edge-bright) !important;
+  border-radius: 8px;
+  background-color: var(--yhu-web-canvas);
+  color: var(--yhu-web-text);
+}
+
+:root[data-yhu-appearance="bright"] body :is(input, textarea, select, [role="textbox"], [role="combobox"])[aria-invalid="true"] {
+  border-color: var(--yhu-web-danger) !important;
+}
+
+:root[data-yhu-appearance="bright"] body :is(
+  button, [role="button"], [role="tab"], input, textarea, select, [role="textbox"], [role="combobox"], a, summary
+):focus-visible {
+  outline: 2px solid var(--yhu-web-link);
+  outline-offset: 2px;
+}
