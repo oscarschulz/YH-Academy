@@ -62,9 +62,15 @@ export default function ReferralMoneyPanel() {
   const usdAvailable = Number(balance?.availableMinor || 0) / 100
   return (
     <section className="yhu-wallet-panel" aria-labelledby="yhu-referral-money-title">
-      <h2 id="yhu-referral-money-title">Referral Money</h2>
-      <p>Earn {data?.commissionRatePercent ?? 28.12}% on eligible referral purchases. Referral earnings are separate from your regular wallet.</p>
-      <a className="btn-secondary" href="/dashboard?workspace=referral">View Paying Referrals and activity</a>
+      <header className="yhu-referral-money-intro">
+        <div className="yhu-referral-money-intro-copy">
+          <h2 id="yhu-referral-money-title">Referral Money</h2>
+          <p>Earn <strong>{data?.commissionRatePercent ?? 28.12}%</strong> on eligible referral purchases. Referral earnings are separate from your regular wallet.</p>
+        </div>
+        <a className="yhu-referral-money-link" href="/dashboard?workspace=referral">
+          <span>View Paying Referrals and activity</span><span aria-hidden="true">→</span>
+        </a>
+      </header>
       {error && <p role="alert">{error}</p>}
       {confirmation && <p role="status">{confirmation}</p>}
       {!balance && !error && <p role="status">Loading referral balance…</p>}

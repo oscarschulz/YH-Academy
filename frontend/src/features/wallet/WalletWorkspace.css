@@ -74,3 +74,68 @@
 }
 .yhu-referral-withdrawal-form label { display: grid; gap: 5px; }
 .yhu-referral-withdrawal-form input { min-width: 0; padding: 8px; border: 1px solid #a47735; border-radius: 6px; background: transparent; color: inherit; }
+
+/* Keep the referral action out of the global inline button styles. */
+.yhu-react-wallet .yhu-referral-money-intro {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px 24px;
+  margin: 0 0 20px;
+}
+.yhu-react-wallet .yhu-referral-money-intro-copy {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.yhu-react-wallet .yhu-referral-money-intro-copy h2 {
+  margin: 0 0 5px;
+  color: inherit;
+  font-family: inherit;
+  font-size: clamp(19px, 2vw, 24px);
+  line-height: 1.25;
+}
+.yhu-react-wallet .yhu-referral-money-intro-copy p {
+  max-width: 68ch;
+  margin: 0;
+  color: inherit;
+  line-height: 1.55;
+}
+.yhu-react-wallet .yhu-referral-money-intro-copy p > strong {
+  color: inherit;
+  font-weight: 700;
+}
+.yhu-react-wallet .yhu-referral-money-intro a.yhu-referral-money-link:any-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 9px 14px;
+  margin: 0;
+  border: 1px solid #a47735;
+  border-radius: 9px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  text-decoration: none;
+}
+.yhu-react-wallet .yhu-referral-money-intro a.yhu-referral-money-link:hover {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.yhu-react-wallet .yhu-referral-money-intro a.yhu-referral-money-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .yhu-react-wallet .yhu-referral-money-intro {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .yhu-react-wallet .yhu-referral-money-intro-copy { flex-basis: auto; }
+}
