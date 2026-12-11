@@ -1322,19 +1322,20 @@ export default function ProfileWorkspace({
 
   /* YHU_PROFILE_UI_REDESIGN_20261028 */
 
-  if (loading || error || !profile) {
+  // Match the app fallback so opening Profile keeps the original loader, without a second panel.
+  if (loading) return <UniverseLoading />
+
+  if (error || !profile) {
     return (
       <section className="yhu-profile-workspace yhu-profile-workspace--pending" aria-label={memberUiCopy("YH Universe profile")}>
         <header className="yhu-profile-toolbar">
           <div className="yhu-profile-page-heading"><h1><YHUText value={isSelf ? "My Profile" : "Member Profile"} /></h1></div>
           {onBack && <button type="button" className="yhu-profile-button" onClick={onBack}>{backLabel}</button>}
         </header>
-        <div className={loading ? "yhu-profile-load-inline" : "yhu-profile-status"} role={loading ? undefined : "status"}>
-          {loading ? <UniverseLoading title="Loading profile" embedded /> : (error && error !== 'Profile not found.' ? error : memberUiCopy("Profile not found."))}
-          {!loading && (
-            <button type="button" className="yhu-profile-button"
-              onClick={() => void hydrate()}><YHUText value={"Try Again"} /></button>
-          )}
+        <div className="yhu-profile-status" role="status">
+          {error && error !== 'Profile not found.' ? error : memberUiCopy("Profile not found.")}
+          <button type="button" className="yhu-profile-button"
+            onClick={() => void hydrate()}><YHUText value={"Try Again"} /></button>
         </div>
       </section>
     )

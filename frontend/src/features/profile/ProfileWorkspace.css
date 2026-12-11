@@ -510,18 +510,6 @@ button[data-yhu-profile-close-compact="true"] {
 
 @layer yhu-foundation {
 
-.yhu-profile-load-inline {
-  width: 100%;
-  min-height: max(320px, calc(100dvh - 150px));
-  display: grid;
-  place-items: center;
-  margin: 0;
-  padding: 32px 18px;
-  background: var(--yhu-web-canvas);
-  color: var(--yhu-web-text);
-  box-sizing: border-box;
-}
-
 .yhu-profile-sr-only {
   position: absolute;
   width: 1px;
