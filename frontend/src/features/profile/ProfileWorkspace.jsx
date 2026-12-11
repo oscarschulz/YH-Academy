@@ -16,14 +16,25 @@ import { startTransition,
 import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
 import { useNavigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
+import ProfilePostActions from './ProfilePostActions.jsx'
+import { getProfilePostActions, isUsableProfileCover } from './profilePostActions.mjs'
 import './ProfileWorkspace.css'
 
 
 /* Current uploads are cropped to a wide cover; keep old portrait logos out of the banner. */
 function ProfileCoverImage({ src }) {
   const [visible, setVisible] = useState(false)
-  return <img src={src} alt="" className={visible ? "is-cover-ready" : undefined}
-    onLoad={({ currentTarget }) => setVisible(currentTarget.naturalWidth >= currentTarget.naturalHeight && currentTarget.naturalHeight > 0)} />
+  return <img src={src} alt="" className={visible ? "yhu-profile-cover-image is-cover-ready" : "yhu-profile-cover-image"}
+    onLoad={({ currentTarget }) => setVisible(isUsableProfileCover(currentTarget.naturalWidth, currentTarget.naturalHeight))} />
+}
+
+function DefaultProfileAvatar() {
+  return (
+    <svg className="yhu-profile-avatar-placeholder" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21v-1a8 8 0 0 1 16 0v1z" />
+    </svg>
+  )
 }
 
 function YHUProfileMediaCropper({ file, kind, onApply, onCancel, onToast }) {
@@ -1411,7 +1422,7 @@ export default function ProfileWorkspace({
               <div className="yhu-profile-resume-avatar">
                 {profile.avatar
                   ? <img src={profile.avatar} alt="" />
-                  : <span>{profile.displayName.charAt(0).toUpperCase()}</span>}
+                  : <DefaultProfileAvatar />}
               </div>
               <div className="yhu-profile-resume-identity-copy">
                 <h2>{profile.displayName}</h2>
@@ -1600,7 +1611,7 @@ export default function ProfileWorkspace({
                         <div className="yhu-profile-post-head">
                           <div className="yhu-profile-post-avatar">
                             {profile.avatar ? <img src={profile.avatar} alt="" />
-                              : <span>{profile.displayName.charAt(0).toUpperCase()}</span>}
+                              : <DefaultProfileAvatar />}
                           </div>
                           <div className="yhu-profile-post-author">
                             <strong>{profile.displayName}</strong>
@@ -1608,6 +1619,25 @@ export default function ProfileWorkspace({
                               ? new Date(post.created_at || post.createdAt).toLocaleDateString()
                               : <YHUStaticCopy value={"Recently"} />} · {post.share ? <YHUStaticCopy value={"Shared post"} /> : <YHUStaticCopy value={"Post"} />}</span>
                           </div>
+                          {isSelf && socialState !== 'loading' && getProfilePostActions(post, profile.id).length > 0 && (
+                            <ProfilePostActions
+                              post={post}
+                              profileId={profile.id}
+                              onToast={onToast}
+                              onSaved={(updated) => {
+                                clearOwnProfileRequests()
+                                setProfile(current => {
+                                  if (!current || current.id !== profile.id) return current
+                                  return {
+                                    ...current,
+                                    recentPosts: updated
+                                      ? current.recentPosts.map(item => item.id === post.id ? { ...item, ...updated } : item)
+                                      : current.recentPosts.filter(item => item.id !== post.id),
+                                  }
+                                })
+                              }}
+                            />
+                          )}
                         </div>
                         <p>{clean(post.body || post.text) || (post.share ? <YHUStaticCopy value={"Shared a post from the Academy feed."} /> : '')}</p>
                         <div className="yhu-profile-post-engagement">
@@ -1670,17 +1700,10 @@ export default function ProfileWorkspace({
 
                 <div className="yhu-p2-media">
                   <div className="yhu-p2-cover">
-                    <div
-                      className="yhu-p2-cover-preview"
-                      style={
-                        !removeCover && (coverPreview || profile?.coverPhoto)
-                          ? {
-                              backgroundImage: 'url("' +
-                                (coverPreview || profile.coverPhoto) + '")'
-                            }
-                          : undefined
-                      }
-                    >
+                    <div className="yhu-p2-cover-preview">
+                      {!removeCover && (coverPreview || profile.coverPhoto) && (
+                        <ProfileCoverImage key={coverPreview || profile.coverPhoto} src={coverPreview || profile.coverPhoto} />
+                      )}
                       <span><YHUText value={"Cover Photo"} /></span>
                     </div>
 
@@ -1710,8 +1733,7 @@ export default function ProfileWorkspace({
                     <div className="yhu-p2-avatar">
                       {!removeAvatar && (avatarPreview || profile?.avatar)
                         ? <img src={avatarPreview || profile.avatar} alt="" />
-                        : String(draft.displayName || profile?.displayName || 'Y')
-                            .charAt(0).toUpperCase()}
+                        : <DefaultProfileAvatar />}
                     </div>
 
                     <div className="yhu-p2-avatar-controls">

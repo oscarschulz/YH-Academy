@@ -649,3 +649,39 @@ button[data-yhu-profile-close-compact="true"] {
   }
 }
 }
+
+.yhu-profile-avatar-placeholder { width:58%; height:58%; color:var(--yhu-web-muted); }
+.yhu-p2-cover-preview { position:relative; isolation:isolate; overflow:hidden; }
+.yhu-p2-cover-preview > .yhu-profile-cover-image {
+  position:absolute; inset:0; width:100%; height:100%; max-height:100%;
+  object-fit:cover; visibility:hidden; pointer-events:none;
+}
+.yhu-p2-cover-preview > .yhu-profile-cover-image.is-cover-ready { visibility:visible; }
+.yhu-p2-cover-preview > span {
+  position:relative; padding:3px 7px; border-radius:6px;
+  background:var(--yhu-web-surface); color:var(--yhu-web-text);
+}
+.yhu-profile-post-actions { position:relative; margin-inline-start:auto; flex:none; align-self:flex-start; }
+.yhu-profile-post-action-button { min-width:40px; min-height:38px; padding:0 9px; }
+.yhu-profile-post-action-button::-webkit-details-marker { display:none; }
+.yhu-profile-post-action-button::marker { content:""; }
+.yhu-profile-post-action-menu {
+  position:absolute; z-index:3; inset-inline-end:0; inset-block-start:calc(100% + 5px);
+  display:grid; gap:4px; min-width:132px; padding:5px; border-radius:12px;
+  background:var(--yhu-web-surface); border:1px solid var(--yhu-web-edge); box-shadow:var(--yhu-web-shadow);
+}
+.yhu-profile-post-action-menu button { width:100%; justify-content:flex-start; white-space:nowrap; }
+.yhu-profile-post-danger { color:var(--yhu-web-danger); }
+.yhu-profile-post-dialog {
+  position:fixed; inset:0; margin:auto; width:min(460px, calc(100% - 32px)); max-height:calc(100dvh - 32px);
+  overflow:auto; padding:22px; border:1px solid var(--yhu-web-edge); border-radius:16px;
+  background:var(--yhu-web-surface); color:var(--yhu-web-text); box-shadow:var(--yhu-web-shadow);
+}
+.yhu-profile-post-dialog::backdrop { background:var(--yhu-web-overlay); }
+.yhu-profile-post-dialog form { display:grid; gap:14px; }
+.yhu-profile-post-dialog :is(h2,p) { margin:0; }
+.yhu-profile-post-dialog textarea {
+  width:100%; resize:vertical; padding:10px; border-radius:10px;
+  color:var(--yhu-web-text); background:var(--yhu-web-canvas); border:1px solid var(--yhu-web-edge);
+}
+.yhu-profile-post-dialog-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; }

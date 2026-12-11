@@ -3,7 +3,7 @@ import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import ConversationDialog from './ConversationDialog'
 import '../../app/MemberWorkspaces.css'
-import UniverseLoading from '../../app/UniverseLoading'
+import { conversationHistoryState } from './conversationHistoryState.js'
 import { getStoredAuthToken, getCurrentUserId, normalizeId, getMemberId, normalizeRoom, normalizeMessage, formatMessageTime, isRoomBlocked, isRoomRestricted, useMessagesInbox, getMessagesInbox, updateMessagesInbox, loadMessagesInbox, rememberMessageProfile, hydrateMessageProfile, mergeMessageHistory, messageTimeIso, messagesOwner } from './messagesUtils.js'
 import { startTransition,
   useCallback,
@@ -84,6 +84,7 @@ export default function MessagesWorkspace({
   const actionBusyRef = useRef(false)
   const [actionPending, setActionPending] = useState('')
   const [failedAvatars, setFailedAvatars] = useState({})
+  const [historyErrorByRoom, setHistoryErrorByRoom] = useState({})
   const roomLoadRef = useRef(0)
   const historyLoadsRef = useRef(new Map())
   const arrivalsRef = useRef(new Map())
@@ -186,6 +187,9 @@ export default function MessagesWorkspace({
           activeRoomId
         ] || []
       : []
+
+  const historyError = historyErrorByRoom[activeRoomId] || false
+  const historyState = conversationHistoryState(activeMessages.length, loadingThread, historyError)
 
   const unreadTotal =
     useMemo(
@@ -313,6 +317,12 @@ export default function MessagesWorkspace({
     if (!roomId) return
     const ticket = {}
     historyLoadsRef.current.set(roomId, ticket)
+    setHistoryErrorByRoom(current => {
+      if (!current[roomId]) return current
+      const next = { ...current }
+      delete next[roomId]
+      return next
+    })
     const startedAt = messageSequenceRef.current
     if (activeRoomIdRef.current === roomId) setLoadingThread(true)
     try {
@@ -329,7 +339,10 @@ export default function MessagesWorkspace({
       }))
     } catch (error) {
       if (mountedRef.current && historyLoadsRef.current.get(roomId) === ticket) {
-        onToast?.(error?.message || 'Failed to load messages.', 'error')
+        setHistoryErrorByRoom(current => ({ ...current, [roomId]: true }))
+        if (activeRoomIdRef.current === roomId) {
+          onToast?.(error?.message || 'Failed to load messages.', 'error')
+        }
       }
     } finally {
       if (historyLoadsRef.current.get(roomId) === ticket) {
@@ -1046,9 +1059,9 @@ export default function MessagesWorkspace({
                 />
               </form>
 
-              <div className="yh-dashboard-dm-status">
-                {loadingRooms
-                  ? <UniverseLoading title="Loading conversations…" inline />
+              <div className="yh-dashboard-dm-status" aria-busy={loadingRooms}>
+                {loadingRooms && !rooms.length
+                  ? <YHUText value={"Loading conversations"} />
                   : filteredRooms.length
                     ? `${filteredRooms.length} ${
                         roomFilter ===
@@ -1312,12 +1325,20 @@ export default function MessagesWorkspace({
                       messageListRef
                     }
                     className="yh-dashboard-dm-message-list"
+                    aria-busy={loadingThread}
                   >
-                    {loadingThread ? (
-                      <UniverseLoading title="Loading messages…" inline />
-                    ) : !activeMessages.length ? (
+                    {historyError && (
+                      <div className="yh-dashboard-dm-status" role="alert">
+                        <span><YHUText value={"Could not load messages."} /></span>{' '}
+                        <button type="button" className="yhu-member-secondary" onClick={() => void loadHistory(activeRoomId)}>
+                          <YHUText value={"Try Again"} />
+                        </button>
+                      </div>
+                    )}
+                    {historyState === 'empty' && (
                       <div className="yh-dashboard-dm-status"><YHUText value={"This is the beginning of your conversation."} /></div>
-                    ) : (
+                    )}
+                    {historyState === 'messages' && (
                       activeMessages.map(
                         (
                           message,

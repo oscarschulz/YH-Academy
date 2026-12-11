@@ -2,7 +2,6 @@ import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
 import { useEffect, useRef, useState } from 'react'
-import UniverseLoading from '../../app/UniverseLoading'
 import { getCurrentUserId, getMemberId, messagesOwner, searchMessageMember } from './messagesUtils'
 import './ConversationDialog.css'
 
@@ -131,7 +130,7 @@ export default function ConversationDialog({ kind, onClose, onCreate, returnFocu
             {isGroup && <small id="yhu-group-member-help"><YHUText value={"Separate names or usernames with commas or new lines."} /></small>}
           </div>
         )}
-        {pending && <UniverseLoading title={pending === 'search' ? 'Finding members…' : 'Opening conversation…'} inline />}
+        {pending && <p className="yh-dashboard-dm-status" role="status"><YHUText value={pending === 'search' ? 'Finding members' : 'Opening conversation'} /></p>}
         {error && <p className="yhu-conversation-error" role="alert">{error}</p>}
         <footer className="yhu-conversation-actions">
           <button type="button" className="yhu-member-secondary" disabled={pending === 'create'} onClick={dismiss}><YHUText value={"Cancel"} /></button>

@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { apiFetch } from '../../services/api/apiClient'
+import { useCallback, useEffect, useState } from 'react'
 import FederationCommandWorkspace from './FederationCommandWorkspace'
 import FederationConnectWorkspace from './FederationConnectWorkspace'
 import FederationDealRoomsWorkspace from './FederationDealRoomsWorkspace'
@@ -15,10 +14,8 @@ export default function FederationWorkspace({
 }) {
 
   // YHU_FEDERATION_SHARED_REQUEST_PATCH01
-  const inFlightRef = useRef(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const onDataChanged = useCallback(() => {
-    inFlightRef.current = null;
     setRefreshVersion(version => version + 1);
   }, []);
 
@@ -59,54 +56,6 @@ export default function FederationWorkspace({
     setVisitedKeys(previous => [...previous, activeKey]);
   }
 
-  const requestCommandData = useCallback(() => {
-    if (inFlightRef.current) return inFlightRef.current;
-
-    const request = (async () => {
-      const me = await apiFetch('/api/federation/me', {
-        method: 'GET',
-        cache: 'no-store'
-      });
-
-      const approved =
-        me?.canEnterFederation === true;
-
-      const urls = [
-      "/api/federation/directory",
-      "/api/federation/command",
-      "/api/federation/referrals",
-      "/api/federation/deal-rooms",
-      "/api/federation/influence?limit=50",
-      "/api/federation/connect/opportunities",
-      "/api/federation/connect/my-requests"
-];
-
-      if (!approved) {
-        return { me, urls, settled: [] };
-      }
-
-      const settled = await Promise.allSettled(
-        urls.map(url => apiFetch(url, {
-          method: 'GET',
-          cache: 'no-store'
-        }))
-      );
-
-      return { me, urls, settled };
-    })();
-
-    inFlightRef.current = request;
-
-    const release = () => {
-      if (inFlightRef.current === request) {
-        inFlightRef.current = null;
-      }
-    };
-
-    void request.then(release, release);
-    return request;
-  }, []);
-
   const sections = [
     {
       id: 'federation-command',
@@ -115,7 +64,7 @@ export default function FederationWorkspace({
           <FederationCommandWorkspace
             refreshVersion={refreshVersion}
             onDataChanged={onDataChanged}
-            requestCommandData={requestCommandData}
+            active={activeKey === "federation-command"}
             onToast={onToast}
             onWorkspaceOpen={onWorkspaceOpen}
           />

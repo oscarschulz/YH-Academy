@@ -14,10 +14,16 @@
   padding: 28px 0 52px;
 }
 
-.yh-federation-command-hero {
+.yh-federation-command-hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(330px, 1fr);
   gap: 18px;
+  min-width: 0;
+}
+
+.yh-federation-command-details-status {
+  padding: 18px 0;
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-command-hero-copy,
@@ -44,11 +50,11 @@
   text-transform: uppercase;
 }
 
-.yh-federation-command-hero h1 {
+.yh-federation-command-hero-grid h1 {
   margin: 8px 0 9px;
 }
 
-.yh-federation-command-hero p,
+.yh-federation-command-hero-grid p,
 .yh-federation-command-card p,
 .yh-federation-command-disclaimer,
 .yh-federation-framework-grid p {
@@ -414,7 +420,7 @@
 
 @media (max-width: 900px) {
   @layer yhu-foundation {
-  .yh-federation-command-hero,
+  .yh-federation-command-hero-grid,
   .yh-federation-command-two-col {
     grid-template-columns: 1fr;
   }

@@ -7,9 +7,9 @@ import {
   useMemo,
   useRef,
   useState,
-  startTransition,
 } from 'react'
-import '../../services/api/apiClient'
+import { apiFetch } from '../../services/api/apiClient'
+import { readFederationCommand } from './federationWorkspaceReads.js'
 import './FederationCommandWorkspace.css'
 import FederationCommandStrategicParity from './FederationCommandStrategicParity'
 
@@ -1018,7 +1018,7 @@ export default function FederationCommandWorkspace({
   refreshVersion = 0,
   onToast,
   onWorkspaceOpen,
-  requestCommandData,
+  active = true,
 }) {
   const yhuReviewedCopy = useYhuReviewedCopy()
 
@@ -1061,14 +1061,19 @@ export default function FederationCommandWorkspace({
     setOperationFilter,
   ] = useState('all')
 
-  const commandLoadRef = useRef(0)
+  const commandLoadingRef = useRef(false)
+  const commandReadyRef = useRef(false)
+  const [detailsPending, setDetailsPending] = useState(false)
+  const [detailsReady, setDetailsReady] = useState(false)
+  const showDetailsLoading = detailsPending && !detailsReady
 
   const loadCommand =
     useCallback(
       async (
         refresh = false,
       ) => {
-        const loadVersion = ++commandLoadRef.current
+        if (commandLoadingRef.current) return
+        commandLoadingRef.current = true
         if (refresh) {
           setRefreshing(
             true,
@@ -1079,10 +1084,9 @@ export default function FederationCommandWorkspace({
 
         setError('')
         setPartialWarning('')
+        setDetailsPending(true)
 
-        try {
-          const { me, settled } = await requestCommandData()
-          if (loadVersion !== commandLoadRef.current) return
+        const publish = ({ me, settled }, complete = true) => {
 
           const approved =
             me?.canEnterFederation ===
@@ -1098,6 +1102,8 @@ export default function FederationCommandWorkspace({
               : null
 
           if (!approved) {
+            commandReadyRef.current = false
+            setDetailsReady(false)
             setState({
               currentUser:
                 me?.currentUser ||
@@ -1150,7 +1156,7 @@ export default function FederationCommandWorkspace({
             )
           }
 
-          if (failedSections.length) {
+          if (complete && failedSections.length) {
             setPartialWarning(
               'Some Federation sections could not refresh: ' +
               failedSections.join(', ') +
@@ -1191,6 +1197,7 @@ export default function FederationCommandWorkspace({
           const requests =
             valueAt(6)
 
+          commandReadyRef.current = true
           setState({
             currentUser:
               me?.currentUser ||
@@ -1257,13 +1264,22 @@ export default function FederationCommandWorkspace({
                 normalizeRequest,
               ),
           })
-        } catch (
-          loadError
-        ) {
-          if (loadVersion !== commandLoadRef.current) return
+        }
+
+        try {
+          const result = await readFederationCommand(apiFetch, core => {
+            if (!commandReadyRef.current) publish(core, false)
+            setLoading(false)
+          })
+          publish(result)
+          setDetailsReady(result.me.canEnterFederation === true)
+        } catch (loadError) {
+          commandReadyRef.current = false
+          setDetailsReady(false)
           const message =
-            loadError?.message ||
-            'Could not load Federation Command.'
+            loadError?.name === 'TimeoutError' || loadError?.name === 'AbortError'
+              ? 'Federation Command is taking too long. Please retry.'
+              : loadError?.message || 'Could not load Federation Command.'
 
           setError(message)
 
@@ -1272,18 +1288,18 @@ export default function FederationCommandWorkspace({
             'error',
           )
         } finally {
-          if (loadVersion === commandLoadRef.current) {
-            setLoading(false)
-            setRefreshing(false)
-          }
+          commandLoadingRef.current = false
+          setLoading(false)
+          setRefreshing(false)
+          setDetailsPending(false)
         }
       },
-      [onToast, requestCommandData],
+      [onToast],
     )
 
   useEffect(() => {
-    startTransition(() => { void loadCommand(refreshVersion > 0) })
-  }, [loadCommand, refreshVersion])
+    if (active) void loadCommand(commandReadyRef.current)
+  }, [active, loadCommand, refreshVersion])
 
   const influenceProfile =
     state.influence
@@ -1612,7 +1628,7 @@ export default function FederationCommandWorkspace({
   if (error) {
     return (
       <section className="yh-dashboard-react-workspace yh-federation-command-react-workspace">
-        <div className="yh-federation-command-state is-error">
+        <div className="yh-federation-command-state is-error" role="alert">
           <strong>
             Federation Command
             could not load.
@@ -1676,7 +1692,7 @@ export default function FederationCommandWorkspace({
             </div>
           )}
 
-          <header className="yh-federation-command-hero">
+          <header className="yh-federation-command-hero-grid">
             <div className="yh-federation-command-hero-copy">
               <span className="yh-federation-command-kicker"><YHUText value={"Federation Command"} /></span>
 
@@ -1745,7 +1761,7 @@ export default function FederationCommandWorkspace({
 
                   <strong>
                     {
-                      rank.label
+                      showDetailsLoading && !state.influence ? "Syncing" : rank.label
                     }
                   </strong>
                 </div>
@@ -1771,7 +1787,7 @@ export default function FederationCommandWorkspace({
 
                   <b>
                     {
-                      activeOperations.length
+                      showDetailsLoading ? "—" : activeOperations.length
                     }
                   </b>
                 </span>
@@ -1781,7 +1797,7 @@ export default function FederationCommandWorkspace({
 
                   <b>
                     {
-                      strategicAlerts
+                      showDetailsLoading ? "—" : strategicAlerts
                     }
                   </b>
                 </span>
@@ -1790,13 +1806,16 @@ export default function FederationCommandWorkspace({
                   <small><YHUText value={"Total Influence"} /></small>
 
                   <b>
-                    {totalInfluence.toLocaleString()}
+                    {showDetailsLoading ? "—" : totalInfluence.toLocaleString()}
                   </b>
                 </span>
               </div>
             </aside>
           </header>
 
+          {showDetailsLoading ? (
+            <div className="yh-federation-command-details-status" role="status">Loading strategic activity...</div>
+          ) : <>
           <section className="yh-federation-command-metrics">
             <article>
               <small><YHUText value={"Approved Members"} /></small>
@@ -2715,6 +2734,7 @@ export default function FederationCommandWorkspace({
             onRefresh={() => void loadCommand(true)}
             onWorkspaceOpen={onWorkspaceOpen}
           />
+          </>}
         </div>
       </div>
     </section>

@@ -8,6 +8,7 @@ import {
 import { apiFetch } from '../../services/api/apiClient'
 import './FederationRequestsWorkspace.css'
 import UniverseLoading from '../../app/UniverseLoading'
+import { readFederationMyRequests } from './federationWorkspaceReads.js'
 
 const STATUS_OPTIONS = [
   ['all', 'All Requests'],
@@ -639,6 +640,7 @@ export default function FederationRequestsWorkspace({
     setFilter,
   ] = useState('all')
 
+  const [loadError, setLoadError] = useState('')
   const checkoutHandledRef = useRef(false)
   const [checkoutNotice, setCheckoutNotice] = useState(null)
 
@@ -670,63 +672,27 @@ export default function FederationRequestsWorkspace({
           setLoading(true)
         }
 
+        setLoadError('')
         try {
-          const meResult =
-            await apiFetch(
-              '/api/federation/me',
-              {
-                method:
-                  'GET',
-
-                cache:
-                  'no-store',
-              },
-            )
-
-          setMe(
-            meResult || {},
+          const result = await readFederationMyRequests(apiFetch, member =>
+            member?.canEnterFederation === true || clean(member?.applicationStatus).toLowerCase() === 'approved'
           )
-
-          const approved =
-            meResult
-              ?.canEnterFederation ===
-              true ||
-            clean(
-              meResult
-                ?.applicationStatus,
-            ).toLowerCase() ===
-              'approved'
-
-          if (!approved) {
-            setRequests([])
-            return
-          }
-
-          const result =
-            await apiFetch(
-              '/api/federation/connect/my-requests',
-              {
-                method:
-                  'GET',
-
-                cache:
-                  'no-store',
-              },
-            )
-
-          const normalizedRequests = safeArray(
-            result?.requests,
-          ).map(normalizeRequest)
+          setMe(result.me)
+          const normalizedRequests = result.requests.map(normalizeRequest)
           setRequests(normalizedRequests)
           return normalizedRequests
         } catch (
           error
         ) {
-          onToast?.(
-            error?.message ||
-              'Could not load Federation requests.',
-            'error',
-          )
+          if (error?.status === 401 || error?.status === 403) {
+            setMe(null)
+            setRequests([])
+          }
+          const message = error?.name === 'TimeoutError' || error?.name === 'AbortError'
+            ? 'Federation requests are taking too long. Please retry.'
+            : error?.message || 'Could not load Federation requests.'
+          setLoadError(message)
+          onToast?.(message, 'error')
         } finally {
           setLoading(false)
           setRefreshing(false)
@@ -1318,8 +1284,18 @@ export default function FederationRequestsWorkspace({
 
   if (loading) {
     return (
-      <section className="yh-dashboard-react-workspace yh-federation-requests-react-workspace">
+      <section className="yh-dashboard-react-workspace yh-federation-requests-react-workspace yhu-fed-workspace-loading">
         <UniverseLoading title="Loading your Federation requests..." embedded />
+      </section>
+    )
+  }
+
+  if (loadError && !approved) {
+    return (
+      <section className="yh-dashboard-react-workspace yh-federation-requests-react-workspace yhu-fed-workspace-loading">
+        <UniverseLoading title="Federation requests could not load" description={loadError} embedded error
+          action={<button type="button" className="yh-fed-action yh-fed-action-secondary" disabled={refreshing}
+            onClick={() => void loadRequests(false)}>Retry</button>} />
       </section>
     )
   }
@@ -1410,6 +1386,8 @@ export default function FederationRequestsWorkspace({
               </button>
             </div>
           </header>
+
+          {loadError && <div className="yh-federation-requests-state is-error" role="alert">{loadError}</div>}
 
           {checkoutNotice && (
             <div

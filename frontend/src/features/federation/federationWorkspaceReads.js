@@ -25,3 +25,42 @@ export async function readFederationDirectory(request) {
   if (!Array.isArray(directory.value?.members)) throw new Error('The Federation Directory did not return a member list. Please retry.')
   return { me, members: directory.value.members }
 }
+
+// Keep authorization checks before starting protected detail reads.
+// Referral totals already come from /me; do not request them twice.
+const commandExtras = [
+  [0, '/api/federation/directory'],
+  [3, '/api/federation/deal-rooms'],
+  [4, '/api/federation/influence?limit=50'],
+  [5, '/api/federation/connect/opportunities'],
+  [6, '/api/federation/connect/my-requests'],
+]
+
+export async function readFederationCommand(request, onCore = () => {}) {
+  const me = await request('/api/federation/me', options())
+  if (!me || typeof me !== 'object') throw new Error('Federation access could not be verified.')
+  if (me.canEnterFederation !== true) return { me, settled: [] }
+
+  const command = Promise.resolve().then(() => request('/api/federation/command', options()))
+  const extras = Promise.allSettled(commandExtras.map(([, url]) =>
+    Promise.resolve().then(() => request(url, options()))))
+  const primary = await command
+  if (!primary?.command || typeof primary.command !== 'object' || Array.isArray(primary.command)) {
+    throw new Error('Federation Command data could not be verified. Retry Command.')
+  }
+
+  const settled = []
+  settled[1] = { status: 'fulfilled', value: primary }
+  onCore({ me, settled: [...settled] })
+  ;(await extras).forEach((item, index) => { settled[commandExtras[index][0]] = item })
+  return { me, settled }
+}
+
+export async function readFederationMyRequests(request, isApproved) {
+  const me = await request('/api/federation/me', options())
+  if (!me || typeof me !== 'object') throw new Error('Federation access could not be verified.')
+  if (!isApproved(me)) return { me, requests: [] }
+  const result = await request('/api/federation/connect/my-requests', options())
+  if (!Array.isArray(result?.requests)) throw new Error('Federation requests could not be verified. Please retry.')
+  return { me, requests: result.requests }
+}
