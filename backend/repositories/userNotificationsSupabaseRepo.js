@@ -296,6 +296,13 @@ if (existing?.id) {
         };
     }
 
+    // Unread resyncs never write canonical receipt columns on an existing row.
+    // This also covers a mark-read that committed between our SELECT and UPDATE.
+    if (!nextPayload.is_read) {
+        const { is_read, read_at_source, ...contentOnly } = nextPayload;
+        nextPayload = contentOnly;
+    }
+
     const {
         data,
         error
@@ -371,50 +378,53 @@ async function listUserNotifications(userId = '', options = {}) {
         .filter((item) => item.id);
 }
 
-async function markNotificationRead(userId = '', notificationId = '', readAt = new Date().toISOString()) {
+async function markNotificationRowsRead(userId, readAt, notificationIds) {
     const cleanUserId = cleanText(userId);
-    const cleanNotificationId = cleanText(notificationId);
-    if (!cleanUserId || !cleanNotificationId) return null;
+    if (!cleanUserId || (Array.isArray(notificationIds) && !notificationIds.length)) return;
 
-    const current = await listUserNotifications(cleanUserId, { limit: LIMIT });
-    const matched = current.find((item) => cleanText(item.id) === cleanNotificationId);
+    let query = yhuSupabaseAdmin
+        .from(TABLE)
+        .update({ is_read: true, read_at_source: readAt, updated_at: readAt })
+        .eq('user_id', cleanUserId)
+        .eq('source_field', SOURCE_FIELD)
+        .eq('is_read', false);
 
-    if (!matched) return null;
-
-    const next = {
-        ...matched,
-        isRead: true,
-        is_read: true,
-        read: true,
-        readAt: readAt,
-        read_at: readAt
-    };
-
-    return upsertNotification(cleanUserId, next, { source: 'mark-read' });
-}
-
-async function markAllNotificationsRead(userId = '', readAt = new Date().toISOString()) {
-    const cleanUserId = cleanText(userId);
-    if (!cleanUserId) return [];
-
-    const current = await listUserNotifications(cleanUserId, { limit: LIMIT });
-
-    const saved = [];
-
-    for (const notification of current) {
-        const next = {
-            ...notification,
-            isRead: true,
-            is_read: true,
-            read: true,
-            readAt: readAt,
-            read_at: readAt
-        };
-
-        saved.push(await upsertNotification(cleanUserId, next, { source: 'mark-all-read' }));
+    if (Array.isArray(notificationIds)) {
+        query = query.in('source_notification_key', notificationIds);
+    } else {
+        // Older clients can still mark all, without consuming rows created during the action.
+        query = query.lte('created_at', readAt);
     }
 
-    return saved;
+    const { error } = await query;
+    if (error) throw new Error(error.message || error.details || String(error));
+    if (!Array.isArray(notificationIds)) return;
+
+    // Confirm canonical receipts for the exact authenticated scope. This handles both
+    // a newly updated row and an idempotent retry after another client marked it.
+    const verified = await yhuSupabaseAdmin.from(TABLE)
+        .select('source_notification_key')
+        .eq('user_id', cleanUserId)
+        .eq('source_field', SOURCE_FIELD)
+        .eq('is_read', true)
+        .in('source_notification_key', notificationIds);
+
+    if (verified.error) throw new Error(verified.error.message || 'Notification receipts could not be verified.');
+    return (verified.data || []).map(row => row.source_notification_key);
+}
+
+async function markNotificationRead(userId = '', notificationId = '', readAt = new Date().toISOString()) {
+    const id = cleanText(notificationId);
+    return id ? (await markNotificationRowsRead(userId, readAt, [id]))?.[0] : undefined;
+}
+
+async function markAllNotificationsRead(userId = '', readAt = new Date().toISOString(), notificationIds) {
+    if (!Array.isArray(notificationIds)) return markNotificationRowsRead(userId, readAt);
+    const receipts = [];
+    for (let start = 0; start < notificationIds.length; start += 20) {
+        receipts.push(...await markNotificationRowsRead(userId, readAt, notificationIds.slice(start, start + 20)) || []);
+    }
+    return receipts;
 }
 
 async function countNotifications() {

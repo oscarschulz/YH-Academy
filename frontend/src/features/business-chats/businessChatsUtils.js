@@ -822,8 +822,8 @@ function readBusinessSeen(baseKey) {
   }
 }
 
-function writeBusinessSeen(baseKey) {
-  const at = Date.now()
+function writeBusinessSeen(baseKey, timestamp = Date.now()) {
+  const at = Math.max(readBusinessSeen(baseKey), timestamp)
   try {
     const key = scopedBusinessChatKey(baseKey)
     if (key) localStorage.setItem(key, String(at))
@@ -843,8 +843,8 @@ export function readInlineLastSeen() {
   return readBusinessSeen(ORIGINAL_BUSINESS_CHAT_SEEN_KEY)
 }
 
-export function writeInlineLastSeen() {
-  writeBusinessSeen(ORIGINAL_BUSINESS_CHAT_SEEN_KEY)
+export function writeInlineLastSeen(timestamp) {
+  return writeBusinessSeen(ORIGINAL_BUSINESS_CHAT_SEEN_KEY, timestamp)
 }
 
 export function readCache() {

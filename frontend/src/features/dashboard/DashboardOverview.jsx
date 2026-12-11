@@ -15,6 +15,8 @@ import DashboardNotifications from './DashboardNotifications'
 import { createPortal } from 'react-dom'
 import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
 import { normalizeProfile } from '../profile/profileUtils'
+import DashboardProfileAvatar from './DashboardProfileAvatar.jsx'
+import { dashboardProfileAvatarSources } from './dashboardProfileAvatar.js'
 
 // YHU_D03_LEADERBOARD_PARITY_SINGLE_OWNER
 function safeLeaderboardName(entry = {}) {
@@ -222,25 +224,12 @@ function getDashboardIdentity() {
     ) ||
     ''
 
-  const avatar = profileCache?.profile_avatar_removed === true
-    ? ''
-    : pick(
-        'avatar',
-        'avatarUrl',
-        'avatar_url',
-        'photoURL',
-        'profilePhoto',
-        'profile_picture',
-      ) ||
-      localStorage.getItem('yh_user_avatar') ||
-      ''
-
   return {
     displayName,
     username: String(username)
       .replace(/^@+/, '')
       .trim(),
-    avatar,
+    avatarSources: [],
   }
 }
 
@@ -263,16 +252,43 @@ export function DashboardIdentityProvider({ children }) {
         setIdentity(getDashboardIdentity())
       }
       const profiles = {}
-      const apply = (source, response) => {
-        if (request.signal.aborted || session !== getStoredAuthToken() || !response?.profile) return
-        profiles[source] = response.profile
+      let academySettled = false
+      const apply = () => {
+        if (request.signal.aborted || session !== getStoredAuthToken()) return
         const { academy, universe } = profiles
+        if (!academy && !universe) return
         const fullName = [academy?.fullName, academy?.full_name, universe?.fullName, universe?.full_name]
           .map(value => String(value || '').trim())
           .find(value => value && value.toLowerCase() !== 'hustler') || ''
-        setIdentity({ ...normalizeProfile(academy || {}, universe || {}, 'self'), fullName })
+        setIdentity(current => ({
+          ...normalizeProfile(academy || {}, universe || {}, 'self'),
+          fullName,
+          avatarSources: academySettled
+            ? dashboardProfileAvatarSources(academy, universe)
+            : current.avatarSources,
+        }))
       }
-      await Promise.allSettled(['academy', 'universe'].map(source => readOwnProfile(source).then(response => apply(source, response))))
+      const confirmed = event?.type === 'yh:profile-updated' && event.detail?.confirmedIdentity
+      if (confirmed) {
+        // The member edit endpoint has already confirmed this exact photo/removal.
+        setIdentity(current => ({
+          ...current,
+          displayName: confirmed.displayName || current.displayName,
+          fullName: confirmed.displayName || current.fullName,
+          username: confirmed.username ?? current.username,
+          avatarSources: dashboardProfileAvatarSources(confirmed),
+        }))
+        return
+      }
+      await Promise.allSettled(['academy', 'universe'].map(async source => {
+        try {
+          const response = await readOwnProfile(source)
+          if (response?.profile) profiles[source] = response.profile
+        } finally {
+          if (source === 'academy') academySettled = true
+          apply()
+        }
+      }))
     }
     void load()
     window.addEventListener('yh:profile-updated', load)
@@ -313,9 +329,7 @@ export function DashboardTopStrip({
         onClick={() => onProfileOpen?.('')}
         aria-label={memberUiCopy("Open profile")}
       >
-        {identity.avatar
-          ? <img src={identity.avatar} alt="" />
-          : identity.displayName.charAt(0).toUpperCase()}
+        <DashboardProfileAvatar sources={identity?.avatarSources} />
       </button>
     </div>
   )

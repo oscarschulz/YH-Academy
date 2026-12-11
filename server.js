@@ -756,7 +756,8 @@ async function appendYHVerifiedBadgePaymentNotification(
             cleanPayerUid,
             normalizeUserInProductNotification(
                 nextNotification
-            )
+            ),
+            'member-system'
         );
     }
 
@@ -4372,7 +4373,8 @@ function getRealtimeNotificationUserRoomV2(
 
 function emitRealtimeNotificationV2(
     userId = '',
-    notification = null
+    notification = null,
+    notificationAuthority = 'realtime'
 ) {
     const cleanUserId =
         sanitizeText(userId);
@@ -4395,7 +4397,8 @@ function emitRealtimeNotificationV2(
     io.to(userRoom).emit(
         'realtimeNotification',
         {
-            notification
+            notification,
+            notificationAuthority
         }
     );
 
@@ -13386,7 +13389,7 @@ function normalizeUserInProductNotification(item = {}) {
 }
 
 /* PATCH: User Notifications Supabase route switch helpers */
-async function listServerUserInProductNotifications(userId = '', fallbackUser = {}) {
+async function listServerUserInProductNotifications(userId = '', fallbackUser = {}, { strict = false } = {}) {
     const cleanUserId = sanitizeText(userId);
     const fallback = getUserInProductNotifications(fallbackUser);
 
@@ -13420,6 +13423,7 @@ async function listServerUserInProductNotifications(userId = '', fallbackUser = 
             .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
             .slice(0, USER_IN_PRODUCT_NOTIFICATION_LIMIT);
     } catch (error) {
+        if (strict) throw error;
         console.warn('User notification Supabase read fallback:', error?.message || error);
         return fallback;
     }
@@ -13565,7 +13569,8 @@ async function appendUserInProductNotification(
     ) {
         emitRealtimeNotificationV2(
             userId,
-            normalizedNotification
+            normalizedNotification,
+            'member-system'
         );
     }
 
@@ -13598,7 +13603,8 @@ app.get('/api/member/system-notifications', requireApiUser, async (req, res) => 
             notifications:
                 await listServerUserInProductNotifications(
                     userId,
-                    user
+                    user,
+                    { strict: true }
                 )
         });
     } catch (error) {
@@ -13614,165 +13620,74 @@ app.get('/api/member/system-notifications', requireApiUser, async (req, res) => 
     }
 });
 
+async function mirrorLegacyNotificationsForRead(userId, notificationIds) {
+    const userRow = await yhuUsersSupabaseRepo.getByUid(userId);
+    const user = userRow ? getServerSupabaseAuthUser(userRow) : {};
+    const scope = Array.isArray(notificationIds) ? new Set(notificationIds) : null;
+    const candidates = getUserInProductNotifications(user).filter(item => !scope || scope.has(item.id));
+    if (!candidates.length) return;
+
+    const canonical = await userNotificationsSupabaseRepo.listUserNotifications(userId);
+    const existing = new Set(canonical.map(item => item.id));
+    const missing = candidates.filter(item => !existing.has(item.id));
+
+    for (let start = 0; start < missing.length; start += 8) {
+        await Promise.all(missing.slice(start, start + 8).map(notification =>
+            userNotificationsSupabaseRepo.upsertNotification(userId, notification, {
+                source: 'server:member-system-read-migration',
+                sourceField: 'inProductReviewNotifications'
+            })
+        ));
+    }
+}
+
 app.post('/api/member/system-notifications/:id/read', requireApiUser, async (req, res) => {
     try {
-        const userId =
-            sanitizeText(
-                req.user?.id
-            );
+        const userId = sanitizeText(req.user?.id);
+        const notificationId = sanitizeText(req.params.id);
+        if (!notificationId) {
+            return res.status(400).json({ success: false, message: 'Notification id is required.' });
+        }
 
-        const notificationId =
-            sanitizeText(
-                req.params.id
-            );
-
-if (!notificationId) {
-    return res.status(400).json({
-        success: false,
-        message:
-            'Notification id is required.'
-    });
-}
-
-/*
- * Ensure legacy notification records exist in
- * the canonical notification table before
- * persisting an individual read action.
- */
-const userRow =
-    await yhuUsersSupabaseRepo
-        .getByUid(
-            userId
-        );
-
-const user =
-    userRow
-        ? getServerSupabaseAuthUser(
-            userRow
-        )
-        : {};
-
-const legacyNotifications =
-    getUserInProductNotifications(
-        user
-    );
-
-if (
-    legacyNotifications.length
-) {
-    await syncServerUserInProductNotifications(
-        userId,
-        legacyNotifications,
-        'server:member-system-read-migration'
-    );
-}
-
-const nowIso =
-    new Date().toISOString();
-
-        await userNotificationsSupabaseRepo
-            .markNotificationRead(
-                userId,
-                notificationId,
-                nowIso
-            );
-
-        const notifications =
-            await listServerUserInProductNotifications(
-                userId,
-                {}
-            );
+        await mirrorLegacyNotificationsForRead(userId, [notificationId]);
+        const acknowledged = await userNotificationsSupabaseRepo.markNotificationRead(userId, notificationId);
+        if (acknowledged !== notificationId) {
+            return res.status(404).json({ success: false, message: 'Notification not found.' });
+        }
 
         return res.json({
             success: true,
-            notifications
+            notificationId,
+            notifications: await listServerUserInProductNotifications(userId, {})
         });
     } catch (error) {
-        console.error(
-            'member system notification read error:',
-            error
-        );
-
-        return res.status(500).json({
-            success: false,
-            message: 'Failed to mark member notification as read.'
-        });
+        console.error('member system notification read error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to mark member notification as read.' });
     }
 });
 
 app.post('/api/member/system-notifications/read-all', requireApiUser, async (req, res) => {
+    const requested = req.body?.notificationIds;
+    if (requested !== undefined && (!Array.isArray(requested) || requested.length > 200 ||
+        requested.some(id => typeof id !== 'string' || !id.trim() || id.length > 512))) {
+        return res.status(400).json({ success: false, message: 'Invalid notification IDs.' });
+    }
+
     try {
-const userId =
-    sanitizeText(
-        req.user?.id
-    );
+        const userId = sanitizeText(req.user?.id);
+        const ids = Array.isArray(requested) ? [...new Set(requested.map(id => id.trim()))] : undefined;
 
-/*
- * Legacy accounts may still contain older
- * notifications inside yhu_users.
- *
- * Mirror them into the canonical notification
- * table BEFORE marking everything as read.
- * Otherwise a legacy unread notification can
- * reappear after the next page load.
- */
-const userRow =
-    await yhuUsersSupabaseRepo
-        .getByUid(
-            userId
-        );
-
-const user =
-    userRow
-        ? getServerSupabaseAuthUser(
-            userRow
-        )
-        : {};
-
-const legacyNotifications =
-    getUserInProductNotifications(
-        user
-    );
-
-if (
-    legacyNotifications.length
-) {
-    await syncServerUserInProductNotifications(
-        userId,
-        legacyNotifications,
-        'server:member-system-read-all-migration'
-    );
-}
-
-const nowIso =
-    new Date().toISOString();
-
-        await userNotificationsSupabaseRepo
-            .markAllNotificationsRead(
-                userId,
-                nowIso
-            );
-
-        const notifications =
-            await listServerUserInProductNotifications(
-                userId,
-                {}
-            );
+        await mirrorLegacyNotificationsForRead(userId, ids);
+        const readNotificationIds = await userNotificationsSupabaseRepo.markAllNotificationsRead(userId, new Date().toISOString(), ids);
 
         return res.json({
             success: true,
-            notifications
+            readNotificationIds,
+            notifications: await listServerUserInProductNotifications(userId, {})
         });
     } catch (error) {
-        console.error(
-            'member system notifications read-all error:',
-            error
-        );
-
-        return res.status(500).json({
-            success: false,
-            message: 'Failed to mark all member notifications as read.'
-        });
+        console.error('member system notifications read-all error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to mark all member notifications as read.' });
     }
 });
 

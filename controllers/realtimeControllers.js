@@ -443,8 +443,14 @@ exports.getNotifications = async (req, res) => {
 exports.readAllNotifications = async (req, res) => {
     try {
         const viewer = getViewerFromRequest(req);
-        await realtimeRepo.readAllNotifications(viewer.id);
-        return res.json({ success: true });
+        const requested = req.body?.notificationIds;
+        if (requested !== undefined && (!Array.isArray(requested) || requested.length > 200 ||
+            requested.some(id => typeof id !== 'string' || !id.trim() || id.length > 512))) {
+            return res.status(400).json({ success: false, message: 'Invalid notification IDs.' });
+        }
+        const ids = Array.isArray(requested) ? [...new Set(requested.map(id => id.trim()))] : undefined;
+        const result = await realtimeRepo.readAllNotifications(viewer.id, ids);
+        return res.json({ success: true, readNotificationIds: result.readNotificationIds });
     } catch (error) {
         console.error('readAllNotifications error:', error);
         return sendError(res, error, 'Failed to mark notifications as read.');

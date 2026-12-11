@@ -12,6 +12,13 @@ import { loadMessagesInbox } from '../messages/messagesUtils.js'
 import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
 import { getCachedDivisionAccessState } from './dashboardAccess'
 import {
+  mergeNotificationSnapshots,
+  notificationVersionKey,
+  persistNotificationBatch,
+  reconcileNotificationPoll,
+  recordNotificationReceipts,
+} from './dashboardNotificationState.js'
+import {
   readCache,
   /* YHU_BUSINESS_CHAT_SEPARATE_SEEN_KEYS_PARITY */
   readInlineLastSeen,
@@ -202,6 +209,8 @@ function normalizeNotification(
     isRead:
       isRead(notification),
 
+    readAt: notification.readAt || notification.read_at || '',
+
     notificationAuthority:
       clean(
         authority ||
@@ -297,43 +306,24 @@ function timeLabel(value = '') {
   return date.toLocaleDateString()
 }
 
-function mergeNotifications(
-  realtime = [],
-  system = [],
-) {
-  const merged =
-    new Map()
-
-  ;[
-    ...realtime,
-    ...system,
-  ].forEach(
-    (notification) => {
-      if (!notification.id) {
-        return
-      }
-
-      merged.set(
-        notification.id,
-        notification,
-      )
-    },
-  )
-
-  return Array.from(
-    merged.values(),
-  ).sort((a, b) =>
-    String(
-      b.createdAt || '',
-    ).localeCompare(
-      String(
-        a.createdAt || '',
-      ),
-    ),
-  )
+export default function DashboardNotifications(props) {
+  const [session, setSession] = useState(getStoredAuthToken)
+  useEffect(() => {
+    const refresh = () => setSession(getStoredAuthToken())
+    window.addEventListener('storage', refresh)
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.removeEventListener('storage', refresh)
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [])
+  return <DashboardNotificationSession key={session} session={session} {...props} />
 }
 
-export default function DashboardNotifications({
+function DashboardNotificationSession({
+  session,
   onTargetOpen,
   onToast,
 }) {
@@ -362,11 +352,14 @@ export default function DashboardNotifications({
   const requestRef =
     useRef(0)
 
+  const receiptsRef = useRef(new Map())
+  const pushesRef = useRef(new Map())
+  const pushRevision = useRef(0)
+  const markAllPending = useRef(false)
+
   /* YHU_REACT_REALTIME_NOTIFICATIONS */
   useEffect(() => {
-    const token =
-      getStoredAuthToken()
-
+    const token = session
     const socket =
       io({
         withCredentials:
@@ -392,6 +385,7 @@ export default function DashboardNotifications({
 
     const pushNotification =
       (payload = {}) => {
+        if (session !== getStoredAuthToken()) return
         const raw =
           payload?.notification &&
           typeof payload
@@ -411,27 +405,29 @@ export default function DashboardNotifications({
         const incoming =
           normalizeNotification(
             raw,
-            'realtime',
+            payload.notificationAuthority === 'member-system' ? 'member-system' : 'realtime',
           )
 
-        if (normalizeTarget(raw) === 'dm') void loadMessagesInbox({ force: true }).catch(() => {})
+        if (!incoming.id) return
 
-        if (!incoming.id) {
-          return
+        const key = notificationVersionKey(incoming)
+        const pushes = pushesRef.current
+        if (incoming.isRead) {
+          recordNotificationReceipts(receiptsRef.current, [incoming], new Date().toISOString())
         }
+        if (normalizeTarget(raw) === 'dm' && !incoming.isRead && !receiptsRef.current.has(key)) {
+          void loadMessagesInbox({ force: true }).catch(() => {})
+        }
+        pushes.delete(key)
+        pushes.set(key, { item: incoming, revision: ++pushRevision.current })
+        if (pushes.size > 400) pushes.delete(pushes.keys().next().value)
 
-        setNotifications(
-          (current) =>
-            mergeNotifications(
-              current,
-              [
-                incoming,
-              ],
-            ),
-        )
+        setNotifications(current => mergeNotificationSnapshots([...current, incoming], receiptsRef.current))
       }
 
-    const refreshMessages = () => { void loadMessagesInbox({ force: true }).catch(() => {}) }
+    const refreshMessages = () => {
+      if (session === getStoredAuthToken()) void loadMessagesInbox({ force: true }).catch(() => {})
+    }
     socket.on('connect', refreshMessages)
 
     socket.on(
@@ -454,15 +450,17 @@ export default function DashboardNotifications({
       socket.off('connect', refreshMessages)
       socket.disconnect()
     }
-  }, [])
+  }, [session])
 
   const loadNotifications =
     useCallback(
       async ({
         silent = false,
       } = {}) => {
+        if (session !== getStoredAuthToken()) return []
         const requestToken =
           ++requestRef.current
+        const revision = pushRevision.current
 
         if (!silent) {
           setLoading(true)
@@ -501,8 +499,8 @@ export default function DashboardNotifications({
             ])
 
           if (
-            requestToken !==
-            requestRef.current
+            session !== getStoredAuthToken() ||
+            requestToken !== requestRef.current
           ) {
             return []
           }
@@ -539,12 +537,11 @@ export default function DashboardNotifications({
                 )
               : []
 
-          if (
-            realtimeResult.status ===
-              'rejected' &&
-            systemResult.status ===
-              'rejected'
-          ) {
+          const realtimeAvailable = realtimeResult.status === 'fulfilled' &&
+            Array.isArray(realtimeResult.value?.notifications)
+          const systemAvailable = systemResult.status === 'fulfilled' &&
+            Array.isArray(systemResult.value?.notifications)
+          if (!realtimeAvailable && !systemAvailable) {
             throw new Error(
               realtimeResult.reason
                 ?.message ||
@@ -570,19 +567,19 @@ export default function DashboardNotifications({
             }
           }
 
-          const merged = mergeNotifications(
-            [
-              ...realtime,
-              ...cachedBusinessChatNotifications(businessConversations),
-            ],
-            system,
-          )
+          const fetched = [...realtime, ...system, ...cachedBusinessChatNotifications(businessConversations)]
+          const receipts = receiptsRef.current
+          recordNotificationReceipts(receipts, fetched.filter(item => item.isRead), new Date().toISOString())
 
-          setNotifications(
-            merged,
-          )
+          const unavailable = new Set()
+          if (!realtimeAvailable) unavailable.add('realtime')
+          if (!systemAvailable) unavailable.add('member-system')
 
-          return merged
+          setNotifications(current => reconcileNotificationPoll({
+            current, fetched, unavailable, pushes: pushesRef.current, revision, receipts,
+          }))
+
+          return fetched
         } catch (error) {
           if (!silent) {
             onToast?.(
@@ -602,7 +599,7 @@ export default function DashboardNotifications({
           }
         }
       },
-      [onToast],
+      [onToast, session],
     )
 
   useEffect(() => {
@@ -749,6 +746,7 @@ export default function DashboardNotifications({
     async (
       notification,
     ) => {
+      if (session !== getStoredAuthToken()) return false
       if (
         !notification?.id ||
         notification.isRead
@@ -762,11 +760,11 @@ export default function DashboardNotifications({
 
       try {
         if (notification.notificationAuthority === 'business-chat') {
-          writeInlineLastSeen()
-
+          // Only acknowledge the displayed conversation version, not a later message.
+          const readAt = writeInlineLastSeen(Date.parse(notification.createdAt) || Date.now())
           setNotifications(current => current.map(item =>
-            item.notificationAuthority === 'business-chat'
-              ? { ...item, isRead: true, readAt: new Date().toISOString() }
+            item.notificationAuthority === 'business-chat' && Date.parse(item.createdAt) <= readAt
+              ? { ...item, isRead: true, readAt: new Date(readAt).toISOString() }
               : item,
           ))
 
@@ -793,24 +791,9 @@ export default function DashboardNotifications({
           },
         )
 
-        const readAt =
-          new Date().toISOString()
-
-        setNotifications(
-          (current) =>
-            current.map(
-              (item) =>
-                item.id ===
-                notification.id
-                  ? {
-                      ...item,
-                      isRead:
-                        true,
-                      readAt,
-                    }
-                  : item,
-            ),
-        )
+        if (session !== getStoredAuthToken()) return false
+        recordNotificationReceipts(receiptsRef.current, [notification], new Date().toISOString())
+        setNotifications(current => mergeNotificationSnapshots(current, receiptsRef.current))
 
         return true
       } catch (error) {
@@ -830,85 +813,40 @@ export default function DashboardNotifications({
       }
     }
 
-  const markAllRead =
-    async (event) => {
-      event.preventDefault()
-      event.stopPropagation()
+  const markAllRead = async (event) => {
+    event.preventDefault()
+    event.stopPropagation()
 
-      if (
-        markingAll ||
-        !unread.length
-      ) {
-        return
+    if (session !== getStoredAuthToken() || markAllPending.current || !unread.length) return
+    markAllPending.current = true
+    setMarkingAll(true)
+
+    const selected = unread.slice()
+    const chatUpdates = selected.filter(item => item.notificationAuthority === 'business-chat')
+    const readAt = new Date().toISOString()
+    try {
+      if (chatUpdates.length) {
+        const latest = Math.max(...chatUpdates.map(item => Date.parse(item.createdAt) || 0))
+        if (latest) writeInlineLastSeen(latest)
+        recordNotificationReceipts(receiptsRef.current, chatUpdates, readAt)
+        setNotifications(current => mergeNotificationSnapshots(current, receiptsRef.current))
       }
 
-      setMarkingAll(true)
+      const results = await persistNotificationBatch(selected, apiFetch)
+      if (session !== getStoredAuthToken()) return
+      recordNotificationReceipts(receiptsRef.current, results.flatMap(result => result.items), readAt)
+      setNotifications(current => mergeNotificationSnapshots(current, receiptsRef.current))
 
-      try {
-        const results =
-          await Promise.allSettled([
-            apiFetch(
-              '/api/realtime/notifications/read-all',
-              {
-                method: 'POST',
-              },
-            ),
-
-            apiFetch(
-              '/api/member/system-notifications/read-all',
-              {
-                method: 'POST',
-              },
-            ),
-          ])
-
-        const failed =
-          results.filter(
-            (result) =>
-              result.status ===
-              'rejected',
-          )
-
-        if (failed.length) {
-          throw new Error(
-            'Failed to persist all notification read states.',
-          )
-        }
-
-        const readAt =
-          new Date().toISOString()
-
-        writeInlineLastSeen()
-
-        setNotifications(
-          (current) =>
-            current.map(
-              (item) => ({
-                ...item,
-                isRead: true,
-                readAt,
-              }),
-            ),
-        )
-
-        onToast?.(
-          'All notifications marked as read.',
-          'success',
-        )
-      } catch (error) {
-        await loadNotifications({
-          silent: true,
-        })
-
-        onToast?.(
-          error?.message ||
-            'Failed to mark notifications as read.',
-          'error',
-        )
-      } finally {
-        setMarkingAll(false)
+      if (results.some(result => result.error)) {
+        onToast?.('Some notifications could not be marked as read. Try again.', 'error')
+      } else {
+        onToast?.('All notifications marked as read.', 'success')
       }
+    } finally {
+      markAllPending.current = false
+      setMarkingAll(false)
     }
+  }
 
   const openNotification =
     async (

@@ -1,0 +1,24 @@
+.yhu-header-profile {
+  padding: 0;
+}
+
+.yhu-dashboard-profile-avatar {
+  display: grid;
+  inline-size: 100%;
+  block-size: 100%;
+  place-items: center;
+  overflow: hidden;
+}
+
+.yhu-dashboard-profile-avatar > * {
+  grid-area: 1 / 1;
+}
+
+.yhu-dashboard-profile-avatar > img {
+  visibility: hidden;
+  background: var(--yhu-web-surface);
+}
+
+.yhu-dashboard-profile-avatar > img.is-loaded {
+  visibility: visible;
+}

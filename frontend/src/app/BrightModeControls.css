@@ -62,3 +62,15 @@
   outline: 2px solid var(--yhu-web-link);
   outline-offset: 2px;
 }
+
+/* The Dashboard bell has its own circular target, not a second box.
+   Keep the keyboard focus ring and leave notification-row buttons alone. */
+body[data-yh-view="hub"][data-yh-page="dashboard"] #notif-bell {
+  border-color: transparent;
+  border-radius: 50%;
+}
+
+body[data-yh-view="hub"][data-yh-page="dashboard"] #notif-bell > .yhu-dashboard-notif-trigger {
+  border: 0 !important;
+  border-radius: 50%;
+}

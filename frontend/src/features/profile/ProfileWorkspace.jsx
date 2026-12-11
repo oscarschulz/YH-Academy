@@ -1057,7 +1057,16 @@ export default function ProfileWorkspace({
 
         try {
           clearOwnProfileRequests()
-          window.dispatchEvent(new Event('yh:profile-updated'))
+          window.dispatchEvent(new CustomEvent('yh:profile-updated', {
+            detail: {
+              confirmedIdentity: {
+                displayName: savedName,
+                username,
+                avatar: savedAvatar,
+                profile_avatar_removed: removeAvatar || result.profile.profile_avatar_removed === true,
+              },
+            },
+          }))
         } catch {
           /* Noncritical in restricted browser runtimes. */
         }

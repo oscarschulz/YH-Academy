@@ -5499,57 +5499,34 @@ async function getNotifications(userId) {
     );
 }
 
-async function readAllNotifications(userId) {
-    const normalizedUserId =
-        normalizeUserId(userId);
-
+async function readAllNotifications(userId, notificationIds) {
+    const normalizedUserId = normalizeUserId(userId);
     if (!normalizedUserId) {
-        throw realtimeHttpErrorV1(
-            'Notification recipient is required.',
-            400
-        );
+        throw realtimeHttpErrorV1('Notification recipient is required.', 400);
     }
 
-    const rows =
-        await listNotificationRowsForUserV2(
-            normalizedUserId,
-            500
-        );
+    const ids = Array.isArray(notificationIds)
+        ? notificationIds
+        : (await listNotificationRowsForUserV2(normalizedUserId, 500))
+            .filter(row => !mapNotificationRow(row).isRead)
+            .map(row => row.source_document_id);
 
-    const unreadRows =
-        rows.filter(
-            (row) =>
-                !mapNotificationRow(row)
-                    .isRead
-        );
-
-    for (
-        let index = 0;
-        index < unreadRows.length;
-        index += 25
-    ) {
-        const batch =
-            unreadRows.slice(
-                index,
-                index + 25
-            );
-
-        await Promise.all(
-            batch.map((row) =>
-                markNotificationReadV2({
-                    userId:
-                        normalizedUserId,
-                    notificationId:
-                        row.source_document_id
-                })
-            )
-        );
+    const readNotificationIds = [];
+    for (let index = 0; index < ids.length; index += 25) {
+        const receipts = await Promise.all(ids.slice(index, index + 25).map(async notificationId => {
+            try {
+                const saved = await markNotificationReadV2({ userId: normalizedUserId, notificationId });
+                return saved?.isRead ? notificationId : null;
+            } catch (error) {
+                // Deleted (and inaccessible) rows do not produce a receipt.
+                if (Number(error?.statusCode || error?.status) !== 404) throw error;
+                return null;
+            }
+        }));
+        readNotificationIds.push(...receipts.filter(Boolean));
     }
 
-    return {
-        updatedCount:
-            unreadRows.length
-    };
+    return { updatedCount: readNotificationIds.length, readNotificationIds };
 }
 
 async function readNotification({
