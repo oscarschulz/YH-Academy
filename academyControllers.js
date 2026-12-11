@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { isEntitlementActive } = require('./backend/services/yhuSubscriptionAccess');
 const bcrypt = require('bcrypt');
 const academyFirestoreRepo = require('./backend/repositories/academyFirestoreRepo');
 const realtimeFirestoreRepo = require('./backend/repositories/realtimeFirestoreRepo');
@@ -2445,31 +2446,14 @@ function isAcademyCoachYhaBadgeActive(userData = {}) {
                 ? source.yha
                 : null;
 
-        if (!badge || isAcademyCoachBadgeCancelled(badge)) continue;
-
-        const status = normalizeAcademyCoachAccessStatus(badge.status);
-        const paymentStatus = normalizeAcademyCoachAccessStatus(badge.paymentStatus);
-        const subscriptionStatus = normalizeAcademyCoachAccessStatus(badge.subscriptionStatus);
-
-        if (
-            badge.active === true ||
-            status === 'active' ||
-            status === 'verified' ||
-            paymentStatus === 'paid' ||
-            subscriptionStatus === 'active'
-        ) {
-            return true;
-        }
+        if (badge) return isEntitlementActive(badge);
     }
 
     return false;
 }
 
 function isAcademyCoachDirectLearnFromAccessActive(access = {}) {
-    if (!access || typeof access !== 'object' || access.active !== true) return false;
-
-    const status = normalizeAcademyCoachAccessStatus(access.status || 'active');
-    return status !== 'cancelled' && status !== 'canceled' && status !== 'expired';
+    return isEntitlementActive(access);
 }
 
 function hasAcademyCoachSubscriberAccess(accessSnapshot = {}) {

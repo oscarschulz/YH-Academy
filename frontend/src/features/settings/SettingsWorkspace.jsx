@@ -142,22 +142,6 @@ function SubscriptionCard({
       ),
     )
 
-  const provider =
-    cleanText(
-      item.provider ||
-        badge.provider ||
-        payment.provider ||
-        '',
-    )
-
-  const paymentStatus =
-    cleanText(
-      item.paymentStatus ||
-        badge.paymentStatus ||
-        payment.status ||
-        '',
-    )
-
   return (
     <article className="yh-dashboard-settings-subscription-card">
       <div className="yh-dashboard-settings-subscription-main">
@@ -190,27 +174,6 @@ function SubscriptionCard({
         </div>
 
         <div className="yh-dashboard-settings-subscription-meta">
-          {division && (
-            <span>
-              Division:{' '}
-              {division}
-            </span>
-          )}
-
-          {provider && (
-            <span>
-              Provider:{' '}
-              {provider}
-            </span>
-          )}
-
-          {paymentStatus && (
-            <span>
-              Payment:{' '}
-              {paymentStatus}
-            </span>
-          )}
-
           {activatedAt && (
             <span>
               Activated:{' '}
@@ -1632,7 +1595,7 @@ returnTo:
           aria-labelledby="yh-dashboard-settings-title"
         >
           <div className="yh-dashboard-profile-modal-card yh-dashboard-settings-card">
-            {!checkoutOnly && <StripeBadgeReturnStatus />}
+            {!checkoutOnly && <StripeBadgeReturnStatus onSynced={loadSettings} />}
             <div className="yh-dashboard-profile-modal-head">
               <div>
                 <div className="yh-dashboard-profile-modal-kicker">

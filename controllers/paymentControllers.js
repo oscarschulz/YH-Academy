@@ -6,6 +6,7 @@ const paymentLedgerRepo = require('../backend/repositories/paymentLedgerRepo');
 const verifiedBadgeSupabaseRepo = require('../backend/repositories/verifiedBadgeSupabaseRepo');
 const federationConnectSupabaseRepo = require('../backend/repositories/federationConnectSupabaseRepo');
 const { buildStripeCheckoutReturnUrl, resolveStripeCheckoutOrigin } = require('../backend/services/yhuStripeBadgeReturnUrl');
+const { hasEntitlementExpired, isEntitlementActive } = require('../backend/services/yhuSubscriptionAccess');
 
 function cleanText(value, fallback = '') {
     if (value === null || value === undefined) return fallback;
@@ -317,16 +318,7 @@ function buildVerifiedBadgeBillingMetadata(plan = {}, billingPlan = 'monthly') {
 }
 
 function isVerifiedBadgeExpired(badge = {}) {
-    const billingPlan = normalizeVerifiedBadgeBillingPlan(badge.billingPlan || badge.accessType || badge.interval || '', '');
-    if (billingPlan === 'lifetime' || badge.lifetimeAccess === true) return false;
-
-    const expiresAt = cleanText(badge.expiresAt || '');
-    if (!expiresAt) return false;
-
-    const expiresMs = Date.parse(expiresAt);
-    if (!Number.isFinite(expiresMs)) return false;
-
-    return expiresMs <= Date.now();
+    return hasEntitlementExpired(badge);
 }
 
 function buildPendingVerifiedBadgePayload(plan = {}, payment = {}) {
@@ -399,11 +391,11 @@ function getAcademyLearnFromPaymentRecordId(viewerId = '', accessType = '') {
 function normalizeAcademyLearnFromAccess(rawAccess = {}) {
     const access = rawAccess && typeof rawAccess === 'object' ? rawAccess : {};
     const status = cleanLower(access.status || '');
-    const active = access.active === true || status === 'active';
+    const active = isEntitlementActive(access);
 
     return {
         active,
-        status: active ? 'active' : (status || 'none'),
+        status: hasEntitlementExpired(access) ? 'expired' : active ? 'active' : (status || 'none'),
         accessType: cleanText(access.accessType || ''),
         product: 'academy_learn_from_access',
         name: ACADEMY_LEARN_FROM_ACCESS_PLAN.publicName,
@@ -443,41 +435,7 @@ function getAcademyVerifiedBadgeForLearnFrom(userData = {}) {
 }
 
 function isAcademyVerifiedBadgeObjectActiveForLearnFrom(badge = {}) {
-    const status = cleanLower(badge.status || '');
-    const paymentStatus = cleanLower(badge.paymentStatus || '');
-    const subscriptionStatus = cleanLower(badge.subscriptionStatus || '');
-
-    const cancelled =
-        status === 'cancelled' ||
-        status === 'canceled' ||
-        paymentStatus === 'cancelled' ||
-        paymentStatus === 'canceled' ||
-        subscriptionStatus === 'cancelled' ||
-        subscriptionStatus === 'canceled';
-
-    if (cancelled) return false;
-
-    const inactive =
-        status === 'inactive' ||
-        status === 'expired' ||
-        status === 'refunded' ||
-        subscriptionStatus === 'inactive' ||
-        subscriptionStatus === 'expired' ||
-        subscriptionStatus === 'refunded';
-
-    if (inactive) return false;
-
-    if (isVerifiedBadgeExpired(badge)) {
-        return false;
-    }
-
-    return (
-        badge.active === true ||
-        status === 'active' ||
-        status === 'verified' ||
-        paymentStatus === 'paid' ||
-        subscriptionStatus === 'active'
-    );
+    return isEntitlementActive(badge);
 }
 
 function isAcademyVerifiedBadgeActiveForLearnFrom(userData = {}) {
@@ -776,24 +734,13 @@ async function getAcademyLearnFromAccess(req, res) {
 
         const directAccess = normalizeAcademyLearnFromAccess(userData.academyLearnFromAccess);
 
-        let access = directAccess.active === true
+        const currentBadges = await loadVerifiedBadgeStatusesSupabaseMerged(viewer, userData);
+        const accessUserData = { ...userData, verificationBadges: currentBadges };
+        const access = directAccess.active === true
             ? directAccess
-            : isAcademyVerifiedBadgeActiveForLearnFrom(userData)
-                ? buildAcademyLearnFromAccessFromYhaBadge(userData)
+            : isAcademyVerifiedBadgeActiveForLearnFrom(accessUserData)
+                ? buildAcademyLearnFromAccessFromYhaBadge(accessUserData)
                 : directAccess;
-
-        if (access.active !== true) {
-            const payments = await paymentLedgerRepo.listPaymentsForUser(viewer.id, 120).catch((ledgerError) => {
-                console.error('learn from yha badge ledger fallback error:', ledgerError);
-                return [];
-            });
-
-            const activeYhaBadgePayment = getAcademyVerifiedBadgePaymentForLearnFrom(payments);
-
-            if (activeYhaBadgePayment) {
-                access = buildAcademyLearnFromAccessFromYhaPayment(activeYhaBadgePayment);
-            }
-        }
 
         return res.json({
             success: true,
@@ -2604,15 +2551,7 @@ async function unsubscribeVerifiedBadge(req, res) {
 }
 
 function isVerifiedBadgeActiveState(badge = {}) {
-    const status = cleanLower(badge.status || '');
-
-    if (isVerifiedBadgeExpired(badge)) return false;
-
-    return (
-        badge.active === true ||
-        status === 'active' ||
-        status === 'verified'
-    );
+    return isEntitlementActive(badge);
 }
 
 function findVerifiedBadgePaymentForPlan(payments = [], plan = {}, badge = {}, viewer = {}) {
@@ -2651,7 +2590,7 @@ function findVerifiedBadgePaymentForPlan(payments = [], plan = {}, badge = {}, v
 
 function buildPaymentPlanSubscriptionItem({ plan = {}, badge = {}, payment = null, viewer = {} } = {}) {
     const active = isVerifiedBadgeActiveState(badge);
-    const status = active ? 'active' : cleanLower(badge.status || payment?.status || 'not_active');
+    const status = isVerifiedBadgeExpired(badge) ? 'expired' : active ? 'active' : cleanLower(badge.status || 'not_active');
     const amountMonthly = toNumber(badge.amountMonthly || payment?.amount || plan.amountMonthly, plan.amountMonthly);
     const currency = cleanText(badge.currency || payment?.currency || plan.currency || 'USD').toUpperCase() || 'USD';
 
