@@ -2113,6 +2113,41 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
     }
 }
 
+async function getVerifiedBadgeStripeCheckoutStatus(req, res) {
+    res.set('Cache-Control', 'private, no-store');
+    try {
+        const viewer = getViewer(req);
+        const plan = getVerifiedBadgePlan(req.params.division);
+        const paymentId = typeof req.query.payment === 'string' ? req.query.payment : '';
+        if (!viewer.id) return res.sendStatus(401);
+        if (!plan || !/^[a-zA-Z0-9_-]{1,180}$/.test(paymentId)) return res.sendStatus(400);
+
+        const payment = await paymentLedgerRepo.getPaymentRecordById(paymentId);
+        if (!payment || payment.id !== paymentId || payment.payerUid !== viewer.id ||
+            payment.sourceDivision !== plan.division || payment.sourceFeature !== 'verified_badge' ||
+            payment.provider !== 'stripe') {
+            return res.sendStatus(404);
+        }
+
+        const sessionId = [payment.providerPaymentId, payment.metadata?.stripeCheckoutSessionId]
+            .find(value => typeof value === 'string' && /^cs_(?:live|test)_[a-zA-Z0-9]{8,160}$/.test(value));
+        if (!sessionId) return res.status(409).json({ success: false, message: 'No Stripe Checkout session is linked to this payment.' });
+
+        const session = await getBadgeStripeClient().checkout.sessions.retrieve(sessionId);
+        if (session.id !== sessionId || session.client_reference_id !== paymentId ||
+            session.metadata?.kind !== 'verified_badge' || session.metadata.paymentLedgerId !== paymentId ||
+            session.metadata.userId !== viewer.id || session.metadata.badgeDivision !== plan.division) {
+            return res.sendStatus(404);
+        }
+        const state = ['open', 'complete', 'expired'].includes(session.status) ? session.status : 'unknown';
+        const paid = state === 'complete' && session.payment_status === 'paid';
+        return res.json({ success: true, state, paid });
+    } catch (error) {
+        // Do not expose Stripe references, customer data or upstream errors.
+        return res.status(503).json({ success: false, message: 'Stripe checkout status could not be verified right now.' });
+    }
+}
+
 async function createVerifiedBadgeStripeCheckoutSession(req, res) {
     try {
         const viewer = getViewer(req);
@@ -4140,6 +4175,7 @@ module.exports = {
     createVerifiedBadgePaymentLedger,
     syncVerifiedBadgeRevenueCat,
     createVerifiedBadgeStripeCheckoutSession,
+    getVerifiedBadgeStripeCheckoutStatus,
     createVerifiedBadgeOxaPayInvoice,
     unsubscribeVerifiedBadge,
     createFederationPaidIntroLedger,

@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import { createPortal } from 'react-dom'
+import StripeBadgeReturnStatus from './StripeBadgeReturnStatus.jsx'
 
 function SubscriptionCard({
   item,
@@ -1631,6 +1632,7 @@ returnTo:
           aria-labelledby="yh-dashboard-settings-title"
         >
           <div className="yh-dashboard-profile-modal-card yh-dashboard-settings-card">
+            {!checkoutOnly && <StripeBadgeReturnStatus />}
             <div className="yh-dashboard-profile-modal-head">
               <div>
                 <div className="yh-dashboard-profile-modal-kicker">
