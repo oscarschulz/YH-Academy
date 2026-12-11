@@ -2236,11 +2236,11 @@ export default function AcademyMessagesWorkspace({
                   }}
                 ><YHUText value={"← Inbox"} /></button>
 
-                <div>
+                <div className="academy-messages-thread-identity">
                   <strong>
                     {activeRoom.name}
                   </strong>
-
+                  {' '}
                   <small>
                     {activeRoom.type ===
                     'dm'

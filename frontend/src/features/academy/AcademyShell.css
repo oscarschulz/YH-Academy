@@ -1377,6 +1377,19 @@ text-align: left;
   min-width: 0;
 }
 
+.yhu-academy-p1 .academy-messages-thread-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  max-inline-size: 100%;
+}
+
+.yhu-academy-p1 .academy-messages-thread-identity > strong {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
 .yhu-academy-p1 .academy-messages-thread-head
   .academy-lead-header-actions {
   display: flex;
