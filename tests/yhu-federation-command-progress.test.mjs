@@ -26,17 +26,22 @@ test('shows Command before a slow optional read and uses the single referral sna
   assert.equal(early.me.referrals.total, 3)
   assert.deepEqual(early.settled[1].value, core)
   assert.equal(early.settled[0], undefined)
-  assert.equal(calls.length, 7)
-  assert.ok(!calls.includes('/api/federation/referrals'))
+  assert.deepEqual(calls, ['/api/federation/me', '/api/federation/command'])
   release({ members: [] })
   assert.deepEqual((await finished).settled[0].value, { members: [] })
+  assert.equal(calls.length, 7)
+  assert.ok(!calls.includes('/api/federation/referrals'))
 })
 
-test('Command never requests protected details without access', async () => {
+test('Command never publishes or fans out without access', async () => {
   const calls = []
-  const data = await readFederationCommand(async url => { calls.push(url); return { canEnterFederation: false } }, () => assert.fail())
+  const data = await readFederationCommand(async url => {
+    calls.push(url)
+    if (url.endsWith('/command')) throw apiError(403)
+    return { canEnterFederation: false }
+  }, () => assert.fail())
   assert.deepEqual(data.settled, [])
-  assert.deepEqual(calls, ['/api/federation/me'])
+  assert.deepEqual(calls, ['/api/federation/me', '/api/federation/command'])
 })
 
 test('optional Command errors are reported without preventing the core render', async () => {
@@ -70,4 +75,20 @@ test('My Requests preserves access checking and distinguishes legitimate empty f
   await assert.rejects(readFederationMyRequests(async url => url.endsWith('/me') ? allowed : {}, isApproved), /could not be verified/)
   await assert.rejects(readFederationMyRequests(async url => { if (url.endsWith('/me')) return allowed; throw apiError(500) }, isApproved), { status: 500 })
   assert.deepEqual((await readFederationMyRequests(async url => url.endsWith('/me') ? allowed : { requests: [] }, isApproved)).requests, [])
+})
+
+test('starts the independently protected Command read while /me is still pending', async () => {
+  let finishMe, started, published = false
+  const waiting = new Promise(resolve => { finishMe = resolve })
+  const coreStarted = new Promise(resolve => { started = resolve })
+  const pending = readFederationCommand(async url => {
+    if (url.endsWith('/me')) return waiting
+    if (url.endsWith('/command')) { started(); return core }
+    return {}
+  }, () => { published = true })
+  await coreStarted
+  assert.equal(published, false)
+  finishMe(allowed)
+  await pending
+  assert.equal(published, true)
 })

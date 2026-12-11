@@ -37,14 +37,19 @@ const commandExtras = [
 ]
 
 export async function readFederationCommand(request, onCore = () => {}) {
-  const me = await request('/api/federation/me', options())
+  // The server independently protects /command. Overlap its read with /me,
+  // but render nothing protected until both checks pass. Start extra reads after the core.
+  const [access, core] = await Promise.allSettled([
+    Promise.resolve().then(() => request('/api/federation/me', options())),
+    Promise.resolve().then(() => request('/api/federation/command', options())),
+  ])
+  if (access.status === 'rejected') throw access.reason
+  const me = access.value
   if (!me || typeof me !== 'object') throw new Error('Federation access could not be verified.')
   if (me.canEnterFederation !== true) return { me, settled: [] }
+  if (core.status === 'rejected') throw core.reason
 
-  const command = Promise.resolve().then(() => request('/api/federation/command', options()))
-  const extras = Promise.allSettled(commandExtras.map(([, url]) =>
-    Promise.resolve().then(() => request(url, options()))))
-  const primary = await command
+  const primary = core.value
   if (!primary?.command || typeof primary.command !== 'object' || Array.isArray(primary.command)) {
     throw new Error('Federation Command data could not be verified. Retry Command.')
   }
@@ -52,7 +57,9 @@ export async function readFederationCommand(request, onCore = () => {}) {
   const settled = []
   settled[1] = { status: 'fulfilled', value: primary }
   onCore({ me, settled: [...settled] })
-  ;(await extras).forEach((item, index) => { settled[commandExtras[index][0]] = item })
+  const extras = await Promise.allSettled(commandExtras.map(([, url]) =>
+    Promise.resolve().then(() => request(url, options()))))
+  extras.forEach((item, index) => { settled[commandExtras[index][0]] = item })
   return { me, settled }
 }
 
