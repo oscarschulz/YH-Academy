@@ -3454,7 +3454,21 @@ body[data-yh-view="academy"] .yhu-academy-assistant-launcher > img {
   background: var(--yhu-web-canvas);
 }
 
-.academy-messages-member-result > strong { min-width: 0; overflow-wrap: anywhere; }
+.academy-messages-member-identity {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.academy-messages-member-identity > .academy-messages-inbox-avatar {
+  width: 36px;
+  height: 36px;
+  background: var(--yhu-web-hover);
+}
+
+.academy-messages-member-identity > strong { min-width: 0; overflow-wrap: anywhere; }
 .academy-messages-member-result > .academy-messages-member-select {
   justify-self: end;
   width: auto;

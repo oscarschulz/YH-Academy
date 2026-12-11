@@ -17,7 +17,7 @@ import { io } from 'socket.io-client'
 import { apiFetch } from '../../services/api/apiClient'
 import AcademyInboxAvatar from './AcademyInboxAvatar.jsx'
 import AcademyMessageActions from './AcademyMessageActions.jsx'
-import { academyInboxAvatarPatchSources } from './academyInboxAvatar.js'
+import { academyInboxAvatarPatchSources, academyInboxAvatarSources } from './academyInboxAvatar.js'
 
 function MessageAttachment({
   attachment,
@@ -2590,7 +2590,10 @@ export default function AcademyMessagesWorkspace({
 
                     return (
                       <li key={id} className="academy-messages-member-result">
-                        <strong dir="auto">{name}</strong>
+                        <span className="academy-messages-member-identity">
+                          <AcademyInboxAvatar sources={academyInboxAvatarSources(member)} />
+                          <strong dir="auto">{name}</strong>
+                        </span>
                         <button
                           type="button"
                           className="academy-ui-button academy-ui-button--secondary academy-messages-member-select"
