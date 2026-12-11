@@ -7975,3 +7975,38 @@ textarea.yh-plaza-field-control { resize: vertical; }
   min-height: 100%;
 }
 }
+
+/* Plaza Bright Mode action edges. Keep scope on the standalone Plaza page,
+   including its dialogs, and leave Dark Mode and passive chips unchanged. */
+:root[data-yhu-appearance="bright"] body.yh-plaza-page {
+  --yhu-plaza-action-gold: #946315;
+  --yhu-plaza-action-gold-hover: #744705;
+}
+
+:root[data-yhu-appearance="bright"] body.yh-plaza-page :is(
+  button, [role="button"], [role="tab"], input:is([type="button"], [type="submit"], [type="reset"]),
+  .yhu-plaza-spa-dashboard-link, .yhu-plaza-spa-signals > summary, a[class*="yh-plaza-button"]
+) {
+  border: 1px solid var(--yhu-plaza-action-gold);
+}
+
+:root[data-yhu-appearance="bright"] body.yh-plaza-page :is(
+  button, [role="button"], [role="tab"], input:is([type="button"], [type="submit"], [type="reset"]),
+  .yhu-plaza-spa-dashboard-link, .yhu-plaza-spa-signals > summary, a[class*="yh-plaza-button"]
+):hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--yhu-plaza-action-gold-hover);
+}
+
+:root[data-yhu-appearance="bright"] body.yh-plaza-page :is(
+  button, [role="button"], [role="tab"], input:is([type="button"], [type="submit"], [type="reset"]),
+  .yhu-plaza-spa-dashboard-link, .yhu-plaza-spa-signals > summary, a[class*="yh-plaza-button"]
+):focus-visible {
+  outline: 2px solid var(--yhu-web-link);
+  outline-offset: 2px;
+}
+
+:root[data-yhu-appearance="bright"] body.yh-plaza-page :is(
+  button, [role="button"], [role="tab"], input:is([type="button"], [type="submit"], [type="reset"])
+):is(:disabled, [aria-disabled="true"]) {
+  border-style: dashed;
+}

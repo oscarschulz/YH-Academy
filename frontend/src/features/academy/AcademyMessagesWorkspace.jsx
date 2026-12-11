@@ -13,6 +13,8 @@ import {
 } from 'react'
 import { io } from 'socket.io-client'
 import { apiFetch } from '../../services/api/apiClient'
+import AcademyInboxAvatar from './AcademyInboxAvatar.jsx'
+import { academyInboxAvatarPatchSources } from './academyInboxAvatar.js'
 
 function MessageAttachment({
   attachment,
@@ -658,6 +660,7 @@ export default function AcademyMessagesWorkspace({
                       ? {
                           ...room,
                           ...updated,
+                          avatarSources: academyInboxAvatarPatchSources(payload.room, room.avatarSources),
                         }
                       : room,
                 )
@@ -2122,23 +2125,7 @@ export default function AcademyMessagesWorkspace({
                     )
                   }
                 >
-                  <span className="academy-messages-inbox-avatar">
-                    {room.avatarUrl ? (
-                      <img
-                        src={
-                          room.avatarUrl
-                        }
-                        alt=""
-                      />
-                    ) : (
-                      <span>
-                        {room.type ===
-                        'dm'
-                          ? '💬'
-                          : '👥'}
-                      </span>
-                    )}
-                  </span>
+                  <AcademyInboxAvatar sources={room.avatarSources} name={room.name} />
 
                   <span className="academy-messages-inbox-copy">
                     <strong>

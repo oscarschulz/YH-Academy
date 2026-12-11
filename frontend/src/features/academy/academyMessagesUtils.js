@@ -1,3 +1,5 @@
+import { academyInboxAvatarSources } from './academyInboxAvatar.js'
+
 export const MAX_ATTACHMENT_BYTES =
   50 * 1024 * 1024
 
@@ -173,12 +175,7 @@ export function normalizeRoom(room = {}) {
       room.is_hidden === true ||
       room.isHidden === true,
 
-    avatarUrl:
-      clean(
-        room.avatar ||
-          room.avatarUrl ||
-          room.avatar_url,
-      ),
+    avatarSources: academyInboxAvatarSources(room),
   }
 }
 

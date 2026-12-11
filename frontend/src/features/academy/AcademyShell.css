@@ -1298,18 +1298,29 @@ text-align: left;
 .yhu-academy-p1 .academy-messages-inbox-avatar {
   flex: 0 0 43px;
   display: grid;
+  position: relative;
   place-items: center;
   width: 43px;
   height: 43px;
   overflow: hidden;
   border-radius: 50%;
   background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
+  font-size: 13px;
 }
 
 .yhu-academy-p1 .academy-messages-inbox-avatar img {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  background: var(--yhu-web-surface);
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.yhu-academy-p1 .academy-messages-inbox-avatar img.is-loaded {
+  visibility: visible;
 }
 
 .yhu-academy-p1 .academy-messages-inbox-copy {
@@ -3230,4 +3241,37 @@ cursor: not-allowed;
   height: 100%;
   border-radius: inherit;
   background: var(--yhu-web-gold-edge);
+}
+
+/* Live Video dialog spacing must sit outside the foundation layer to beat the legacy unlayered reset. */
+.yhu-academy-p1 [data-yh-dashboard-react-surface="academy-video"] .modal-content.academy-lead-form-grid {
+  box-sizing: border-box;
+  width: min(100%, 580px);
+  min-width: 0;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(14px, 2.2vw, 22px);
+  padding: clamp(18px, 4vw, 32px);
+}
+
+.yhu-academy-p1 [data-yh-dashboard-react-surface="academy-video"] .modal-content h2 {
+  margin: 4px 0 0;
+}
+
+.yhu-academy-p1 [data-yh-dashboard-react-surface="academy-video"] .modal-content .form-group {
+  min-width: 0;
+  margin: 0;
+}
+
+.yhu-academy-p1 [data-yh-dashboard-react-surface="academy-video"] .modal-content .roadmap-mission-actions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 420px) {
+  .yhu-academy-p1 [data-yh-dashboard-react-surface="academy-video"] .modal-content .roadmap-mission-actions > button {
+    flex: 1 1 100%;
+  }
 }
