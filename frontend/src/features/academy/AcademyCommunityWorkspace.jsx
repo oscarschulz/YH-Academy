@@ -10,6 +10,8 @@ import {
 } from 'react'
 import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
 import PublishedPostCopy from '../plaza/PublishedPostCopy'
+import MemberAvatar from '../../app/MemberAvatar.jsx'
+import { feedAuthorRole, feedPostDisplayBody } from './academyFeedAuthor.js'
 
 function clean(value = '') {
   return String(value ?? '').trim()
@@ -98,15 +100,6 @@ function getAuthorName(post = {}) {
       post.full_name ||
       post.username ||
       post.authorName ||
-      'Academy Member',
-  )
-}
-
-function getRole(post = {}) {
-  return clean(
-    post.role_label ||
-      post.roleLabel ||
-      post.role ||
       'Academy Member',
   )
 }
@@ -2641,7 +2634,7 @@ export default function AcademyCommunityWorkspace({
           )
 
         const role =
-          getRole(post)
+          feedAuthorRole(post)
 
         const bodyParts = []
 
@@ -2652,7 +2645,7 @@ export default function AcademyCommunityWorkspace({
         }
 
         bodyParts.push(
-          `Shared from ${name} (${role})`,
+          `Shared from ${name}${role ? ' (' + role + ')' : ''}`,
         )
 
         if (originalBody) {
@@ -3796,17 +3789,11 @@ export default function AcademyCommunityWorkspace({
                       >
                         <div className="academy-feed-card-head">
                           <div className="academy-feed-card-author">
-                            <strong>
-                              {getAuthorName(
-                                post,
-                              )}
-                            </strong>
-
-                            <span>
-                              {getRole(
-                                post,
-                              )}
-                            </span>
+                            <span className="academy-feed-author-photo"><MemberAvatar src={post.avatar} /></span>
+                            <div className="academy-feed-author-copy">
+                              <strong>{getAuthorName(post)}</strong>
+                              {feedAuthorRole(post) && <span>{feedAuthorRole(post)}</span>}
+                            </div>
                           </div>
 
                           <small>
@@ -3875,7 +3862,7 @@ export default function AcademyCommunityWorkspace({
                             ['academy', 'global', 'public'].includes(post.visibility) && !post.share
                               ? <PublishedPostCopy item={{ id, text: getPostBody(post) }} division="academy"
                                   bodyClass="academy-feed-card-body" buttonClass="academy-feed-translate-button" />
-                              : <p className="academy-feed-card-body">{getPostBody(post)}</p>
+                              : <p className="academy-feed-card-body">{feedPostDisplayBody(post, getPostBody(post))}</p>
                           )
                         )}
 

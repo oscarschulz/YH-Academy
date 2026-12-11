@@ -1067,6 +1067,39 @@ async function getCommentCount(postId) {
     return count || 0;
 }
 
+async function loadPublicFeedAuthorAvatars(authorIds) {
+    const ids = [...new Set(authorIds.filter(Boolean))];
+    if (!ids.length) return new Map();
+
+    try {
+        // Authors are taken from already-visible posts, not a viewer-provided list.
+        const { data, error } = await yhuSupabaseAdmin
+            .from('yhu_academy_member_profiles')
+            .select('user_id,avatar,profile_photo,photo_url,removed:data->profile_avatar_removed')
+            .in('user_id', ids)
+            .abortSignal(AbortSignal.timeout(1200));
+        if (error) return new Map();
+
+        const requested = new Set(ids);
+        const avatars = new Map();
+        for (const profile of (Array.isArray(data) ? data : [])) {
+            const id = normalizeUserId(profile.user_id);
+            if (!requested.has(id)) continue;
+            if (profile.removed === true) {
+                avatars.set(id, '');
+            } else {
+                const avatar = [profile.avatar, profile.profile_photo, profile.photo_url]
+                    .map(value => sanitizeText(value)).find(Boolean);
+                if (avatar) avatars.set(id, avatar);
+            }
+        }
+        return avatars;
+    } catch {
+        // Keep the public snapshot/avatar fallback if the optional profile read is slow or unavailable.
+        return new Map();
+    }
+}
+
 function mapPostRow(row = {}, extras = {}) {
     const author = row.author_snapshot && typeof row.author_snapshot === 'object' ? row.author_snapshot : {};
     const viewerId = sanitizeText(extras.viewerId);
@@ -1119,7 +1152,7 @@ function mapPostRow(row = {}, extras = {}) {
         fullName: sanitizeText(author.fullName || author.full_name || author.displayName || author.display_name),
         display_name: sanitizeText(author.displayName || author.display_name || author.fullName || author.full_name || 'Academy Member'),
         username: sanitizeText(author.username),
-        avatar: sanitizeText(author.avatar),
+        avatar: typeof extras.authorAvatar === 'string' ? extras.authorAvatar : sanitizeText(author.avatar),
         role_label: sanitizeText(author.roleLabel || author.role_label || 'Academy Member'),
         share: row.share || null,
         like_count: toInt(extras.like_count, 0),
@@ -2751,7 +2784,8 @@ async function listFeed({
     const [
         engagement,
         pendingRequests,
-        hydratedShares
+        hydratedShares,
+        authorAvatars
     ] = await Promise.all([
         loadPostEngagementBatchV2(
             postIds,
@@ -2772,7 +2806,8 @@ async function listFeed({
                 blockedUserIds,
                 joinedNicheKeys
             }
-        )
+        ),
+        loadPublicFeedAuthorAvatars(authorIds)
     ]);
 
     const posts =
@@ -2806,6 +2841,7 @@ async function listFeed({
                 {
                     viewerId:
                         normalizedViewerId,
+                    authorAvatar: authorAvatars.get(authorId),
 
                     like_count:
                         engagement

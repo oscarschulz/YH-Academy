@@ -1052,13 +1052,7 @@ font-size: clamp(1.3rem, 2vw, 1.65rem);
   gap: 12px;
 }
 
-.yhu-academy-p1 .academy-feed-card-author {
-display: flex;
-align-items: baseline;
-flex-wrap: wrap;
-column-gap: 10px;
-row-gap: 4px;
-}
+
 
 .yhu-academy-p1 .academy-feed-card-head {
   display: flex;
@@ -3503,3 +3497,31 @@ body[data-yh-view="academy"] .yhu-academy-assistant-launcher > img {
   color: var(--yhu-web-muted);
   line-height: 1.5;
 }
+
+.yhu-academy-p1 .academy-feed-card-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.academy-feed-author-photo {
+  display: block;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 50%;
+  background: var(--yhu-web-hover);
+  color: var(--yhu-web-text);
+}
+
+.academy-feed-author-copy {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yhu-academy-p1 .academy-feed-card-head { align-items: center; }
