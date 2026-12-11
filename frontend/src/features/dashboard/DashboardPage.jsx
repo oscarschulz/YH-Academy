@@ -1,6 +1,7 @@
 import { startTransition, useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import DashboardHeader from './DashboardHeader'
+import YhuToast from '../../app/YhuToast.jsx'
 import './DashboardHeader.css'
 import DashboardOverview, { DashboardIdentityProvider, DashboardTopStrip } from './DashboardOverview'
 import AcademyApplicationModal from './AcademyApplicationModal'
@@ -1415,19 +1416,7 @@ export default function DashboardPage() {
         }
       />
 
-      {toast && (
-        <div
-          id="toast-notification"
-          className={`toast-notification show ${
-            toast.type || ''
-          }`}
-          role="status"
-          aria-live="polite"
-          data-yh-toast
-        >
-          {toast.message}
-        </div>
-      )}
+      <YhuToast toast={toast} />
     </div>
     </DashboardIdentityProvider>
   )

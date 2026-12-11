@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
+import { createRequire } from 'node:module'
+const requireFrontend = createRequire(new URL('../frontend/package.json', import.meta.url))
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import test from 'node:test'
@@ -97,10 +99,73 @@ test('both Academy lounge entry points consume the server capability and Voice d
   for (const kind of ['Voice', 'Video']) {
     const jsx = readFileSync(new URL('../frontend/src/features/academy/Academy' + kind + 'Workspace.jsx', import.meta.url), 'utf8')
     assert.match(jsx, /viewerCanEnd: result\?\.viewerCanEnd === true/)
-    assert.match(jsx, /\{isHost && \([\s\S]*?onClick=\{\(\) => void endRoom\(\)\}[\s\S]*?['"]End Live['"]/)
+    assert.match(jsx, /\{isHost && \([\s\S]*?onClick=\{\(\) => setConfirmEndId\(activeId\)\}[\s\S]*?['"]End Live['"]/)
     if (kind === 'Voice') {
       const hero = between(jsx, '<section className="academy-lead-missions-hero">', '</section>')
       assert.doesNotMatch(hero, /Realtime connected|Connecting realtime/)
     }
+  }
+})
+
+
+test('the built-in End Live dialog cancels safely and only submits an enabled confirmation', () => {
+  const jsx = readFileSync(new URL('../frontend/src/features/academy/AcademyEndLiveDialog.jsx', import.meta.url), 'utf8')
+  const { code } = requireFrontend('esbuild').transformSync(
+    jsx.replace(/^import.*$/gm, '').replace('export default ', ''), { loader: 'jsx' })
+  const render = runInNewContext(code + '\nAcademyEndLiveDialog', {
+    React: { createElement: (tag, props, ...children) => ({ tag, props, children }) },
+    useId: () => 'unique-label', AcademyLoungeDialog: 'AcademyLoungeDialog', YHUText: 'YHUText',
+  })
+  for (const kind of ['voice', 'video']) {
+    let confirmed = 0, cancelled = 0, intercepted = 0
+    const args = { kind, busy: false, onConfirm: () => { confirmed++ }, onCancel: () => { cancelled++ } }
+    const tree = render(args)
+    const [form] = tree.children
+    const [header, actions] = form.children
+    const [cancel, confirm] = actions.children
+    assert.equal(header.children[1].children[0].props.value, 'End this ' + kind + ' room for everyone?')
+    assert.equal(cancel.props.type, 'button')
+    assert.equal(confirm.props.type, 'submit')
+    cancel.props.onClick()
+    tree.props.onClose()
+    assert.equal(cancelled, 2)
+    assert.equal(confirmed, 0)
+    const event = { preventDefault: () => { intercepted++ } }
+    form.props.onSubmit(event)
+    assert.equal(confirmed, 1)
+    const busy = render({ ...args, busy: true })
+    busy.children[0].props.onSubmit(event)
+    assert.equal(busy.children[0].children[1].children[0].props.disabled, true)
+    assert.equal(confirmed, 1)
+    assert.equal(intercepted, 2)
+  }
+})
+
+test('each workspace end callback posts only for the confirmed current room and prevents double submission', async () => {
+  for (const kind of ['Voice', 'Video']) {
+    const jsx = readFileSync(new URL('../frontend/src/features/academy/Academy' + kind + 'Workspace.jsx', import.meta.url), 'utf8')
+    assert.doesNotMatch(jsx, /window\.confirm/)
+    assert.match(jsx, /confirmEndId === activeId &&/)
+    assert.match(jsx, /onCancel=\{\(\) => setConfirmEndId\(null\)\} onConfirm=\{endRoom\}/)
+    const handler = between(jsx, '  const endRoom =', '  const createRoom =')
+    const activeRoom = { id: 'test-room' }
+    const calls = []
+    const ctx = {
+      roomId: room => room.id, activeRoom, activeRoomRef: { current: activeRoom },
+      isHost: false, confirmEndId: activeRoom.id, endRequestRef: { current: false },
+      setEnding: () => {}, apiFetch: async (...args) => { calls.push(args) },
+      cleanupRtc: () => {}, stopMedia: () => {}, setActiveRoom: () => {}, loadRooms: async () => {}, onToast: () => {},
+    }
+    const onConfirm = runInNewContext(handler + '\nendRoom', ctx)
+    await onConfirm()
+    ctx.isHost = true
+    ctx.confirmEndId = 'other-room'
+    await onConfirm()
+    assert.equal(calls.length, 0)
+    ctx.confirmEndId = activeRoom.id
+    await Promise.all([onConfirm(), onConfirm()])
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0][0], '/api/realtime/live-rooms/test-room/end')
+    assert.equal(calls[0][1].method, 'POST')
   }
 })

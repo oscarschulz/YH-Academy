@@ -1,4 +1,5 @@
 import AcademyLoungeDialog from './AcademyLoungeDialog.jsx'
+import AcademyEndLiveDialog from './AcademyEndLiveDialog.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
 import {
@@ -584,6 +585,8 @@ export default function AcademyVideoWorkspace({
     ending,
     setEnding,
   ] = useState(false)
+  const endRequestRef = useRef(false)
+  const [confirmEndId, setConfirmEndId] = useState(null)
 
   const [
     leaving,
@@ -602,6 +605,11 @@ export default function AcademyVideoWorkspace({
 
   const [joinError, setJoinError] = useState(null)
   const isHost = activeRoom?.viewerCanEnd === true
+  const activeId = roomId(activeRoom || {})
+  useEffect(() => {
+    if (!isHost || confirmEndId !== activeId) setConfirmEndId(null)
+  }, [activeId, isHost, confirmEndId])
+
   const latestActiveRoom = activeRoom
     ? rooms.find(room => roomId(room) === roomId(activeRoom)) ?? activeRoom
     : null
@@ -929,16 +937,9 @@ export default function AcademyVideoWorkspace({
           activeRoom || {},
         )
 
-      if (!id) return
+      if (!isHost || !id || id !== confirmEndId || endRequestRef.current) return
 
-      if (
-        !window.confirm(
-          'End this video room for everyone?',
-        )
-      ) {
-        return
-      }
-
+      endRequestRef.current = true
       setEnding(true)
 
       try {
@@ -975,6 +976,7 @@ export default function AcademyVideoWorkspace({
           'error',
         )
       } finally {
+        endRequestRef.current = false
         setEnding(false)
       }
     }
@@ -1196,7 +1198,7 @@ export default function AcademyVideoWorkspace({
             </div>
             {isHost && (
               <button type="button" className="yhu-video-control yhu-video-control--end"
-                disabled={ending} onClick={() => void endRoom()}>
+                disabled={ending} onClick={() => setConfirmEndId(activeId)}>
                 {ending ? 'Ending...' : 'End Live'}
               </button>
             )}
@@ -1215,6 +1217,11 @@ export default function AcademyVideoWorkspace({
               : isHost ? 'Connecting host…' : 'Waiting for host'}
           />
         </div>
+      )}
+
+      {isHost && activeId && confirmEndId === activeId && (
+        <AcademyEndLiveDialog key={activeId} kind="video" busy={ending}
+          onCancel={() => setConfirmEndId(null)} onConfirm={endRoom} />
       )}
 
       {createOpen && (

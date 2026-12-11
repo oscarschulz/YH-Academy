@@ -1,4 +1,5 @@
 import AcademyLoungeDialog from './AcademyLoungeDialog.jsx'
+import AcademyEndLiveDialog from './AcademyEndLiveDialog.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import {
@@ -311,6 +312,8 @@ export default function AcademyVoiceWorkspace({
     ending,
     setEnding,
   ] = useState(false)
+  const endRequestRef = useRef(false)
+  const [confirmEndId, setConfirmEndId] = useState(null)
 
   const [
     leaving,
@@ -335,6 +338,10 @@ export default function AcademyVoiceWorkspace({
 
   const isHost = activeRoom?.viewerCanEnd === true
   const activeId = roomId(activeRoom || {})
+  useEffect(() => {
+    if (!isHost || confirmEndId !== activeId) setConfirmEndId(null)
+  }, [activeId, isHost, confirmEndId])
+
   const listedRoom = activeId ? rooms.find((room) => roomId(room) === activeId) : null
 
   const closePeer =
@@ -2033,16 +2040,9 @@ export default function AcademyVoiceWorkspace({
       const id =
         roomId(room || {})
 
-      if (!id) return
+      if (!isHost || !id || id !== confirmEndId || endRequestRef.current) return
 
-      if (
-        !window.confirm(
-          'End this voice room for everyone?',
-        )
-      ) {
-        return
-      }
-
+      endRequestRef.current = true
       setEnding(true)
 
       try {
@@ -2080,6 +2080,7 @@ export default function AcademyVoiceWorkspace({
           'error',
         )
       } finally {
+        endRequestRef.current = false
         setEnding(false)
       }
     }
@@ -2345,7 +2346,7 @@ export default function AcademyVoiceWorkspace({
 
               {isHost && (
                 <button type="button" className="yhu-voice-control yhu-voice-control--exit"
-                  disabled={ending} onClick={() => void endRoom()}>
+                  disabled={ending} onClick={() => setConfirmEndId(activeId)}>
                   <YHUText value={ending ? 'Ending...' : 'End Live'} />
                 </button>
               )}
@@ -2508,6 +2509,11 @@ export default function AcademyVoiceWorkspace({
             </div>
           </div>
         </div>
+      )}
+
+      {isHost && activeId && confirmEndId === activeId && (
+        <AcademyEndLiveDialog key={activeId} kind="voice" busy={ending}
+          onCancel={() => setConfirmEndId(null)} onConfirm={endRoom} />
       )}
 
       {createOpen && (

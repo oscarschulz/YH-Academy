@@ -1,6 +1,7 @@
 import { YHUText as YHUStaticCopy, useUiCopy as useYhuAccountLabels } from "./YHUText.jsx"
 import { YHUText } from "./YHUText.jsx"
 import UniverseLoading from './UniverseLoading'
+import YhuToast from './YhuToast.jsx'
 import {
   useCallback,
   useEffect,
@@ -111,39 +112,6 @@ const ACCESS_DIVISION = {
   federation: 'federation',
 }
 
-function RouteToast({ toast }) {
-  if (!toast?.message) {
-    return null
-  }
-
-  return (
-    <div
-      role={
-        toast.type === 'error'
-          ? 'alert'
-          : 'status'
-      }
-      aria-live="polite"
-      style={{
-        position: 'fixed',
-        right: '16px',
-        bottom: '16px',
-        zIndex: 10000,
-        maxWidth: 'min(420px, calc(100vw - 32px))',
-        padding: '12px 16px',
-        borderRadius: '12px',
-        background: 'rgba(20, 20, 24, 0.96)',
-        color: '#fff',
-        boxShadow:
-          '0 12px 36px rgba(0, 0, 0, 0.24)',
-        fontSize: '14px',
-        lineHeight: 1.4,
-      }}
-    >
-      {toast.message}
-    </div>
-  )
-}
 
 function PlazaAccessGate({ access, onBack }) {
   const yhuAccountUiCopy = useYhuAccountLabels()
@@ -648,7 +616,7 @@ export default function WorkspaceRoute({
             }}
           />
 
-          <RouteToast
+          <YhuToast
             toast={toast}
           />
         </AcademyStandaloneShell>
@@ -670,7 +638,7 @@ export default function WorkspaceRoute({
           />
           </PlazaStandaloneShell>
 
-          <RouteToast
+          <YhuToast
             toast={toast}
           />
         </>
@@ -691,7 +659,7 @@ export default function WorkspaceRoute({
             />
           </FederationStandaloneShell>
 
-          <RouteToast toast={toast} />
+          <YhuToast toast={toast} />
         </>
       )
     }
@@ -733,7 +701,7 @@ export default function WorkspaceRoute({
           onOpenMessages={roomId => navigate(academyMessagesPath(roomId))}
         />
 
-        <RouteToast
+        <YhuToast
           toast={toast}
         />
       </>
@@ -748,7 +716,7 @@ export default function WorkspaceRoute({
           onBack={() => navigate('/dashboard')}
         />
 
-        <RouteToast toast={toast} />
+        <YhuToast toast={toast} />
       </>
     )
   }

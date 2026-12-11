@@ -4,6 +4,7 @@ import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import { useWebLanguage } from '../../app/webLanguage'
 import WebAppearanceToggle from '../../app/WebAppearanceToggle'
 import UniverseLoading from '../../app/UniverseLoading'
+import YhuToast from '../../app/YhuToast.jsx'
 import {
   startTransition,
   useCallback,
@@ -255,35 +256,11 @@ function Toast({
     onClose,
   ])
 
-  if (!toast?.message) {
-    return null
-  }
-
+  const message = toast?.message
   return (
-    <div
-      className={
-        'yh-react-landing-toast ' +
-        (
-          toast.type ===
-          'error'
-            ? 'is-error'
-            : 'is-success'
-        )
-      }
-      role="status"
-      aria-live="polite"
-    >
-      <strong>
-        {toast.type ===
-        'error'
-          ? '!'
-          : '✓'}
-      </strong>
-
-      <span>
-        {localAuthMessages.has(toast.message) ? <YHUText value={toast.message} /> : toast.message}
-      </span>
-    </div>
+    <YhuToast toast={toast}>
+      {localAuthMessages.has(message) ? <YHUText value={message} /> : message}
+    </YhuToast>
   )
 }
 
