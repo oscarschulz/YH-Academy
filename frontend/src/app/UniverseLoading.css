@@ -49,3 +49,20 @@
     width: 100%;
   }
 }
+
+/* An account-tool loader belongs to its panel, not over the whole dashboard. */
+.yhu-universe-loading.yhu-universe-loading--panel {
+  position: static;
+  min-height: 160px;
+  z-index: auto;
+  border: 1px dashed var(--yhu-web-edge);
+  border-radius: 16px;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
+}
+.yhu-universe-loading--panel p {
+  color: var(--yhu-web-muted);
+}
+.yhu-universe-loading--panel .yhu-universe-loading-track {
+  background: var(--yhu-web-edge);
+}

@@ -3,6 +3,7 @@ import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './DashboardSettingsHub.css'
+import './DashboardSettingsBright.css'
 
 /* YHU_SETTINGS_UNIFIED_20261028 */
 
@@ -134,6 +135,7 @@ export default function DashboardSettingsHub({
 
       <div
         className="yhu-settings-detail"
+        data-yhu-settings-tool={activeKey}
         role="region"
         aria-label={memberUiCopy("Settings content")}
       >

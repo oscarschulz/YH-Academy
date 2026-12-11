@@ -1,0 +1,149 @@
+/* Match Referrals' light surfaces, dark text and restrained gold frame.
+   Scoped to the Settings rail so the other dashboard routes are unchanged. */
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-settings-card, .yh-dashboard-my-contacts-card, .yhu-wallet-surface) {
+  color: var(--yhu-web-text);
+  background: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box,
+              var(--yhu-web-gold-edge) border-box;
+  border: 1px solid transparent;
+  border-radius: clamp(18px, 2vw, 24px);
+  box-shadow: var(--yhu-web-shadow);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-settings-body, .yh-dashboard-my-contacts-body, .yh-dashboard-profile-modal-actions) {
+  color: var(--yhu-web-text);
+  background: var(--yhu-web-surface);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-settings-card, .yh-dashboard-my-contacts-card) .yh-dashboard-profile-modal-head {
+  border-color: var(--yhu-web-edge);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-settings-card, .yh-dashboard-my-contacts-card) :is(h3, h4, label, .yh-dashboard-profile-modal-kicker) {
+  color: var(--yhu-web-text);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-profile-modal-head p, .yh-dashboard-settings-subscription-title-row p,
+    .yh-dashboard-settings-section-head small, .yh-dashboard-settings-subscription-meta,
+    .yh-dashboard-my-contacts-summary, .yh-dashboard-my-contact-notes) {
+  color: var(--yhu-web-muted);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-settings-subscription-card, .yh-dashboard-my-contacts-form, .yh-dashboard-my-contact-card,
+    .yh-dashboard-my-contacts-empty, .yh-dashboard-settings-loading, .yh-row-actions-menu, .academy-lead-modal-card,
+    .yhu-wallet-stat-card, .yhu-wallet-panel, .yhu-wallet-method-card, .yhu-wallet-ledger-card, .yhu-wallet-division-card,
+    .yhu-wallet-inline-tabs, .yhu-wallet-empty) {
+  color: var(--yhu-web-text);
+  background: var(--yhu-web-surface);
+  border-color: var(--yhu-web-edge);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-settings-subscription-card, .yhu-wallet-panel, .yhu-wallet-stat-card,
+    .yhu-wallet-method-card, .yhu-wallet-ledger-card, .yhu-wallet-division-card)::before,
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"]) .yh-dashboard-settings-card::before {
+  /* The outer frame already provides the same gold edge as Referrals. */
+  content: none;
+}
+
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-settings-card, .yh-dashboard-my-contacts-card, .academy-lead-modal-card)
+:is(.input-field, .yhu-member-field),
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"]) .yhu-react-wallet .yhu-wallet-input {
+  background: var(--yhu-web-canvas);
+  color: var(--yhu-web-text);
+  border-color: var(--yhu-web-edge);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.input-field, .yhu-member-field, .yhu-wallet-input)::placeholder {
+  color: var(--yhu-web-muted);
+  opacity: 1;
+}
+
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-settings-card, .yh-dashboard-delete-account-card, .yh-badge-unsubscribe-dialog)
+:is(.btn-secondary, .btn-primary),
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-my-contacts-tab, .yh-row-actions-trigger, .yh-row-actions-menu button,
+    .yhu-wallet-inline-tab, .yhu-wallet-refresh, .yhu-wallet-submit) {
+  color: var(--yhu-web-text);
+  background: var(--yhu-web-surface);
+  border-color: var(--yhu-web-edge);
+  box-shadow: none;
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-my-contacts-tab, .yhu-wallet-inline-tab).is-active {
+  color: var(--yhu-web-text);
+  border-color: transparent;
+  background: linear-gradient(var(--yhu-web-hover), var(--yhu-web-hover)) padding-box,
+              var(--yhu-web-gold-edge) border-box;
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-settings-card, .yh-dashboard-delete-account-card, .yh-badge-unsubscribe-dialog)
+:is(.btn-secondary, .btn-primary):not(:disabled):hover,
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-my-contacts-tab, .yh-row-actions-trigger, .yh-row-actions-menu button,
+    .yhu-wallet-inline-tab, .yhu-wallet-refresh, .yhu-wallet-submit):not(:disabled, .is-active):hover {
+  background: var(--yhu-web-hover);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--yhu-web-link);
+  outline-offset: 2px;
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-settings-loading.is-error, .yh-profile-danger-action, .yh-row-actions-menu button.is-danger,
+    .academy-profile-danger-btn, .yh-badge-unsubscribe-error) {
+  color: var(--yhu-web-danger);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-settings-status.is-active, .yhu-wallet-status-pill.is-ready) {
+  color: var(--yhu-web-success);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
+:is(.yh-dashboard-settings-status.is-pending, .yhu-wallet-status-pill.is-pending) {
+  color: var(--yhu-web-warning);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"]) .yhu-wallet-status-pill {
+  background: var(--yhu-web-surface);
+  border-color: var(--yhu-web-edge);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"]) .yhu-wallet-status-pill:not(.is-ready, .is-pending) {
+  color: var(--yhu-web-muted);
+}
+
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"]) .yhu-react-wallet {
+  padding: 0;
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-body-font);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"]) .yhu-wallet-surface {
+  width: 100%;
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"]) .yhu-react-wallet
+:is(.yhu-wallet-header h1, .yhu-wallet-eyebrow, .yhu-wallet-stat-card > strong, .yhu-wallet-stat-card > span,
+    .yhu-wallet-panel-head h3, .yhu-wallet-division-card strong, .yhu-wallet-division-card span) {
+  color: var(--yhu-web-text);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"]) .yhu-react-wallet
+:is(.yhu-wallet-subtitle, .yhu-wallet-stat-card > small, .yhu-wallet-panel-copy, .yhu-wallet-panel-head > span,
+    .yhu-wallet-division-card small, .yhu-wallet-method-main small, .yhu-wallet-method-main p,
+    .yhu-wallet-ledger-main span, .yhu-wallet-empty) {
+  color: var(--yhu-web-muted);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"]) .yhu-wallet-header h1 {
+  font-family: var(--yhu-web-title-font);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"]) .yh-badge-unsubscribe-dialog {
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
+  border-color: var(--yhu-web-edge);
+}
+:root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"]) .yh-badge-unsubscribe-dialog .yh-dashboard-profile-modal-head p {
+  color: var(--yhu-web-muted);
+}
+
+:root[data-yhu-appearance="bright"] .yhu-settings-detail[data-yhu-settings-tool="settings"] .yh-dashboard-settings-subscription-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .85rem;
+}

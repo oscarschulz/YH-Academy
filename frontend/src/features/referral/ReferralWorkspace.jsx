@@ -340,7 +340,7 @@ export default function ReferralWorkspace({
             <div className="yh-universe-referral-list">
               {loading &&
               !referrals.length ? (
-                <UniverseLoading title="Loading recent referrals…" inline />
+                <UniverseLoading title="Loading recent referrals…" variant="panel" />
               ) : !referrals.length ? (
                 <div className="yh-universe-referral-empty"><YHUText value={"No referrals yet. Copy your link and invite your first member into YH Universe."} /></div>
               ) : (

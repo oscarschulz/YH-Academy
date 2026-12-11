@@ -1196,7 +1196,7 @@ export default function MyContactsWorkspace({
               <div className="yh-dashboard-my-contacts-list">
                 {loading &&
                 !loaded ? (
-                  <UniverseLoading title="Loading contacts…" inline />
+                  <UniverseLoading title="Loading contacts…" variant="panel" />
                 ) : contactsError && !loaded ? (
                   <div
                     className="yh-dashboard-settings-loading is-error"
@@ -1268,7 +1268,7 @@ export default function MyContactsWorkspace({
               </div>
 
               {leadLoading ? (
-                <UniverseLoading title="Loading lead…" inline />
+                <UniverseLoading title="Loading lead…" variant="panel" />
               ) : (
                 <form
                   className="academy-lead-form-grid"
