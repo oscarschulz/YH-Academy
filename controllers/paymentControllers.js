@@ -2127,7 +2127,8 @@ async function createVerifiedBadgeStripeCheckoutSession(req, res) {
             badge_checkout: 'stripe-success',
             division: plan.division,
             billingPlan,
-            payment: initial.payment.id
+            payment: initial.payment.id,
+            ...(isMonthly ? { session_id: '{CHECKOUT_SESSION_ID}' } : {})
         });
 
         const cancelUrl = buildStripeCheckoutReturnUrl(returnOrigin, returnPath, {
@@ -2235,7 +2236,7 @@ async function createVerifiedBadgeStripeCheckoutSession(req, res) {
             }
         });
 
-        const pendingBadge = buildPendingVerifiedBadgePayload(plan, payment);
+        const pendingBadge = { ...buildPendingVerifiedBadgePayload(plan, payment), providerPaymentId: cleanText(session.id) };
 
         await initial.userRef.set({
             verificationBadges: {

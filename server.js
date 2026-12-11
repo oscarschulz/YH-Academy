@@ -15505,8 +15505,11 @@ app.post('/api/payments/badges/:division/sync-paid-stripe-checkout', requireApiU
         const userId = sanitizeText(req.user?.id);
         const division = normalizeYHVerifiedBadgeDivision(req.params.division);
         const paymentId = typeof req.body?.payment === 'string' ? req.body.payment : '';
+        const requestedSession = req.body?.sessionId;
         if (!userId) return res.sendStatus(401);
-        if (!division || !/^[a-zA-Z0-9_-]{1,180}$/.test(paymentId)) return res.sendStatus(400);
+        if (!division || !/^[a-zA-Z0-9_-]{1,180}$/.test(paymentId) ||
+            (requestedSession !== undefined && (typeof requestedSession !== 'string' ||
+                !/^cs_(test|live)_[A-Za-z0-9_]{1,200}$/.test(requestedSession)))) return res.sendStatus(400);
 
         const read = () => Promise.all([
             paymentLedgerRepo.getPaymentRecordById(paymentId),
@@ -15517,20 +15520,39 @@ app.post('/api/payments/badges/:division/sync-paid-stripe-checkout', requireApiU
             payment.sourceDivision !== division || payment.sourceFeature !== 'verified_badge' ||
             payment.provider !== 'stripe' || badge?.paymentLedgerId !== paymentId) return res.sendStatus(404);
 
+        // The webhook may have already replaced the session reference with its subscription.
+        // Use the saved session only if it is bound to that same active Stripe subscription.
+        const checkoutSessionFor = (record, entitlement) => {
+            const reference = record?.providerPaymentId || '';
+            if (reference.startsWith('cs_')) return reference;
+            if (reference.startsWith('sub_') && isEntitlementActive(entitlement) &&
+                entitlement.provider === 'stripe' && entitlement.providerSubscriptionId === reference &&
+                record.metadata?.stripeSubscriptionId === reference) return record.metadata?.stripeCheckoutSessionId;
+            return '';
+        };
+        const sessionId = checkoutSessionFor(payment, badge);
+        if (!sessionId || (requestedSession && requestedSession !== sessionId)) {
+            return res.status(409).json({ success: false, message: 'This checkout is no longer the current badge payment.' });
+        }
         const verified = await verifyStripeMonthlyBadgeCheckout({
-            stripe: getStripeClient(), payment, userId, division,
+            stripe: getStripeClient(), payment: { ...payment, providerPaymentId: sessionId }, userId, division,
             live: process.env.NODE_ENV === 'production'
         });
         const [latestPayment, latestBadge] = await read();
-        if (!latestPayment || latestPayment.providerPaymentId !== verified.sessionId ||
-            latestPayment.payerUid !== userId || latestPayment.status === 'refunded' ||
-            latestBadge?.paymentLedgerId !== paymentId) {
+        if (!latestPayment || checkoutSessionFor(latestPayment, latestBadge) !== verified.sessionId ||
+            latestPayment.payerUid !== userId || latestPayment.provider !== 'stripe' ||
+            latestPayment.sourceDivision !== division || latestPayment.sourceFeature !== 'verified_badge' ||
+            latestPayment.status === 'refunded' || latestBadge?.paymentLedgerId !== paymentId) {
             return res.status(409).json({ success: false, message: 'This checkout is no longer the current badge payment.' });
         }
-        if (isEntitlementActive(latestBadge) &&
-            latestBadge.providerSubscriptionId === verified.subscriptionId &&
-            Date.parse(latestBadge.expiresAt) === Date.parse(verified.expiresAt)) {
-            return res.json({ success: true, active: true, expiresAt: verified.expiresAt });
+        if (isEntitlementActive(latestBadge) && latestBadge.provider === 'stripe' &&
+            latestBadge.providerSubscriptionId === verified.subscriptionId) {
+            // Never extend access past the period Stripe verified on this return.
+            const savedExpiry = Date.parse(latestBadge.expiresAt);
+            const expiresAt = Number.isFinite(savedExpiry)
+                ? new Date(Math.min(savedExpiry, Date.parse(verified.expiresAt))).toISOString()
+                : verified.expiresAt;
+            return res.json({ success: true, active: true, expiresAt });
         }
         if (!['pending_payment', 'checkout_started'].includes(latestBadge.status)) {
             return res.status(409).json({ success: false, message: 'This badge needs separate review before it can be synced.' });
@@ -15545,10 +15567,14 @@ app.post('/api/payments/badges/:division/sync-paid-stripe-checkout', requireApiU
         await firestore.runTransaction(async tx => {
             const snap = await tx.get(ref);
             const current = snap.exists ? snap.data()?.verificationBadges?.[division] : null;
-            if (current?.paymentLedgerId !== paymentId ||
-                (!['pending_payment', 'checkout_started'].includes(current.status) &&
-                 !(isEntitlementActive(current) && current.providerSubscriptionId === verified.subscriptionId &&
-                   Date.parse(current.expiresAt) === Date.parse(verified.expiresAt)))) {
+            const pendingCurrentCheckout = ['pending_payment', 'checkout_started'].includes(current?.status) &&
+                current?.provider === 'stripe' && (current.providerPaymentId === verified.sessionId ||
+                    // Older pending badge records did not copy the checkout session from the ledger.
+                    (!current.providerPaymentId && current.providerStatus === 'checkout_session_created' && !requestedSession));
+            const recoveredCheckout = isEntitlementActive(current) && current?.provider === 'stripe' &&
+                current.providerPaymentId === verified.sessionId && current.providerSubscriptionId === verified.subscriptionId &&
+                Date.parse(current.expiresAt) === Date.parse(verified.expiresAt);
+            if (current?.paymentLedgerId !== paymentId || (!pendingCurrentCheckout && !recoveredCheckout)) {
                 throw Object.assign(new Error('The account badge changed during verification.'), { statusCode: 409 });
             }
             tx.set(ref, { verificationBadges: { [division]: badgePayload }, updatedAt: new Date().toISOString() }, { merge: true });
