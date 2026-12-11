@@ -1,5 +1,10 @@
+import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import { readOwnProfile } from '../profile/profileApi'
 import DashboardSquad from './DashboardSquad'
-import { useEffect, useRef, useState } from 'react'
+import { DashboardIdentity } from './DashboardIdentityContext'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   getCachedDivisionAccessState,
@@ -8,7 +13,8 @@ import {
 import DashboardUniverseSearch from './DashboardUniverseSearch'
 import DashboardNotifications from './DashboardNotifications'
 import { createPortal } from 'react-dom'
-import { apiFetch } from '../../services/api/apiClient'
+import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
+import { normalizeProfile } from '../profile/profileUtils'
 
 // YHU_D03_LEADERBOARD_PARITY_SINGLE_OWNER
 function safeLeaderboardName(entry = {}) {
@@ -238,24 +244,57 @@ function getDashboardIdentity() {
   }
 }
 
+export function DashboardIdentityProvider({ children }) {
+  const [identity, setIdentity] = useState(getDashboardIdentity)
+
+  useEffect(() => {
+    let pending
+    let owner = getStoredAuthToken()
+
+    async function load(event) {
+      if (event?.type === 'storage' && event.key &&
+          !['yh_token', 'token', 'yh_academy_profile_cache_v1'].includes(event.key)) return
+      pending?.abort()
+      const request = new AbortController()
+      pending = request
+      const session = getStoredAuthToken()
+      if (session !== owner) {
+        owner = session
+        setIdentity(getDashboardIdentity())
+      }
+      const profiles = {}
+      const apply = (source, response) => {
+        if (request.signal.aborted || session !== getStoredAuthToken() || !response?.profile) return
+        profiles[source] = response.profile
+        const { academy, universe } = profiles
+        const fullName = [academy?.fullName, academy?.full_name, universe?.fullName, universe?.full_name]
+          .map(value => String(value || '').trim())
+          .find(value => value && value.toLowerCase() !== 'hustler') || ''
+        setIdentity({ ...normalizeProfile(academy || {}, universe || {}, 'self'), fullName })
+      }
+      await Promise.allSettled(['academy', 'universe'].map(source => readOwnProfile(source).then(response => apply(source, response))))
+    }
+    void load()
+    window.addEventListener('yh:profile-updated', load)
+    window.addEventListener('storage', load)
+    return () => {
+      pending?.abort()
+      window.removeEventListener('yh:profile-updated', load)
+      window.removeEventListener('storage', load)
+    }
+  }, [])
+
+  return <DashboardIdentity.Provider value={identity}>{children}</DashboardIdentity.Provider>
+}
+
 export function DashboardTopStrip({
   onProfileOpen,
   onNotificationTarget,
   onToast
 }) {
-  const [identity, setIdentity] = useState(getDashboardIdentity)
+  const memberUiCopy = useUiCopy()
 
-  useEffect(() => {
-    const synchronize = () => setIdentity(getDashboardIdentity())
-
-    window.addEventListener('yh:profile-updated', synchronize)
-    window.addEventListener('storage', synchronize)
-
-    return () => {
-      window.removeEventListener('yh:profile-updated', synchronize)
-      window.removeEventListener('storage', synchronize)
-    }
-  }, [])
+  const identity = useContext(DashboardIdentity)
 
   return (
     <div className="yhu-header-actions">
@@ -272,7 +311,7 @@ export function DashboardTopStrip({
         type="button"
         className="yhu-header-profile"
         onClick={() => onProfileOpen?.('')}
-        aria-label="Open profile"
+        aria-label={memberUiCopy("Open profile")}
       >
         {identity.avatar
           ? <img src={identity.avatar} alt="" />
@@ -296,6 +335,13 @@ const GAME_DIVISIONS = [
 
 function clampGameScore(value) {
   return Math.max(0, Math.min(100, Number(value) || 0))
+}
+
+function gameUiText(copy, key, params = {}) {
+  return copy(key).replace(/\{(\w+)\}/g, (token, name) => {
+    if (!Object.hasOwn(params, name)) return token
+    return typeof params[name] === 'number' ? params[name].toLocaleString() : copy(params[name])
+  })
 }
 
 function gameNumber(value) {
@@ -334,10 +380,10 @@ function getAcademyGameSnapshot(payload, approved) {
       level: Math.max(1, Number(source.level) || 1),
       total,
       weekly,
-      label: total.toLocaleString() + ' total XP • ' +
-        weekly.toLocaleString() + ' XP this week',
+      label: '{total} total XP \u2022 {weekly} XP this week', labelParams: { total, weekly },
+      nextParams: {rank: source.nextRank || 'Max Rank'},
       next: source.nextRank && source.nextRank !== 'Max Rank'
-        ? 'Reach ' + source.nextRank
+        ? 'Reach {rank}'
         : 'Maintain Academy Elite status'
     }
   }
@@ -399,7 +445,7 @@ function getPlazaGameSnapshot(payload, approved) {
         : total >= 20 ? 'Connector'
         : total >= 5 ? 'Explorer' : 'Newcomer'
       : approved ? 'Syncing Ledger' : 'Awaiting Signal',
-    label: loaded ? total.toLocaleString() + ' canonical Reputation'
+    labelParams: {total}, label: loaded ? '{total} canonical Reputation'
       : approved ? 'Syncing canonical Plaza Reputation'
       : 'Build your opportunity signal',
     next: !approved ? 'Activate Plaza access'
@@ -445,15 +491,15 @@ function getFederationGameSnapshot(payload, approved) {
       : 0,
     rank: !approved ? 'Observer'
       : loaded ? rank : 'Syncing Ledger',
-    label: loaded ? total.toLocaleString() + ' canonical Influence'
+    labelParams: {total}, label: loaded ? '{total} canonical Influence'
       : approved ? 'Syncing canonical Federation Influence'
       : 'Build strategic readiness',
     next: !approved ? 'Activate Federation access'
       : !loaded ? 'Sync your canonical Influence ledger'
       : nextRank === 'Max Rank'
         ? 'Expand verified Federation impact'
-        : 'Reach ' + nextRank + ' at ' +
-          nextAt.toLocaleString() + ' Influence',
+        : 'Reach {rank} at {number} Influence',
+    nextParams: {rank: nextRank, number: nextAt},
     events: gameNumber(profile.eventCount ?? payload?.eventCount)
   }
 }
@@ -468,6 +514,7 @@ function GameProgress({ value }) {
 }
 
 function GameStatPreview({ division, data, progression }) {
+  const copy = useUiCopy()
   if (division === 'academy') {
     const solo = progression?.soloMode
     const questState = progression?.questAchievementState ||
@@ -478,8 +525,8 @@ function GameStatPreview({ division, data, progression }) {
       <>
         <div className="yh-game-solo-preview-v1">
           <div className="yh-game-solo-preview-head-v1">
-            <div><small>Solo Campaign</small>
-              <strong>{solo?.campaign?.goal || 'Personal Roadmap'}</strong>
+            <div><small><YHUText value={"Solo Campaign"} /></small>
+              <strong>{solo?.campaign?.goal || copy('Personal Roadmap')}</strong>
             </div>
             <span>{Math.round(gameNumber(solo?.campaign?.percentage))}%</span>
           </div>
@@ -490,32 +537,29 @@ function GameStatPreview({ division, data, progression }) {
           </div>
           <div className="yh-game-solo-preview-stats-v1">
             <span><b>{gameNumber(solo?.campaign?.completed)}/
-              {gameNumber(solo?.campaign?.total)}</b>Campaign</span>
-            <span><b>{gameNumber(solo?.verifiedMissionCount)}</b>Verified</span>
-            <span><b>{gameNumber(solo?.totalGrowthPoints)}</b>Growth</span>
+              {gameNumber(solo?.campaign?.total)}</b><YHUText value={"Campaign"} /></span>
+            <span><b>{gameNumber(solo?.verifiedMissionCount)}</b><YHUText value={"Verified"} /></span>
+            <span><b>{gameNumber(solo?.totalGrowthPoints)}</b><YHUText value={"Growth"} /></span>
           </div>
           <div className="yh-game-solo-preview-strongest-v1">
-            <small>Strongest Growth</small>
-            <strong>{solo?.strongestGrowthArea?.label || 'Not established'}</strong>
+            <small><YHUText value={"Strongest Growth"} /></small>
+            <strong>{solo?.strongestGrowthArea?.label || copy('Not established')}</strong>
           </div>
         </div>
 
         <div className="yh-game-solo-preview-v1">
           <div className="yh-game-solo-preview-head-v1">
-            <div><small>Quest Ledger</small>
+            <div><small><YHUText value={"Quest Ledger"} /></small>
               <strong>{questState?.persistent && questState?.serverBacked
-                ? 'Persistent' : 'Server state pending'}</strong>
+                ? copy('Persistent') : copy('Server state pending')}</strong>
             </div>
             <span>{gameNumber(questState?.quests?.completedUnclaimed)}</span>
           </div>
           <div className="yh-game-solo-preview-stats-v1">
-            <span><b>{gameNumber(questState?.quests?.completedUnclaimed)}</b>
-              Ready</span>
-            <span><b>{gameNumber(questState?.quests?.claimed)}</b>
-              Claimed</span>
+            <span><b>{gameNumber(questState?.quests?.completedUnclaimed)}</b><YHUText value={"Ready"} /></span>
+            <span><b>{gameNumber(questState?.quests?.claimed)}</b><YHUText value={"Claimed"} /></span>
             <span><b>{gameNumber(questState?.achievements?.unlockedCount)}/
-              {gameNumber(questState?.achievements?.totalAvailable)}</b>
-              Achievements</span>
+              {gameNumber(questState?.achievements?.totalAvailable)}</b><YHUText value={"Achievements"} /></span>
           </div>
         </div>
       </>
@@ -549,32 +593,32 @@ function GameStatPreview({ division, data, progression }) {
       <div className={plaza
         ? 'yh-game-plaza-explorer-head-v2'
         : 'yh-game-federation-strategic-head-v1'}>
-        <div><small>{plaza ? 'Explorer Profile' : 'Strategic Profile'}</small>
-          <strong>{data.rank}</strong>
+        <div><small>{copy(plaza ? 'Explorer Profile' : 'Strategic Profile')}</small>
+          <strong>{copy(data.rank)}</strong>
         </div>
-        <span>{data.persistent ? 'Live Ledger' : 'Syncing Ledger'}</span>
+        <span>{copy(data.persistent ? 'Live Ledger' : 'Syncing Ledger')}</span>
       </div>
       <div className={plaza
         ? 'yh-game-plaza-explorer-stats-v2'
         : 'yh-game-federation-strategic-stats-v1'}>
         {fields.map(([label, value]) => (
-          <span key={label}><small>{label}</small><b>{value}</b></span>
+          <span key={label}><small>{copy(label)}</small><b>{value === 'Not established' ? copy(value) : value}</b></span>
         ))}
       </div>
       <div className={plaza
         ? 'yh-game-plaza-explorer-next-v2'
         : 'yh-game-federation-strategic-next-v1'}>
-        <small>Current Next Move</small>
+        <small><YHUText value={"Current Next Move"} /></small>
         <strong>{(plaza ? preview.activeQuest?.title
-          : preview.activeOperation?.title) || data.next}</strong>
+          : preview.activeOperation?.title) || gameUiText(copy, data.next, data.nextParams)}</strong>
       </div>
-      <p>{data.weekly.toLocaleString()} this week across
-        {' '}{data.events.toLocaleString()} verified events.</p>
+      <p>{gameUiText(copy, '{weekly} this week across {events} verified events.', { weekly: data.weekly, events: data.events })}</p>
     </div>
   )
 }
 
 function GameDivisionCard({ config, data, access, payload, busy, onOpen }) {
+  const copy = useUiCopy()
   const persistent = data.persistent
 
   return (
@@ -585,60 +629,63 @@ function GameDivisionCard({ config, data, access, payload, busy, onOpen }) {
           {config.icon}
         </span>
         <div className="yh-game-division-heading">
-          <small>{config.kicker}</small>
-          <h3>{config.title}</h3>
+          <small>{<YHUText value={config.kicker} />}</small>
+          <h3>{<YHUText value={config.title} />}</h3>
         </div>
         <span className={'yh-game-access-state' +
           (access?.approved ? ' is-approved' : '')}>
-          {access?.approved ? 'Active' : normalizeOverviewStatus(access)}
+          {copy(access?.approved ? 'Active' : normalizeOverviewStatus(access))}
         </span>
       </div>
 
       <div className="yh-game-rank-row">
-        <div><small>Current Rank</small><strong>{data.rank}</strong></div>
+        <div><small><YHUText value={"Current Rank"} /></small><strong>{copy(data.rank)}</strong></div>
         <div className="yh-game-score">
           <small className="yh-game-score-label">
-            {persistent
+            {copy(persistent
               ? config.id === 'academy' ? 'Rank Progress'
                 : config.id === 'plaza' ? 'Total Reputation'
                 : 'Total Influence'
-              : 'Readiness Signal'}
+              : 'Readiness Signal')}
           </small>
-          <div><strong>{persistent && config.id !== 'academy'
+          <div><strong>{!persistent ? '—' : config.id !== 'academy'
             ? data.total.toLocaleString()
             : Math.round(data.score)}</strong>
-            <span>{persistent && config.id !== 'academy'
-              ? 'pts' : '/100'}</span>
+            {persistent && <span>{config.id !== 'academy' ? copy('pts') : '/100'}</span>}
           </div>
         </div>
       </div>
 
-      <GameProgress value={data.score} />
+      {persistent && <GameProgress value={data.score} />}
 
       {config.id === 'academy' && persistent && (
         <div className="yh-game-academy-xp-strip">
-          <span>Level {data.level}</span>
+          <span><YHUText value={"Level "} />{data.level}</span>
           <strong>{data.total.toLocaleString()} XP</strong>
-          <span>{data.weekly.toLocaleString()} this week</span>
+          <span>{data.weekly.toLocaleString()}<YHUText value={" this week"} /></span>
         </div>
       )}
 
-      <GameStatPreview division={config.id} data={data} progression={payload} />
+      {persistent && (
+        <GameStatPreview division={config.id} data={data} progression={payload} />
+      )}
 
-      <p className="yh-game-division-status">{data.label}</p>
-      <div className="yh-game-next-objective">
-        <small>Next objective</small><span>{data.next}</span>
-      </div>
+      <p className="yh-game-division-status">{gameUiText(copy, data.label, data.labelParams)}</p>
+      {(persistent || !access?.approved) && (
+        <div className="yh-game-next-objective">
+          <small><YHUText value={"Next objective"} /></small><span>{gameUiText(copy, data.next, data.nextParams)}</span>
+        </div>
+      )}
 
       <footer className="yh-game-division-footer">
         <button type="button" className="yh-game-division-action"
           disabled={Boolean(busy) || access?.pending || access?.rejected}
           onClick={() => onOpen(config)}>
-          {busy ? 'Checking...' : access?.approved
+          {copy(busy ? 'Checking...' : access?.approved
             ? config.id === 'academy' ? 'Enter Academy'
               : config.id === 'plaza' ? 'Enter Open World'
               : 'Open Strategic Command'
-            : getActionLabel(access)}
+            : getActionLabel(access))}
         </button>
       </footer>
     </article>
@@ -650,6 +697,10 @@ export default function DashboardOverview({
   onDivisionOpen,
   onToast
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
   const navigate = useNavigate()
   const [access, setAccess] = useState(() => ({
     academy: getCachedDivisionAccessState('academy'),
@@ -685,7 +736,7 @@ export default function DashboardOverview({
     setLightboxImage({ src, alt })
   }
 
-  const identity = getDashboardIdentity()
+  const identity = useContext(DashboardIdentity)
 
   useEffect(() => {
     let cancelled = false
@@ -695,7 +746,7 @@ export default function DashboardOverview({
       const requestId = ++requestSequence
       const divisions = ['academy', 'plazas', 'federation']
       const accessResults = await Promise.allSettled(
-        divisions.map(division => verifyDivisionAccess(division))
+        divisions.map(division => verifyDivisionAccess(division, { signal: AbortSignal.timeout(12000) }))
       )
 
       if (cancelled || requestId !== requestSequence) return
@@ -723,7 +774,7 @@ export default function DashboardOverview({
       const results = await Promise.allSettled(
         requests.map(([, division, url]) =>
           nextAccess[division]?.approved
-            ? apiFetch(url, { method: 'GET', cache: 'no-store' })
+            ? apiFetch(url, { method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(12000) })
             : Promise.resolve(null)
         )
       )
@@ -757,7 +808,7 @@ export default function DashboardOverview({
     }
   }, [])
 
-  const data = {
+  const snapshots = {
     academy: getAcademyGameSnapshot(
       responses?.academy,
       access.academy?.approved
@@ -771,6 +822,18 @@ export default function DashboardOverview({
       access.federation?.approved
     )
   }
+
+  const data = Object.fromEntries(Object.entries(snapshots).map(([key, value]) => [
+    key, value.persistent ? value : {
+      ...value,
+      rank: !overviewLoaded ? 'Checking progress…' : value.approved ? 'Unavailable' : 'Not active',
+      label: !overviewLoaded ? 'Checking for verified progression…'
+        : value.approved ? 'Couldn’t load verified progression. Refresh to try again.'
+        : value.label
+    }
+  ]))
+  const hasReadiness = Object.values(data).some(value => value.persistent)
+    && Object.values(data).every(value => !value.approved || value.persistent)
 
   const average = Math.round((
     data.academy.score + data.plaza.score +
@@ -858,33 +921,29 @@ export default function DashboardOverview({
       <section id="yh-game-foundation-v1" className="yh-game-foundation">
         <header className="yh-game-operator-panel">
           <div className="yh-game-operator-copy">
-            <small className="yh-game-system-kicker">
-              YHU Operator Progression
-            </small>
+            <small className="yh-game-system-kicker"><YHUText value={"YHU Operator Progression"} /></small>
             <h2>{identity.displayName}</h2>
-            <p>Three separate progression paths. Build yourself in
-              Academy, expand through the Plazas, and earn strategic
-              influence inside the Federation.</p>
+            <p><YHUText value={"Three separate progression paths. Build yourself in Academy, expand through the Plazas, and earn strategic influence inside the Federation."} /></p>
           </div>
 
           <div className="yh-game-operator-rank">
-            <small>Global Operator Rank</small>
-            <strong>{rank}</strong>
-            <span>Level {level}</span>
+            <small><YHUText value={"Global Operator Rank"} /></small>
+            <strong>{memberUiCopy(hasReadiness ? rank : overviewLoaded ? 'Unavailable' : 'Checking progress.')}</strong>
+            {hasReadiness && <span><YHUText value={"Level "} />{level}</span>}
           </div>
 
           <div className="yh-game-operator-progress">
             <div>
-              <span>Current Readiness</span>
-              <strong>{average}%</strong>
+              <span><YHUText value={"Current Readiness"} /></span>
+              <strong>{hasReadiness ? average + '%' : '—'}</strong>
             </div>
-            <GameProgress value={average} />
+            {hasReadiness && <GameProgress value={average} />}
           </div>
         </header>
 
         <div className="yh-game-division-carousel"
           data-yh-game-division-carousel=""
-          aria-label="Division progression carousel">
+          aria-label={memberUiCopy("Division progression carousel")}>
           <div className="yh-game-division-grid"
             data-yh-game-division-track=""
             ref={carouselRef}
@@ -911,17 +970,17 @@ export default function DashboardOverview({
           </div>
 
           <div className="yh-game-division-indicators"
-            role="group" aria-label="Division carousel position">
+            role="group" aria-label={memberUiCopy("Division carousel position")}>
             {GAME_DIVISIONS.map((config, index) => (
               <button key={config.id} type="button"
                 className={carouselIndex === index ? 'is-active' : ''}
-                aria-label={'Show ' + config.title + ' card'}
+                aria-label={gameUiText(memberUiCopy, 'Show {division} card', {division: config.title})}
                 aria-current={carouselIndex === index ? 'true' : undefined}
                 onClick={() => showCard(index)} />
             ))}
             <span className="yh-game-division-position"
               aria-live="polite">
-              {GAME_DIVISIONS[carouselIndex].title} •
+              {memberUiCopy(GAME_DIVISIONS[carouselIndex].title)} •
               {' '}{carouselIndex + 1} / 3
             </span>
           </div>
@@ -931,17 +990,15 @@ export default function DashboardOverview({
           <article className="yh-game-side-card yh-game-leaderboard-card">
             <div className="yh-game-side-card-head">
               <div>
-                <small>{leaderboard.length
-                  ? 'Academy Leaderboard' : 'Division Progress'}</small>
-                <h3>{leaderboard.length
-                  ? 'Weekly Top Members' : 'Your Current Readiness'}</h3>
+                <small>{memberUiCopy(leaderboard.length ? 'Academy Leaderboard' : 'Division Progress')}</small>
+                <h3>{memberUiCopy(leaderboard.length ? 'Weekly Top Members' : 'Your Current Readiness')}</h3>
               </div>
               <span className="yh-game-preview-badge">
                 {leaderboard.length
                   ? (playerPosition
                       ? 'You: #' + playerPosition
                       : 'Weekly') + ' · ' + freshnessLabel
-                  : 'Live Summary'}
+                  : yhuReviewedCopy("Live Summary")}
               </span>
             </div>
 
@@ -955,9 +1012,9 @@ export default function DashboardOverview({
                       </span>
                       <div>
                         <strong>{safeLeaderboardName(entry)}</strong>
-                        <small>{entry.rank || 'Initiate'}
-                          {' • Level '}{entry.level || 1}
-                          {entry.stale ? ' • Stale' : ''}</small>
+                        <small>{entry.rank || <YHUStaticCopy value={"Initiate"} />}
+                          {<YHUStaticCopy value={" • Level "} />}{entry.level || 1}
+                          {entry.stale ? <YHUStaticCopy value={" • Stale"} /> : ''}</small>
                       </div>
                       <b>{gameNumber(entry.xp).toLocaleString()}
                         <small>XP</small></b>
@@ -970,26 +1027,27 @@ export default function DashboardOverview({
                         data-yh-summary-division={config.id}
                         aria-hidden="true" />
                       <div>
-                        <strong>{config.title}</strong>
+                        <strong>{<YHUText value={config.title} />}</strong>
                         <small>{data[config.id].rank} • {config.mode}</small>
                       </div>
-                      <b>{Math.round(data[config.id].score)}
-                        <small>signal</small></b>
+                      <b>{data[config.id].persistent ? Math.round(data[config.id].score) : '—'}
+                        <small><YHUText value={"signal"} /></small></b>
                     </div>
                   ))}
             </div>
             <p className="yh-game-preview-note">
               {leaderboard.length
-                ? 'Weekly ranking is based on verified Academy mission, check-in, streak, and completion events.'
+                ? yhuReviewedCopy("Weekly ranking is based on verified Academy mission, check-in, streak, and completion events.")
                 : overviewLoaded
-                  ? 'No weekly Academy rankings are currently available.'
-                  : 'Loading verified Academy progression and rankings.'}
+                  ? yhuReviewedCopy("No weekly Academy rankings are currently available.")
+                  : yhuReviewedCopy("Loading verified Academy progression and rankings.")}
             </p>
           </article>
 
           <DashboardSquad
             access={access.academy}
             squadPayload={responses?.squad}
+            overviewLoaded={overviewLoaded}
             onSquadChange={payload =>
               setResponses(current => ({
                 ...(current || {}),
@@ -1002,17 +1060,9 @@ export default function DashboardOverview({
 
       <section id="yh-universe-academy-strip"
         className="yh-universe-academy-strip is-active"
-        aria-label="Live Universe Activity">
-        <div className="yh-lower-premium-decor" aria-hidden="true">
-          <span className="yh-lower-premium-orbit" />
-          <span className="yh-lower-premium-meteor" />
-          <span className="yh-lower-premium-depth yh-lower-premium-depth-a" />
-          <span className="yh-lower-premium-depth yh-lower-premium-depth-b" />
-        </div>
+        aria-label={memberUiCopy("Live Universe Activity")}>
         <div className="yh-universe-academy-strip-head">
-          <div className="yh-universe-academy-strip-kicker">
-            Live Universe Activity
-          </div>
+          <div className="yh-universe-academy-strip-kicker"><YHUText value={"Live Universe Activity"} /></div>
         </div>
         <div className="yh-universe-academy-marquee">
           <div className="yh-universe-academy-marquee-track">
@@ -1064,7 +1114,7 @@ export default function DashboardOverview({
               type="button"
               id="yh-universe-image-lightbox-close"
               className="yh-universe-image-lightbox-close"
-              aria-label="Close full image"
+              aria-label={memberUiCopy("Close full image")}
               onClick={() => setLightboxImage(null)}
             >
               ✕

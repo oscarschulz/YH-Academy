@@ -23,17 +23,15 @@
 }
 
 .yh-plaza-react-hero {
-  padding: clamp(18px, 2.5vw, 28px);
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  border-radius: 20px;
-  background: var(--yhu-glass-panel, rgba(11, 24, 42, .92));
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
+  padding: 24px;
+  border: 1px solid transparent;
+  border-radius: 24px;
+  background: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
   min-width: 0;
   gap: 18px;
 }
 
-.yh-plaza-react-hero > button.btn-secondary {
+.yh-plaza-react-hero > button.yh-plaza-button--secondary {
 width: fit-content;
 min-width: 110px;
 max-width: 100%;
@@ -54,7 +52,7 @@ white-space: nowrap;
 .yh-plaza-react-panel p {
   margin: 0;
   max-width: 720px;
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   line-height: 1.55;
 }
 
@@ -64,7 +62,7 @@ white-space: nowrap;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--neon-blue);
+  color: var(--yhu-web-muted);
 }
 
 .yh-plaza-react-metrics {
@@ -78,8 +76,8 @@ white-space: nowrap;
 .yh-plaza-react-panel,
 .yh-plaza-react-zone,
 .yh-plaza-react-signal-grid article {
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  background: rgba(15, 23, 42, 0.42);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
   border-radius: 18px;
 }
 
@@ -98,7 +96,7 @@ white-space: nowrap;
 .yh-plaza-react-zone span,
 .yh-plaza-react-signal-grid span,
 .yh-plaza-react-list span {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-plaza-react-section {
@@ -143,8 +141,8 @@ white-space: nowrap;
 .yh-plaza-react-meta span {
   padding: 6px 10px;
   border-radius: 999px;
-  background: rgba(14, 165, 233, 0.1);
-  border: 1px solid rgba(14, 165, 233, 0.2);
+  background: var(--yhu-web-surface);
+  border: 1px solid var(--yhu-web-edge);
   font-size: 0.78rem;
 }
 
@@ -159,17 +157,17 @@ white-space: nowrap;
   display: grid;
   gap: 3px;
   padding: 11px 0;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  border-bottom: 1px solid var(--yhu-web-edge);
 }
 
 .yh-plaza-react-state {
   padding: 24px;
   text-align: center;
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-plaza-react-state.is-error {
-  color: #fca5a5;
+  color: var(--yhu-web-text);
 }
 }
 

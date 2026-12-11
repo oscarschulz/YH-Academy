@@ -1,3 +1,6 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   useCallback,
@@ -5,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import {
@@ -166,7 +170,7 @@ function currentUserId() {
       if (clean(value)) {
         return clean(value)
       }
-    } catch {}
+    } catch { /* Optional browser storage unavailable; continue without persistence. */ }
   }
 
   return ''
@@ -1437,6 +1441,8 @@ export default function PlazaOpportunitiesWorkspace({
   onToast,
   onWorkspaceOpen,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const routeLocation = useLocation()
   const routeNavigate = useNavigate()
 
@@ -1504,7 +1510,50 @@ export default function PlazaOpportunitiesWorkspace({
   const [
     briefing,
     setBriefing,
-  ] = useState(null)
+  ] = useState(() => {
+    let prefill =
+      null
+
+    try {
+      const raw =
+        sessionStorage.getItem(
+          'yh_plaza_opportunity_briefing',
+        )
+
+      if (raw) {
+        prefill =
+          JSON.parse(raw)
+      }
+
+    } catch { /* Optional browser storage unavailable; continue without persistence. */ }
+
+    if (
+      prefill &&
+      typeof prefill ===
+        'object'
+    ) {
+      return normalizeOpportunity({
+          ...prefill,
+
+          type:
+            prefill.type ||
+            'Opportunity',
+
+          title:
+            prefill.title ||
+            'Plaza Opportunity',
+
+          region:
+            prefill.region ||
+            'Global',
+
+          text:
+            prefill.text ||
+            '',
+        })
+    }
+    return null
+  })
 
   const [
     ledger,
@@ -1646,64 +1695,31 @@ export default function PlazaOpportunitiesWorkspace({
     )
 
   useEffect(() => {
-    void loadOpportunities()
+    startTransition(() => { void loadOpportunities() })
   }, [loadOpportunities])
 
   useEffect(() => {
-    let prefill =
-      null
-
     try {
-      const raw =
-        sessionStorage.getItem(
-          'yh_plaza_opportunity_briefing',
-        )
-
-      if (raw) {
-        prefill =
-          JSON.parse(raw)
-      }
-
-      sessionStorage.removeItem(
-        'yh_plaza_opportunity_briefing',
-      )
-    } catch {}
-
-    if (
-      prefill &&
-      typeof prefill ===
-        'object'
-    ) {
-      setBriefing(
-        normalizeOpportunity({
-          ...prefill,
-
-          type:
-            prefill.type ||
-            'Opportunity',
-
-          title:
-            prefill.title ||
-            'Plaza Opportunity',
-
-          region:
-            prefill.region ||
-            'Global',
-
-          text:
-            prefill.text ||
-            '',
-        }),
-      )
-    }
+      sessionStorage.removeItem('yh_plaza_opportunity_briefing')
+    } catch { /* Optional session storage. */ }
   }, [])
+
+  const [lastReopen, setLastReopen] = useState(null)
+  const previousOpportunity = routeLocation.state?.plazaReopenModal
+
+  if (
+    previousOpportunity?.type === 'opportunity' &&
+    previousOpportunity.item &&
+    lastReopen !== previousOpportunity
+  ) {
+    setLastReopen(previousOpportunity)
+    setBriefing(normalizeOpportunity(previousOpportunity.item))
+  }
 
   useEffect(() => {
     const previous = routeLocation.state?.plazaReopenModal
 
     if (previous?.type !== 'opportunity' || !previous.item) return
-
-    setBriefing(normalizeOpportunity(previous.item))
 
     routeNavigate(routeLocation.pathname + routeLocation.search, {
       replace: true,
@@ -1789,7 +1805,7 @@ export default function PlazaOpportunitiesWorkspace({
             prefill,
           ),
         )
-      } catch {}
+      } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
       setBriefing(null)
 
@@ -2188,7 +2204,7 @@ export default function PlazaOpportunitiesWorkspace({
                   .toISOString(),
             }),
           )
-        } catch {}
+        } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
         if (
           typeof window
@@ -2238,9 +2254,7 @@ export default function PlazaOpportunitiesWorkspace({
                 Plazas / Opportunities
               </span>
 
-              <h1>
-                Opportunity Quests
-              </h1>
+              <h1><YHUText value={"Opportunity Quests"} /></h1>
 
               <p>
                 Jobs, services,
@@ -2254,7 +2268,7 @@ export default function PlazaOpportunitiesWorkspace({
 
             <button
               type="button"
-              className="btn-secondary"
+              className="yh-plaza-button--secondary"
               disabled={
                 refreshing
               }
@@ -2266,8 +2280,8 @@ export default function PlazaOpportunitiesWorkspace({
               }
             >
               {refreshing
-                ? 'Refreshing...'
-                : 'Refresh'}
+                ? yhuReviewedCopy("Refreshing...")
+                : yhuReviewedCopy("Refresh")}
             </button>
           </header>
 
@@ -2279,12 +2293,10 @@ export default function PlazaOpportunitiesWorkspace({
           >
             <div className="yh-plaza-opportunity-form-grid">
               <label>
-                <span>
-                  Type
-                </span>
+                <span><YHUText value={"Type"} /></span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.type
                   }
@@ -2312,12 +2324,10 @@ export default function PlazaOpportunitiesWorkspace({
               </label>
 
               <label>
-                <span>
-                  Region
-                </span>
+                <span><YHUText value={"Region"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.region
                   }
@@ -2340,7 +2350,7 @@ export default function PlazaOpportunitiesWorkspace({
                 </span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.economyMode
                   }
@@ -2371,12 +2381,10 @@ export default function PlazaOpportunitiesWorkspace({
               </label>
 
               <label>
-                <span>
-                  Currency
-                </span>
+                <span><YHUText value={"Currency"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={8}
                   value={
                     form.currency
@@ -2399,7 +2407,7 @@ export default function PlazaOpportunitiesWorkspace({
                 </span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   type="number"
                   min="0"
                   step="1"
@@ -2424,7 +2432,7 @@ export default function PlazaOpportunitiesWorkspace({
                 </span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   type="number"
                   min="0"
                   step="1"
@@ -2449,7 +2457,7 @@ export default function PlazaOpportunitiesWorkspace({
                 </span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   type="number"
                   min="0"
                   max="100"
@@ -2475,7 +2483,7 @@ export default function PlazaOpportunitiesWorkspace({
                 </span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.federationEscalation
                   }
@@ -2506,12 +2514,10 @@ export default function PlazaOpportunitiesWorkspace({
               </label>
 
               <label>
-                <span>
-                  Service Category
-                </span>
+                <span><YHUText value={"Service Category"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={120}
                   value={
                     form.serviceCategory
@@ -2534,7 +2540,7 @@ export default function PlazaOpportunitiesWorkspace({
                 </span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.servicePriceType
                   }
@@ -2565,12 +2571,10 @@ export default function PlazaOpportunitiesWorkspace({
               </label>
 
               <label>
-                <span>
-                  Delivery Time
-                </span>
+                <span><YHUText value={"Delivery Time"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={120}
                   value={
                     form.serviceDeliveryTime
@@ -2594,7 +2598,7 @@ export default function PlazaOpportunitiesWorkspace({
                 </span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.serviceProviderType
                   }
@@ -2625,12 +2629,10 @@ export default function PlazaOpportunitiesWorkspace({
               </label>
 
               <label className="is-wide">
-                <span>
-                  Service Tags
-                </span>
+                <span><YHUText value={"Service Tags"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={240}
                   value={
                     form.serviceTags
@@ -2654,7 +2656,7 @@ export default function PlazaOpportunitiesWorkspace({
                 </span>
 
                 <textarea
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   rows="3"
                   maxLength={1000}
                   value={
@@ -2678,7 +2680,7 @@ export default function PlazaOpportunitiesWorkspace({
                 </span>
 
                 <textarea
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   rows="3"
                   maxLength={1000}
                   value={
@@ -2697,12 +2699,10 @@ export default function PlazaOpportunitiesWorkspace({
               </label>
 
               <label className="is-wide">
-                <span>
-                  Title
-                </span>
+                <span><YHUText value={"Title"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={140}
                   required
                   value={
@@ -2722,12 +2722,10 @@ export default function PlazaOpportunitiesWorkspace({
               </label>
 
               <label className="is-wide">
-                <span>
-                  Details
-                </span>
+                <span><YHUText value={"Details"} /></span>
 
                 <textarea
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   rows="4"
                   maxLength={1600}
                   required
@@ -2753,7 +2751,7 @@ export default function PlazaOpportunitiesWorkspace({
                 </span>
 
                 <textarea
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   rows="3"
                   maxLength={1000}
                   value={
@@ -2782,7 +2780,7 @@ export default function PlazaOpportunitiesWorkspace({
 
               <button
                 type="submit"
-                className="btn-primary"
+                className="yh-plaza-button--primary"
                 disabled={
                   posting
                 }
@@ -2805,9 +2803,7 @@ export default function PlazaOpportunitiesWorkspace({
             </article>
 
             <article>
-              <small>
-                Available
-              </small>
+              <small><YHUText value={"Available"} /></small>
               <strong>
                 {summary.available}
               </strong>
@@ -2873,10 +2869,7 @@ export default function PlazaOpportunitiesWorkspace({
           </div>
 
           {loading && (
-            <div className="yh-plaza-react-state">
-              Loading Plaza
-              opportunities...
-            </div>
+            <UniverseLoading title="Loading Plaza opportunities..." inline />
           )}
 
           {error &&
@@ -2983,9 +2976,7 @@ export default function PlazaOpportunitiesWorkspace({
                       </div>
 
                       <div>
-                        <small>
-                          Difficulty
-                        </small>
+                        <small><YHUText value={"Difficulty"} /></small>
 
                         <strong>
                           {questDifficulty(
@@ -2995,9 +2986,7 @@ export default function PlazaOpportunitiesWorkspace({
                       </div>
 
                       <div>
-                        <small>
-                          Reward
-                        </small>
+                        <small><YHUText value={"Reward"} /></small>
 
                         <strong>
                           {questReward(
@@ -3007,9 +2996,7 @@ export default function PlazaOpportunitiesWorkspace({
                       </div>
 
                       <div>
-                        <small>
-                          Availability
-                        </small>
+                        <small><YHUText value={"Availability"} /></small>
 
                         <strong>
                           {item.deadline ||
@@ -3019,9 +3006,7 @@ export default function PlazaOpportunitiesWorkspace({
                     </div>
 
                     <div className="yh-plaza-opportunity-requirement">
-                      <small>
-                        Required Operator Profile
-                      </small>
+                      <small><YHUText value={"Required Operator Profile"} /></small>
 
                       <strong>
                         {questRequirement(
@@ -3075,7 +3060,7 @@ export default function PlazaOpportunitiesWorkspace({
                     <div className="yh-plaza-opportunity-actions">
                       <button
                         type="button"
-                        className="btn-secondary"
+                        className="yh-plaza-button--secondary"
                         onClick={() =>
                           setBriefing(
                             item,
@@ -3087,7 +3072,7 @@ export default function PlazaOpportunitiesWorkspace({
 
                       <button
                         type="button"
-                        className="btn-primary"
+                        className="yh-plaza-button--primary"
                         disabled={
                           payment ===
                           'Paid'
@@ -3117,7 +3102,7 @@ export default function PlazaOpportunitiesWorkspace({
               <div className="yh-plaza-feed-react-load-more">
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="yh-plaza-button--secondary"
                   disabled={
                     loadingMore
                   }
@@ -3131,7 +3116,7 @@ export default function PlazaOpportunitiesWorkspace({
                   }
                 >
                   {loadingMore
-                    ? 'Loading...'
+                    ? yhuReviewedCopy("Loading...")
                     : 'Load More'}
                 </button>
               </div>
@@ -3186,9 +3171,7 @@ export default function PlazaOpportunitiesWorkspace({
               </div>
 
               <div>
-                <small>
-                  Difficulty
-                </small>
+                <small><YHUText value={"Difficulty"} /></small>
 
                 <strong>
                   {questDifficulty(
@@ -3198,9 +3181,7 @@ export default function PlazaOpportunitiesWorkspace({
               </div>
 
               <div>
-                <small>
-                  Reward
-                </small>
+                <small><YHUText value={"Reward"} /></small>
 
                 <strong>
                   {questReward(
@@ -3210,9 +3191,7 @@ export default function PlazaOpportunitiesWorkspace({
               </div>
 
               <div>
-                <small>
-                  Region
-                </small>
+                <small><YHUText value={"Region"} /></small>
 
                 <strong>
                   {
@@ -3223,9 +3202,7 @@ export default function PlazaOpportunitiesWorkspace({
             </div>
 
             <div className="yh-plaza-opportunity-modal-block">
-              <small>
-                Required Operator Profile
-              </small>
+              <small><YHUText value={"Required Operator Profile"} /></small>
 
               <strong>
                 {questRequirement(
@@ -3263,7 +3240,7 @@ export default function PlazaOpportunitiesWorkspace({
             <div className="roadmap-mission-actions">
               <button
                 type="button"
-                className="btn-primary"
+                className="yh-plaza-button--primary"
                 onClick={() =>
                   openOpportunityRequest(
                     briefing,
@@ -3277,15 +3254,13 @@ export default function PlazaOpportunitiesWorkspace({
 
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 onClick={() =>
                   setBriefing(
                     null,
                   )
                 }
-              >
-                Close
-              </button>
+              ><YHUText value={"Close"} /></button>
             </div>
           </div>
         </div>
@@ -3326,7 +3301,7 @@ export default function PlazaOpportunitiesWorkspace({
               </span>
 
               <input
-                className="input-field"
+                className="yh-plaza-field-control"
                 type="number"
                 min="1"
                 step="0.01"
@@ -3350,12 +3325,10 @@ export default function PlazaOpportunitiesWorkspace({
             </label>
 
             <label>
-              <span>
-                Currency
-              </span>
+              <span><YHUText value={"Currency"} /></span>
 
               <select
-                className="input-field"
+                className="yh-plaza-field-control"
                 value={
                   ledgerForm.currency
                 }
@@ -3401,7 +3374,7 @@ export default function PlazaOpportunitiesWorkspace({
               </span>
 
               <input
-                className="input-field"
+                className="yh-plaza-field-control"
                 type="number"
                 min="0"
                 max="100"
@@ -3458,20 +3431,18 @@ export default function PlazaOpportunitiesWorkspace({
             <div className="roadmap-mission-actions">
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 disabled={
                   ledgerBusy
                 }
                 onClick={() =>
                   setLedger(null)
                 }
-              >
-                Cancel
-              </button>
+              ><YHUText value={"Cancel"} /></button>
 
               <button
                 type="submit"
-                className="btn-primary"
+                className="yh-plaza-button--primary"
                 disabled={
                   ledgerBusy
                 }

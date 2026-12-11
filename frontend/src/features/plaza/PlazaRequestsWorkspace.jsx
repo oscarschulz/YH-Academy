@@ -1,3 +1,6 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
 import { useLocation } from 'react-router-dom'
 import {
   useCallback,
@@ -5,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import {
@@ -305,7 +309,7 @@ function removeInboxByRequestId(
         ),
       ),
     )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 }
 
 function createClientId() {
@@ -892,7 +896,7 @@ function writeInbox(items) {
       INBOX_KEY,
       JSON.stringify(items),
     )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 }
 
 function syncInbox(
@@ -1091,6 +1095,10 @@ export default function PlazaRequestsWorkspace({
   onToast,
   onWorkspaceOpen,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
   const routeLocation = useLocation()
   const plazaReturn = routeLocation.state?.plazaReturn
   const originKey = String(plazaReturn?.workspaceKey || '')
@@ -1187,125 +1195,7 @@ export default function PlazaRequestsWorkspace({
   const [
     form,
     setForm,
-  ] = useState(
-    EMPTY_FORM,
-  )
-
-  const [
-    selected,
-    setSelected,
-  ] = useState(null)
-
-  const loadRequests =
-    useCallback(
-      async ({
-        refresh = false,
-        append = false,
-        cursor = '',
-      } = {}) => {
-        if (append) {
-          setLoadingMore(true)
-        } else if (refresh) {
-          setRefreshing(true)
-        } else {
-          setLoading(true)
-        }
-
-        try {
-          const params =
-            new URLSearchParams({
-              limit: '80',
-            })
-
-          if (clean(cursor)) {
-            params.set(
-              'cursor',
-              clean(cursor),
-            )
-          }
-
-          const result =
-            await apiFetch(
-              `/api/plaza/requests?${params.toString()}`,
-              {
-                method: 'GET',
-                cache: 'no-store',
-              },
-            )
-
-          const incoming =
-            safeArray(
-              result?.requests,
-            ).map(
-              normalizeRequest,
-            )
-
-          setItems(
-            (current) => {
-              if (!append) {
-                return incoming
-              }
-
-              const map =
-                new Map()
-
-              ;[
-                ...current,
-                ...incoming,
-              ].forEach(
-                (item) => {
-                  map.set(
-                    item.id,
-                    item,
-                  )
-                },
-              )
-
-              return Array.from(
-                map.values(),
-              )
-            },
-          )
-
-          const cursorValue =
-            clean(
-              result?.nextCursor ||
-                result?.next_cursor,
-            )
-
-          setNextCursor(
-            cursorValue,
-          )
-
-          setHasMore(
-            Boolean(
-              cursorValue,
-            ) &&
-              result?.hasMore !==
-                false,
-          )
-        } catch (
-          error
-        ) {
-          onToast?.(
-            error?.message ||
-              'Could not load Plaza requests. Please refresh.',
-            'error',
-          )
-        } finally {
-          setLoading(false)
-          setRefreshing(false)
-          setLoadingMore(false)
-        }
-      },
-      [onToast],
-    )
-
-  useEffect(() => {
-    void loadRequests()
-  }, [loadRequests])
-
-  useEffect(() => {
+  ] = useState(() => {
     let prefill =
       null
 
@@ -1320,17 +1210,14 @@ export default function PlazaRequestsWorkspace({
           JSON.parse(raw)
       }
 
-      sessionStorage.removeItem(
-        'yh_plaza_request_prefill',
-      )
-    } catch {}
+    } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
     if (
       prefill &&
       typeof prefill ===
         'object'
     ) {
-      setForm({
+      return {
         objective:
           clean(
             prefill.objective,
@@ -1461,8 +1348,129 @@ export default function PlazaRequestsWorkspace({
             prefill.matchingPriority,
           ) ||
           'normal',
-      })
+      }
     }
+    return EMPTY_FORM
+  })
+
+  const [
+    selected,
+    setSelected,
+  ] = useState(null)
+
+  const loadRequests =
+    useCallback(
+      async ({
+        refresh = false,
+        append = false,
+        cursor = '',
+      } = {}) => {
+        if (append) {
+          setLoadingMore(true)
+        } else if (refresh) {
+          setRefreshing(true)
+        } else {
+          setLoading(true)
+        }
+
+        try {
+          const params =
+            new URLSearchParams({
+              limit: '80',
+            })
+
+          if (clean(cursor)) {
+            params.set(
+              'cursor',
+              clean(cursor),
+            )
+          }
+
+          const result =
+            await apiFetch(
+              `/api/plaza/requests?${params.toString()}`,
+              {
+                method: 'GET',
+                cache: 'no-store',
+              },
+            )
+
+          const incoming =
+            safeArray(
+              result?.requests,
+            ).map(
+              normalizeRequest,
+            )
+
+          setItems(
+            (current) => {
+              if (!append) {
+                return incoming
+              }
+
+              const map =
+                new Map()
+
+              ;[
+                ...current,
+                ...incoming,
+              ].forEach(
+                (item) => {
+                  map.set(
+                    item.id,
+                    item,
+                  )
+                },
+              )
+
+              return Array.from(
+                map.values(),
+              )
+            },
+          )
+
+          const cursorValue =
+            clean(
+              result?.nextCursor ||
+                result?.next_cursor,
+            )
+
+          setNextCursor(
+            cursorValue,
+          )
+
+          setHasMore(
+            Boolean(
+              cursorValue,
+            ) &&
+              result?.hasMore !==
+                false,
+          )
+        } catch (
+          error
+        ) {
+          onToast?.(
+            error?.message ||
+              'Could not load Plaza requests. Please refresh.',
+            'error',
+          )
+        } finally {
+          setLoading(false)
+          setRefreshing(false)
+          setLoadingMore(false)
+        }
+      },
+      [onToast],
+    )
+
+  useEffect(() => {
+    startTransition(() => { void loadRequests() })
+  }, [loadRequests])
+
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem('yh_plaza_request_prefill')
+    } catch { /* Optional session storage. */ }
   }, [])
 
   const sortedItems =
@@ -2228,7 +2236,7 @@ export default function PlazaRequestsWorkspace({
             >
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 onClick={returnToOrigin}
               >
                 {originKey === 'plazas-opportunities'
@@ -2264,7 +2272,7 @@ export default function PlazaRequestsWorkspace({
 
             <button
               type="button"
-              className="btn-secondary"
+              className="yh-plaza-button--secondary"
               disabled={
                 refreshing
               }
@@ -2275,8 +2283,8 @@ export default function PlazaRequestsWorkspace({
               }
             >
               {refreshing
-                ? 'Refreshing...'
-                : 'Refresh'}
+                ? yhuReviewedCopy("Refreshing...")
+                : yhuReviewedCopy("Refresh")}
             </button>
           </header>
 
@@ -2293,7 +2301,7 @@ export default function PlazaRequestsWorkspace({
                 </span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.objective
                   }
@@ -2329,12 +2337,10 @@ export default function PlazaRequestsWorkspace({
               </label>
 
               <label>
-                <span>
-                  Source
-                </span>
+                <span><YHUText value={"Source"} /></span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.sourceType
                   }
@@ -2369,12 +2375,10 @@ export default function PlazaRequestsWorkspace({
               </label>
 
               <label>
-                <span>
-                  Region
-                </span>
+                <span><YHUText value={"Region"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={100}
                   value={
                     form.region
@@ -2398,7 +2402,7 @@ export default function PlazaRequestsWorkspace({
                 </span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={160}
                   value={
                     form.targetLabel
@@ -2417,18 +2421,16 @@ export default function PlazaRequestsWorkspace({
               </label>
 
               <label>
-                <span>
-                  Your name
-                </span>
+                <span><YHUText value={"Your name"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={140}
                   required
                   value={
                     form.name
                   }
-                  placeholder="Your name"
+                  placeholder={memberUiCopy("Your name")}
                   onChange={(
                     event,
                   ) =>
@@ -2451,7 +2453,7 @@ export default function PlazaRequestsWorkspace({
                     </span>
 
                     <input
-                      className="input-field"
+                      className="yh-plaza-field-control"
                       required
                       maxLength={180}
                       value={
@@ -2476,7 +2478,7 @@ export default function PlazaRequestsWorkspace({
                     </span>
 
                     <textarea
-                      className="input-field"
+                      className="yh-plaza-field-control"
                       rows="4"
                       required
                       value={
@@ -2501,7 +2503,7 @@ export default function PlazaRequestsWorkspace({
                     </span>
 
                     <input
-                      className="input-field"
+                      className="yh-plaza-field-control"
                       type="url"
                       value={
                         form.portfolioLink
@@ -2525,7 +2527,7 @@ export default function PlazaRequestsWorkspace({
                     </span>
 
                     <input
-                      className="input-field"
+                      className="yh-plaza-field-control"
                       type="file"
                       accept=".pdf,.doc,.docx,.txt"
                       onChange={(
@@ -2596,11 +2598,11 @@ export default function PlazaRequestsWorkspace({
                     form.objective,
                   ) === 'Hiring'
                     ? 'Application note'
-                    : 'Message'}
+                    : yhuReviewedCopy("Message")}
                 </span>
 
                 <textarea
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   rows="5"
                   maxLength={1400}
                   required
@@ -2636,28 +2638,26 @@ export default function PlazaRequestsWorkspace({
                 {editingId && (
                   <button
                     type="button"
-                    className="btn-secondary"
+                    className="yh-plaza-button--secondary"
                     disabled={
                       saving
                     }
                     onClick={
                       resetEditor
                     }
-                  >
-                    Cancel Edit
-                  </button>
+                  ><YHUText value={"Cancel Edit"} /></button>
                 )}
 
                 <button
                   type="submit"
-                  className="btn-secondary"
+                  className="yh-plaza-button--secondary"
                   data-submit-mode="draft"
                   disabled={
                     saving
                   }
                 >
                   {saving
-                    ? 'Saving...'
+                    ? yhuReviewedCopy("Saving...")
                     : editingId
                       ? 'Update Draft'
                       : 'Save as Draft'}
@@ -2665,21 +2665,21 @@ export default function PlazaRequestsWorkspace({
 
                 <button
                   type="submit"
-                  className="btn-primary"
+                  className="yh-plaza-button--primary"
                   data-submit-mode="send"
                   disabled={
                     saving
                   }
                 >
                   {saving
-                    ? 'Saving...'
+                    ? yhuReviewedCopy("Saving...")
                     : normalizeObjective(
                           form.objective,
                         ) ===
                         'Hiring'
                       ? editingId
                         ? 'Save Application'
-                        : 'Submit Application'
+                        : yhuReviewedCopy("Submit Application")
                       : editingId
                         ? 'Save Request'
                         : 'Submit Request'}
@@ -2689,10 +2689,7 @@ export default function PlazaRequestsWorkspace({
           </form>
 
           {loading && (
-            <div className="yh-plaza-react-state">
-              Loading Plaza
-              requests...
-            </div>
+            <UniverseLoading title="Loading Plaza requests..." inline />
           )}
 
           {!loading &&
@@ -2830,7 +2827,7 @@ export default function PlazaRequestsWorkspace({
                     <div className="yh-plaza-request-actions">
                       <button
                         type="button"
-                        className="btn-secondary"
+                        className="yh-plaza-button--secondary"
                         onClick={() =>
                           setSelected(
                             item,
@@ -2842,7 +2839,7 @@ export default function PlazaRequestsWorkspace({
 
                       <button
                         type="button"
-                        className="btn-secondary"
+                        className="yh-plaza-button--secondary"
                         disabled={
                           Boolean(
                             actionBusy,
@@ -2866,7 +2863,7 @@ export default function PlazaRequestsWorkspace({
                       {next && (
                         <button
                           type="button"
-                          className="btn-primary"
+                          className="yh-plaza-button--primary"
                           disabled={
                             Boolean(
                               actionBusy,
@@ -2896,7 +2893,7 @@ export default function PlazaRequestsWorkspace({
               <div className="yh-plaza-feed-react-load-more">
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="yh-plaza-button--secondary"
                   disabled={
                     loadingMore
                   }
@@ -2911,7 +2908,7 @@ export default function PlazaRequestsWorkspace({
                   }
                 >
                   {loadingMore
-                    ? 'Loading...'
+                    ? yhuReviewedCopy("Loading...")
                     : 'Load More'}
                 </button>
               </div>
@@ -2946,9 +2943,7 @@ export default function PlazaRequestsWorkspace({
 
             <div className="yh-plaza-request-detail-grid">
               <div>
-                <small>
-                  Status
-                </small>
+                <small><YHUText value={"Status"} /></small>
 
                 <strong>
                   {
@@ -2972,9 +2967,7 @@ export default function PlazaRequestsWorkspace({
               </div>
 
               <div>
-                <small>
-                  Region
-                </small>
+                <small><YHUText value={"Region"} /></small>
 
                 <strong>
                   {selected.region ||
@@ -3045,7 +3038,7 @@ export default function PlazaRequestsWorkspace({
               ) && (
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="yh-plaza-button--primary"
                   disabled={
                     Boolean(
                       actionBusy,
@@ -3066,7 +3059,7 @@ export default function PlazaRequestsWorkspace({
 
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 disabled={
                   Boolean(
                     actionBusy,
@@ -3081,20 +3074,18 @@ export default function PlazaRequestsWorkspace({
                 {actionBusy ===
                 `delete:${selected.id}`
                   ? 'Deleting...'
-                  : 'Delete Request'}
+                  : yhuReviewedCopy("Delete Request")}
               </button>
 
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 onClick={() =>
                   setSelected(
                     null,
                   )
                 }
-              >
-                Close
-              </button>
+              ><YHUText value={"Close"} /></button>
             </div>
           </div>
         </div>

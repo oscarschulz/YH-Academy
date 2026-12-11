@@ -18,9 +18,9 @@
 .yh-federation-access-status-card,
 .yh-federation-access-form,
 .yh-federation-access-review-grid article {
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 20px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-access-hero {
@@ -41,7 +41,7 @@
 .yh-federation-access-status-card p,
 .yh-federation-access-form-head p,
 .yh-federation-access-review-grid p {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   line-height: 1.55;
 }
 
@@ -73,15 +73,15 @@
 }
 
 .yh-federation-access-status-head > span.is-approved {
-  background: rgba(34, 197, 94, .09);
+  background: color-mix(in srgb, var(--yhu-web-success) 12%, var(--yhu-web-surface));
 }
 
 .yh-federation-access-status-head > span.is-pending {
-  background: rgba(245, 158, 11, .09);
+  background: color-mix(in srgb, var(--yhu-web-warning) 12%, var(--yhu-web-surface));
 }
 
 .yh-federation-access-status-head > span.is-rejected {
-  background: rgba(239, 68, 68, .08);
+  background: color-mix(in srgb, var(--yhu-web-danger) 12%, var(--yhu-web-surface));
 }
 
 .yh-federation-access-member-grid {
@@ -98,9 +98,9 @@
   gap: 15px;
   min-width: 0;
   padding: 18px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 16px;
-  background: rgba(8, 25, 47, .55);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-access-member-info p {
@@ -127,15 +127,15 @@
   gap: 4px;
   padding: 10px;
   border-radius: 12px;
-  background: rgba(148, 163, 184, .05);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-access-timeline article.is-current {
-  background: rgba(14, 165, 233, .1);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-access-timeline article.is-complete {
-  background: rgba(34, 197, 94, .08);
+  background: color-mix(in srgb, var(--yhu-web-success) 12%, var(--yhu-web-surface));
 }
 
 .yh-federation-access-existing-grid {
@@ -157,11 +157,11 @@
   gap: 4px;
   padding: 11px;
   border-radius: 13px;
-  background: rgba(148, 163, 184, .06);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-access-existing-grid small {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-access-form {
@@ -176,7 +176,7 @@
   padding: 10px;
   border-radius: 13px;
   text-align: center;
-  background: rgba(14, 165, 233, .07);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-access-completion strong {
@@ -184,14 +184,14 @@
 }
 
 .yh-federation-access-completion span {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   font-size: .72rem;
 }
 
 .yh-federation-access-section-title {
   margin: 24px 0 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid rgba(148, 163, 184, .12);
+  border-bottom: 1px solid var(--yhu-web-edge);
   font-weight: 800;
 }
 
@@ -219,7 +219,7 @@
 .yh-federation-access-options {
   margin: 15px 0 0;
   padding: 14px;
-  border: 1px solid rgba(148, 163, 184, .12);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 15px;
 }
 
@@ -236,7 +236,7 @@
   gap: 7px;
   padding: 7px 10px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, .06);
+  background: var(--yhu-web-surface);
   cursor: pointer;
 }
 
@@ -247,7 +247,7 @@
   margin-top: 22px;
   padding: 14px;
   border-radius: 14px;
-  background: rgba(148, 163, 184, .05);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-access-form-actions {
@@ -257,7 +257,7 @@
 }
 
 .yh-federation-access-form-actions > span {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   font-size: .8rem;
 }
 
@@ -267,6 +267,12 @@
 
 .yh-federation-access-review-grid h3 {
   margin: 7px 0;
+  color: var(--yhu-web-text);
+}
+
+.yh-federation-access-member-info h3,
+.yh-federation-access-status-card h3:not(.yh-federation-access-member-info h3) {
+color: var(--yhu-web-text);
 }
 
 .yh-federation-access-state {
@@ -274,13 +280,13 @@
   gap: 8px;
   margin-top: 18px;
   padding: 20px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-access-state.is-error {
-  border-color: rgba(239, 68, 68, .24);
+  border-color: var(--yhu-web-edge);
 }
 }
 

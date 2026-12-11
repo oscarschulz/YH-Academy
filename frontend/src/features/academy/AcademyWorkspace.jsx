@@ -197,7 +197,7 @@ if (
                 )
               }
             }
-          } catch {}
+          } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
           onWorkspaceOpen?.(destination)
         }}

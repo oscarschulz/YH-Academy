@@ -1,3 +1,5 @@
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import { useWebLanguage } from '../../app/webLanguage'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -10,12 +12,12 @@ import { useMessagesInbox, loadMessagesInbox } from '../messages/messagesUtils.j
 /* YHU_DASHBOARD_4A_DIRECT_NAV */
 /* YHU_SETTINGS_UNIFIED_20261028 */
 export default function DashboardHeader({
-  onWorkspaceOpen,
   onAccessBlocked,
   onDashboardOpen,
-  onUtilityOpen,
-  onLogout,
 }) {
+  const memberUiCopy = useUiCopy()
+
+  const { code, dir, t } = useWebLanguage()
   const navigate = useNavigate()
   const messageRooms = useMessagesInbox()
   const messagesUnread = messageRooms.reduce((sum, room) => sum + Math.max(0, Number(room.unreadCount) || 0), 0)
@@ -244,14 +246,6 @@ export default function DashboardHeader({
       onDashboardOpen?.()
     }
 
-  const handleUtilityOpen = (
-    key,
-  ) => {
-    setMobileOpen(false)
-
-    onUtilityOpen?.(key)
-  }
-
   const [mobileOpen, setMobileOpen] = useState(false)
   const rootRef = useRef(null)
 
@@ -317,7 +311,7 @@ export default function DashboardHeader({
       <button
         type="button"
         className="yhu-nav-trigger"
-        aria-label="Toggle navigation"
+        aria-label={memberUiCopy("Toggle navigation")}
         aria-expanded={mobileOpen}
         onClick={() => setMobileOpen(value => !value)}
       >
@@ -332,7 +326,7 @@ export default function DashboardHeader({
           className="yhu-nav-link"
           onClick={handleDashboardClick}
         >
-          Dashboard
+          <span lang={code} dir={dir}>{t("dashboard")}</span>
         </button>
 
         {nav.map(([division, label]) => (
@@ -345,7 +339,7 @@ export default function DashboardHeader({
             aria-busy={busyDivision === division}
             onClick={() => handleDivisionClick(division)}
           >
-            {label}
+            <YHUText value={label} />
           </button>
         ))}
 
@@ -354,7 +348,7 @@ export default function DashboardHeader({
           className="yhu-nav-link"
           onClick={() => navigate('/messages')}
         >
-          Messages
+          <span lang={code} dir={dir}>{t("messages")}</span>
           {messagesUnread > 0 && <span className="yh-direct-message-nav-badge" data-yh-direct-message-badge aria-label={messagesUnread + ' unread messages'}>{messagesUnread > 99 ? '99+' : messagesUnread}</span>}
         </button>
 
@@ -380,9 +374,7 @@ export default function DashboardHeader({
               console.warn('Business Chats access verification unavailable')
             }
           }}
-        >
-          Business Chats
-        </button>
+        ><YHUText value={"Business Chats"} /></button>
 
         <button
           type="button"
@@ -392,7 +384,7 @@ export default function DashboardHeader({
             navigate('/settings')
           }}
         >
-          Account
+          <span lang={code} dir={dir}>{t("account")}</span>
         </button>
       </div>
     </nav>

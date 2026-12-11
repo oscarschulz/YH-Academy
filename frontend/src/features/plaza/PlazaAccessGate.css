@@ -6,11 +6,9 @@
   place-items: center;
   min-height: 100dvh;
   padding: 32px 16px;
-  color: #eef4ff;
+  color: var(--yhu-web-text);
   background:
-    linear-gradient(rgba(5, 11, 25, .75), rgba(5, 11, 25, .88)),
-    url('/images/yhu-premium-bg.png') center / cover no-repeat,
-    #071122;
+    var(--yhu-web-canvas);
 }
 
 .yhu-plaza-access-card {
@@ -18,10 +16,10 @@
   gap: 24px;
   width: min(100%, 680px);
   padding: clamp(24px, 4vw, 44px);
-  border: 1px solid rgba(103, 216, 250, .22);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 22px;
-  background: rgba(9, 26, 47, .94);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, .32);
+  background: var(--yhu-web-surface);
+  box-shadow: var(--yhu-web-shadow);
 }
 
 .yhu-plaza-access-brand {
@@ -43,7 +41,7 @@
 }
 
 .yhu-plaza-access-heading > span {
-  color: #67d8fa;
+  color: var(--yhu-web-text);
   font-size: 12px;
   font-weight: 700;
 }
@@ -58,7 +56,7 @@
 .yhu-plaza-access-status p,
 .yhu-plaza-access-stop p {
   margin: 0;
-  color: #b6c7dc;
+  color: var(--yhu-web-muted);
   line-height: 1.65;
 }
 
@@ -68,29 +66,29 @@
   justify-items: start;
   gap: 12px;
   padding: 20px;
-  border: 1px solid rgba(103, 216, 250, .17);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 15px;
-  background: rgba(21, 50, 81, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yhu-plaza-access-stop button {
   min-height: 42px;
   padding: 10px 17px;
-  border: 1px solid rgba(103, 216, 250, .35);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 10px;
-  background: #173c60;
-  color: #fff;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 
 .yhu-plaza-access-stop button:hover {
-  background: #21537d;
+  background: var(--yhu-web-hover);
 }
 
 .yhu-plaza-access-stop button:focus-visible {
-  outline: 2px solid #67d8fa;
+  outline: 2px solid var(--yhu-web-text);
   outline-offset: 3px;
 }
 

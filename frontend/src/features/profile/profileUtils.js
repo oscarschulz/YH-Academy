@@ -1,3 +1,5 @@
+import { getStoredAuthToken as readYhuAuthToken } from '../../services/api/apiClient'
+
 export function clean(value = '') {
   return String(value || '').trim()
 }
@@ -33,34 +35,7 @@ export function splitList(value = '') {
     .slice(0, 12)
 }
 
-export function getStoredToken() {
-  const keys = [
-    'yh_token',
-    'token',
-  ]
-
-  for (const key of keys) {
-    try {
-      const value =
-        sessionStorage.getItem(
-          key,
-        )
-
-      if (value) return value
-    } catch {}
-
-    try {
-      const value =
-        localStorage.getItem(
-          key,
-        )
-
-      if (value) return value
-    } catch {}
-  }
-
-  return ''
-}
+export const getStoredToken = readYhuAuthToken
 
 export function normalizeProfile(
   academy = {},
@@ -114,6 +89,11 @@ export function normalizeProfile(
     ),
 
     mode,
+
+    verificationBadges: ['academy', 'federation'].filter(division => {
+      const badge = universe?.verificationBadges?.[division] ?? academy?.verificationBadges?.[division]
+      return badge?.active === true && clean(badge.status).toLowerCase() === 'active'
+    }),
 
     displayName,
 

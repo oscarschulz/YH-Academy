@@ -1,3 +1,6 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   useCallback,
@@ -5,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import { PLAZA_CANONICAL_REGIONS } from './plazaCanonicalRegions'
@@ -469,6 +473,8 @@ export default function PlazaRegionsWorkspace({
   onToast,
   onWorkspaceOpen,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const routeLocation = useLocation()
   const routeNavigate = useNavigate()
 
@@ -544,14 +550,19 @@ export default function PlazaRegionsWorkspace({
     setRegionActionBusy,
   ] = useState('')
 
-  useEffect(() => {
+  const [
+    previousWorkspaceKey,
+    setPreviousWorkspaceKey,
+  ] = useState(workspaceKey)
+
+  if (previousWorkspaceKey !== workspaceKey) {
+    setPreviousWorkspaceKey(workspaceKey)
     setView(
-      workspaceKey ===
-        'plazas-atlas'
+      workspaceKey === 'plazas-atlas'
         ? 'atlas'
         : 'overview',
     )
-  }, [workspaceKey])
+  }
 
   const regions =
     useMemo(
@@ -562,16 +573,25 @@ export default function PlazaRegionsWorkspace({
       [serverRegions],
     )
 
+  const [lastReopenRegion, setLastReopenRegion] = useState(null)
+  const reopenedRegion = routeLocation.state?.plazaReopenModal
+
+  if (
+    reopenedRegion?.type === 'region' &&
+    !loading &&
+    lastReopenRegion !== reopenedRegion
+  ) {
+    setLastReopenRegion(reopenedRegion)
+    const match = regions.find(
+      item => clean(item.id) === clean(reopenedRegion.id)
+    )
+    if (match) setSelectedRegion(match)
+  }
+
   useEffect(() => {
     const previous = routeLocation.state?.plazaReopenModal
 
     if (previous?.type !== 'region' || loading) return
-
-    const match = regions.find(
-      item => clean(item.id) === clean(previous.id)
-    )
-
-    if (match) setSelectedRegion(match)
 
     routeNavigate(routeLocation.pathname + routeLocation.search, {
       replace: true,
@@ -700,7 +720,7 @@ export default function PlazaRegionsWorkspace({
     )
 
   useEffect(() => {
-    void loadRegions()
+    startTransition(() => { void loadRegions() })
   }, [loadRegions])
 
   const totalCountries =
@@ -900,7 +920,7 @@ export default function PlazaRegionsWorkspace({
             ),
           ]),
         )
-      } catch {}
+      } catch { /* Optional browser storage unavailable; continue without persistence. */ }
     }
 
   const openRegionChat =
@@ -969,7 +989,7 @@ export default function PlazaRegionsWorkspace({
               conversation.id,
             ),
           )
-        } catch {}
+        } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
         setSelectedRegion(
           null,
@@ -1060,7 +1080,7 @@ export default function PlazaRegionsWorkspace({
               'normal',
           }),
         )
-      } catch {}
+      } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
       setSelectedRegion(
         null,
@@ -1085,7 +1105,7 @@ export default function PlazaRegionsWorkspace({
         'yh_plaza_meetup_prefill_region_id',
         clean(region?.id),
       )
-    } catch {}
+    } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
     onWorkspaceOpen?.('plazas-meetups')
   }
@@ -1096,7 +1116,7 @@ export default function PlazaRegionsWorkspace({
         'yh_plaza_patron_prefill_region_id',
         clean(region?.id),
       )
-    } catch {}
+    } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
     onWorkspaceOpen?.('plazas-patron')
   }
@@ -1139,7 +1159,7 @@ export default function PlazaRegionsWorkspace({
 
             <button
               type="button"
-              className="btn-secondary"
+              className="yh-plaza-button--secondary"
               disabled={
                 refreshing
               }
@@ -1151,8 +1171,8 @@ export default function PlazaRegionsWorkspace({
               }
             >
               {refreshing
-                ? 'Refreshing...'
-                : 'Refresh'}
+                ? yhuReviewedCopy("Refreshing...")
+                : yhuReviewedCopy("Refresh")}
             </button>
           </header>
 
@@ -1170,9 +1190,7 @@ export default function PlazaRegionsWorkspace({
                   'overview',
                 )
               }
-            >
-              Regions
-            </button>
+            ><YHUText value={"Regions"} /></button>
 
             <button
               type="button"
@@ -1187,16 +1205,12 @@ export default function PlazaRegionsWorkspace({
                   'atlas',
                 )
               }
-            >
-              Atlas
-            </button>
+            ><YHUText value={"Atlas"} /></button>
           </div>
 
           <section className="yh-plaza-region-summary">
             <article>
-              <small>
-                Plazas
-              </small>
+              <small><YHUText value={"Plazas"} /></small>
 
               <strong>
                 {regions.length}
@@ -1204,9 +1218,7 @@ export default function PlazaRegionsWorkspace({
             </article>
 
             <article>
-              <small>
-                Countries
-              </small>
+              <small><YHUText value={"Countries"} /></small>
 
               <strong>
                 {totalCountries}
@@ -1234,12 +1246,10 @@ export default function PlazaRegionsWorkspace({
             >
               <div className="yh-plaza-region-form-grid">
                 <label>
-                  <span>
-                    Region
-                  </span>
+                  <span><YHUText value={"Region"} /></span>
 
                   <input
-                    className="input-field"
+                    className="yh-plaza-field-control"
                     maxLength={100}
                     required
                     value={
@@ -1270,7 +1280,7 @@ export default function PlazaRegionsWorkspace({
                   </span>
 
                   <input
-                    className="input-field"
+                    className="yh-plaza-field-control"
                     maxLength={100}
                     value={
                       form.label
@@ -1295,12 +1305,10 @@ export default function PlazaRegionsWorkspace({
                 </label>
 
                 <label className="is-wide">
-                  <span>
-                    Description
-                  </span>
+                  <span><YHUText value={"Description"} /></span>
 
                   <textarea
-                    className="input-field"
+                    className="yh-plaza-field-control"
                     rows="4"
                     maxLength={900}
                     required
@@ -1339,7 +1347,7 @@ export default function PlazaRegionsWorkspace({
 
                 <button
                   type="submit"
-                  className="btn-primary"
+                  className="yh-plaza-button--primary"
                   disabled={
                     creating
                   }
@@ -1353,10 +1361,7 @@ export default function PlazaRegionsWorkspace({
           )}
 
           {loading && (
-            <div className="yh-plaza-react-state">
-              Loading Plaza
-              regions...
-            </div>
+            <UniverseLoading title="Loading Plaza regions..." inline />
           )}
 
           {error &&
@@ -1429,9 +1434,7 @@ export default function PlazaRegionsWorkspace({
                               region
                                 .countries
                                 .length
-                            }{' '}
-                            Countries
-                          </small>
+                            }{' '}<YHUText value={"Countries"} /></small>
 
                           <p>
                             {region.countries.join(
@@ -1442,9 +1445,7 @@ export default function PlazaRegionsWorkspace({
                       )}
 
                       <div className="yh-plaza-region-patron">
-                        <small>
-                          Patron / Leader
-                        </small>
+                        <small><YHUText value={"Patron / Leader"} /></small>
 
                         <strong>
                           {isPatronActive(
@@ -1458,7 +1459,7 @@ export default function PlazaRegionsWorkspace({
                       <div className="yh-plaza-region-actions">
                         <button
                           type="button"
-                          className="btn-secondary"
+                          className="yh-plaza-button--secondary"
                           onClick={() =>
                             setSelectedRegion(
                               region,
@@ -1470,15 +1471,13 @@ export default function PlazaRegionsWorkspace({
 
                         <button
                           type="button"
-                          className="btn-primary"
+                          className="yh-plaza-button--primary"
                           onClick={() =>
                             openPatron(
                               region,
                             )
                           }
-                        >
-                          Apply as Patron
-                        </button>
+                        ><YHUText value={"Apply as Patron"} /></button>
                       </div>
                     </article>
                   ),
@@ -1517,9 +1516,7 @@ export default function PlazaRegionsWorkspace({
                               region
                                 .countries
                                 .length
-                            }{' '}
-                            countries
-                          </span>
+                            }{' '}<YHUText value={"countries"} /></span>
                         </div>
 
                         <h3>
@@ -1534,9 +1531,7 @@ export default function PlazaRegionsWorkspace({
                         </p>
 
                         <div className="yh-plaza-region-patron">
-                          <small>
-                            Patron / Leader
-                          </small>
+                          <small><YHUText value={"Patron / Leader"} /></small>
 
                           <strong>
                             {isPatronActive(
@@ -1550,7 +1545,7 @@ export default function PlazaRegionsWorkspace({
                         <div className="yh-plaza-region-actions">
                           <button
                             type="button"
-                            className="btn-secondary"
+                            className="yh-plaza-button--secondary"
                             onClick={() =>
                               setSelectedRegion(
                                 region,
@@ -1562,15 +1557,13 @@ export default function PlazaRegionsWorkspace({
 
                           <button
                             type="button"
-                            className="btn-primary"
+                            className="yh-plaza-button--primary"
                             onClick={() =>
                               openPatron(
                                 region,
                               )
                             }
-                          >
-                            Apply as Patron
-                          </button>
+                          ><YHUText value={"Apply as Patron"} /></button>
                         </div>
                       </div>
                     </article>
@@ -1584,7 +1577,7 @@ export default function PlazaRegionsWorkspace({
               <div className="yh-plaza-feed-react-load-more">
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="yh-plaza-button--secondary"
                   disabled={
                     loadingMore
                   }
@@ -1599,7 +1592,7 @@ export default function PlazaRegionsWorkspace({
                   }
                 >
                   {loadingMore
-                    ? 'Loading...'
+                    ? yhuReviewedCopy("Loading...")
                     : 'Load More'}
                 </button>
               </div>
@@ -1651,9 +1644,7 @@ export default function PlazaRegionsWorkspace({
 
             <div className="yh-plaza-region-modal-meta">
               <div>
-                <small>
-                  Countries
-                </small>
+                <small><YHUText value={"Countries"} /></small>
 
                 <strong>
                   {
@@ -1665,16 +1656,14 @@ export default function PlazaRegionsWorkspace({
               </div>
 
               <div>
-                <small>
-                  Patron / Leader
-                </small>
+                <small><YHUText value={"Patron / Leader"} /></small>
 
                 <strong>
                   {isPatronActive(
                     selectedRegion,
                   )
                     ? selectedRegion.patronName
-                    : 'Open'}
+                    : yhuReviewedCopy("Open")}
                 </strong>
               </div>
             </div>
@@ -1699,7 +1688,7 @@ export default function PlazaRegionsWorkspace({
             <div className="roadmap-mission-actions">
               <button
                 type="button"
-                className="btn-primary"
+                className="yh-plaza-button--primary"
                 disabled={
                   regionActionBusy ===
                   'chat:' +
@@ -1720,7 +1709,7 @@ export default function PlazaRegionsWorkspace({
 
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 onClick={() => {
                   openMeetup(
                     selectedRegion,
@@ -1736,7 +1725,7 @@ export default function PlazaRegionsWorkspace({
 
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 onClick={() =>
                   openRegionalRequest(
                     selectedRegion,
@@ -1748,7 +1737,7 @@ export default function PlazaRegionsWorkspace({
 
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 onClick={() => {
                   openPatron(
                     selectedRegion,
@@ -1758,21 +1747,17 @@ export default function PlazaRegionsWorkspace({
                     null,
                   )
                 }}
-              >
-                Apply as Patron
-              </button>
+              ><YHUText value={"Apply as Patron"} /></button>
 
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 onClick={() =>
                   setSelectedRegion(
                     null,
                   )
                 }
-              >
-                Close
-              </button>
+              ><YHUText value={"Close"} /></button>
             </div>
           </div>
         </div>

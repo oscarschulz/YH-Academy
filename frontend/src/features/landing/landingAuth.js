@@ -91,7 +91,7 @@ export function getPublicApiBase() {
     ) {
       return 'http://localhost:3000'
     }
-  } catch {}
+  } catch { /* Preserve existing non-throwing fallback behavior. */ }
 
   return ''
 }
@@ -150,7 +150,7 @@ export async function publicJson(
       },
     )
 
-  let data = {}
+  let data
 
   try {
     data =
@@ -246,7 +246,7 @@ export function clearReferralCode() {
     localStorage.removeItem(
       REFERRAL_KEY,
     )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 }
 
 export function setPendingVerifyEmail(
@@ -265,7 +265,7 @@ export function setPendingVerifyEmail(
       PENDING_VERIFY_KEY,
       value,
     )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 }
 
 export function getPendingVerifyEmail() {
@@ -285,7 +285,7 @@ export function clearPendingVerifyEmail() {
     sessionStorage.removeItem(
       PENDING_VERIFY_KEY,
     )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 }
 
 export function clearFreshAuthState() {
@@ -303,7 +303,7 @@ export function clearFreshAuthState() {
         store.removeItem(
           key,
         )
-      } catch {}
+      } catch { /* Preserve existing non-throwing fallback behavior. */ }
     }
   }
 }
@@ -401,7 +401,7 @@ export function persistClientSession(
             'yh_pending_profile_avatar',
           ),
       )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
   const avatar =
     clean(
@@ -529,7 +529,7 @@ export function persistClientSession(
       store.removeItem(
         'yh_pending_profile_avatar',
       )
-    } catch {}
+    } catch { /* Preserve existing non-throwing fallback behavior. */ }
   }
 }
 

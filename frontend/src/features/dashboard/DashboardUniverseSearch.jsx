@@ -1,3 +1,7 @@
+import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
+import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { useUiCopy } from "../../app/YHUText.jsx"
 import {
   useEffect,
   useRef,
@@ -473,6 +477,12 @@ export default function DashboardUniverseSearch({
   onProfileOpen,
   mobile = false,
 }) {
+  const yhuAccountUiCopy = useYhuAccountLabels()
+
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
   const [query, setQuery] =
     useState('')
 
@@ -800,8 +810,8 @@ export default function DashboardUniverseSearch({
         enterKeyHint="search"
         id="yh-dashboard-mobile-search-input"
         className="yh-mobile-dashboard-search-input"
-        placeholder="Search across YH Universe..."
-        aria-label="Search YH Universe members"
+        placeholder={memberUiCopy("Search across YH Universe...")}
+        aria-label={memberUiCopy("Search YH Universe members")}
         value={query}
         onFocus={() => { if (clean(query).length >= 2) setOpen(true) }}
         onChange={(event) => { setQuery(event.target.value); void runSearch(event.target.value) }}
@@ -809,8 +819,8 @@ export default function DashboardUniverseSearch({
         ref={inputRef}
         id="yh-dashboard-top-search-input"
         className="input-field yh-dashboard-profile-search-input yh-dashboard-top-search-input yh-dashboard-top-search-textarea"
-        placeholder="Search across YH Universe..."
-        aria-label="Search YH Universe members"
+        placeholder={memberUiCopy("Search across YH Universe...")}
+        aria-label={memberUiCopy("Search YH Universe members")}
         rows="1"
         value={query}
         onFocus={() => {
@@ -882,8 +892,8 @@ export default function DashboardUniverseSearch({
         disabled={loading}
       >
         {loading
-          ? 'Searching...'
-          : 'Search'}
+          ? <YHUStaticCopy value={"Searching..."} />
+          : yhuReviewedCopy("Search")}
       </button>
 
       {open && (
@@ -892,7 +902,7 @@ export default function DashboardUniverseSearch({
           data-yh-search-input-id={mobile ? 'yh-dashboard-mobile-search-input' : 'yh-dashboard-top-search-input'}
           aria-hidden="false"
           role="listbox"
-          aria-label="YH member search results"
+          aria-label={yhuAccountUiCopy("YH member search results")}
         >
           {message && (
             <div className="yh-dashboard-search-dropdown-state">
@@ -1001,7 +1011,7 @@ export default function DashboardUniverseSearch({
                             )
                           }
                         >
-                          View
+                         <YHUStaticCopy value={"View"} />w
                         </button>
 
                         {!isSelf && (
@@ -1024,8 +1034,8 @@ export default function DashboardUniverseSearch({
                             {member.followBusy
                               ? '...'
                               : member.followedByMe
-                                ? 'Following'
-                                : 'Follow'}
+                                ? yhuReviewedCopy("Following")
+                                : <YHUStaticCopy value={"Follow"} />}
                           </button>
                         )}
                       </div>

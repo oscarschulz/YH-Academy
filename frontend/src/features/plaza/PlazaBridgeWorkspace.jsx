@@ -1,8 +1,12 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
 import {
   useCallback,
   useEffect,
   useRef,
   useState,
+  startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import './PlazaBridgeWorkspace.css'
@@ -119,6 +123,10 @@ export default function PlazaBridgeWorkspace({
   onToast,
   onWorkspaceOpen,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
   const createIdRef =
     useRef('')
 
@@ -289,7 +297,7 @@ export default function PlazaBridgeWorkspace({
     )
 
   useEffect(() => {
-    void loadBridge()
+    startTransition(() => { void loadBridge() })
   }, [loadBridge])
 
   const updateField =
@@ -489,7 +497,7 @@ export default function PlazaBridgeWorkspace({
               `I want to pursue this Plaza bridge path: ${item.title}. Next step: ${item.nextStep}`,
           }),
         )
-      } catch {}
+      } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
       setSelected(null)
 
@@ -507,27 +515,16 @@ export default function PlazaBridgeWorkspace({
         <div className="yh-plaza-bridge-react-shell">
           <header className="yh-plaza-react-hero">
             <div>
-              <span className="yh-plaza-react-kicker">
-                Plazas / Bridge
-              </span>
+              <span className="yh-plaza-react-kicker"><YHUText value={"Plazas / Bridge"} /></span>
 
-              <h1>
-                Plaza Bridge
-              </h1>
+              <h1><YHUText value={"Plaza Bridge"} /></h1>
 
-              <p>
-                Track where Academy
-                execution, Plaza
-                visibility and
-                Federation
-                relevance begin to
-                connect.
-              </p>
+              <p><YHUText value={"Track where Academy execution, Plaza visibility and Federation relevance begin to connect."} /></p>
             </div>
 
             <button
               type="button"
-              className="btn-secondary"
+              className="yh-plaza-button--secondary"
               disabled={
                 refreshing
               }
@@ -538,8 +535,8 @@ export default function PlazaBridgeWorkspace({
               }
             >
               {refreshing
-                ? 'Refreshing...'
-                : 'Refresh'}
+                ? yhuReviewedCopy("Refreshing...")
+                : yhuReviewedCopy("Refresh")}
             </button>
           </header>
 
@@ -551,12 +548,10 @@ export default function PlazaBridgeWorkspace({
           >
             <div className="yh-plaza-bridge-form-grid">
               <label>
-                <span>
-                  Stage
-                </span>
+                <span><YHUText value={"Stage"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={100}
                   value={
                     form.stage
@@ -575,12 +570,10 @@ export default function PlazaBridgeWorkspace({
               </label>
 
               <label>
-                <span>
-                  From
-                </span>
+                <span><YHUText value={"From"} /></span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.left
                   }
@@ -618,7 +611,7 @@ export default function PlazaBridgeWorkspace({
                 </span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.right
                   }
@@ -651,12 +644,10 @@ export default function PlazaBridgeWorkspace({
               </label>
 
               <label>
-                <span>
-                  Region
-                </span>
+                <span><YHUText value={"Region"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={100}
                   value={
                     form.region
@@ -675,18 +666,16 @@ export default function PlazaBridgeWorkspace({
               </label>
 
               <label className="is-wide">
-                <span>
-                  Title
-                </span>
+                <span><YHUText value={"Title"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={140}
                   required
                   value={
                     form.title
                   }
-                  placeholder="Short bridge path title"
+                  placeholder={memberUiCopy("Short bridge path title")}
                   onChange={(
                     event,
                   ) =>
@@ -700,17 +689,15 @@ export default function PlazaBridgeWorkspace({
               </label>
 
               <label className="is-wide">
-                <span>
-                  Next Step
-                </span>
+                <span><YHUText value={"Next Step"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={220}
                   value={
                     form.nextStep
                   }
-                  placeholder="What should happen next?"
+                  placeholder={memberUiCopy("What should happen next?")}
                   onChange={(
                     event,
                   ) =>
@@ -724,12 +711,10 @@ export default function PlazaBridgeWorkspace({
               </label>
 
               <label className="is-wide">
-                <span>
-                  Description
-                </span>
+                <span><YHUText value={"Description"} /></span>
 
                 <textarea
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   rows="4"
                   maxLength={1200}
                   required
@@ -751,17 +736,11 @@ export default function PlazaBridgeWorkspace({
             </div>
 
             <div className="yh-plaza-bridge-form-actions">
-              <small>
-                Bridge paths turn
-                visible execution
-                into structured
-                routing and
-                escalation.
-              </small>
+              <small><YHUText value={"Bridge paths turn visible execution into structured routing and escalation."} /></small>
 
               <button
                 type="submit"
-                className="btn-primary"
+                className="yh-plaza-button--primary"
                 disabled={
                   posting
                 }
@@ -774,10 +753,7 @@ export default function PlazaBridgeWorkspace({
           </form>
 
           {loading && (
-            <div className="yh-plaza-react-state">
-              Loading Plazas
-              bridge paths...
-            </div>
+            <UniverseLoading title="Loading Plazas bridge paths..." inline />
           )}
 
           {error &&
@@ -790,11 +766,7 @@ export default function PlazaBridgeWorkspace({
           {!loading &&
             !error &&
             !items.length && (
-              <div className="yh-plaza-react-state">
-                No Plaza bridge
-                paths are visible
-                yet.
-              </div>
+              <div className="yh-plaza-react-state"><YHUText value={"No Plaza bridge paths are visible yet."} /></div>
             )}
 
           <div className="yh-plaza-bridge-grid-react">
@@ -844,13 +816,11 @@ export default function PlazaBridgeWorkspace({
 
                   <p>
                     {item.text ||
-                      'No bridge description added yet.'}
+                      <YHUText value={"No bridge description added yet."} />}
                   </p>
 
                   <div className="yh-plaza-bridge-next">
-                    <small>
-                      Next Step
-                    </small>
+                    <small><YHUText value={"Next Step"} /></small>
 
                     <strong>
                       {
@@ -862,27 +832,23 @@ export default function PlazaBridgeWorkspace({
                   <div className="yh-plaza-bridge-actions">
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="yh-plaza-button--secondary"
                       onClick={() =>
                         setSelected(
                           item,
                         )
                       }
-                    >
-                      Open Bridge Detail
-                    </button>
+                    ><YHUText value={"Open Bridge Detail"} /></button>
 
                     <button
                       type="button"
-                      className="btn-primary"
+                      className="yh-plaza-button--primary"
                       onClick={() =>
                         requestBridge(
                           item,
                         )
                       }
-                    >
-                      Request Bridge Path
-                    </button>
+                    ><YHUText value={"Request Bridge Path"} /></button>
                   </div>
                 </article>
               ),
@@ -894,7 +860,7 @@ export default function PlazaBridgeWorkspace({
               <div className="yh-plaza-feed-react-load-more">
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="yh-plaza-button--secondary"
                   disabled={
                     loadingMore
                   }
@@ -909,7 +875,7 @@ export default function PlazaBridgeWorkspace({
                   }
                 >
                   {loadingMore
-                    ? 'Loading...'
+                    ? yhuReviewedCopy("Loading...")
                     : 'Load More'}
                 </button>
               </div>
@@ -959,9 +925,7 @@ export default function PlazaBridgeWorkspace({
             </p>
 
             <div className="yh-plaza-bridge-next">
-              <small>
-                Next Step
-              </small>
+              <small><YHUText value={"Next Step"} /></small>
 
               <strong>
                 {
@@ -973,27 +937,23 @@ export default function PlazaBridgeWorkspace({
             <div className="roadmap-mission-actions">
               <button
                 type="button"
-                className="btn-primary"
+                className="yh-plaza-button--primary"
                 onClick={() =>
                   requestBridge(
                     selected,
                   )
                 }
-              >
-                Create Bridge Request
-              </button>
+              ><YHUText value={"Create Bridge Request"} /></button>
 
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 onClick={() =>
                   setSelected(
                     null,
                   )
                 }
-              >
-                Close
-              </button>
+              ><YHUText value={"Close"} /></button>
             </div>
           </div>
         </div>

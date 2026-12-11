@@ -1,12 +1,12 @@
 :root {
-  --bg: #070b14;
-  --panel: #111827;
-  --panel-2: #172033;
-  --panel-3: #1e2b44;
+  --bg: var(--yhu-web-surface);
+  --panel: var(--yhu-web-surface);
+  --panel-2: var(--yhu-web-surface);
+  --panel-3: var(--yhu-web-surface);
   --line: rgba(255,255,255,.09);
   --line-2: rgba(255,255,255,.05);
-  --text: #f8fafc;
-  --muted: #98a4b8;
+  --text: var(--yhu-web-text);
+  --muted: var(--yhu-web-muted);
   --blue: #4d8bff;
   --blue-2: #8bb3ff;
   --green: #22c55e;
@@ -132,7 +132,7 @@ html { overflow: hidden; }
 body {
   margin: 0;
   overflow: hidden;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--yhu-web-body-font);
   background:
     radial-gradient(circle at top left, rgba(77,139,255,.18), transparent 28%),
     radial-gradient(circle at top right, rgba(34,211,238,.12), transparent 22%),
@@ -325,12 +325,12 @@ button { cursor: pointer; }
 .admin-mobile-more-btn:hover .app-nav-icon,
 .admin-mobile-more-btn.active .app-nav-icon {
   background: rgba(77,139,255,.16);
-  color: #dbeafe;
+  color: var(--yhu-web-text);
 }
 
 .nav-item:hover .admin-nav-sub,
 .nav-item.active .admin-nav-sub {
-  color: #c9d8f5;
+  color: var(--yhu-web-text);
 }
 
 .sidebar-footer {
@@ -472,7 +472,7 @@ button { cursor: pointer; }
 .stat-card,
 .panel-card,
 .detail-drawer {
-  background: linear-gradient(180deg, rgba(17,24,39,.92), rgba(13,19,32,.92));
+  background: var(--yhu-web-surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -998,7 +998,7 @@ select {
 select option,
 select optgroup {
   background: #0f172a;
-  color: #f8fafc;
+  color: var(--yhu-web-text);
 }
 
 textarea { resize: vertical; }
@@ -1063,13 +1063,13 @@ tr:hover td { background: rgba(255,255,255,.02); }
   white-space: nowrap;
 }
 
-.badge-blue { background: rgba(77,139,255,.14); color: #a8c4ff; border-color: rgba(77,139,255,.22); }
-.badge-green { background: rgba(34,197,94,.12); color: #86efac; border-color: rgba(34,197,94,.2); }
-.badge-amber { background: rgba(245,158,11,.12); color: #fcd34d; border-color: rgba(245,158,11,.2); }
-.badge-red { background: rgba(239,68,68,.12); color: #fca5a5; border-color: rgba(239,68,68,.2); }
-.badge-purple { background: rgba(139,92,246,.12); color: #c4b5fd; border-color: rgba(139,92,246,.2); }
-.badge-cyan { background: rgba(34,211,238,.12); color: #a5f3fc; border-color: rgba(34,211,238,.2); }
-.badge-gray { background: rgba(148,163,184,.1); color: #cbd5e1; border-color: rgba(148,163,184,.16); }
+.badge-blue { background: rgba(77,139,255,.14); color: var(--yhu-web-text); border-color: rgba(77,139,255,.22); }
+.badge-green { background: rgba(34,197,94,.12); color: var(--yhu-web-text); border-color: rgba(34,197,94,.2); }
+.badge-amber { background: rgba(245,158,11,.12); color: var(--yhu-web-text); border-color: rgba(245,158,11,.2); }
+.badge-red { background: rgba(239,68,68,.12); color: var(--yhu-web-text); border-color: rgba(239,68,68,.2); }
+.badge-purple { background: rgba(139,92,246,.12); color: var(--yhu-web-text); border-color: rgba(139,92,246,.2); }
+.badge-cyan { background: rgba(34,211,238,.12); color: var(--yhu-web-text); border-color: rgba(34,211,238,.2); }
+.badge-gray { background: rgba(148,163,184,.1); color: var(--yhu-web-text); border-color: rgba(148,163,184,.16); }
 
 .table-actions {
   display: flex;
@@ -1099,25 +1099,25 @@ tr:hover td { background: rgba(255,255,255,.02); }
   white-space: nowrap;
   border: 1px solid rgba(148,163,184,.18);
   background: rgba(148,163,184,.08);
-  color: #cbd5e1;
+  color: var(--yhu-web-text);
 }
 
 .admin-decision-final-approved {
   background: rgba(34,197,94,.12);
   border-color: rgba(34,197,94,.24);
-  color: #86efac;
+  color: var(--yhu-web-text);
 }
 
 .admin-decision-final-rejected {
   background: rgba(239,68,68,.12);
   border-color: rgba(239,68,68,.24);
-  color: #fca5a5;
+  color: var(--yhu-web-text);
 }
 
 .admin-decision-final-waitlisted {
   background: rgba(139,92,246,.12);
   border-color: rgba(139,92,246,.24);
-  color: #c4b5fd;
+  color: var(--yhu-web-text);
 }
 .stack-list,
 .snapshot-list,
@@ -1180,7 +1180,7 @@ tr:hover td { background: rgba(255,255,255,.02); }
 
 .quick-action-card:hover {
   transform: translateY(-1px);
-  border-color: rgba(77,139,255,.34);
+  border-color: var(--yhu-web-edge);
   background:
     radial-gradient(circle at top right, rgba(77,139,255,.22), transparent 38%),
     rgba(255,255,255,.055);
@@ -1200,7 +1200,7 @@ tr:hover td { background: rgba(255,255,255,.02); }
   place-items: center;
   border-radius: 12px;
   background: rgba(77,139,255,.14);
-  color: #dbeafe;
+  color: var(--yhu-web-text);
   flex: 0 0 auto;
 }
 
@@ -1489,7 +1489,7 @@ tr:hover td { background: rgba(255,255,255,.02); }
   border-radius: 999px;
   background: rgba(77,139,255,.10);
   border: 1px solid rgba(77,139,255,.20);
-  color: #dbeafe;
+  color: var(--yhu-web-text);
   font-size: .76rem;
   font-weight: 700;
 }
@@ -1533,7 +1533,7 @@ tr:hover td { background: rgba(255,255,255,.02); }
 }
 
 .federation-score-lockup strong {
-  color: #fff;
+  color: var(--yhu-web-text);
   font-size: 1.45rem;
   line-height: 1;
 }
@@ -1682,7 +1682,7 @@ tr:hover td { background: rgba(255,255,255,.02); }
 
 .admin-maintenance-card {
   margin-bottom: 20px;
-  border-color: rgba(77, 139, 255, .32);
+  border-color: var(--yhu-web-edge);
   background:
     radial-gradient(circle at top right, rgba(77, 139, 255, .12), transparent 47%),
     linear-gradient(180deg, rgba(17, 24, 39, .95), rgba(13, 19, 32, .95));
@@ -1724,13 +1724,13 @@ tr:hover td { background: rgba(255,255,255,.02); }
   gap: 10px;
   align-items: center;
   margin-top: 16px;
-  color: #86efac;
+  color: var(--yhu-web-text);
   font-size: .83rem;
 }
 
 .admin-maintenance-card[data-active="true"] .admin-maintenance-meta,
 .admin-maintenance-card[data-active="unknown"] .admin-maintenance-meta {
-  color: #fcd34d;
+  color: var(--yhu-web-text);
 }
 
 .admin-maintenance-indicator {
@@ -2091,7 +2091,7 @@ tr:hover td { background: rgba(255,255,255,.02); }
   gap: 8px;
   padding: 10px;
   border-radius: 22px;
-  background: rgba(7,11,20,.92);
+  background: var(--yhu-web-surface);
   border: 1px solid var(--line);
   box-shadow: 0 20px 40px rgba(0,0,0,.34);
   backdrop-filter: blur(20px);

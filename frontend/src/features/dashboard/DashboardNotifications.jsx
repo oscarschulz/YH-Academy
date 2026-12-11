@@ -1,3 +1,5 @@
+import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import {
   useCallback,
   useEffect,
@@ -7,7 +9,7 @@ import {
 } from 'react'
 import { io } from 'socket.io-client'
 import { loadMessagesInbox } from '../messages/messagesUtils.js'
-import { apiFetch } from '../../services/api/apiClient'
+import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
 import { getCachedDivisionAccessState } from './dashboardAccess'
 import {
   readCache,
@@ -21,27 +23,6 @@ import {
 
 function clean(value = '') {
   return String(value || '').trim()
-}
-
-function dashboardNotificationAuthToken() {
-  try {
-    return clean(
-      sessionStorage.getItem(
-        'yh_token',
-      ) ||
-        localStorage.getItem(
-          'yh_token',
-        ) ||
-        sessionStorage.getItem(
-          'token',
-        ) ||
-        localStorage.getItem(
-          'token',
-        ),
-    )
-  } catch {
-    return ''
-  }
 }
 
 function isRead(notification = {}) {
@@ -356,6 +337,8 @@ export default function DashboardNotifications({
   onTargetOpen,
   onToast,
 }) {
+  const memberUiCopy = useUiCopy()
+
   const [notifications, setNotifications] =
     useState([])
 
@@ -382,7 +365,7 @@ export default function DashboardNotifications({
   /* YHU_REACT_REALTIME_NOTIFICATIONS */
   useEffect(() => {
     const token =
-      dashboardNotificationAuthToken()
+      getStoredAuthToken()
 
     const socket =
       io({
@@ -396,9 +379,6 @@ export default function DashboardNotifications({
 
         reconnection:
           true,
-
-        reconnectionAttempts:
-          5,
 
         reconnectionDelay:
           1200,
@@ -965,7 +945,7 @@ export default function DashboardNotifications({
       <button
         type="button"
         className="notif-icon yhu-dashboard-notif-trigger"
-        aria-label="Notifications"
+        aria-label={memberUiCopy("Notifications")}
         aria-expanded={open}
         onClick={async (
           event,
@@ -1019,10 +999,7 @@ export default function DashboardNotifications({
           event.stopPropagation()
         }
       >
-        <div className="notif-header">
-          Notifications
-
-          <button
+        <div className="notif-header"><YHUText value={"Notifications"} /><button
             type="button"
             id="mark-all-read"
             className="yhu-dashboard-notif-readall"
@@ -1035,8 +1012,8 @@ export default function DashboardNotifications({
             }
           >
             {markingAll
-              ? 'Marking as read...'
-              : 'Mark all as read'}
+              ? <YHUStaticCopy value={"Marking as read..."} />
+              : <YHUStaticCopy value={"Mark all as read"} />}
           </button>
         </div>
 
@@ -1046,16 +1023,12 @@ export default function DashboardNotifications({
         >
           {loading &&
           !notifications.length ? (
-            <li className="notif-empty-state">
-              Loading notifications...
-            </li>
+            <li className="notif-empty-state"><YHUText value={"Loading notifications..."} /></li>
           ) : !unread.length ? (
             <li
               className="notif-empty-state"
               id="notif-empty-state"
-            >
-              No new notifications.
-            </li>
+            ><YHUText value={"No new notifications."} /></li>
           ) : (
             unread.map(
               (notification) => (

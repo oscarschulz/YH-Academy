@@ -17,9 +17,9 @@
 .yh-plaza-feed-react-composer {
   margin-top: 18px;
   padding: 20px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 20px;
-  background: rgba(15, 23, 42, 0.42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-plaza-feed-react-composer-grid {
@@ -51,7 +51,7 @@
 }
 
 .yh-plaza-feed-react-composer-actions small {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   line-height: 1.45;
 }
 
@@ -67,10 +67,10 @@
   min-height: 44px;
   padding: 10px 22px;
   margin: 0;
-  border: 1px solid rgba(103, 232, 249, 0.45);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 10px;
-  background: #38bdf8;
-  color: #ffffff;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -81,11 +81,11 @@
 }
 
 .yh-plaza-feed-react-post-button:hover:not(:disabled) {
-  background: #0ea5e9;
+  background: var(--yhu-web-hover);
 }
 
 .yh-plaza-feed-react-post-button:focus-visible {
-  outline: 2px solid #67e8f9;
+  outline: 2px solid var(--yhu-web-text);
   outline-offset: 3px;
 }
 
@@ -108,17 +108,17 @@
 
 .yh-plaza-feed-react-filter-row button {
   flex: 0 0 auto;
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.38);
+  background: var(--yhu-web-surface);
   color: inherit;
   padding: 9px 14px;
   cursor: pointer;
 }
 
 .yh-plaza-feed-react-filter-row button.is-active {
-  border-color: rgba(14, 165, 233, 0.5);
-  background: rgba(14, 165, 233, 0.12);
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-hover);
 }
 
 .yh-plaza-feed-react-grid {
@@ -128,9 +128,9 @@
 
 .yh-plaza-feed-react-card {
   padding: 20px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 20px;
-  background: rgba(15, 23, 42, 0.42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-plaza-feed-react-card-head,.yh-plaza-feed-react-author,.yh-plaza-feed-react-card-actions {
@@ -154,14 +154,14 @@
 .yh-plaza-feed-react-meta span {
   padding: 5px 9px;
   border-radius: 999px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--yhu-web-edge);
   font-size: 0.75rem;
 }
 
 .yh-plaza-feed-react-card-head small,
 .yh-plaza-feed-react-author small,
 .yh-plaza-feed-react-meta span {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-plaza-feed-react-author {
@@ -196,7 +196,7 @@
 
 .yh-plaza-feed-react-card p {
   margin: 0;
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   line-height: 1.55;
   white-space: pre-wrap;
 }

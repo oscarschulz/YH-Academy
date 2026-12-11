@@ -181,11 +181,7 @@ export function getVisibilityMode(
 ) {
   const approved =
     me?.canEnterFederation ===
-      true ||
-    clean(
-      me?.applicationStatus,
-    ).toLowerCase() ===
-      'approved'
+      true
 
   if (approved) {
     return 'full'

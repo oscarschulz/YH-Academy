@@ -142,3 +142,5 @@ export async function apiFetch(url, options = {}) {
 
   return result
 }
+
+export { clearInvalidSessionState as clearClientAuthState }

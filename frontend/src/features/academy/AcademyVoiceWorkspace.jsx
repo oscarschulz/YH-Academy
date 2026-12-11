@@ -1,12 +1,14 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
+  startTransition,
 } from 'react'
 import { io } from 'socket.io-client'
-import { apiFetch } from '../../services/api/apiClient'
+import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
 
 const RTC_CONFIG = {
   iceServers: [
@@ -52,12 +54,7 @@ function stored(key = '') {
   }
 }
 
-function token() {
-  return (
-    stored('yh_token') ||
-    stored('token')
-  )
-}
+const token = getStoredAuthToken
 
 function currentUserId() {
   return clean(
@@ -158,15 +155,6 @@ function isJoinable(
   return true
 }
 
-function hostId(room = {}) {
-  return clean(
-    room.host_user_id ||
-      room.hostUserId ||
-      room.host_id ||
-      room.hostId,
-  )
-}
-
 function hostName(room = {}) {
   return clean(
     room.host_user_name ||
@@ -177,18 +165,9 @@ function hostName(room = {}) {
   )
 }
 
-function participantCount(
-  room = {},
-) {
-  return Math.max(
-    1,
-    Number(
-      room.participant_count ??
-        room.participantCount ??
-        room.participants_count ??
-        1,
-    ) || 1,
-  )
+function participantCount(room = {}) {
+  const count = Number(room.participant_count ?? room.participantCount ?? room.participants_count ?? 0)
+  return Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
 }
 
 /* YHU_ACADEMY_A14_STAGE_CHAT_ORIGINAL_PARITY */
@@ -225,6 +204,10 @@ function mergeStageMessage(existing, next) {
 export default function AcademyVoiceWorkspace({
   onToast,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
   const socketRef =
     useRef(null)
 
@@ -349,26 +332,9 @@ export default function AcademyVoiceWorkspace({
     setStageSending(0)
   }
 
-  const isHost =
-    useMemo(() => {
-      if (!activeRoom) {
-        return false
-      }
-
-      const me =
-        currentUserId()
-
-      const owner =
-        hostId(
-          activeRoom,
-        )
-
-      return Boolean(
-        me &&
-          owner &&
-          me === owner,
-      )
-    }, [activeRoom])
+  const isHost = activeRoom?.viewerCanEnd === true
+  const activeId = roomId(activeRoom || {})
+  const listedRoom = activeId ? rooms.find((room) => roomId(room) === activeId) : null
 
   const closePeer =
     useCallback(
@@ -399,7 +365,7 @@ export default function AcademyVoiceWorkspace({
               null
 
             pc.close()
-          } catch {}
+          } catch { /* Preserve existing non-throwing fallback behavior. */ }
 
           peersRef.current.delete(
             id,
@@ -417,7 +383,7 @@ export default function AcademyVoiceWorkspace({
             audio.srcObject =
               null
             audio.remove()
-          } catch {}
+          } catch { /* Preserve existing non-throwing fallback behavior. */ }
 
           audioRefs.current.delete(
             id,
@@ -459,7 +425,7 @@ export default function AcademyVoiceWorkspace({
           (track) => {
             try {
               track.stop()
-            } catch {}
+            } catch { /* Preserve existing non-throwing fallback behavior. */ }
           },
         )
       }
@@ -562,7 +528,7 @@ export default function AcademyVoiceWorkspace({
           safeArray(stream.getTracks?.()).forEach((track) => {
             try {
               track.stop()
-            } catch {}
+            } catch { /* Preserve existing non-throwing fallback behavior. */ }
           })
 
           throw new Error(
@@ -789,11 +755,14 @@ export default function AcademyVoiceWorkspace({
     }
   }, [])
 
+  const roomListRequestRef = useRef(0)
+
   const loadRooms =
     useCallback(
       async (
         silent = false,
       ) => {
+        const requestId = ++roomListRequestRef.current
         if (!silent) {
           setLoading(true)
         }
@@ -817,9 +786,7 @@ export default function AcademyVoiceWorkspace({
               isJoinable,
             )
 
-          setRooms(
-            nextRooms,
-          )
+          if (requestId === roomListRequestRef.current) setRooms(nextRooms)
 
           return nextRooms
         } catch (
@@ -842,7 +809,7 @@ export default function AcademyVoiceWorkspace({
     )
 
   useEffect(() => {
-    void loadRooms()
+    startTransition(() => { void loadRooms() })
   }, [loadRooms])
 
   useEffect(() => {
@@ -1108,9 +1075,7 @@ export default function AcademyVoiceWorkspace({
                 pc.localDescription,
             },
           )
-        } catch (
-          error
-        ) {
+        } catch {
           onToast?.(
             'Failed to connect voice audio.',
             'error',
@@ -1158,7 +1123,7 @@ export default function AcademyVoiceWorkspace({
             ),
           )
           await flushPendingIce(fromId, pc)
-        } catch {}
+        } catch { /* Preserve existing non-throwing fallback behavior. */ }
       }
 
     const onIce =
@@ -1207,7 +1172,7 @@ export default function AcademyVoiceWorkspace({
               payload.candidate,
             ),
           )
-        } catch {}
+        } catch { /* Preserve existing non-throwing fallback behavior. */ }
       }
 
     const onPeerLeft =
@@ -1793,12 +1758,10 @@ export default function AcademyVoiceWorkspace({
             },
           )
 
-        const joinedRoom =
-          result?.room &&
-          typeof result.room ===
-            'object'
-            ? result.room
-            : room
+        const joinedRoom = {
+          ...(result?.room && typeof result.room === 'object' ? result.room : room),
+          viewerCanEnd: result?.viewerCanEnd === true,
+        }
 
         resetStageChat()
         activeRoomRef.current =
@@ -1989,7 +1952,7 @@ export default function AcademyVoiceWorkspace({
                 'POST',
             },
           )
-        } catch {}
+        } catch { /* Preserve existing non-throwing fallback behavior. */ }
 
         cleanupRtc({
           emitLeave:
@@ -2229,26 +2192,18 @@ export default function AcademyVoiceWorkspace({
           <div className="academy-lead-missions-shell">
             <section className="academy-lead-missions-hero">
               <div>
-                <div className="academy-profile-card-kicker">
-                  Live Audio
-                </div>
+                <div className="academy-profile-card-kicker"><YHUText value={"Live Audio"} /></div>
 
-                <h2 className="academy-lead-missions-title">
-                  Voice Lounge
-                </h2>
+                <h2 className="academy-lead-missions-title"><YHUText value={"Voice Lounge"} /></h2>
 
                 <p className="academy-lead-missions-copy">
-                  Join live
-                  conversations
-                  with Academy
-                  members or start
-                  your own room.
+                  <YHUText value={"Join live conversations with Academy members or start your own room."} />
                 </p>
 
                 <small>
-                  {connected
+                  <YHUText value={connected
                     ? 'Realtime connected'
-                    : 'Connecting realtime...'}
+                    : 'Connecting realtime...'} />
                 </small>
 
                 <div className="academy-voice-actions">
@@ -2262,9 +2217,9 @@ export default function AcademyVoiceWorkspace({
                     void loadRooms()
                   }
                 >
-                  {loading
+                  <YHUText value={loading
                     ? 'Refreshing...'
-                    : 'Refresh'}
+                    : 'Refresh'} />
                 </button>
 
                 <button
@@ -2276,7 +2231,7 @@ export default function AcademyVoiceWorkspace({
                     )
                   }
                 >
-                  + Start Lounge
+                  <YHUText value={"+ Start Lounge"} />
                 </button>
                 </div>
               </div>
@@ -2285,8 +2240,7 @@ export default function AcademyVoiceWorkspace({
             {loading &&
               !rooms.length && (
                 <div className="academy-profile-empty-state">
-                  Loading live
-                  lounges...
+                  <YHUText value={"Loading live lounges..."} />
                 </div>
               )}
 
@@ -2333,8 +2287,7 @@ export default function AcademyVoiceWorkspace({
                           )}
                         </span>
 
-                        <span className="academy-mission-playbook-meta">
-                          Hosted by{' '}
+                        <span className="academy-mission-playbook-meta"><YHUText value={"Hosted by"} />{' '}
                           {hostName(
                             room,
                           )}{' '}
@@ -2395,10 +2348,20 @@ export default function AcademyVoiceWorkspace({
                 </p>
               </div>
 
-              <div className="academy-lead-header-actions">
+              {isHost && (
+                <button type="button" className="yhu-voice-control yhu-voice-control--exit"
+                  disabled={ending} onClick={() => void endRoom()}>
+                  {ending ? 'Ending...' : 'End Room'}
+                </button>
+              )}
+            </section>
+
+            <div className="yhu-voice-stage-grid">
+              <div className="yhu-voice-stage-main">
+              <div className="yhu-voice-toolbar" role="group" aria-label="Voice room controls">
                 <button
                   type="button"
-                  className="academy-ui-button academy-ui-button--secondary"
+                  className="yhu-voice-control"
                   onClick={
                     toggleMute
                   }
@@ -2410,7 +2373,7 @@ export default function AcademyVoiceWorkspace({
 
                 <button
                   type="button"
-                  className="academy-ui-button academy-ui-button--secondary"
+                  className="yhu-voice-control yhu-voice-control--exit"
                   disabled={
                     leaving
                   }
@@ -2420,30 +2383,10 @@ export default function AcademyVoiceWorkspace({
                 >
                   {leaving
                     ? 'Leaving...'
-                    : 'Leave Room'}
+                    : yhuReviewedCopy("Leave Room")}
                 </button>
 
-                {isHost && (
-                  <button
-                    type="button"
-                    className="academy-ui-button academy-ui-button--primary"
-                    disabled={
-                      ending
-                    }
-                    onClick={() =>
-                      void endRoom()
-                    }
-                  >
-                    {ending
-                      ? 'Ending...'
-                      : 'End Room'}
-                  </button>
-                )}
               </div>
-            </section>
-
-            <div className="stage-layout-wrapper">
-              <div className="stage-container">
             <section className="academy-mission-playbook-detail-card">
               <div className="academy-mission-playbook-detail-hero">
                 <div className="academy-mission-playbook-detail-icon">
@@ -2461,8 +2404,7 @@ export default function AcademyVoiceWorkspace({
                       : 'Microphone live'}
                   </h3>
 
-                  <p>
-                    Hosted by{' '}
+                  <p><YHUText value={"Hosted by"} />{' '}
                     {hostName(
                       activeRoom,
                     )}
@@ -2470,9 +2412,7 @@ export default function AcademyVoiceWorkspace({
 
                   <div className="academy-mission-playbook-badges">
                     <span>
-                      {participantCount(
-                        activeRoom,
-                      )}{' '}
+                      {participantCount(listedRoom || activeRoom)}{' '}
                       live
                     </span>
 
@@ -2504,26 +2444,27 @@ export default function AcademyVoiceWorkspace({
               </div>
 
               <aside
-                className="stage-chat-panel"
-                aria-label="Live Stage Chat"
+                className="yhu-voice-chat"
+                aria-label={memberUiCopy("Live Stage Chat")}
               >
-                <div className="stage-chat-header">
-                  💬 Live Stage Chat
+                <div className="yhu-voice-chat-header">
+                  <strong><YHUText value={"Live Stage Chat"} /></strong>
+                  <span>Messages are visible to everyone in this room.</span>
                 </div>
 
                 <div
                   ref={stageHistoryRef}
-                  className="stage-chat-history hide-scrollbar"
+                  className="yhu-voice-chat-history"
                   role="log"
                   aria-live="polite"
                 >
                   {stageMessages.length === 0 ? (
-                    <div className="stage-chat-welcome">
-                      Welcome to the live stage chat!
+                    <div className="yhu-voice-chat-welcome">
+                      No messages yet. Say hello to the room.
                     </div>
                   ) : stageMessages.map((message, index) => (
                     <div
-                      className="stage-chat-msg fade-in"
+                      className="yhu-voice-chat-message"
                       key={
                         stageClientId(message) ||
                         stageMessageId(message) ||
@@ -2531,9 +2472,9 @@ export default function AcademyVoiceWorkspace({
                       }
                     >
                       <strong>
-                        {clean(message.author) || 'YH Member'}:
-                      </strong>{' '}
-                      {clean(message.text)}{' '}
+                        {clean(message.author) || 'YH Member'}
+                      </strong>
+                      <span>{clean(message.text)}</span>
                       {message._stageStatus === 'sending' &&
                         <small>Sending…</small>}
                       {message._stageStatus === 'failed' &&
@@ -2543,7 +2484,7 @@ export default function AcademyVoiceWorkspace({
                 </div>
 
                 <form
-                  className="stage-chat-input-wrapper"
+                  className="yhu-voice-compose"
                   onSubmit={(event) => {
                     event.preventDefault()
                     sendStageChat()
@@ -2551,13 +2492,10 @@ export default function AcademyVoiceWorkspace({
                 >
                   <input
                     type="text"
-                    className="input-field-compact stage-chat-input"
+                    className="yhu-voice-compose-input"
                     value={stageDraft}
-                    placeholder={
-                      'Message everyone in ' +
-                      clean(activeRoom.title || 'this stage') +
-                      '.'
-                    }
+                    aria-label="Message everyone in this stage"
+                    placeholder="Write a message..."
                     onChange={(event) =>
                       setStageDraft(event.target.value)
                     }
@@ -2565,13 +2503,11 @@ export default function AcademyVoiceWorkspace({
 
                   <button
                     type="submit"
-                    className="stage-chat-send-btn"
-                    aria-label="Send message"
+                    className="yhu-voice-compose-send"
+                    aria-label={yhuReviewedCopy("Send message")}
                     aria-busy={stageSending > 0}
                     disabled={!connected || !stageDraft.trim()}
-                  >
-                    ➤
-                  </button>
+                  ><YHUText value={"Send"} /></button>
                 </form>
               </aside>
             </div>
@@ -2601,9 +2537,7 @@ export default function AcademyVoiceWorkspace({
             }}
           >
             <header className="academy-voice-create-header">
-              <div className="academy-profile-card-kicker">
-                Live Audio
-              </div>
+              <div className="academy-profile-card-kicker"><YHUText value={"Live Audio"} /></div>
               <h2 id="academy-voice-create-heading">
                 Start Voice Lounge
               </h2>
@@ -2613,7 +2547,7 @@ export default function AcademyVoiceWorkspace({
             </header>
 
             <label className="academy-voice-create-field">
-              <span>Room Title</span>
+              <span><YHUText value={"Room Title"} /></span>
               <input
                 className="academy-voice-create-input"
                 type="text"
@@ -2625,7 +2559,7 @@ export default function AcademyVoiceWorkspace({
             </label>
 
             <label className="academy-voice-create-field">
-              <span>Topic</span>
+              <span><YHUText value={"Topic"} /></span>
               <textarea
                 className="academy-voice-create-input academy-voice-create-topic"
                 rows={4}
@@ -2640,9 +2574,7 @@ export default function AcademyVoiceWorkspace({
                 className="academy-ui-button academy-ui-button--secondary"
                 disabled={createBusy}
                 onClick={() => setCreateOpen(false)}
-              >
-                Cancel
-              </button>
+              ><YHUText value={"Cancel"} /></button>
               <button
                 type="submit"
                 className="academy-ui-button academy-ui-button--primary"

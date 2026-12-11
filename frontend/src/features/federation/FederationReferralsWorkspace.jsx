@@ -1,18 +1,23 @@
-import { clean, safeArray, normalizeReferralCode, formatDate, statusClass, normalizeApplication, normalizeSnapshot, copyText } from './federationReferralsUtils.js'
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
+import { clean, formatDate, statusClass, normalizeSnapshot, copyText } from './federationReferralsUtils.js'
 import {
   useCallback,
   useEffect,
   useMemo,
   useState,
+  startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import './FederationReferralsWorkspace.css'
 
 export default function FederationReferralsWorkspace({
   refreshVersion = 0,
-  onDataChanged,
   onToast,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const [
     me,
     setMe,
@@ -75,12 +80,7 @@ export default function FederationReferralsWorkspace({
           const approved =
             meResult
               ?.canEnterFederation ===
-              true ||
-            clean(
-              meResult
-                ?.applicationStatus,
-            ).toLowerCase() ===
-              'approved'
+              true
 
           if (!approved) {
             setSnapshot(
@@ -137,16 +137,12 @@ export default function FederationReferralsWorkspace({
     )
 
   useEffect(() => {
-    void loadReferrals(refreshVersion > 0)
+    startTransition(() => { void loadReferrals(refreshVersion > 0) })
   }, [loadReferrals, refreshVersion])
 
   const approved =
     me?.canEnterFederation ===
-      true ||
-    clean(
-      me?.applicationStatus,
-    ).toLowerCase() ===
-      'approved'
+      true
 
   const member =
     me?.member &&
@@ -166,7 +162,7 @@ export default function FederationReferralsWorkspace({
               snapshot.inviteUrlPath,
               window.location.origin,
             ).toString()
-          } catch {}
+          } catch { /* Preserve existing non-throwing fallback behavior. */ }
         }
 
         if (
@@ -237,11 +233,8 @@ export default function FederationReferralsWorkspace({
 
   if (loading) {
     return (
-      <section className="yh-dashboard-react-workspace yh-federation-referrals-react-workspace">
-        <div className="yh-federation-referrals-state">
-          Loading Federation
-          referrals...
-        </div>
+      <section className="yh-dashboard-react-workspace yh-federation-referrals-react-workspace yhu-fed-workspace-loading">
+        <UniverseLoading title="Loading Federation referrals..." embedded />
       </section>
     )
   }
@@ -315,8 +308,8 @@ export default function FederationReferralsWorkspace({
               }
             >
               {refreshing
-                ? 'Refreshing...'
-                : 'Refresh'}
+                ? yhuReviewedCopy("Refreshing...")
+                : yhuReviewedCopy("Refresh")}
             </button>
           </header>
 
@@ -367,9 +360,7 @@ export default function FederationReferralsWorkspace({
                     'Referral code copied.',
                   )
                 }
-              >
-                Copy Code
-              </button>
+              ><YHUText value={"Copy Code"} /></button>
 
               <button
                 type="button"
@@ -394,7 +385,7 @@ export default function FederationReferralsWorkspace({
               </span>
 
               <input
-                className="input-field"
+                className="yh-fed-field"
                 readOnly
                 onFocus={selectInviteLink}
                 onClick={selectInviteLink}
@@ -425,9 +416,7 @@ export default function FederationReferralsWorkspace({
             </article>
 
             <article>
-              <small>
-                In Review
-              </small>
+              <small><YHUText value={"In Review"} /></small>
 
               <strong>
                 {
@@ -460,9 +449,7 @@ export default function FederationReferralsWorkspace({
             </article>
 
             <article>
-              <small>
-                Approved
-              </small>
+              <small><YHUText value={"Approved"} /></small>
 
               <strong>
                 {
@@ -489,9 +476,7 @@ export default function FederationReferralsWorkspace({
 
               <div className="yh-federation-referral-profile-grid">
                 <div>
-                  <small>
-                    Member
-                  </small>
+                  <small><YHUText value={"Member"} /></small>
 
                   <strong>
                     {clean(
@@ -503,9 +488,7 @@ export default function FederationReferralsWorkspace({
                 </div>
 
                 <div>
-                  <small>
-                    Category
-                  </small>
+                  <small><YHUText value={"Category"} /></small>
 
                   <strong>
                     {clean(
@@ -568,10 +551,7 @@ export default function FederationReferralsWorkspace({
               </p>
 
               <div className="yh-federation-referral-principles">
-                <span>
-                  Quality over
-                  volume
-                </span>
+                <span><YHUText value={"Quality over volume"} /></span>
 
                 <span>
                   Visible

@@ -1,9 +1,13 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
 import {
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import {
@@ -13,6 +17,7 @@ import {
   readPlazaUiState,
   updatePlazaUiState,
 } from './plazaUiState'
+import PublishedPostCopy from './PublishedPostCopy'
 import './PlazaFeedWorkspace.css'
 
 const FEED_FILTERS = [
@@ -271,7 +276,7 @@ function writeLocalArray(
         value,
       ),
     )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 }
 
 export default function PlazaFeedWorkspace({
@@ -280,6 +285,10 @@ export default function PlazaFeedWorkspace({
   composerOnly = false,
   onPosted,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
   const requestIdRef =
     useRef('')
 
@@ -478,7 +487,7 @@ export default function PlazaFeedWorkspace({
     )
 
   useEffect(() => {
-    if (composerOnly === false) void loadFeed()
+    if (composerOnly === false) startTransition(() => { void loadFeed() })
   }, [loadFeed, composerOnly])
 
   const visibleItems =
@@ -606,7 +615,7 @@ export default function PlazaFeedWorkspace({
               '',
           }),
         )
-      } catch {}
+      } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
       onWorkspaceOpen?.(
         'plazas-requests',
@@ -659,7 +668,7 @@ export default function PlazaFeedWorkspace({
               item,
             ),
           )
-        } catch {}
+        } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
         onWorkspaceOpen?.(
           'plazas-opportunities',
@@ -1026,7 +1035,7 @@ onToast?.(
                 </span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.type
                   }
@@ -1059,12 +1068,10 @@ onToast?.(
               </label>
 
               <label>
-                <span>
-                  Region
-                </span>
+                <span><YHUText value={"Region"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.region
                   }
@@ -1082,12 +1089,10 @@ onToast?.(
               </label>
 
               <label className="is-wide">
-                <span>
-                  Title
-                </span>
+                <span><YHUText value={"Title"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={120}
                   value={
                     form.title
@@ -1111,7 +1116,7 @@ onToast?.(
                 </span>
 
                 <textarea
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   rows="4"
                   maxLength={1200}
                   required
@@ -1192,7 +1197,7 @@ onToast?.(
 
             <button
               type="button"
-              className="btn-secondary"
+              className="yh-plaza-button--secondary"
               disabled={
                 refreshing
               }
@@ -1204,8 +1209,8 @@ onToast?.(
               }
             >
               {refreshing
-                ? 'Refreshing...'
-                : 'Refresh'}
+                ? yhuReviewedCopy("Refreshing...")
+                : yhuReviewedCopy("Refresh")}
             </button>
           </header>
 
@@ -1244,10 +1249,7 @@ onToast?.(
           </div>
 
           {loading && (
-            <div className="yh-plaza-react-state">
-              Loading Plaza
-              feed...
-            </div>
+            <UniverseLoading title="Loading Plaza feed..." inline />
           )}
 
           {error &&
@@ -1341,14 +1343,7 @@ onToast?.(
                       </div>
                     </div>
 
-                    <h3>
-                      {item.title}
-                    </h3>
-
-                    <p>
-                      {item.text ||
-                        'No signal details provided.'}
-                    </p>
+                    <PublishedPostCopy item={item} />
 
                     <div className="yh-plaza-feed-react-meta">
                       <span>
@@ -1374,20 +1369,18 @@ onToast?.(
                       {item.userId && (
                         <button
                           type="button"
-                          className="btn-secondary"
+                          className="yh-plaza-button--secondary"
                           onClick={() =>
                             void openProfile(
                               item,
                             )
                           }
-                        >
-                          View Profile
-                        </button>
+                        ><YHUText value={"View Profile"} /></button>
                       )}
 
                       <button
                         type="button"
-                        className="btn-primary"
+                        className="yh-plaza-button--primary"
                         onClick={() =>
                           openFeedAction(
                             item,
@@ -1410,7 +1403,7 @@ onToast?.(
               <div className="yh-plaza-feed-react-load-more">
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="yh-plaza-button--secondary"
                   disabled={
                     loadingMore
                   }
@@ -1425,7 +1418,7 @@ onToast?.(
                   }
                 >
                   {loadingMore
-                    ? 'Loading...'
+                    ? yhuReviewedCopy("Loading...")
                     : 'Load More'}
                 </button>
               </div>
@@ -1456,10 +1449,7 @@ onToast?.(
         >
           <div className="modal-content yh-plaza-directory-profile-modal">
             {profileLoading ? (
-              <div className="yh-plaza-react-state">
-                Loading unified YH
-                Universe profile...
-              </div>
+              <UniverseLoading title="Loading unified YH Universe profile..." inline />
             ) : (
               <>
                 <div className="yh-plaza-directory-profile-cover">
@@ -1517,7 +1507,7 @@ onToast?.(
                   {profile?.bio ||
                     profileFallback
                       ?.text ||
-                    'No profile bio added yet.'}
+                    <YHUText value={"No profile bio added yet."} />}
                 </p>
 
                 <div className="yh-plaza-directory-chips">
@@ -1548,7 +1538,7 @@ onToast?.(
                   {profileFallback && (
                     <button
                       type="button"
-                      className="btn-primary"
+                      className="yh-plaza-button--primary"
                       onClick={() => {
                         const target =
                           profileFallback
@@ -1579,23 +1569,19 @@ onToast?.(
                           },
                         )
                       }}
-                    >
-                      Request Connection
-                    </button>
+                    ><YHUText value={"Request Connection"} /></button>
                   )}
 
                   <button
                     type="button"
-                    className="btn-secondary"
+                    className="yh-plaza-button--secondary"
                     onClick={() => {
                       setProfile(null)
                       setProfileFallback(
                         null,
                       )
                     }}
-                  >
-                    Close
-                  </button>
+                  ><YHUText value={"Close"} /></button>
                 </div>
               </>
             )}
@@ -1634,17 +1620,15 @@ onToast?.(
             </p>
 
             <label className="form-group">
-              <span>
-                Your name
-              </span>
+              <span><YHUText value={"Your name"} /></span>
 
               <input
-                className="input-field"
+                className="yh-plaza-field-control"
                 required
                 value={
                   supportForm.name
                 }
-                placeholder="Your name"
+                placeholder={memberUiCopy("Your name")}
                 onChange={(
                   event,
                 ) =>
@@ -1661,12 +1645,10 @@ onToast?.(
             </label>
 
             <label className="form-group">
-              <span>
-                Message
-              </span>
+              <span><YHUText value={"Message"} /></span>
 
               <textarea
-                className="input-field"
+                className="yh-plaza-field-control"
                 rows="4"
                 required
                 value={
@@ -1691,7 +1673,7 @@ onToast?.(
             <div className="roadmap-mission-actions">
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 disabled={
                   supportBusy
                 }
@@ -1700,19 +1682,17 @@ onToast?.(
                     null,
                   )
                 }
-              >
-                Cancel
-              </button>
+              ><YHUText value={"Cancel"} /></button>
 
               <button
                 type="submit"
-                className="btn-primary"
+                className="yh-plaza-button--primary"
                 disabled={
                   supportBusy
                 }
               >
                 {supportBusy
-                  ? 'Sending...'
+                  ? yhuReviewedCopy("Sending...")
                   : 'Send Support'}
               </button>
             </div>

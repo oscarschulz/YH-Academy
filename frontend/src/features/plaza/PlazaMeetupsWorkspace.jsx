@@ -1,9 +1,13 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
 import {
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import { PLAZA_CANONICAL_REGIONS } from './plazaCanonicalRegions'
@@ -281,6 +285,8 @@ function titleCase(
 export default function PlazaMeetupsWorkspace({
   onToast,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const formRef =
     useRef(null)
 
@@ -333,6 +339,49 @@ export default function PlazaMeetupsWorkspace({
   ] = useState(
     EMPTY_FORM,
   )
+
+  const consumePrefillRegion = useCallback(nextRegions => {
+    if (
+      !nextRegions.length ||
+      prefillHandledRef.current
+    ) {
+      return
+    }
+
+    prefillHandledRef.current =
+      true
+
+    let regionId = ''
+
+    try {
+      regionId =
+        clean(
+          sessionStorage.getItem(
+            'yh_plaza_meetup_prefill_region_id',
+          ),
+        )
+
+      sessionStorage.removeItem(
+        'yh_plaza_meetup_prefill_region_id',
+      )
+    } catch { /* Optional browser storage unavailable; continue without persistence. */ }
+
+    if (
+      regionId &&
+      nextRegions.some(
+        (region) =>
+          region.id ===
+          regionId,
+      )
+    ) {
+      setForm(
+        (current) => ({
+          ...current,
+          regionId,
+        }),
+      )
+    }
+  }, [])
 
   const loadMeetups =
     useCallback(
@@ -396,26 +445,13 @@ export default function PlazaMeetupsWorkspace({
             )
           }
 
-          if (
-            regionResult.status ===
-            'fulfilled'
-          ) {
-            setRegions(
-              mergeRegions(
-                safeArray(
-                  regionResult
-                    .value
-                    ?.regions,
-                ),
-              ),
-            )
-          } else {
-            setRegions(
-              mergeRegions(
-                [],
-              ),
-            )
-          }
+          const nextRegions = mergeRegions(
+            regionResult.status === 'fulfilled'
+              ? safeArray(regionResult.value?.regions)
+              : []
+          )
+          setRegions(nextRegions)
+          consumePrefillRegion(nextRegions)
         } catch (
           error
         ) {
@@ -429,55 +465,13 @@ export default function PlazaMeetupsWorkspace({
           setRefreshing(false)
         }
       },
-      [onToast],
+      [onToast, consumePrefillRegion],
     )
 
   useEffect(() => {
-    void loadMeetups()
+    startTransition(() => { void loadMeetups() })
   }, [loadMeetups])
 
-  useEffect(() => {
-    if (
-      !regions.length ||
-      prefillHandledRef.current
-    ) {
-      return
-    }
-
-    prefillHandledRef.current =
-      true
-
-    let regionId = ''
-
-    try {
-      regionId =
-        clean(
-          sessionStorage.getItem(
-            'yh_plaza_meetup_prefill_region_id',
-          ),
-        )
-
-      sessionStorage.removeItem(
-        'yh_plaza_meetup_prefill_region_id',
-      )
-    } catch {}
-
-    if (
-      regionId &&
-      regions.some(
-        (region) =>
-          region.id ===
-          regionId,
-      )
-    ) {
-      setForm(
-        (current) => ({
-          ...current,
-          regionId,
-        }),
-      )
-    }
-  }, [regions])
 
   const sortedMeetups =
     useMemo(
@@ -884,7 +878,7 @@ export default function PlazaMeetupsWorkspace({
 
             <button
               type="button"
-              className="btn-secondary"
+              className="yh-plaza-button--secondary"
               disabled={
                 refreshing
               }
@@ -895,8 +889,8 @@ export default function PlazaMeetupsWorkspace({
               }
             >
               {refreshing
-                ? 'Refreshing...'
-                : 'Refresh'}
+                ? yhuReviewedCopy("Refreshing...")
+                : yhuReviewedCopy("Refresh")}
             </button>
           </header>
 
@@ -921,7 +915,7 @@ export default function PlazaMeetupsWorkspace({
                 </span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   required
                   value={
                     form.regionId
@@ -966,7 +960,7 @@ export default function PlazaMeetupsWorkspace({
                 </span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.format
                   }
@@ -995,12 +989,10 @@ export default function PlazaMeetupsWorkspace({
               </label>
 
               <label className="is-wide">
-                <span>
-                  Title
-                </span>
+                <span><YHUText value={"Title"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   required
                   maxLength={140}
                   value={
@@ -1025,7 +1017,7 @@ export default function PlazaMeetupsWorkspace({
                 </span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   type="datetime-local"
                   required
                   value={
@@ -1044,12 +1036,10 @@ export default function PlazaMeetupsWorkspace({
               </label>
 
               <label>
-                <span>
-                  Location / Link
-                </span>
+                <span><YHUText value={"Location / Link"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   required
                   maxLength={180}
                   value={
@@ -1074,7 +1064,7 @@ export default function PlazaMeetupsWorkspace({
                 </span>
 
                 <textarea
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   rows="4"
                   required
                   maxLength={1200}
@@ -1112,31 +1102,29 @@ export default function PlazaMeetupsWorkspace({
                 {editingId && (
                   <button
                     type="button"
-                    className="btn-secondary"
+                    className="yh-plaza-button--secondary"
                     disabled={
                       saving
                     }
                     onClick={
                       resetEditor
                     }
-                  >
-                    Cancel Edit
-                  </button>
+                  ><YHUText value={"Cancel Edit"} /></button>
                 )}
 
                 <button
                   type="submit"
-                  className="btn-primary"
+                  className="yh-plaza-button--primary"
                   disabled={
                     saving
                   }
                 >
                   {saving
                     ? editingId
-                      ? 'Saving...'
+                      ? yhuReviewedCopy("Saving...")
                       : 'Creating...'
                     : editingId
-                      ? 'Save Changes'
+                      ? yhuReviewedCopy("Save Changes")
                       : 'Set Up Meetup'}
                 </button>
               </div>
@@ -1144,10 +1132,7 @@ export default function PlazaMeetupsWorkspace({
           </form>
 
           {loading && (
-            <div className="yh-plaza-react-state">
-              Loading Plaza
-              meetups...
-            </div>
+            <UniverseLoading title="Loading Plaza meetups..." inline />
           )}
 
           {!loading &&
@@ -1195,14 +1180,12 @@ export default function PlazaMeetupsWorkspace({
 
                   <p>
                     {meetup.description ||
-                      'No meetup brief added yet.'}
+                      <YHUText value={"No meetup brief added yet."} />}
                   </p>
 
                   <div className="yh-plaza-meetup-details">
                     <div>
-                      <small>
-                        Plaza
-                      </small>
+                      <small><YHUText value={"Plaza"} /></small>
 
                       <strong>
                         {
@@ -1212,9 +1195,7 @@ export default function PlazaMeetupsWorkspace({
                     </div>
 
                     <div>
-                      <small>
-                        Location / Link
-                      </small>
+                      <small><YHUText value={"Location / Link"} /></small>
 
                       <strong>
                         {meetup.location ||
@@ -1280,7 +1261,7 @@ export default function PlazaMeetupsWorkspace({
                     <div className="yh-plaza-meetup-actions">
                       <button
                         type="button"
-                        className="btn-secondary"
+                        className="yh-plaza-button--secondary"
                         disabled={
                           saving ||
                           deletingId ===
@@ -1297,7 +1278,7 @@ export default function PlazaMeetupsWorkspace({
 
                       <button
                         type="button"
-                        className="btn-secondary"
+                        className="yh-plaza-button--secondary"
                         disabled={
                           deletingId ===
                           meetup.id
@@ -1311,7 +1292,7 @@ export default function PlazaMeetupsWorkspace({
                         {deletingId ===
                         meetup.id
                           ? 'Deleting...'
-                          : 'Delete Meetup'}
+                          : yhuReviewedCopy("Delete Meetup")}
                       </button>
                     </div>
                   )}
@@ -1329,12 +1310,9 @@ export default function PlazaMeetupsWorkspace({
           aria-modal="true"
         >
           <div className="modal-content yh-plaza-meetup-delete-modal">
-            <span className="yh-plaza-react-kicker">
-              Delete Meetup
-            </span>
+            <span className="yh-plaza-react-kicker"><YHUText value={"Delete Meetup"} /></span>
 
-            <h2>
-              Delete{' '}
+            <h2><YHUText value={"Delete"} />{' '}
               {deleteTarget.title}?
             </h2>
 
@@ -1348,7 +1326,7 @@ export default function PlazaMeetupsWorkspace({
             <div className="roadmap-mission-actions">
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 disabled={
                   Boolean(
                     deletingId,
@@ -1359,13 +1337,11 @@ export default function PlazaMeetupsWorkspace({
                     null,
                   )
                 }
-              >
-                Cancel
-              </button>
+              ><YHUText value={"Cancel"} /></button>
 
               <button
                 type="button"
-                className="btn-primary"
+                className="yh-plaza-button--primary"
                 disabled={
                   Boolean(
                     deletingId,
@@ -1377,7 +1353,7 @@ export default function PlazaMeetupsWorkspace({
               >
                 {deletingId
                   ? 'Deleting...'
-                  : 'Delete Meetup'}
+                  : yhuReviewedCopy("Delete Meetup")}
               </button>
             </div>
           </div>

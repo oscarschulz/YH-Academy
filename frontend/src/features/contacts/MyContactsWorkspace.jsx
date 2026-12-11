@@ -1,5 +1,11 @@
+import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
+import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText } from "../../app/YHUText.jsx"
+import '../../app/MemberWorkspaces.css'
+import UniverseLoading from '../../app/UniverseLoading'
 import { CONTACTS_ENDPOINT, EMPTY_EXTERNAL, LEAD_SELECT_FIELDS, LEAD_FIELDS, normalizeContact, matchesSearch } from './contactsUtils.js'
-import {
+import { startTransition,
   useCallback,
   useEffect,
   useMemo,
@@ -7,12 +13,15 @@ import {
   useState,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
+import { createPortal } from 'react-dom'
 
 function ContactCard({
   contact,
   onEdit,
   onDelete,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   /* YHU_ORIGINAL_CONTACT_ACTION_MENU_PARITY */
   const [actionsOpen, setActionsOpen] = useState(false)
   const actionsRef = useRef(null)
@@ -85,8 +94,8 @@ function ContactCard({
             }`}
           >
             {external
-              ? 'External'
-              : 'Academy Mission'}
+              ? yhuReviewedCopy("External")
+              : <YHUStaticCopy value={"Academy Mission"} />}
           </span>
 
           <h4>
@@ -104,7 +113,7 @@ function ContactCard({
               type="button"
               className="yh-row-actions-trigger"
               data-dashboard-contact-menu-toggle={contact.id}
-              aria-label="Open contact actions"
+              aria-label={yhuReviewedCopy("Open contact actions")}
               aria-haspopup="menu"
               aria-expanded={actionsOpen}
               onClick={() => setActionsOpen(value => !value)}
@@ -126,7 +135,7 @@ function ContactCard({
                   onEdit(contact)
                 }}
               >
-                {external ? 'Edit Contact' : 'Edit Lead'}
+                {external ? <YHUStaticCopy value={"Edit Contact"} /> : yhuReviewedCopy("Edit Lead")}
               </button>
 
               <button
@@ -138,7 +147,7 @@ function ContactCard({
                   onDelete(contact)
                 }}
               >
-                {external ? 'Delete Contact' : 'Delete Lead'}
+                {external ? <YHUStaticCopy value={"Delete Contact"} /> : <YHUStaticCopy value={"Delete Lead"} />}
               </button>
             </div>
           </div>
@@ -165,8 +174,7 @@ function ContactCard({
 
       {!external &&
         contact.sourceMissionTitle && (
-          <div className="yh-dashboard-my-contact-mission">
-            Source:{' '}
+          <div className="yh-dashboard-my-contact-mission"><YHUText value={"Source:"} />{' '}
             {contact.sourceMissionTitle}
           </div>
         )}
@@ -177,6 +185,10 @@ function ContactCard({
 export default function MyContactsWorkspace({
   onToast,
 }) {
+  const yhuAccountUiCopy = useYhuAccountLabels()
+
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const [
     internalContacts,
     setInternalContacts,
@@ -255,6 +267,19 @@ export default function MyContactsWorkspace({
     setLeadSaving,
   ] = useState(false)
 
+  useEffect(() => {
+    if (!leadEditorOpen) return undefined
+
+    const onEscape = event => {
+      if (event.key !== 'Escape' || leadSaving) return
+      event.preventDefault()
+      setLeadEditorOpen(false)
+    }
+
+    document.addEventListener('keydown', onEscape)
+    return () => document.removeEventListener('keydown', onEscape)
+  }, [leadEditorOpen, leadSaving])
+
   const [
     leadError,
     setLeadError,
@@ -328,8 +353,8 @@ export default function MyContactsWorkspace({
     )
 
   useEffect(() => {
-    loadContacts({
-      silent: false,
+    startTransition(() => {
+      void loadContacts({ silent: false })
     })
   }, [loadContacts])
 
@@ -894,7 +919,7 @@ export default function MyContactsWorkspace({
     <section
       id="yh-dashboard-my-contacts-workspace"
       className="yh-dashboard-system-workspace"
-      aria-label="My Contacts workspace"
+      aria-label={yhuAccountUiCopy("My Contacts workspace")}
       data-yh-dashboard-react-surface="my-contacts"
     >
       <div className="yh-dashboard-system-workspace-content">
@@ -908,17 +933,11 @@ export default function MyContactsWorkspace({
           <div className="yh-dashboard-profile-modal-card yh-dashboard-my-contacts-card">
             <div className="yh-dashboard-profile-modal-head">
               <div>
-                <div className="yh-dashboard-profile-modal-kicker">
-                  Relationship Database
-                </div>
+                <div className="yh-dashboard-profile-modal-kicker"><YHUText value={"Relationship Database"} /></div>
 
-                <h3 id="yh-dashboard-my-contacts-title">
-                  My Contacts
-                </h3>
+                <h3 id="yh-dashboard-my-contacts-title"><YHUText value={"My Contacts"} /></h3>
 
-                <p>
-                  Review contacts collected through Academy missions and contacts you added manually.
-                </p>
+                <p><YHUText value={"Review contacts collected through Academy missions and contacts you added manually."} /></p>
               </div>
             </div>
 
@@ -926,7 +945,7 @@ export default function MyContactsWorkspace({
               <div
                 className="yh-dashboard-my-contacts-tabs"
                 role="tablist"
-                aria-label="Contact type"
+                aria-label={yhuReviewedCopy("Contact type")}
               >
                 <button
                   type="button"
@@ -946,8 +965,7 @@ export default function MyContactsWorkspace({
                       'internal',
                     )
                   }
-                >
-                  Internal{' '}
+                ><YHUText value={"Internal"} />{' '}
                   <span>
                     {
                       internalContacts.length
@@ -973,8 +991,7 @@ export default function MyContactsWorkspace({
                       'external',
                     )
                   }
-                >
-                  External{' '}
+                ><YHUText value={"External"} />{' '}
                   <span>
                     {
                       externalContacts.length
@@ -986,8 +1003,8 @@ export default function MyContactsWorkspace({
               <div className="yh-dashboard-my-contacts-toolbar">
                 <input
                   type="search"
-                  className="input-field"
-                  placeholder="Search name, company, email, phone, role, or location"
+                  className="yhu-member-field"
+                  placeholder={yhuReviewedCopy("Search name, company, email, phone, role, or location")}
                   autoComplete="off"
                   value={search}
                   onChange={(
@@ -1004,13 +1021,11 @@ export default function MyContactsWorkspace({
                   'external' && (
                   <button
                     type="button"
-                    className="btn-primary"
+                    className="yhu-member-primary"
                     onClick={() =>
                       openExternalForm()
                     }
-                  >
-                    Add External Contact
-                  </button>
+                  ><YHUText value={"Add External Contact"} /></button>
                 )}
               </div>
 
@@ -1026,13 +1041,11 @@ export default function MyContactsWorkspace({
                     <div>
                       <strong>
                         {editingExternalId
-                          ? 'Edit External Contact'
-                          : 'Add External Contact'}
+                          ? <YHUStaticCopy value={"Edit External Contact"} />
+                          : yhuReviewedCopy("Add External Contact")}
                       </strong>
 
-                      <small>
-                        Save a contact that did not come from an Academy mission.
-                      </small>
+                      <small><YHUText value={"Save a contact that did not come from an Academy mission."} /></small>
                     </div>
                   </div>
 
@@ -1060,7 +1073,7 @@ export default function MyContactsWorkspace({
                           </span>
 
                           <input
-                            className="input-field"
+                            className="yhu-member-field"
                             type={type}
                             value={
                               externalForm[
@@ -1088,12 +1101,10 @@ export default function MyContactsWorkspace({
                     )}
 
                     <label className="form-group yh-dashboard-my-contacts-form-wide">
-                      <span>
-                        Notes
-                      </span>
+                      <span><YHUText value={"Notes"} /></span>
 
                       <textarea
-                        className="input-field"
+                        className="yhu-member-field"
                         rows="3"
                         maxLength="1200"
                         value={
@@ -1129,7 +1140,7 @@ export default function MyContactsWorkspace({
                   <div className="yh-dashboard-my-contacts-form-actions">
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="yhu-member-secondary"
                       disabled={
                         externalSaving
                       }
@@ -1144,24 +1155,22 @@ export default function MyContactsWorkspace({
                           '',
                         )
                       }}
-                    >
-                      Cancel
-                    </button>
+                    ><YHUText value={"Cancel"} /></button>
 
                     <button
                       type="submit"
-                      className="btn-primary"
+                      className="yhu-member-primary"
                       disabled={
                         externalSaving
                       }
                     >
                       {externalSaving
                         ? editingExternalId
-                          ? 'Saving Changes...'
-                          : 'Saving Contact...'
+                          ? <YHUStaticCopy value={"Saving Changes..."} />
+                          : <YHUStaticCopy value={"Saving Contact..."} />
                         : editingExternalId
-                          ? 'Save Changes'
-                          : 'Save Contact'}
+                          ? yhuReviewedCopy("Save Changes")
+                          : <YHUStaticCopy value={"Save Contact"} />}
                     </button>
                   </div>
                 </form>
@@ -1170,7 +1179,7 @@ export default function MyContactsWorkspace({
               <div className="yh-dashboard-my-contacts-summary">
                 {loading &&
                 !loaded
-                  ? 'Loading your saved contacts...'
+                  ? <YHUStaticCopy value={"Loading your saved contacts..."} />
                   : `${visibleItems.length} of ${activeItems.length} ${
                       activeTab ===
                       'external'
@@ -1187,9 +1196,7 @@ export default function MyContactsWorkspace({
               <div className="yh-dashboard-my-contacts-list">
                 {loading &&
                 !loaded ? (
-                  <div className="yh-dashboard-settings-loading">
-                    Loading contacts...
-                  </div>
+                  <UniverseLoading title="Loading contacts…" inline />
                 ) : contactsError && !loaded ? (
                   <div
                     className="yh-dashboard-settings-loading is-error"
@@ -1202,17 +1209,17 @@ export default function MyContactsWorkspace({
                     <strong>
                       {activeTab ===
                       'external'
-                        ? 'No external contacts saved yet'
-                        : 'No Academy mission contacts yet'}
+                        ? <YHUStaticCopy value={"No external contacts saved yet"} />
+                        : <YHUStaticCopy value={"No Academy mission contacts yet"} />}
                     </strong>
 
                     <span>
                       {search
-                        ? 'No contacts match the current search.'
+                        ? <YHUStaticCopy value={"No contacts match the current search."} />
                         : activeTab ===
                             'external'
-                          ? 'Use Add External Contact to create your first manually saved contact.'
-                          : 'Contacts will appear here automatically when you save contact details inside an Academy mission lead.'}
+                          ? <YHUStaticCopy value={"Use Add External Contact to create your first manually saved contact."} />
+                          : <YHUStaticCopy value={"Contacts will appear here automatically when you save contact details inside an Academy mission lead."} />}
                     </span>
                   </div>
                 ) : (
@@ -1240,34 +1247,28 @@ export default function MyContactsWorkspace({
           </div>
         </div>
 
-        {leadEditorOpen && (
-          <div
+        {leadEditorOpen && createPortal(
+<div
             className="academy-lead-modal"
             role="dialog"
             aria-modal="true"
-            aria-label="Edit Academy lead"
+            aria-label={yhuAccountUiCopy("Edit Academy lead")}
           >
             <div className="academy-lead-modal-card">
               <div className="academy-lead-modal-head academy-lead-modal-head-centered">
                 <div className="academy-lead-modal-head-copy">
-                  <div className="academy-lead-modal-kicker">
-                    Academy Lead
-                  </div>
+                  <div className="academy-lead-modal-kicker"><YHUText value={"Academy Lead"} /></div>
 
-                  <h3 className="academy-lead-modal-title">
-                    Edit Lead
-                  </h3>
+                  <h3 className="academy-lead-modal-title"><YHUText value={"Edit Lead"} /></h3>
 
                   <p className="academy-lead-modal-subtitle">
-                    Update this Academy mission lead without leaving the Dashboard.
+                    <YHUStaticCopy value={"Update this Academy mission lead without leaving the Dashboard."} />
                   </p>
                 </div>
               </div>
 
               {leadLoading ? (
-                <div className="yh-dashboard-settings-loading">
-                  Loading lead...
-                </div>
+                <UniverseLoading title="Loading lead…" inline />
               ) : (
                 <form
                   className="academy-lead-form-grid"
@@ -1293,7 +1294,7 @@ export default function MyContactsWorkspace({
                         {type ===
                         'select' ? (
                           <select
-                            className="input-field"
+                            className="yhu-member-field"
                             value={
                               leadDraft[
                                 key
@@ -1337,7 +1338,7 @@ export default function MyContactsWorkspace({
                           </select>
                         ) : (
                           <input
-                            className="input-field"
+                            className="yhu-member-field"
                             type={type}
                             min={
                               type ===
@@ -1378,12 +1379,10 @@ export default function MyContactsWorkspace({
                   )}
 
                   <div className="form-group academy-lead-form-span-2">
-                    <label>
-                      Notes
-                    </label>
+                    <label><YHUText value={"Notes"} /></label>
 
                     <textarea
-                      className="input-field"
+                      className="yhu-member-field"
                       rows="4"
                       value={
                         leadDraft.notes ||
@@ -1418,7 +1417,7 @@ export default function MyContactsWorkspace({
                   <div className="academy-lead-form-actions academy-lead-form-span-2">
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="yhu-member-secondary"
                       disabled={
                         leadSaving
                       }
@@ -1427,27 +1426,26 @@ export default function MyContactsWorkspace({
                           false,
                         )
                       }
-                    >
-                      Cancel
-                    </button>
+                    ><YHUText value={"Cancel"} /></button>
 
                     <button
                       type="submit"
-                      className="btn-primary"
+                      className="yhu-member-primary"
                       disabled={
                         leadSaving
                       }
                     >
                       {leadSaving
-                        ? 'Saving...'
-                        : 'Save Changes'}
+                        ? yhuReviewedCopy("Saving...")
+                        : yhuReviewedCopy("Save Changes")}
                     </button>
                   </div>
                 </form>
               )}
             </div>
-          </div>
-        )}
+          </div>,
+        document.body
+      )}
       </div>
     </section>
   )

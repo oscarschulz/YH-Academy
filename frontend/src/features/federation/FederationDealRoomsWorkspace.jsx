@@ -1,8 +1,12 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
 import {
   useCallback,
   useEffect,
   useMemo,
   useState,
+  startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import './FederationDealRoomsWorkspace.css'
@@ -247,6 +251,8 @@ export default function FederationDealRoomsWorkspace({
   onDataChanged,
   onToast,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const [
     rooms,
     setRooms,
@@ -314,11 +320,7 @@ export default function FederationDealRoomsWorkspace({
 
           const canEnter =
             me?.canEnterFederation ===
-              true ||
-            clean(
-              me?.applicationStatus,
-            ).toLowerCase() ===
-              'approved'
+              true
 
           setApproved(
             canEnter,
@@ -370,7 +372,7 @@ export default function FederationDealRoomsWorkspace({
     )
 
   useEffect(() => {
-    void loadRooms(refreshVersion > 0)
+    startTransition(() => { void loadRooms(refreshVersion > 0) })
   }, [loadRooms, refreshVersion])
 
   const pendingCount =
@@ -588,11 +590,8 @@ export default function FederationDealRoomsWorkspace({
 
   if (loading) {
     return (
-      <section className="yh-dashboard-react-workspace yh-federation-deal-rooms-react-workspace">
-        <div className="yh-federation-deal-state">
-          Loading Federation
-          Deal Rooms...
-        </div>
+      <section className="yh-dashboard-react-workspace yh-federation-deal-rooms-react-workspace yhu-fed-workspace-loading">
+        <UniverseLoading title="Loading Federation Deal Rooms..." embedded />
       </section>
     )
   }
@@ -605,10 +604,7 @@ export default function FederationDealRoomsWorkspace({
             Federation Deal Rooms
           </span>
 
-          <h1>
-            Federation approval
-            required
-          </h1>
+          <h1><YHUText value={"Federation approval required"} /></h1>
 
           <p>
             Deal Rooms unlock
@@ -653,17 +649,13 @@ export default function FederationDealRoomsWorkspace({
               </p>
 
               <div className="yh-federation-deal-pills">
-                <span>
-                  Partnerships
-                </span>
+                <span><YHUText value={"Partnerships"} /></span>
 
                 <span>
                   Collabs
                 </span>
 
-                <span>
-                  Operator Hiring
-                </span>
+                <span><YHUText value={"Operator Hiring"} /></span>
 
                 <span>
                   Commission Tracked
@@ -684,8 +676,8 @@ export default function FederationDealRoomsWorkspace({
               }
             >
               {refreshing
-                ? 'Refreshing...'
-                : 'Refresh'}
+                ? yhuReviewedCopy("Refreshing...")
+                : yhuReviewedCopy("Refresh")}
             </button>
           </header>
 
@@ -715,9 +707,7 @@ export default function FederationDealRoomsWorkspace({
             </article>
 
             <article>
-              <small>
-                Expected Value
-              </small>
+              <small><YHUText value={"Expected Value"} /></small>
 
               <strong>
                 {totalExpectedValue
@@ -746,7 +736,7 @@ export default function FederationDealRoomsWorkspace({
             <div className="yh-federation-deal-form-head">
               <div>
                 <span className="yh-federation-deal-kicker">
-                  Open a Deal Room
+                  <YHUText value={"Open a Deal Room"} />
                 </span>
 
                 <h2>
@@ -773,7 +763,7 @@ export default function FederationDealRoomsWorkspace({
                 </span>
 
                 <select
-                  className="input-field"
+                  className="yh-fed-field"
                   value={
                     form.roomType
                   }
@@ -815,12 +805,10 @@ export default function FederationDealRoomsWorkspace({
               </label>
 
               <label>
-                <span>
-                  Currency
-                </span>
+                <span><YHUText value={"Currency"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-fed-field"
                   maxLength={8}
                   value={
                     form.currency
@@ -844,7 +832,7 @@ export default function FederationDealRoomsWorkspace({
                 </span>
 
                 <input
-                  className="input-field"
+                  className="yh-fed-field"
                   type="number"
                   min="0"
                   step="1"
@@ -865,13 +853,10 @@ export default function FederationDealRoomsWorkspace({
               </label>
 
               <label>
-                <span>
-                  Platform
-                  Commission
-                </span>
+                <span><YHUText value={"Platform Commission"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-fed-field"
                   value="20% — server controlled"
                   readOnly
                 />
@@ -883,7 +868,7 @@ export default function FederationDealRoomsWorkspace({
                 </span>
 
                 <input
-                  className="input-field"
+                  className="yh-fed-field"
                   required
                   maxLength={140}
                   value={
@@ -908,7 +893,7 @@ export default function FederationDealRoomsWorkspace({
                 </span>
 
                 <textarea
-                  className="input-field"
+                  className="yh-fed-field"
                   required
                   rows="4"
                   maxLength={1600}
@@ -937,7 +922,7 @@ export default function FederationDealRoomsWorkspace({
                 </span>
 
                 <textarea
-                  className="input-field"
+                  className="yh-fed-field"
                   rows="3"
                   maxLength={900}
                   value={
@@ -963,7 +948,7 @@ export default function FederationDealRoomsWorkspace({
                 </span>
 
                 <textarea
-                  className="input-field"
+                  className="yh-fed-field"
                   rows="3"
                   maxLength={900}
                   value={
@@ -985,9 +970,7 @@ export default function FederationDealRoomsWorkspace({
 
             <div className="yh-federation-deal-preview">
               <div>
-                <small>
-                  Expected Value
-                </small>
+                <small><YHUText value={"Expected Value"} /></small>
 
                 <strong>
                   {formatMoney(
@@ -1029,7 +1012,7 @@ export default function FederationDealRoomsWorkspace({
                 }
               >
                 {submitting
-                  ? 'Submitting...'
+                  ? yhuReviewedCopy("Submitting...")
                   : 'Open Deal Room'}
               </button>
             </div>
@@ -1045,8 +1028,7 @@ export default function FederationDealRoomsWorkspace({
             !rooms.length && (
               <div className="yh-federation-deal-state">
                 <strong>
-                  No Federation
-                  Deal Rooms yet.
+                  <YHUText value={"No Federation Deal Rooms yet."} />
                 </strong>
 
                 <span>
@@ -1106,10 +1088,7 @@ export default function FederationDealRoomsWorkspace({
                         )}
                       </strong>
 
-                      <small>
-                        Expected
-                        value
-                      </small>
+                      <small><YHUText value={"Expected value"} /></small>
                     </div>
 
                     <div>
@@ -1119,10 +1098,7 @@ export default function FederationDealRoomsWorkspace({
                         %
                       </strong>
 
-                      <small>
-                        Platform
-                        commission
-                      </small>
+                      <small><YHUText value={"Platform commission"} /></small>
                     </div>
 
                     <div>
@@ -1146,9 +1122,7 @@ export default function FederationDealRoomsWorkspace({
                         )}
                       </strong>
 
-                      <small>
-                        Submitted
-                      </small>
+                      <small><YHUText value={"Submitted"} /></small>
                     </div>
                   </div>
 

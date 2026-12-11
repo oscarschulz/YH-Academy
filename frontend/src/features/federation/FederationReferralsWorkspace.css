@@ -18,9 +18,9 @@
 .yh-federation-referral-code-card,
 .yh-federation-referral-panel,
 .yh-federation-referral-summary article {
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 20px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-referrals-hero {
@@ -40,7 +40,7 @@
 .yh-federation-referrals-hero p,
 .yh-federation-referral-code-card p,
 .yh-federation-referral-panel > p {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   line-height: 1.55;
 }
 
@@ -71,8 +71,8 @@
   align-self: flex-start;
   padding: 6px 10px;
   border-radius: 999px;
-  background: rgba(34, 197, 94, .08);
-  border: 1px solid rgba(34, 197, 94, .2);
+  background: color-mix(in srgb, var(--yhu-web-success) 12%, var(--yhu-web-surface));
+  border: 1px solid var(--yhu-web-edge);
   font-size: .72rem;
 }
 
@@ -113,7 +113,7 @@
 
 .yh-federation-referral-summary small,
 .yh-federation-referral-summary span {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-referrals-two-col {
@@ -139,11 +139,11 @@
   gap: 4px;
   padding: 11px;
   border-radius: 13px;
-  background: rgba(148, 163, 184, .06);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-referral-profile-grid small {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-referral-principles {
@@ -155,7 +155,7 @@
 
 .yh-federation-referral-principles span {
   padding: 6px 9px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
   font-size: .72rem;
 }
@@ -178,7 +178,7 @@
 
 .yh-federation-referral-section-head > span {
   align-self: flex-start;
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-referral-list {
@@ -189,13 +189,13 @@
 
 .yh-federation-referral-list article {
   padding: 14px;
-  border: 1px solid rgba(148, 163, 184, .12);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 15px;
-  background: rgba(148, 163, 184, .04);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-referral-item-head > div > span {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   font-size: .82rem;
 }
 
@@ -203,24 +203,24 @@
   align-self: flex-start;
   padding: 5px 8px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, .08);
+  background: var(--yhu-web-surface);
   font-size: .72rem;
 }
 
 .yh-federation-referral-item-head > b.is-approved {
-  background: rgba(34, 197, 94, .08);
+  background: color-mix(in srgb, var(--yhu-web-success) 12%, var(--yhu-web-surface));
 }
 
 .yh-federation-referral-item-head > b.is-shortlisted {
-  background: rgba(14, 165, 233, .08);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-referral-item-head > b.is-pending {
-  background: rgba(245, 158, 11, .08);
+  background: color-mix(in srgb, var(--yhu-web-warning) 12%, var(--yhu-web-surface));
 }
 
 .yh-federation-referral-item-head > b.is-rejected {
-  background: rgba(239, 68, 68, .08);
+  background: color-mix(in srgb, var(--yhu-web-danger) 12%, var(--yhu-web-surface));
 }
 
 .yh-federation-referral-item-meta {
@@ -233,7 +233,7 @@
 .yh-federation-referral-item-meta span {
   padding: 5px 8px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, .06);
+  background: var(--yhu-web-surface);
   font-size: .72rem;
 }
 
@@ -242,13 +242,13 @@
   gap: 8px;
   margin-top: 18px;
   padding: 20px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-referrals-state.is-error {
-  border-color: rgba(239, 68, 68, .24);
+  border-color: var(--yhu-web-edge);
 }
 }
 

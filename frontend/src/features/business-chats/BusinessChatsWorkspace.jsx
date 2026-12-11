@@ -1,5 +1,10 @@
+import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import '../../app/MemberWorkspaces.css'
+import UniverseLoading from '../../app/UniverseLoading'
 import { PURPOSES, JOB_SEARCH_HINT, clean, safeArray, getStoredToken, isJobPurpose, normalizeDivision, formatDate, normalizeConversation, normalizeMember, normalizeBlock, isBlocked as isBusinessBlocked, isClosed, isLocked as isBusinessLocked, conversationUpdatedAt, dedupeConversations, conversationMeta, initials, readLastSeen, writeLastSeen, readCache, writeCache, readPurposeCache, writePurposeCache, filterBusinessMembersForSearch, selectBusinessConversationId, businessChatSessionKey } from './businessChatsUtils.js'
-import {
+import { startTransition,
   useCallback,
   useEffect,
   useMemo,
@@ -14,11 +19,23 @@ export default function BusinessChatsWorkspace({
   onToast,
   initialConversationId = '',
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
+  const [initialHandoff] = useState(() => {
+    const params = new URLSearchParams(window.location.search)
+    let saved = ''
+    try {
+      saved = clean(sessionStorage.getItem('yh_business_chats_inline_conversation_id_v1'))
+    } catch { /* Optional storage. */ }
+    return clean(initialConversationId || params.get('conversationId') || params.get('businessChatId') || saved)
+  })
   const socketRef = useRef(null)
   const joinedRef = useRef(new Set())
   const rowsRef = useRef([])
-  const activeRef = useRef('')
-  const targetRef = useRef('')
+  const activeRef = useRef(initialHandoff)
+  const targetRef = useRef(initialHandoff)
   const mountedRef = useRef(false)
   const listRequestRef = useRef(null)
   const listVersionRef = useRef(0)
@@ -29,13 +46,22 @@ export default function BusinessChatsWorkspace({
   const dialogRef = useRef(null)
   const messagesRef = useRef(null)
   const toastRef = useRef(onToast)
-  toastRef.current = onToast
+  useEffect(() => { toastRef.current = onToast }, [onToast])
   const [owner, setOwner] = useState(businessChatSessionKey)
-  const [view, setView] = useState('overview')
+  const [view, setView] = useState(initialHandoff ? 'conversations' : 'overview')
   const [conversations, setConversations] = useState(() => dedupeConversations(readCache().conversations || []))
   const [blocks, setBlocks] = useState([])
   const [members, setMembers] = useState([])
-  const [activeId, setActiveIdState] = useState('')
+  const [activeId, setActiveIdState] = useState(initialHandoff)
+  const [lastInitialConversationId, setLastInitialConversationId] = useState(initialConversationId)
+
+  if (lastInitialConversationId !== initialConversationId) {
+    setLastInitialConversationId(initialConversationId)
+    if (clean(initialConversationId)) {
+      setView('conversations')
+      setActiveIdState(clean(initialConversationId))
+    }
+  }
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [ready, setReady] = useState(false)
@@ -53,7 +79,7 @@ export default function BusinessChatsWorkspace({
   const [reportReason, setReportReason] = useState('Spam, abuse, unsafe request, or misuse')
   const [reportDetails, setReportDetails] = useState('')
   const [lastSeen, setLastSeen] = useState(readLastSeen)
-  rowsRef.current = conversations
+  useEffect(() => { rowsRef.current = conversations }, [conversations])
 
   const current = useCallback(() => mountedRef.current && owner === businessChatSessionKey(), [owner])
   const toast = useCallback((message, type = 'error') => toastRef.current?.(message, type), [])
@@ -149,7 +175,9 @@ export default function BusinessChatsWorkspace({
 
   useEffect(() => {
     mountedRef.current = true
-    void Promise.all([loadConversations(), loadBlocks(true)])
+    startTransition(() => {
+      void Promise.all([loadConversations(), loadBlocks(true)])
+    })
     return () => {
       mountedRef.current = false
       listVersionRef.current += 1
@@ -161,21 +189,23 @@ export default function BusinessChatsWorkspace({
   }, [loadConversations, loadBlocks])
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    let saved = ''
     try {
-      saved = clean(sessionStorage.getItem('yh_business_chats_inline_conversation_id_v1'))
       sessionStorage.removeItem('yh_business_chats_inline_conversation_id_v1')
-    } catch {}
-    const requested = clean(initialConversationId || params.get('conversationId') || params.get('businessChatId') || saved)
-    if (!requested) return
-    targetRef.current = requested
-    setView('conversations')
-    setActiveId(rowsRef.current.length ? selectBusinessConversationId(rowsRef.current, '', null, requested) : requested)
-  }, [initialConversationId, setActiveId])
+    } catch { /* Optional session storage. */ }
+
+    const requested = clean(initialConversationId)
+    if (requested) {
+      targetRef.current = requested
+      activeRef.current = requested
+    }
+  }, [initialConversationId])
 
   useEffect(() => { writePurposeCache(purpose) }, [purpose, owner])
-  useEffect(() => { if (view === 'conversations') markSeen() }, [view, activeId, markSeen])
+  useEffect(() => {
+    if (view === 'conversations') {
+      startTransition(() => { void markSeen() })
+    }
+  }, [view, activeId, markSeen])
 
   useEffect(() => {
     const refresh = () => {
@@ -236,6 +266,7 @@ export default function BusinessChatsWorkspace({
   useEffect(() => {
     const token = getStoredToken()
     if (!ready || !token || !current()) return undefined
+    const joinedRooms = joinedRef.current
     const socket = io({ withCredentials: true, transports: ['websocket', 'polling'], auth: { token } })
     socketRef.current = socket
     const onConnect = () => {
@@ -264,7 +295,7 @@ export default function BusinessChatsWorkspace({
       socket.off('businessChatError', onError)
       socket.disconnect()
       if (socketRef.current === socket) socketRef.current = null
-      joinedRef.current.clear()
+      joinedRooms.clear()
     }
   }, [ready, owner, current, joinKnownRooms, loadConversations, loadBlocks, upsertConversation])
 
@@ -284,7 +315,6 @@ export default function BusinessChatsWorkspace({
   const searchMembers = useCallback(async () => {
     if (!current()) return
     const version = ++searchVersionRef.current
-    setView('overview')
     setMembersLoading(true)
     setHasSearched(true)
     const rawQuery = clean(search)
@@ -476,10 +506,7 @@ export default function BusinessChatsWorkspace({
   ) {
     return (
       <section className="yh-dashboard-react-workspace yh-business-chats-react-workspace">
-        <div className="yh-business-chats-state">
-          Loading Business
-          Chats...
-        </div>
+        <UniverseLoading title="Loading Business Chats…" inline />
       </section>
     )
   }
@@ -493,30 +520,18 @@ export default function BusinessChatsWorkspace({
         <div className="yh-business-chats-shell">
           <header className="yh-business-chats-hero">
             <div>
-              <span className="yh-business-chats-kicker">
-                YH Universe /
-                Business Chats
-              </span>
+              <span className="yh-business-chats-kicker"><YHUText value={"YH Universe / Business Chats"} /></span>
 
-              <h1>
-                Business Chats
-              </h1>
+              <h1><YHUText value={"Business Chats"} /></h1>
 
               <p>
-                Find approved
-                Academy, Plaza,
-                and Federation
-                members, open
-                scoped business
-                conversations, and
-                manage active or
-                blocked threads.
+                <YHUStaticCopy value={"Find approved\n                Academy, Plaza,\n                and Federation\n                members, open\n                scoped business\n                conversations, and\n                manage active or\n                blocked threads."} />
               </p>
             </div>
 
             <button
               type="button"
-              className="btn-secondary yh-business-chats-refresh"
+              className="yhu-member-secondary yh-business-chats-refresh"
               disabled={
                 refreshing
               }
@@ -528,8 +543,8 @@ export default function BusinessChatsWorkspace({
               }
             >
               {refreshing
-                ? 'Refreshing...'
-                : 'Refresh'}
+                ? yhuReviewedCopy("Refreshing...")
+                : yhuReviewedCopy("Refresh")}
             </button>
           </header>
 
@@ -574,9 +589,7 @@ export default function BusinessChatsWorkspace({
 
           <section className="yh-business-chats-stats">
             <article>
-              <small>
-                Threads
-              </small>
+              <small><YHUText value={"Threads"} /></small>
 
               <strong>
                 {
@@ -586,9 +599,7 @@ export default function BusinessChatsWorkspace({
             </article>
 
             <article>
-              <small>
-                Active
-              </small>
+              <small><YHUText value={"Active"} /></small>
 
               <strong>
                 {
@@ -598,9 +609,7 @@ export default function BusinessChatsWorkspace({
             </article>
 
             <article>
-              <small>
-                Unread
-              </small>
+              <small><YHUText value={"Unread"} /></small>
 
               <strong>
                 {
@@ -610,9 +619,7 @@ export default function BusinessChatsWorkspace({
             </article>
 
             <article>
-              <small>
-                Blocked
-              </small>
+              <small><YHUText value={"Blocked"} /></small>
 
               <strong>
                 {
@@ -634,17 +641,9 @@ export default function BusinessChatsWorkspace({
               <section className="yh-business-chats-card">
                 <div className="yh-business-chats-card-head">
                   <div>
-                    <span className="yh-business-chats-kicker">
-                      Start a
-                      Business
-                      Chat
-                    </span>
+                    <span className="yh-business-chats-kicker"><YHUText value={"Start a Business Chat"} /></span>
 
-                    <h2>
-                      Search approved
-                      YH Universe
-                      members
-                    </h2>
+                    <h2><YHUText value={"Search approved YH Universe members"} /></h2>
                   </div>
                 </div>
 
@@ -658,17 +657,15 @@ export default function BusinessChatsWorkspace({
                   }}
                 >
                   <label>
-                    <span>
-                      Search
-                    </span>
+                    <span><YHUText value={"Search"} /></span>
 
                     <input
-                      className="input-field"
+                      className="yhu-member-field"
                       maxLength={120}
                       value={
                         search
                       }
-                      placeholder="Search name, role, city, skill, or business area"
+                      placeholder={memberUiCopy("Search name, role, city, skill, or business area")}
                       onChange={(
                         event,
                       ) =>
@@ -682,12 +679,10 @@ export default function BusinessChatsWorkspace({
                   </label>
 
                   <label>
-                    <span>
-                      Division
-                    </span>
+                    <span><YHUText value={"Division"} /></span>
 
                     <select
-                      className="input-field"
+                      className="yhu-member-field"
                       value={
                         division
                       }
@@ -723,13 +718,10 @@ export default function BusinessChatsWorkspace({
                   </label>
 
                   <label>
-                    <span>
-                      Business
-                      Purpose
-                    </span>
+                    <span><YHUText value={"Business Purpose"} /></span>
 
                     <select
-                      className="input-field"
+                      className="yhu-member-field"
                       value={
                         purpose
                       }
@@ -761,12 +753,10 @@ export default function BusinessChatsWorkspace({
                   </label>
 
                   <label className="is-wide">
-                    <span>
-                      Opening Message
-                    </span>
+                    <span><YHUText value={"Opening Message"} /></span>
 
                     <textarea
-                      className="input-field"
+                      className="yhu-member-field"
                       rows="3"
                       maxLength={1200}
                       value={
@@ -793,18 +783,18 @@ export default function BusinessChatsWorkspace({
 
                   <button
                     type="submit"
-                    className="btn-primary"
+                    className="yhu-member-primary"
                     disabled={
                       membersLoading
                     }
                   >
                     {membersLoading
-                      ? 'Searching...'
+                      ? <YHUStaticCopy value={"Searching..."} />
                       : isJobPurpose(
                             purpose,
                           )
-                        ? 'Find Job Contacts'
-                        : 'Search Members'}
+                        ? <YHUStaticCopy value={"Find Job Contacts"} />
+                        : yhuReviewedCopy("Search Members")}
                   </button>
                 </form>
               </section>
@@ -812,36 +802,26 @@ export default function BusinessChatsWorkspace({
               <section className="yh-business-chats-card">
                 <div className="yh-business-chats-card-head">
                   <div>
-                    <span className="yh-business-chats-kicker">
-                      Approved
-                      Members
-                    </span>
+                    <span className="yh-business-chats-kicker"><YHUText value={"Approved Members"} /></span>
 
-                    <h2>
-                      Search Results
-                    </h2>
+                    <h2><YHUText value={"Search Results"} /></h2>
                   </div>
 
                   <span>
                     {
                       members.length
                     }{' '}
-                    results
+                    <YHUStaticCopy value={"results"} />
                   </span>
                 </div>
 
                 {membersLoading ? (
-                  <div className="yh-business-chats-state">
-                    Searching
-                    approved YH
-                    Universe
-                    members...
-                  </div>
+                  <div className="yh-business-chats-state"><YHUText value={"Searching approved YH Universe members..."} /></div>
                 ) : !members.length ? (
                   <div className="yh-business-chats-state">
                     {hasSearched
-                      ? 'No matching approved members found. Try All approved members or a broader keyword.'
-                      : 'Search approved Academy, Plaza, and Federation members to start a business chat.'}
+                      ? <YHUStaticCopy value={"No matching approved members found. Try All approved members or a broader keyword."} />
+                      : yhuReviewedCopy("Search approved Academy, Plaza, and Federation members to start a business chat.")}
                   </div>
                 ) : (
                   <div className="yh-business-chat-member-grid">
@@ -903,7 +883,7 @@ export default function BusinessChatsWorkspace({
 
                           <button
                             type="button"
-                            className="btn-primary"
+                            className="yhu-member-primary"
                             disabled={
                               Boolean(
                                 busyId,
@@ -917,8 +897,8 @@ export default function BusinessChatsWorkspace({
                           >
                             {busyId ===
                             `member:${member.id}`
-                              ? 'Opening...'
-                              : 'Open Business Chat'}
+                              ? <YHUStaticCopy value={"Opening..."} />
+                              : <YHUStaticCopy value={"Open Business Chat"} />}
                           </button>
                         </article>
                       ),
@@ -935,28 +915,17 @@ export default function BusinessChatsWorkspace({
               <aside className="yh-business-chat-thread-list">
                 <div className="yh-business-chats-card-head">
                   <div>
-                    <span className="yh-business-chats-kicker">
-                      Conversations
-                    </span>
+                    <span className="yh-business-chats-kicker"><YHUText value={"Conversations"} /></span>
 
                     <h2>
                       {
                         conversations.length
-                      }{' '}
-                      threads
-                    </h2>
+                      }{' '}<YHUText value={"threads"} /></h2>
                   </div>
                 </div>
 
                 {!conversations.length ? (
-                  <div className="yh-business-chats-state">
-                    No business
-                    conversations
-                    yet. Search a
-                    member from
-                    Overview to
-                    start one.
-                  </div>
+                  <div className="yh-business-chats-state"><YHUText value={"No business conversations yet. Search a member from Overview to start one."} /></div>
                 ) : (
                   conversations.map(
                     (
@@ -1011,9 +980,7 @@ export default function BusinessChatsWorkspace({
                             </strong>
 
                             {unread && (
-                              <span>
-                                New
-                              </span>
+                              <span><YHUText value={"New"} /></span>
                             )}
                           </div>
 
@@ -1021,12 +988,12 @@ export default function BusinessChatsWorkspace({
                             {conversationMeta(
                               conversation,
                             ) ||
-                              'Plaza business thread'}
+                              <YHUStaticCopy value={"Plaza business thread"} />}
                           </small>
 
                           <p>
                             {latest.text ||
-                              'No messages yet.'}
+                              memberUiCopy("No messages yet.")}
                           </p>
 
                           <em>
@@ -1045,12 +1012,7 @@ export default function BusinessChatsWorkspace({
 
               <div className="yh-business-chat-thread">
                 {!activeConversation ? (
-                  <div className="yh-business-chats-state">
-                    Select a thread
-                    to read the
-                    conversation
-                    and reply.
-                  </div>
+                  <div className="yh-business-chats-state"><YHUText value={"Select a thread to read the conversation and reply."} /></div>
                 ) : (
                   <>
                     <header className="yh-business-chat-thread-head">
@@ -1065,14 +1027,14 @@ export default function BusinessChatsWorkspace({
                           {conversationMeta(
                             activeConversation,
                           ) ||
-                            'Plaza business thread'}
+                            <YHUStaticCopy value={"Plaza business thread"} />}
                         </p>
                       </div>
 
                       <div className="yh-business-chat-safety-actions">
                         <button
                           type="button"
-                          className="btn-secondary"
+                          className="yhu-member-secondary"
                           disabled={
                             busyId.startsWith(
                               'safety:',
@@ -1083,13 +1045,11 @@ export default function BusinessChatsWorkspace({
                               'report',
                             )
                           }
-                        >
-                          Report
-                        </button>
+                        ><YHUText value={"Report"} /></button>
 
                         <button
                           type="button"
-                          className="btn-secondary"
+                          className="yhu-member-secondary"
                           disabled={
                             isClosed(
                               activeConversation,
@@ -1110,13 +1070,13 @@ export default function BusinessChatsWorkspace({
                           {isClosed(
                             activeConversation,
                           )
-                            ? 'Closed'
-                            : 'Close'}
+                            ? <YHUStaticCopy value={"Closed"} />
+                            : yhuReviewedCopy("Close")}
                         </button>
 
                         <button
                           type="button"
-                          className="btn-secondary"
+                          className="yhu-member-secondary"
                           disabled={
                             isBlocked(
                               activeConversation,
@@ -1134,8 +1094,8 @@ export default function BusinessChatsWorkspace({
                           {isBlocked(
                             activeConversation,
                           )
-                            ? 'Blocked'
-                            : 'Block'}
+                            ? yhuReviewedCopy("Blocked")
+                            : <YHUStaticCopy value={"Block"} />}
                         </button>
                       </div>
                     </header>
@@ -1147,7 +1107,7 @@ export default function BusinessChatsWorkspace({
                         {activeConversation
                           .businessBlock
                           ?.message ||
-                          'This Business Chat is blocked. Replies are disabled.'}
+                          <YHUStaticCopy value={"This Business Chat is blocked. Replies are disabled."} />}
                       </div>
                     )}
 
@@ -1157,25 +1117,14 @@ export default function BusinessChatsWorkspace({
                       !isBlocked(
                         activeConversation,
                       ) && (
-                        <div className="yh-business-chat-lock-note">
-                          This business
-                          chat is
-                          closed.
-                          Replies are
-                          disabled.
-                        </div>
+                        <div className="yh-business-chat-lock-note"><YHUText value={"This business chat is closed. Replies are disabled."} /></div>
                       )}
 
                     <div ref={messagesRef} className="yh-business-chat-messages">
                       {!activeConversation
                         .messages
                         .length ? (
-                        <div className="yh-business-chats-state">
-                          No messages
-                          yet. Write
-                          the first
-                          reply below.
-                        </div>
+                        <div className="yh-business-chats-state"><YHUText value={"No messages yet. Write the first reply below."} /></div>
                       ) : (
                         activeConversation.messages.map(
                           (
@@ -1222,7 +1171,7 @@ export default function BusinessChatsWorkspace({
                       }
                     >
                       <textarea
-                        className="input-field"
+                        className="yhu-member-field"
                         rows="3"
                         maxLength={1600}
                         value={
@@ -1284,7 +1233,7 @@ export default function BusinessChatsWorkspace({
 
                       <button
                         type="submit"
-                        className="btn-primary"
+                        className="yhu-member-primary"
                         disabled={
                           isLocked(
                             activeConversation,
@@ -1295,8 +1244,8 @@ export default function BusinessChatsWorkspace({
                       >
                         {busyId ===
                         `reply:${activeConversation.id}`
-                          ? 'Sending...'
-                          : 'Send Reply'}
+                          ? yhuReviewedCopy("Sending...")
+                          : <YHUStaticCopy value={"Send Reply"} />}
                       </button>
                     </form>
                   </>
@@ -1310,35 +1259,23 @@ export default function BusinessChatsWorkspace({
             <section className="yh-business-chats-card">
               <div className="yh-business-chats-card-head">
                 <div>
-                  <span className="yh-business-chats-kicker">
-                    Blocked Members
-                  </span>
+                  <span className="yh-business-chats-kicker"><YHUText value={"Blocked Members"} /></span>
 
-                  <h2>
-                    Business Chat
-                    safety list
-                  </h2>
+                  <h2><YHUText value={"Business Chat safety list"} /></h2>
                 </div>
 
                 <span>
                   {
                     blocks.length
-                  }{' '}
-                  blocked
-                </span>
+                  }{' '}<YHUText value={"blocked"} /></span>
               </div>
 
               {blocksLoading ? (
                 <div className="yh-business-chats-state">
-                  Loading blocked
-                  members...
+                  <YHUText value={"Loading blocked members..."} />
                 </div>
               ) : !blocks.length ? (
-                <div className="yh-business-chats-state">
-                  No blocked
-                  business chat
-                  members.
-                </div>
+                <div className="yh-business-chats-state"><YHUText value={"No blocked business chat members."} /></div>
               ) : (
                 <div className="yh-business-chat-block-list">
                   {blocks.map(
@@ -1357,12 +1294,11 @@ export default function BusinessChatsWorkspace({
 
                           <small>
                             {block.role ||
-                              'YH Universe member'}
+                              <YHUStaticCopy value={"YH Universe member"} />}
                           </small>
 
                           {block.createdAt && (
-                            <span>
-                              Blocked{' '}
+                            <span><YHUText value={"Blocked"} />{' '}
                               {formatDate(
                                 block.createdAt,
                               )}
@@ -1372,7 +1308,7 @@ export default function BusinessChatsWorkspace({
 
                         <button
                           type="button"
-                          className="btn-secondary"
+                          className="yhu-member-secondary"
                           disabled={
                             Boolean(
                               busyId,
@@ -1386,8 +1322,8 @@ export default function BusinessChatsWorkspace({
                         >
                           {busyId ===
                           `unblock:${block.id}`
-                            ? 'Unblocking...'
-                            : 'Unblock'}
+                            ? <YHUStaticCopy value={"Unblocking..."} />
+                            : <YHUStaticCopy value={"Unblock"} />}
                         </button>
                       </article>
                     ),
@@ -1410,30 +1346,20 @@ export default function BusinessChatsWorkspace({
           onClick={event => { if (event.target === event.currentTarget && !busyRef.current) setDialog(null) }}
         >
           <div className="modal-content yh-business-chat-dialog">
-            <button type="button" className="btn-secondary" aria-label="Close dialog" disabled={Boolean(busyId)} onClick={() => setDialog(null)}>Close</button>
+            <button type="button" className="yhu-member-secondary" aria-label={memberUiCopy("Close dialog")} disabled={Boolean(busyId)} onClick={() => setDialog(null)}><YHUText value={"Close"} /></button>
             {dialog.type ===
             'unblock' ? (
               <>
-                <span className="yh-business-chats-kicker">
-                  Unblock Member
-                </span>
+                <span className="yh-business-chats-kicker"><YHUText value={"Unblock Member"} /></span>
 
-                <h2>
-                  Unblock this
-                  member?
-                </h2>
+                <h2><YHUText value={"Unblock this member?"} /></h2>
 
-                <p>
-                  This will allow
-                  future Business
-                  Chats with this
-                  member again.
-                </p>
+                <p><YHUText value={"This will allow future Business Chats with this member again."} /></p>
 
                 <div className="yh-business-chat-dialog-actions">
                   <button
                     type="button"
-                    className="btn-secondary"
+                    className="yhu-member-secondary"
                     disabled={
                       Boolean(
                         busyId,
@@ -1444,13 +1370,11 @@ export default function BusinessChatsWorkspace({
                         null,
                       )
                     }
-                  >
-                    Cancel
-                  </button>
+                  ><YHUText value={"Cancel"} /></button>
 
                   <button
                     type="button"
-                    className="btn-primary"
+                    className="yhu-member-primary"
                     disabled={
                       Boolean(
                         busyId,
@@ -1459,9 +1383,7 @@ export default function BusinessChatsWorkspace({
                     onClick={() =>
                       void confirmUnblock()
                     }
-                  >
-                    Unblock Member
-                  </button>
+                  ><YHUText value={"Unblock Member"} /></button>
                 </div>
               </>
             ) : (
@@ -1469,43 +1391,41 @@ export default function BusinessChatsWorkspace({
                 <span className="yh-business-chats-kicker">
                   {dialog.action ===
                   'report'
-                    ? 'Safety Report'
+                    ? <YHUStaticCopy value={"Safety Report"} />
                     : dialog.action ===
                         'close'
-                      ? 'Close Thread'
-                      : 'Block Member'}
+                      ? <YHUStaticCopy value={"Close Thread"} />
+                      : <YHUStaticCopy value={"Block Member"} />}
                 </span>
 
                 <h2>
                   {dialog.action ===
                   'report'
-                    ? 'Report this business chat?'
+                    ? <YHUStaticCopy value={"Report this business chat?"} />
                     : dialog.action ===
                         'close'
-                      ? 'Close this business chat?'
-                      : 'Block this member?'}
+                      ? <YHUStaticCopy value={"Close this business chat?"} />
+                      : <YHUStaticCopy value={"Block this member?"} />}
                 </h2>
 
                 <p>
                   {dialog.action ===
                   'report'
-                    ? 'Send this conversation to admin review with a clear reason and optional details.'
+                    ? <YHUStaticCopy value={"Send this conversation to admin review with a clear reason and optional details."} />
                     : dialog.action ===
                         'close'
-                      ? 'Replies will be disabled after closing this thread. This will not add the member to your Blocked Members list.'
-                      : 'This will add the member to your Blocked Members list and disable future Business Chat replies with them.'}
+                      ? <YHUStaticCopy value={"Replies will be disabled after closing this thread. This will not add the member to your Blocked Members list."} />
+                      : <YHUStaticCopy value={"This will add the member to your Blocked Members list and disable future Business Chat replies with them."} />}
                 </p>
 
                 {dialog.action ===
                   'report' && (
                   <>
                     <label>
-                      <span>
-                        Reason
-                      </span>
+                      <span><YHUText value={"Reason"} /></span>
 
                       <input
-                        className="input-field"
+                        className="yhu-member-field"
                         maxLength={140}
                         value={
                           reportReason
@@ -1523,12 +1443,10 @@ export default function BusinessChatsWorkspace({
                     </label>
 
                     <label>
-                      <span>
-                        Details
-                      </span>
+                      <span><YHUText value={"Details"} /></span>
 
                       <textarea
-                        className="input-field"
+                        className="yhu-member-field"
                         rows="4"
                         maxLength={900}
                         value={
@@ -1552,7 +1470,7 @@ export default function BusinessChatsWorkspace({
                 <div className="yh-business-chat-dialog-actions">
                   <button
                     type="button"
-                    className="btn-secondary"
+                    className="yhu-member-secondary"
                     disabled={
                       Boolean(
                         busyId,
@@ -1563,13 +1481,11 @@ export default function BusinessChatsWorkspace({
                         null,
                       )
                     }
-                  >
-                    Cancel
-                  </button>
+                  ><YHUText value={"Cancel"} /></button>
 
                   <button
                     type="button"
-                    className="btn-primary"
+                    className="yhu-member-primary"
                     disabled={
                       Boolean(
                         busyId,
@@ -1581,11 +1497,11 @@ export default function BusinessChatsWorkspace({
                   >
                     {dialog.action ===
                     'report'
-                      ? 'Submit Report'
+                      ? <YHUStaticCopy value={"Submit Report"} />
                       : dialog.action ===
                           'close'
-                        ? 'Close Chat'
-                        : 'Block Member'}
+                        ? <YHUStaticCopy value={"Close Chat"} />
+                        : <YHUStaticCopy value={"Block Member"} />}
                   </button>
                 </div>
               </>

@@ -1,11 +1,15 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
 import {
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  startTransition,
 } from 'react'
-import { apiFetch } from '../../services/api/apiClient'
+import '../../services/api/apiClient'
 import './FederationCommandWorkspace.css'
 import FederationCommandStrategicParity from './FederationCommandStrategicParity'
 
@@ -101,20 +105,6 @@ function normalizeStatus(value = '') {
   return clean(value)
     .toLowerCase()
     .replace(/[\s-]+/g, '_')
-}
-
-function isOpenStatus(value = '') {
-  return ![
-    'completed',
-    'closed',
-    'cancelled',
-    'canceled',
-    'rejected',
-    'expired',
-    'failed',
-  ].includes(
-    normalizeStatus(value),
-  )
 }
 
 function operationPhase(value = '') {
@@ -849,7 +839,7 @@ function isFederationStrategicHandoffStatusV3(value = "") {
   ].includes(normalizeStatus(value));
 }
 
-function getFederationCouncilGovernanceSnapshotV3(signals = {}, operations = [], state = {}) {
+function getFederationCouncilGovernanceSnapshotV3(signals = {}, operations = []) {
   const activeProposals = operations.filter((operation) => {
     return (
       operation.kind === "Deal Room" &&
@@ -1026,11 +1016,12 @@ function getFederationRegionalStrategySnapshotV3(signals = {}, operations = [], 
 
 export default function FederationCommandWorkspace({
   refreshVersion = 0,
-  onDataChanged,
   onToast,
   onWorkspaceOpen,
   requestCommandData,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const [
     state,
     setState,
@@ -1063,6 +1054,8 @@ export default function FederationCommandWorkspace({
     setError,
   ] = useState('')
 
+  const [partialWarning, setPartialWarning] = useState('')
+
   const [
     operationFilter,
     setOperationFilter,
@@ -1085,6 +1078,7 @@ export default function FederationCommandWorkspace({
         }
 
         setError('')
+        setPartialWarning('')
 
         try {
           const { me, settled } = await requestCommandData()
@@ -1092,11 +1086,7 @@ export default function FederationCommandWorkspace({
 
           const approved =
             me?.canEnterFederation ===
-              true ||
-            clean(
-              me?.applicationStatus,
-            ).toLowerCase() ===
-              'approved'
+              true
 
           const member =
             me?.member &&
@@ -1136,6 +1126,36 @@ export default function FederationCommandWorkspace({
             })
 
             return
+          }
+
+          const failedSections = settled
+            .map((entry, index) =>
+              entry?.status === 'rejected'
+                ? [
+                    'Directory',
+                    'Command',
+                    'Referrals',
+                    'Deal Rooms',
+                    'Influence',
+                    'Opportunities',
+                    'Requests',
+                  ][index]
+                : null
+            )
+            .filter(Boolean)
+
+          if (failedSections.includes('Command')) {
+            throw Error(
+              'Federation Command data could not be verified. Retry Command.'
+            )
+          }
+
+          if (failedSections.length) {
+            setPartialWarning(
+              'Some Federation sections could not refresh: ' +
+              failedSections.join(', ') +
+              '. Refresh to retry.'
+            )
           }
 
           /* Shared Federation results supplied above. */
@@ -1262,7 +1282,7 @@ export default function FederationCommandWorkspace({
     )
 
   useEffect(() => {
-    void loadCommand(refreshVersion > 0)
+    startTransition(() => { void loadCommand(refreshVersion > 0) })
   }, [loadCommand, refreshVersion])
 
   const influenceProfile =
@@ -1274,11 +1294,10 @@ export default function FederationCommandWorkspace({
       ? state.influence.profile
       : {}
 
-  const influenceEvents =
-    safeArray(
-      state.influence
-        ?.events,
-    )
+  const influenceEvents = useMemo(
+    () => safeArray(state.influence?.events),
+    [state.influence?.events],
+  )
 
   const totalInfluence =
     Math.max(
@@ -1584,11 +1603,8 @@ export default function FederationCommandWorkspace({
 
   if (loading) {
     return (
-      <section className="yh-dashboard-react-workspace yh-federation-command-react-workspace">
-        <div className="yh-federation-command-state">
-          Loading Federation
-          Command...
-        </div>
+      <section className="yh-dashboard-react-workspace yh-federation-command-react-workspace yhu-fed-workspace-loading">
+        <UniverseLoading title="Loading Federation Command..." embedded />
       </section>
     )
   }
@@ -1614,9 +1630,7 @@ export default function FederationCommandWorkspace({
                 true,
               )
             }
-          >
-            Retry
-          </button>
+          ><YHUText value={"Retry"} /></button>
         </div>
       </section>
     )
@@ -1626,14 +1640,9 @@ export default function FederationCommandWorkspace({
     return (
       <section className="yh-dashboard-react-workspace yh-federation-command-react-workspace">
         <div className="yh-federation-command-state">
-          <span className="yh-federation-command-kicker">
-            Federation Command
-          </span>
+          <span className="yh-federation-command-kicker"><YHUText value={"Federation Command"} /></span>
 
-          <h1>
-            Federation approval
-            required
-          </h1>
+          <h1><YHUText value={"Federation approval required"} /></h1>
 
           <p>
             Strategic Command
@@ -1654,11 +1663,22 @@ export default function FederationCommandWorkspace({
     >
       <div className="yh-federation-command-scroll">
         <div className="yh-federation-command-shell">
+          {partialWarning && (
+            <div
+              className="yh-federation-command-state is-error"
+              role="alert"
+            >
+              {partialWarning}
+              <button
+                type="button"
+                onClick={() => void loadCommand(true)}
+              ><YHUText value={"Retry"} /></button>
+            </div>
+          )}
+
           <header className="yh-federation-command-hero">
             <div className="yh-federation-command-hero-copy">
-              <span className="yh-federation-command-kicker">
-                Federation Command
-              </span>
+              <span className="yh-federation-command-kicker"><YHUText value={"Federation Command"} /></span>
 
               <h1>
                 Your strategic
@@ -1687,9 +1707,7 @@ export default function FederationCommandWorkspace({
                       'federation-deal-rooms',
                     )
                   }
-                >
-                  Open Deal Rooms
-                </button>
+                ><YHUText value={"Open Deal Rooms"} /></button>
 
                 <button
                   type="button"
@@ -1699,9 +1717,7 @@ export default function FederationCommandWorkspace({
                       'federation-connect',
                     )
                   }
-                >
-                  Request Connection
-                </button>
+                ><YHUText value={"Request Connection"} /></button>
 
                 <button
                   type="button"
@@ -1716,8 +1732,8 @@ export default function FederationCommandWorkspace({
                   }
                 >
                   {refreshing
-                    ? 'Refreshing...'
-                    : 'Refresh'}
+                    ? yhuReviewedCopy("Refreshing...")
+                    : yhuReviewedCopy("Refresh")}
                 </button>
               </div>
             </div>
@@ -1725,10 +1741,7 @@ export default function FederationCommandWorkspace({
             <aside className="yh-federation-strategic-profile">
               <div className="yh-federation-strategic-profile-head">
                 <div>
-                  <small>
-                    Strategic
-                    Profile
-                  </small>
+                  <small><YHUText value={"Strategic Profile"} /></small>
 
                   <strong>
                     {
@@ -1746,9 +1759,7 @@ export default function FederationCommandWorkspace({
 
               <div className="yh-federation-strategic-profile-grid">
                 <span>
-                  <small>
-                    Home Region
-                  </small>
+                  <small><YHUText value={"Home Region"} /></small>
 
                   <b>
                     {homeRegion}
@@ -1756,10 +1767,7 @@ export default function FederationCommandWorkspace({
                 </span>
 
                 <span>
-                  <small>
-                    Active
-                    Operations
-                  </small>
+                  <small><YHUText value={"Active Operations"} /></small>
 
                   <b>
                     {
@@ -1769,10 +1777,7 @@ export default function FederationCommandWorkspace({
                 </span>
 
                 <span>
-                  <small>
-                    Strategic
-                    Alerts
-                  </small>
+                  <small><YHUText value={"Strategic Alerts"} /></small>
 
                   <b>
                     {
@@ -1782,10 +1787,7 @@ export default function FederationCommandWorkspace({
                 </span>
 
                 <span>
-                  <small>
-                    Total
-                    Influence
-                  </small>
+                  <small><YHUText value={"Total Influence"} /></small>
 
                   <b>
                     {totalInfluence.toLocaleString()}
@@ -1797,9 +1799,7 @@ export default function FederationCommandWorkspace({
 
           <section className="yh-federation-command-metrics">
             <article>
-              <small>
-                Approved Members
-              </small>
+              <small><YHUText value={"Approved Members"} /></small>
 
               <strong>
                 {state.members.length.toLocaleString()}
@@ -1812,9 +1812,7 @@ export default function FederationCommandWorkspace({
             </article>
 
             <article>
-              <small>
-                Active Operations
-              </small>
+              <small><YHUText value={"Active Operations"} /></small>
 
               <strong>
                 {activeOperations.length.toLocaleString()}
@@ -1827,9 +1825,7 @@ export default function FederationCommandWorkspace({
             </article>
 
             <article>
-              <small>
-                Strategic Alerts
-              </small>
+              <small><YHUText value={"Strategic Alerts"} /></small>
 
               <strong>
                 {strategicAlerts.toLocaleString()}
@@ -1883,9 +1879,7 @@ export default function FederationCommandWorkspace({
                       'federation-deal-rooms',
                     )
                   }
-                >
-                  Open Deal Rooms
-                </button>
+                ><YHUText value={"Open Deal Rooms"} /></button>
               </div>
 
               {primaryOperation ? (
@@ -1943,8 +1937,7 @@ export default function FederationCommandWorkspace({
               ) : (
                 <div className="yh-federation-command-empty">
                   <strong>
-                    No active
-                    operation yet.
+                    <YHUText value={"No active operation yet."} />
                   </strong>
 
                   <span>
@@ -1979,9 +1972,7 @@ export default function FederationCommandWorkspace({
                       'federation-directory',
                     )
                   }
-                >
-                  Open Directory
-                </button>
+                ><YHUText value={"Open Directory"} /></button>
               </div>
 
               <p>{regional.status}</p>
@@ -1990,13 +1981,13 @@ export default function FederationCommandWorkspace({
                   <button type="button" key={region.label}
                     className={region.isHome ? 'is-home' : ''}
                     onClick={() => onWorkspaceOpen?.('federation-directory')}>
-                    <small>{region.isHome ? 'Home Region' : 'Active Network'}</small>
+                    <small>{region.isHome ? yhuReviewedCopy("Home Region") : 'Active Network'}</small>
                     <strong>{region.label}</strong>
                     <span>{region.members} members • {region.operations} operations • {region.diplomacy} diplomacy • {region.concerns} concerns</span>
                   </button>
                 ))}
                 {!regional.regions.length && (
-                  <div className="yh-federation-command-empty">No regional signal</div>
+                  <div className="yh-federation-command-empty"><YHUText value={"No regional signal"} /></div>
                 )}
                 {regional.relationships.map(link => (
                   <div key={link.from + ':' + link.to}>
@@ -2042,9 +2033,7 @@ export default function FederationCommandWorkspace({
               </article>
 
               <article>
-                <small>
-                  Active
-                </small>
+                <small><YHUText value={"Active"} /></small>
 
                 <strong>
                   {
@@ -2070,9 +2059,7 @@ export default function FederationCommandWorkspace({
               </article>
 
               <article>
-                <small>
-                  In Review
-                </small>
+                <small><YHUText value={"In Review"} /></small>
 
                 <strong>
                   {
@@ -2170,9 +2157,7 @@ export default function FederationCommandWorkspace({
 
                         <div className="yh-federation-operation-meta">
                           <span>
-                            <small>
-                              Region
-                            </small>
+                            <small><YHUText value={"Region"} /></small>
 
                             <strong>
                               {
@@ -2231,9 +2216,7 @@ export default function FederationCommandWorkspace({
               ) : (
                 <div className="yh-federation-command-empty">
                   <strong>
-                    No operations
-                    match this
-                    filter.
+                    <YHUText value={"No operations match this filter."} />
                   </strong>
 
                   <span>
@@ -2265,10 +2248,7 @@ export default function FederationCommandWorkspace({
             <section className="yh-federation-command-card">
               <div className="yh-federation-command-card-head">
                 <div>
-                  <span>
-                    Influence
-                    Framework
-                  </span>
+                  <span><YHUText value={"Influence Framework"} /></span>
 
                   <h2>
                     Strategic
@@ -2280,7 +2260,7 @@ export default function FederationCommandWorkspace({
                 <span className="yh-federation-status-chip">
                   {state.influence
                     ? 'Live Status'
-                    : 'Syncing Ledger'}
+                    : yhuReviewedCopy("Syncing Ledger")}
                 </span>
               </div>
 
@@ -2394,9 +2374,7 @@ export default function FederationCommandWorkspace({
                 Operations Lane
               </span>
 
-              <strong>
-                Deal Rooms
-              </strong>
+              <strong><YHUText value={"Deal Rooms"} /></strong>
 
               <small>
                 Review
@@ -2419,9 +2397,7 @@ export default function FederationCommandWorkspace({
                 Diplomacy Lane
               </span>
 
-              <strong>
-                Strategic Connect
-              </strong>
+              <strong><YHUText value={"Strategic Connect"} /></strong>
 
               <small>
                 Request controlled
@@ -2569,16 +2545,12 @@ export default function FederationCommandWorkspace({
                   </span>
 
                   <strong>
-                    {totalInfluence.toLocaleString()}{' '}
-                    total
-                  </strong>
+                    {totalInfluence.toLocaleString()}{' '}<YHUText value={"total"} /></strong>
 
                   <small>
                     {weeklyInfluence.toLocaleString()}{' '}
                     this week •{' '}
-                    {influenceEventCount.toLocaleString()}{' '}
-                    verified events
-                  </small>
+                    {influenceEventCount.toLocaleString()}{' '}<YHUText value={"verified events"} /></small>
                 </article>
 
                 <article>
@@ -2591,9 +2563,7 @@ export default function FederationCommandWorkspace({
                   </strong>
 
                   <small>
-                    No council role
-                    or authority
-                    assigned
+                    <YHUText value={"No council role or authority assigned"} />
                   </small>
                 </article>
 
@@ -2605,7 +2575,7 @@ export default function FederationCommandWorkspace({
                   <strong>
                     {countries.length
                       ? 'Network visible'
-                      : 'Not established'}
+                      : yhuReviewedCopy("Not established")}
                   </strong>
 
                   <small>
@@ -2622,9 +2592,7 @@ export default function FederationCommandWorkspace({
                     Command Access
                   </span>
 
-                  <strong>
-                    Active
-                  </strong>
+                  <strong><YHUText value={"Active"} /></strong>
 
                   <small>
                     Approved
@@ -2650,9 +2618,7 @@ export default function FederationCommandWorkspace({
                 </h2>
               </div>
 
-              <span className="yh-federation-status-chip">
-                Authority Unwired
-              </span>
+              <span className="yh-federation-status-chip"><YHUText value={"Authority Unwired"} /></span>
             </div>
 
             <div className="yh-federation-framework-grid">
@@ -2662,9 +2628,7 @@ export default function FederationCommandWorkspace({
                   Authority
                 </small>
 
-                <strong>
-                  Not active
-                </strong>
+                <strong><YHUText value={"Not active"} /></strong>
 
                 <p>
                   No proposal vote,
@@ -2677,9 +2641,7 @@ export default function FederationCommandWorkspace({
               </article>
 
               <article>
-                <small>
-                  Diplomacy Signals
-                </small>
+                <small><YHUText value={"Diplomacy Signals"} /></small>
 
                 <strong>
                   {state.requests.length +
@@ -2704,9 +2666,7 @@ export default function FederationCommandWorkspace({
                 <strong>
                   {
                     countries.length
-                  }{' '}
-                  countries
-                </strong>
+                  }{' '}<YHUText value={"countries"} /></strong>
 
                 <p>
                   Derived from

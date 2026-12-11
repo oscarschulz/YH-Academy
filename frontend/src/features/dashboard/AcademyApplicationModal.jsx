@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import ApplicationQuestionProgress from "../../app/ApplicationQuestionProgress.jsx"
+import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import { useEffect, useState } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import {
   DASHBOARD_ACCESS_CACHE_KEYS,
@@ -98,15 +101,14 @@ export default function AcademyApplicationModal({
   onSubmitted,
   onToast,
 }) {
+  const memberUiCopy = useUiCopy()
+
   const [form, setForm] = useState(createInitialForm)
   const [step, setStep] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
-  const identity = useMemo(
-    () => getApplicantIdentity(),
-    [open],
-  )
+  const identity = getApplicantIdentity()
 
   const steps = [
     {
@@ -504,7 +506,7 @@ export default function AcademyApplicationModal({
           id="close-academy-apply"
           type="button"
           className="yh-dashboard-division-apply-close"
-          aria-label="Close Academy application"
+          aria-label={memberUiCopy("Close Academy application")}
           disabled={submitting}
           onClick={onClose}
         >
@@ -522,14 +524,9 @@ export default function AcademyApplicationModal({
               aria-hidden="true"
             />
 
-            <strong className="yh-division-application-submit-title">
-              Submitting your application for review.
-            </strong>
+            <strong className="yh-division-application-submit-title"><YHUText value={"Submitting your application for review."} /></strong>
 
-            <p className="yh-division-application-submit-copy">
-              Please wait while your application is securely
-              sent for admin review.
-            </p>
+            <p className="yh-division-application-submit-copy"><YHUText value={"Please wait while your application is securely sent for admin review."} /></p>
           </div>
         ) : submitted ? (
           <div
@@ -559,28 +556,15 @@ export default function AcademyApplicationModal({
                 color: 'var(--neon-blue)',
                 marginTop: '1rem',
               }}
-            >
-              Application Submitted for Review
-            </h2>
+            ><YHUText value={"Application Submitted for Review"} /></h2>
 
             <p
               id="ai-verdict-desc"
               className="subtitle mb-large"
-            >
-              Your Academy membership application is now
-              pending manual admin review.
-              <br />
-              <br />
-              You will get an answer within the next 24
-              hours, check your email for updates.
-              <br />
-              <br />
-              Once approved, you will be able to enter the
-              Academy community.
-              <br />
-              <br />
-              Roadmap access will remain separate.
-            </p>
+            ><YHUText value={"Your Academy membership application is now pending manual admin review."} /><br />
+              <br /><YHUText value={"You will get an answer within the next 24 hours, check your email for updates."} /><br />
+              <br /><YHUText value={"Once approved, you will be able to enter the Academy community."} /><br />
+              <br /><YHUText value={"Roadmap access will remain separate."} /></p>
 
             <button
               type="button"
@@ -590,9 +574,7 @@ export default function AcademyApplicationModal({
                 fontSize: '1.1rem',
               }}
               onClick={onClose}
-            >
-              Close ➔
-            </button>
+            ><YHUText value={"Close ➔"} /></button>
           </div>
         ) : (
           <div id="ai-form-phase">
@@ -600,15 +582,11 @@ export default function AcademyApplicationModal({
               <h2
                 id="yh-dashboard-academy-apply-title"
                 className="yh-title-small yh-dashboard-academy-apply-title-clean"
-                aria-label="Academy Application"
+                aria-label={memberUiCopy("Academy Application")}
               />
 
               <p className="yh-subtitle-small">
-                Complete the Academy application below.
-                Core identity details are pulled from the
-                registration flow when available, and
-                submission will send your application for
-                manual admin review.
+                <YHUStaticCopy value={"Complete the Academy application below.\n                Core identity details are pulled from the\n                registration flow when available, and\n                submission will send your application for\n                manual admin review."} />
               </p>
             </div>
 
@@ -635,13 +613,7 @@ export default function AcademyApplicationModal({
             >
               <div className="yh-one-question-head">
                 <div className="yh-one-question-meta">
-                  <span>
-                    Question {step + 1}
-                  </span>
-
-                  <span>
-                    {step + 1} of {steps.length}
-                  </span>
+                  <ApplicationQuestionProgress current={step + 1} total={steps.length} />
                 </div>
 
                 <div className="yh-one-question-title">
@@ -738,18 +710,14 @@ export default function AcademyApplicationModal({
                       : 'false'
                   }
                   onClick={back}
-                >
-                  ← Back
-                </button>
+                ><YHUText value={"← Back"} /></button>
 
                 {!isFinal && (
                   <button
                     type="button"
                     className="btn-primary yh-one-question-next"
                     onClick={next}
-                  >
-                    Continue ➔
-                  </button>
+                  ><YHUText value={"Continue ➔"} /></button>
                 )}
               </div>
 
@@ -762,9 +730,7 @@ export default function AcademyApplicationModal({
                     padding: 12,
                     fontSize: '1.1rem',
                   }}
-                >
-                  Submit Academy Application ➔
-                </button>
+                ><YHUText value={"Submit Academy Application ➔"} /></button>
               )}
             </form>
           </div>

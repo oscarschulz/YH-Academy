@@ -1,6 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { useWebLanguage } from "../../app/webLanguage"
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import { startTransition, useCallback, useEffect, useRef, useState } from 'react'
+import { useRouteScopedBoolean } from '../../hooks/useRouteScopedBoolean'
 import { fetchAcademyAccess } from '../dashboard/dashboardAccess'
 import './AcademyShell.css'
+import UniverseLoading from '../../app/UniverseLoading'
 import { ACADEMY_NAVIGATION } from './academyNavigation'
 import { createPortal } from 'react-dom'
 import { apiFetch } from '../../services/api/apiClient'
@@ -165,7 +170,7 @@ function readAcademyRoadmapBadge() {
 
     locked =
       localStorage.getItem('yh_academy_roadmap_locked_v1') === 'true'
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
   const membershipStatus = String(
     membership.applicationStatus || ''
@@ -222,7 +227,11 @@ const YH_COACH_LEARN_FROM = [
 
 const YH_COACH_STORAGE = 'yh_academy_ai_coach_learn_from_v1'
 
-function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
+export function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const { code: replyLocale } = useWebLanguage()
+  const coachUi = useUiCopy()
   const [history, setHistory] = useState([])
   const [draft, setDraft] = useState('')
   const [loading, setLoading] = useState(false)
@@ -284,8 +293,10 @@ function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
     if (!open) return undefined
     let active = true
 
-    setBadgeChecking(true)
-    setBadgeGate(false)
+    startTransition(() => {
+      setBadgeChecking(true)
+      setBadgeGate(false)
+    })
 
     apiFetch('/api/payments/academy/learn-from-access', { method: 'GET' })
       .then(result => {
@@ -296,7 +307,7 @@ function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
         let stored = ''
         try {
           stored = localStorage.getItem(YH_COACH_STORAGE) || ''
-        } catch {}
+        } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
         setLearnFrom(
           allowed && YH_COACH_LEARN_FROM.some(([key]) => key === stored)
@@ -313,8 +324,10 @@ function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
         if (active) setBadgeChecking(false)
       })
 
-    setLoading(true)
-    setError('')
+    startTransition(() => {
+      setLoading(true)
+      setError('')
+    })
 
     apiFetch('/api/academy/assistant/messages?conversationId=coach_main', {
       method: 'GET',
@@ -349,7 +362,7 @@ function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
     try {
       if (key) localStorage.setItem(YH_COACH_STORAGE, key)
       else localStorage.removeItem(YH_COACH_STORAGE)
-    } catch {}
+    } catch { /* Optional browser storage unavailable; continue without persistence. */ }
   }
 
   const send = async (value = draft) => {
@@ -378,6 +391,7 @@ function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
         method: 'POST',
         body: JSON.stringify({
           conversationId: 'coach_main',
+          replyLocale,
           message,
           contextHint: learnFrom
             ? 'academy_modal_learn_from_' + learnFrom
@@ -437,7 +451,7 @@ function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
                 id="academy-ai-coach-rect-kicker"
                 className="academy-ai-coach-rect-kicker"
               >
-                Academy Assistant
+                <YHUText value={"Academy Assistant"} />
               </div>
             </div>
           </div>
@@ -445,7 +459,7 @@ function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
           <button
             type="button"
             className="academy-ai-coach-rect-close"
-            aria-label="Close AI Coach"
+            aria-label={coachUi("Close AI Coach")}
             disabled={sending}
             onClick={onClose}
           >
@@ -456,16 +470,14 @@ function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
         <div className="academy-ai-coach-rect-prompts">
           <details className="academy-ai-coach-rect-quick-menu">
             <summary className="academy-ai-coach-rect-quick-trigger">
-              AI Coach Actions <span>⌄</span>
+              <YHUText value={"AI Coach Actions"} /> <span>⌄</span>
             </summary>
 
             <div className="academy-ai-coach-rect-quick-panel">
-              <div className="academy-ai-coach-rect-quick-section-label">
-                Learn from
-              </div>
+              <div className="academy-ai-coach-rect-quick-section-label"><YHUText value={"Learn from"} /></div>
 
               <div className="academy-ai-coach-rect-learn-wrap">
-                <label>Learn from</label>
+                <label><YHUText value={"Learn from"} /></label>
                 <details
                   className={
                     'academy-ai-coach-learn-menu' +
@@ -530,14 +542,14 @@ function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
         <div className="academy-ai-coach-rect-history hide-scrollbar" aria-live="polite">
           {loading && (
             <div className="academy-ai-coach-rect-loading">
-              Loading AI Coach...
+              <YHUText value={"Loading AI Coach..."} />
             </div>
           )}
 
           {!loading && !history.length && !error && (
             <div className="academy-ai-coach-rect-empty">
-              <strong>Ask your AI Coach anything about execution.</strong>
-              <span>Your conversation will appear here.</span>
+              <strong><YHUText value={"Ask your AI Coach anything about execution."} /></strong>
+              <span><YHUText value={"Your conversation will appear here."} /></span>
             </div>
           )}
 
@@ -568,9 +580,9 @@ function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
 
                 <div className="academy-ai-coach-rect-bubble-main">
                   <div className="academy-ai-coach-rect-bubble-meta">
-                    <strong>{user ? 'You' : 'AI Coach'}</strong>
+                    <strong>{coachUi(user ? 'You' : 'AI Coach')}</strong>
                   </div>
-                  <div className="academy-ai-coach-rect-bubble-text">
+                  <div className="academy-ai-coach-rect-bubble-text" dir="auto">
                     {value}
                   </div>
                 </div>
@@ -580,13 +592,13 @@ function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
 
           {sending && (
             <div className="academy-ai-coach-rect-loading">
-              AI Coach is thinking...
+              <YHUText value={"AI Coach is thinking..."} />
             </div>
           )}
 
           {error && (
             <div className="academy-ai-coach-rect-error" role="alert">
-              {error}
+              {coachUi(error)}
             </div>
           )}
         </div>
@@ -602,7 +614,7 @@ function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
             ref={messageInput}
             rows={1}
             value={draft}
-            placeholder="Message AI Coach..."
+            placeholder={coachUi("Message AI Coach...")} dir="auto"
             disabled={sending}
             onChange={event => setDraft(event.target.value)}
             onKeyDown={event => {
@@ -615,7 +627,7 @@ function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
           <button
             type="submit"
             disabled={sending || !draft.trim()}
-            aria-label="Send AI Coach message"
+            aria-label={coachUi("Send AI Coach message")}
           >
             ➤
           </button>
@@ -627,28 +639,26 @@ function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
               <button
                 type="button"
                 className="academy-ai-coach-learn-pay-close"
-                aria-label="Close payment modal"
+                aria-label={yhuReviewedCopy("Close payment modal")}
                 onClick={() => setBadgeGate(false)}
               >
                 ✕
               </button>
               <div className="academy-ai-coach-learn-pay-kicker">
-                Academy / YHA Benefit
+                <YHUText value="Academy / YHA Benefit" />
               </div>
-              <h3>Unlock with the YHA Badge</h3>
+              <h3><YHUText value="Unlock with the YHA Badge" /></h3>
               <p>
-                Subscribe to the Academy Verification Badge to unlock
-                mentor mode and access the full Learn From list inside
-                the Academy AI Coach.
+                <YHUText value="Subscribe to the Academy Verification Badge to unlock mentor mode and access the full Learn From list inside the Academy AI Coach." />
               </p>
               <div className="academy-ai-coach-learn-pay-options">
                 <button type="button" onClick={() => { setBadgeGate(false); onBadgeCheckout?.() }}>
-                  <strong>Avail YHA Badge</strong>
-                  <span>Open existing subscription and badge checkout.</span>
+                  <strong><YHUText value="Avail YHA Badge" /></strong>
+                  <span><YHUText value="Open existing subscription and badge checkout." /></span>
                 </button>
               </div>
               <div className="academy-ai-coach-learn-pay-status">
-                Active YHA Academy Verified Badge is required for Learn From mode.
+                <YHUText value="Active YHA Academy Verified Badge is required for Learn From mode." />
               </div>
             </div>
           </div>
@@ -659,127 +669,16 @@ function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
   )
 }
 
-export function AcademyLoadingScreen({
-  text = 'Loading Academy…',
-  embedded = false,
-}) {
-  return (
-    <div role="status" aria-live="polite" style={{
-      width: '100%',
-      minHeight: embedded ? '100%' : '100dvh',
-      display: 'grid',
-      placeItems: 'center',
-      padding: 24,
-      background: 'radial-gradient(ellipse at center, #102b48 0%, #071629 55%, #050f1d 100%)',
-      color: '#eef4ff',
-      fontFamily: 'Poppins, sans-serif',
-    }}>
-      <div style={{
-        width: 'min(300px, 86vw)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        textAlign: 'center',
-      }}>
-        <div style={{
-          width: 68,
-          height: 68,
-          display: 'grid',
-          placeItems: 'center',
-          borderRadius: 19,
-          border: '1px solid rgba(103,232,249,.25)',
-          background: 'rgba(18,47,75,.65)',
-          boxShadow: '0 0 30px rgba(56,189,248,.12)',
-        }}>
-          <img
-            src="/images/newlogojpg.jpg"
-            alt="Young Hustlers"
-            width={48}
-            height={48}
-            style={{
-              display: 'block',
-              width: 48,
-              height: 48,
-              maxWidth: 48,
-              maxHeight: 48,
-              objectFit: 'contain',
-            }}
-          />
-        </div>
-
-        <strong style={{
-          marginTop: 17,
-          fontSize: 11,
-          fontWeight: 800,
-          letterSpacing: '.16em',
-          color: '#b5e8fa',
-        }}>
-          THE ACADEMY
-        </strong>
-
-        {embedded && (
-          <span style={{
-            marginTop: 8,
-            fontSize: 12,
-            color: '#dcefff',
-          }}>
-            Preparing Academy section
-          </span>
-        )}
-
-        <p style={{
-          margin: '10px 0 18px',
-          color: '#dcefff',
-          fontSize: 13,
-        }}>
-          {text}
-        </p>
-
-        <svg
-          viewBox="0 0 300 4"
-          width="300"
-          height="4"
-          role="progressbar"
-          aria-label="Loading Academy"
-          aria-valuetext="Loading"
-          style={{
-            display: 'block',
-            width: '100%',
-            height: 4,
-            overflow: 'hidden',
-          }}
-        >
-          <defs>
-            <linearGradient id="academy-loader-gradient"
-              x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#2563eb" />
-              <stop offset="55%" stopColor="#67e8f9" />
-              <stop offset="100%" stopColor="#38bdf8" />
-            </linearGradient>
-          </defs>
-
-          <rect width="300" height="4" rx="2" fill="#24425e" />
-
-          <rect x="-100" width="100" height="4" rx="2"
-            fill="url(#academy-loader-gradient)">
-            <animate attributeName="x"
-              from="-100" to="300" dur="1.2s"
-              repeatCount="indefinite" />
-          </rect>
-        </svg>
-      </div>
-    </div>
-  )
+export function AcademyLoadingScreen({ text = 'Loading Academy.', embedded = false }) {
+  return <UniverseLoading title="Loading Academy" description={text} embedded={embedded} />
 }
 
 export default function AcademyShell({
   activeKey, onNavigate, onBack, onProfileOpen, onToast, children
 }) {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [coachOpen, setCoachOpen] = useState(false)
-  const [yhaCheckoutOpen, setYhaCheckoutOpen] = useState(false)
-  const coachOpening = useRef(false)
-  const closeCoach = useCallback(() => setCoachOpen(false), [])
+  const memberUiCopy = useUiCopy()
+
+  const [menuOpen, setMenuOpen] = useRouteScopedBoolean(activeKey)
   const [academyHome, setAcademyHome] =
     useState(readAcademyShellHome)
   const [roadmapBadge, setRoadmapBadge] =
@@ -799,7 +698,7 @@ export default function AcademyShell({
           'Hustler'
 
         setMemberName(String(name).trim() || 'Hustler')
-      } catch {}
+      } catch { /* Optional browser storage unavailable; continue without persistence. */ }
     }
 
     const onStorage = event => {
@@ -824,8 +723,6 @@ export default function AcademyShell({
       window.removeEventListener('focus', syncMemberName)
     }
   }, [])
-
-  useEffect(() => { setMenuOpen(false) }, [activeKey])
 
   useEffect(() => {
     let mounted = true
@@ -900,7 +797,7 @@ export default function AcademyShell({
             ? 'academy-ui-icon academy-ui-icon-mobile'
             : 'academy-ui-icon academy-ui-icon-sidebar'}
         />
-        {mobile && <span>{item.label}</span>}
+        {mobile && <span><YHUText value={item.label} /></span>}
       </span>
 
       {/* YHU_ACADEMY_FINAL_VISUAL_PARITY */}
@@ -912,12 +809,12 @@ export default function AcademyShell({
             roadmapBadge.state
           }
         >
-          {roadmapBadge.label}
+          <YHUText value={roadmapBadge.label} />
         </span>
       )}
       {!mobile && (
         <span className="sidebar-text-group">
-          <span className="sidebar-text">{item.label}</span>
+          <span className="sidebar-text"><YHUText value={item.label} /></span>
           {item.key === 'academy-roadmap' && (
             <span
               id="roadmap-tab-state-badge"
@@ -926,7 +823,7 @@ export default function AcademyShell({
                 roadmapBadge.state
               }
             >
-              {roadmapBadge.label}
+              <YHUText value={roadmapBadge.label} />
             </span>
           )}
         </span>
@@ -935,54 +832,11 @@ export default function AcademyShell({
   )
 
   const stats = academyShellStats(academyHome || {})
-  const openCoach = async () => {
-    if (coachOpening.current) return
-    coachOpening.current = true
-
-    try {
-      const [member, badge] = await Promise.allSettled([
-        fetchAcademyAccess(),
-        apiFetch('/api/payments/academy/learn-from-access', { method: 'GET' })
-      ])
-
-      const membership = member.status === 'fulfilled' ? member.value : null
-      const status = String(membership?.applicationStatus || '').toLowerCase()
-
-      /* YHU_PHASE5_COACH_ACCESS_PARITY */
-      let legacyAcademyAccess = false
-      try {
-        legacyAcademyAccess =
-          localStorage.getItem('yh_academy_access') === 'true'
-      } catch {}
-
-      const isMember = membership?.canEnterAcademy === true ||
-        membership?.hasRoadmapAccess === true ||
-        legacyAcademyAccess ||
-        ['approved', 'active'].includes(status)
-
-      const hasBadge =
-        badge.status === 'fulfilled' &&
-        badge.value?.access?.active === true
-
-      if (!isMember && !hasBadge) {
-        onToast?.(
-          'Academy AI Coach is available to active Academy/YHA subscribers only.',
-          'error'
-        )
-        return
-      }
-
-      setCoachOpen(true)
-    } finally {
-      coachOpening.current = false
-    }
-  }
-
   const bottom = [ITEMS[0], ITEMS[1], ITEMS[2], ITEMS[3]]
 
   return (
     <>
-      <nav className="yh-top-nav yhu-academy-native-header" aria-label="Academy header">
+      <nav className="yh-top-nav yhu-academy-native-header" aria-label={memberUiCopy("Academy header")}>
         <div className="nav-brand">
           <div className="academy-mobile-nav-drawer academy-mobile-nav-drawer-top" id="academy-mobile-nav-drawer">
             <button
@@ -991,7 +845,7 @@ export default function AcademyShell({
               id="academy-mobile-nav-toggle"
               aria-expanded={menuOpen}
               aria-controls="academy-mobile-nav-menu"
-              aria-label="Open Academy menu"
+              aria-label={memberUiCopy("Open Academy menu")}
               onClick={() => setMenuOpen(current => !current)}
             >☰</button>
 
@@ -1005,7 +859,7 @@ export default function AcademyShell({
                   type="button"
                   className="academy-mobile-nav-item academy-mobile-nav-item-secondary"
                   onClick={onBack}
-                >← Go back to Universe</button>
+                ><YHUText value={"← Go back to Universe"} /></button>
               </div>
             )}
           </div>
@@ -1019,22 +873,15 @@ export default function AcademyShell({
             type="button"
             className="btn-secondary academy-back-universe-btn academy-top-universe-btn"
             onClick={onBack}
-          >← Go back to Universe</button>
+          ><YHUText value={"← Go back to Universe"} /></button>
         </div>
-        <div className="academy-header-tools" aria-label="Academy navigation">
+        <div className="academy-header-tools" aria-label={memberUiCopy("Academy navigation")}>
           <div className="channel-content hide-scrollbar">
             <div className="academy-sidebar-shell">
               <div className="academy-sidebar-intro">
-                <div className="academy-sidebar-kicker">
-                  The Academy
-                </div>
-                <h3 className="academy-sidebar-title">
-                  Execution Hub
-                </h3>
-                <p className="academy-sidebar-copy">
-                  Switch between roadmap, community, messages, and
-                  live voice without leaving the Academy.
-                </p>
+                <div className="academy-sidebar-kicker"><YHUText value={"The Academy"} /></div>
+                <h3 className="academy-sidebar-title"><YHUText value={"Execution Hub"} /></h3>
+                <p className="academy-sidebar-copy"><YHUText value={"Switch between roadmap, community, messages, and live voice without leaving the Academy."} /></p>
               </div>
 
               <ul className="channel-list academy-channel-list">
@@ -1050,7 +897,7 @@ export default function AcademyShell({
                 ))}
               </ul>
 
-              <AcademyDailyProgress stats={stats}
+              <AcademyDailyProgress stats={stats} onToast={onToast}
                 onMissionOpen={() => onNavigate('academy-roadmap')} />
             </div>
           </div>
@@ -1062,7 +909,7 @@ export default function AcademyShell({
 
         <nav className="academy-mobile-bottom-nav"
         id="academy-mobile-bottom-nav"
-        aria-label="Academy mobile navigation">
+        aria-label={memberUiCopy("Academy mobile navigation")}>
         {bottom.map(item => (
           <button
             key={item.key}
@@ -1081,7 +928,7 @@ export default function AcademyShell({
               />
             </span>
             <span className="academy-mobile-bottom-nav-label">
-              {item.key === 'academy-community' ? 'Feed' : item.label}
+              <YHUText value={item.key === 'academy-community' ? 'Feed' : item.label} />
             </span>
           </button>
         ))}
@@ -1119,7 +966,7 @@ export default function AcademyShell({
               </div>
               <div className="academy-momentum-stat-grid-v96">
                 <div className="academy-momentum-stat-v96">
-                  <span>MISSION</span>
+                  <span><YHUText value={"MISSION"} /></span>
                   <strong>
                     {stats.total
                       ? `${stats.completed}/${stats.total}`
@@ -1127,11 +974,11 @@ export default function AcademyShell({
                   </strong>
                 </div>
                 <div className="academy-momentum-stat-v96">
-                  <span>STREAK</span>
+                  <span><YHUText value={"STREAK"} /></span>
                   <strong>{stats.streak}D</strong>
                 </div>
                 <div className="academy-momentum-stat-v96">
-                  <span>RANK</span>
+                  <span><YHUText value={"RANK"} /></span>
                   <strong>{stats.readiness}</strong>
                 </div>
               </div>
@@ -1160,27 +1007,60 @@ export default function AcademyShell({
             </li>
           </ul>
 
-          <button
-            type="button"
-            className="academy-right-bot-cta academy-single-right-bot academy-right-bot-safe-bounds is-docked academy-ai-coach-bottom-visible"
-            onClick={openCoach}
-            id="academy-right-sidebar-ai-coach"
-            data-yh-single-right-bot="1"
-            aria-label="Open Academy AI Coach"
-          >
-            <span className="academy-right-bot-cta-avatar has-ai-robot-image">
-              <img
-                src="/assets/yh-ai-robot-avatar.png?v=20260529-lower-right-ai-coach-avatar-v2"
-                alt="AI Coach"
-                className="academy-right-bot-cta-avatar-img"
-              />
-            </span>
-            <strong>Ask AI Coach</strong>
-          </button>
         </aside>
       </div>
 
 
+    </>
+  )
+}
+
+
+/* YHU_REACT_ACADEMY_STANDALONE_SHELL_PARITY */
+
+function AcademyCoachLauncher({ onToast }) {
+  const [coachOpen, setCoachOpen] = useState(false)
+  const [yhaCheckoutOpen, setYhaCheckoutOpen] = useState(false)
+  const coachOpening = useRef(false)
+  const closeCoach = useCallback(() => setCoachOpen(false), [])
+
+  const openCoach = async () => {
+    if (coachOpening.current) return
+    coachOpening.current = true
+
+    try {
+      const [member, badge] = await Promise.allSettled([
+        fetchAcademyAccess(),
+        apiFetch('/api/payments/academy/learn-from-access', { method: 'GET' })
+      ])
+
+      const membership = member.status === 'fulfilled' ? member.value : null
+      // Server membership state is the access authority.
+      // A legacy flag or Roadmap status cannot grant membership.
+      const isMember = membership?.canEnterAcademy === true
+
+      const hasBadge =
+        badge.status === 'fulfilled' &&
+        badge.value?.access?.active === true
+
+      if (!isMember && !hasBadge) {
+        onToast?.(
+          'Academy AI Coach is available to active Academy/YHA subscribers only.',
+          'error'
+        )
+        return
+      }
+
+      setCoachOpen(true)
+    } finally {
+      coachOpening.current = false
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className="academy-react-progress-link"
+        aria-haspopup="dialog" onClick={openCoach}><YHUText value={"Ask AI Coach"} /></button>
       <AcademyAiCoachRectModal
         open={coachOpen}
         onClose={closeCoach}
@@ -1199,24 +1079,23 @@ export default function AcademyShell({
   )
 }
 
-
-/* YHU_REACT_ACADEMY_STANDALONE_SHELL_PARITY */
-
-function AcademyDailyProgress({ stats, onMissionOpen, loading = false }) {
+function AcademyDailyProgress({ stats, onMissionOpen, onToast, loading = false }) {
   return (
     <details className="academy-header-progress">
-      <summary>Daily Progress</summary>
+      <summary><YHUText value={"Daily Progress"} /></summary>
       <div className="academy-sidebar-progress">
         <div className="academy-sidebar-progress-head">
-          <span>Daily Progress</span>
+          <span><YHUText value={"Daily Progress"} /></span>
           <span id="progress-text">
             {loading ? 'Loading progress…' : `${stats.progress}% Daily Progress`}
           </span>
         </div>
-        <div className="progress-bar-bg">
-          <div className="progress-bar-fill" id="progress-bar-fill"
-            style={{ width: `${stats.progress}%` }} />
+        <div className="academy-daily-progress-meter" role="progressbar"
+          aria-label="Daily Academy progress" aria-valuemin={0} aria-valuemax={100}
+          aria-valuenow={loading ? undefined : stats.progress}>
+          {!loading && <span style={{ width: stats.progress + '%' }} />}
         </div>
+        <AcademyCoachLauncher onToast={onToast} />
         <div className="action-steps-compact" id="blueprint-list">
           {stats.missions.slice(0, 3).map((mission, i) => (
             <button key={mission?.id || i} type="button"
@@ -1234,8 +1113,16 @@ function AcademyDailyProgress({ stats, onMissionOpen, loading = false }) {
   )
 }
 
-export function AcademyStandaloneShell({ sectionId, navigateTo, children }) {
+export function AcademyStandaloneShell({ sectionId, navigateTo, onToast, children }) {
+  const memberUiCopy = useUiCopy()
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [lastSectionId, setLastSectionId] = useState(sectionId)
+
+  if (lastSectionId !== sectionId) {
+    setLastSectionId(sectionId)
+    setMobileMenuOpen(false)
+  }
   const [academyHome, setAcademyHome] = useState(readAcademyShellHome)
   const stats = academyShellStats(academyHome || {})
 
@@ -1257,7 +1144,6 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, children }) {
   }, [])
 
   useEffect(() => {
-    setMobileMenuOpen(false)
     let active = true
     const controller = new AbortController()
     const sync = () => setAcademyHome(readAcademyShellHome())
@@ -1279,7 +1165,7 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, children }) {
         try {
           localStorage.setItem('yh_academy_home', JSON.stringify(result))
           window.dispatchEvent(new Event('yh-academy-home-updated'))
-        } catch {}
+        } catch { /* Optional browser storage unavailable; continue without persistence. */ }
       }).catch(() => {
         if (active) sync()
       })
@@ -1308,6 +1194,12 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, children }) {
     navigateTo(section === 'dashboard' ? '/dashboard' : `/academy/${section}`)
   }
 
+  const liveSection = sectionId === 'voice' || sectionId === 'video'
+  const standaloneNavigation = [...ACADEMY_NAVIGATION, {
+    section: 'video', id: 'nav-video', label: 'Live Video',
+    type: 'video-lobby', icon: '/assets/academy/icons/academy-icon-live-voice-lounge.png',
+  }]
+
   const navItem = (item, location) => {
     const isActive = sectionId === item.section
     const image = <img src={item.icon} alt="" className={`academy-ui-icon academy-ui-icon-${location}`} />
@@ -1325,7 +1217,7 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, children }) {
             }
           }}>
           <div className="sidebar-icon">{image}</div>
-          <span className="sidebar-text-group"><span className="sidebar-text">{item.label}</span></span>
+          <span className="sidebar-text-group"><span className="sidebar-text"><YHUText value={item.label} /></span></span>
         </li>
       )
     }
@@ -1337,7 +1229,7 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, children }) {
           aria-current={isActive ? 'page' : undefined}
           className={`academy-mobile-bottom-nav-item academy-mobile-nav-item${isActive ? ' is-active' : ''}`}>
           <span className="academy-mobile-bottom-nav-icon">{image}</span>
-          <span className="academy-mobile-bottom-nav-label">{item.short}</span>
+          <span className="academy-mobile-bottom-nav-label"><YHUText value={item.short || item.label} /></span>
         </button>
       )
     }
@@ -1346,24 +1238,24 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, children }) {
       <button key={item.id} type="button" onClick={() => open(item.section)}
         data-academy-target={item.id} aria-current={isActive ? 'page' : undefined}
         className={`academy-mobile-nav-item${isActive ? ' is-active' : ''}`}>
-        <span className="academy-mobile-nav-item-main">{image}<span>{item.label}</span></span>
+        <span className="academy-mobile-nav-item-main">{image}<span><YHUText value={item.label} /></span></span>
       </button>
     )
   }
 
   return (
-    <div className="dashboard-layout fade-in yhu-academy-p1" data-yh-react-academy-shell="standalone">
-      <nav className="yh-top-nav yhu-academy-native-header" aria-label="Academy header">
+    <div className="dashboard-layout fade-in yhu-academy-p1" data-yh-react-academy-shell="standalone" data-yhu-live-section={liveSection || undefined}>
+      <nav className="yh-top-nav yhu-academy-native-header" aria-label={memberUiCopy("Academy header")}>
         <div className="nav-brand">
           <div className="academy-mobile-nav-drawer academy-mobile-nav-drawer-top" id="academy-mobile-nav-drawer">
             <button type="button" id="academy-mobile-nav-toggle" className="academy-mobile-nav-toggle"
               aria-expanded={mobileMenuOpen} aria-controls="academy-mobile-nav-menu"
-              aria-label="Open Academy menu" onClick={() => setMobileMenuOpen(value => !value)}>☰</button>
+              aria-label={memberUiCopy("Open Academy menu")} onClick={() => setMobileMenuOpen(value => !value)}>☰</button>
             <div id="academy-mobile-nav-menu" className={`academy-mobile-nav-menu${mobileMenuOpen ? '' : ' hidden-step'}`}>
-              {ACADEMY_NAVIGATION.map(item => navItem(item, 'mobile'))}
+              {standaloneNavigation.map(item => navItem(item, 'mobile'))}
               <div className="academy-mobile-nav-divider" aria-hidden="true" />
               <button type="button" className="academy-mobile-nav-item academy-mobile-nav-item-secondary"
-                onClick={() => open('dashboard')}>← Go back to Universe</button>
+                onClick={() => open('dashboard')}><YHUText value={"← Go back to Universe"} /></button>
             </div>
           </div>
           <img src="/images/newlogojpg.jpg" alt="YH Logo" />
@@ -1371,20 +1263,20 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, children }) {
         </div>
         <div className="nav-actions academy-universe-return-actions">
           <button type="button" className="btn-secondary academy-back-universe-btn academy-top-universe-btn"
-            id="btn-academy-back-universe" onClick={() => open('dashboard')}>← Go back to Universe</button>
+            id="btn-academy-back-universe" onClick={() => open('dashboard')}><YHUText value={"← Go back to Universe"} /></button>
         </div>
-        <div className="academy-header-tools" aria-label="Academy navigation">
+        <div className="academy-header-tools" aria-label={memberUiCopy("Academy navigation")}>
           <div className="channel-content hide-scrollbar">
             <div className="academy-sidebar-shell">
               <div className="academy-sidebar-intro">
-                <div className="academy-sidebar-kicker">The Academy</div>
-                <h3 className="academy-sidebar-title">Execution Hub</h3>
-                <p className="academy-sidebar-copy">Switch between roadmap, community, messages, and live voice without leaving the Academy.</p>
+                <div className="academy-sidebar-kicker"><YHUText value={"The Academy"} /></div>
+                <h3 className="academy-sidebar-title"><YHUText value={"Execution Hub"} /></h3>
+                <p className="academy-sidebar-copy"><YHUText value={"Switch between roadmap, community, messages, and live voice without leaving the Academy."} /></p>
               </div>
               <ul className="channel-list academy-channel-list">
-                {ACADEMY_NAVIGATION.map(item => navItem(item, 'sidebar'))}
+                {standaloneNavigation.map(item => navItem(item, 'sidebar'))}
               </ul>
-              <AcademyDailyProgress stats={stats} loading={academyHome == null}
+              <AcademyDailyProgress stats={stats} onToast={onToast} loading={academyHome == null}
                 onMissionOpen={() => open('roadmap')} />
             </div>
           </div>
@@ -1392,9 +1284,11 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, children }) {
       </nav>
       <div className="dashboard-core" id="academy-wrapper">
 
-        <nav className="academy-mobile-bottom-nav" id="academy-mobile-bottom-nav" aria-label="Academy mobile navigation">
-          {ACADEMY_NAVIGATION.slice(0, 4).map(item => navItem(item, 'bottom'))}
-        </nav>
+        {!liveSection && (
+          <nav className="academy-mobile-bottom-nav" id="academy-mobile-bottom-nav" aria-label={memberUiCopy("Academy mobile navigation")}>
+            {ACADEMY_NAVIGATION.slice(0, 4).map(item => navItem(item, 'bottom'))}
+          </nav>
+        )}
         <main
           className="yh-main-chat hide-scrollbar"
           id={sectionId === 'community' ? 'academy-feed-view' : undefined}

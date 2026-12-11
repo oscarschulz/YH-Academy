@@ -1,3 +1,7 @@
+import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
+import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { apiFetch } from '../../services/api/apiClient'
@@ -37,8 +41,15 @@ function formatSquadHistoryTime(value) {
 export default function DashboardSquad({
   access,
   squadPayload,
+  overviewLoaded,
   onSquadChange,
 }) {
+  const yhuAccountUiCopy = useYhuAccountLabels()
+
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
   const approved = access?.approved === true
 
   const joined =
@@ -554,7 +565,7 @@ export default function DashboardSquad({
           className="yh-game-squad-modal"
           role="dialog"
           aria-modal="true"
-          aria-label="Squad System"
+          aria-label={memberUiCopy("Squad System")}
         >
           <div
             className={
@@ -567,7 +578,7 @@ export default function DashboardSquad({
             <button
               type="button"
               className="yh-game-squad-modal-close"
-              aria-label="Close"
+              aria-label={memberUiCopy("Close")}
               disabled={working}
               onClick={() => setView('')}
             >
@@ -581,24 +592,22 @@ export default function DashboardSquad({
               {view === 'create' && (
                 <>
                   <div className="yh-game-squad-modal-kicker">
-                    Squad Foundation
+                    <YHUStaticCopy value={"Squad Foundation"} />
                   </div>
-                  <h2>Create Your Squad</h2>
+                  <h2><YHUText value={"Create Your Squad"} /></h2>
                   <p className="yh-game-squad-modal-copy">
-                    Build a small Academy team for future
-                    shared missions, operations, and squad
-                    rankings.
+                    <YHUStaticCopy value={"Build a small Academy team for future\n                    shared missions, operations, and squad\n                    rankings."} />
                   </p>
 
                   <form onSubmit={createSquad}>
                     <label>
-                      <span>Squad Name</span>
+                      <span><YHUText value={"Squad Name"} /></span>
                       <input
                         name="name"
                         minLength={3}
                         maxLength={60}
                         required
-                        placeholder="Example: Orbit Builders"
+                        placeholder={yhuAccountUiCopy("Example: Orbit Builders")}
                         value={form.name}
                         onChange={(e) =>
                           setField('name', e.target.value)
@@ -607,7 +616,7 @@ export default function DashboardSquad({
                     </label>
 
                     <label>
-                      <span>Emblem</span>
+                      <span><YHUStaticCopy value={"Emblem"} /></span>
                       <select
                         name="emblem"
                         value={form.emblem}
@@ -631,7 +640,7 @@ export default function DashboardSquad({
                     </label>
 
                     <label>
-                      <span>Description</span>
+                      <span><YHUText value={"Description"} /></span>
                       <textarea
                         name="description"
                         maxLength={240}
@@ -661,16 +670,14 @@ export default function DashboardSquad({
                         type="button"
                         className="yh-game-squad-secondary"
                         onClick={() => open('')}
-                      >
-                        Cancel
-                      </button>
+                      ><YHUText value={"Cancel"} /></button>
                       <button
                         type="submit"
                         className="yh-game-squad-primary"
                         disabled={working}
                         aria-busy={working}
                       >
-                        {working ? 'Creating...' : 'Create Squad'}
+                        {working ? <YHUStaticCopy value={"Creating..."} /> : yhuReviewedCopy("Create Squad")}
                       </button>
                     </div>
                   </form>
@@ -679,25 +686,21 @@ export default function DashboardSquad({
 
               {view === 'search' && (
                 <>
-                  <div className="yh-game-squad-modal-kicker">
-                    Squad Discovery
-                  </div>
-                  <h2>Search for Squad</h2>
+                  <div className="yh-game-squad-modal-kicker"><YHUText value={"Squad Discovery"} /></div>
+                  <h2><YHUText value={"Search for Squad"} /></h2>
                   <p className="yh-game-squad-modal-copy">
-                    Enter the invitation code shared by the
-                    squad owner. You will see the squad
-                    details before joining.
+                    <YHUStaticCopy value={"Enter the invitation code shared by the\n                    squad owner. You will see the squad\n                    details before joining."} />
                   </p>
 
                   <form onSubmit={searchSquad}>
                     <label>
-                      <span>Squad Invitation Code</span>
+                      <span><YHUStaticCopy value={"Squad Invitation Code"} /></span>
                       <input
                         name="inviteCode"
                         maxLength={10}
                         required
                         autoComplete="off"
-                        placeholder="Example: A1B2C3D4"
+                        placeholder={yhuAccountUiCopy("Example: A1B2C3D4")}
                         value={form.inviteCode}
                         onChange={(e) =>
                           setField(
@@ -722,16 +725,14 @@ export default function DashboardSquad({
                         type="button"
                         className="yh-game-squad-secondary"
                         onClick={() => open('')}
-                      >
-                        Cancel
-                      </button>
+                      ><YHUText value={"Cancel"} /></button>
                       <button
                         type="submit"
                         className="yh-game-squad-primary"
                         disabled={working}
                         aria-busy={working}
                       >
-                        {working ? 'Searching...' : 'Search Squad'}
+                        {working ? <YHUStaticCopy value={"Searching..."} /> : <YHUStaticCopy value={"Search Squad"} />}
                       </button>
                     </div>
                   </form>
@@ -746,33 +747,33 @@ export default function DashboardSquad({
                     </div>
                     <div>
                       <div className="yh-game-squad-modal-kicker">
-                        Squad Found
+                        <YHUStaticCopy value={"Squad Found"} />
                       </div>
-                      <h2>{preview?.name || 'Academy Squad'}</h2>
+                      <h2>{preview?.name || <YHUStaticCopy value={"Academy Squad"} />}</h2>
                       <p>
-                        {preview?.description || 'Academy squad.'}
+                        {preview?.description || <YHUStaticCopy value={"Academy squad."} />}
                       </p>
                     </div>
                   </div>
 
                   <div className="yh-game-squad-detail-stats">
                     <div>
-                      <small>Members</small>
+                      <small><YHUText value={"Members"} /></small>
                       <strong>
                         {numeric(preview?.memberCount)}/
                         {numeric(preview?.maxMembers) || 8}
                       </strong>
                     </div>
                     <div>
-                      <small>Available Slots</small>
+                      <small><YHUStaticCopy value={"Available Slots"} /></small>
                       <strong>
                         {numeric(preview?.availableSlots)}
                       </strong>
                     </div>
                     <div>
-                      <small>Rank</small>
+                      <small><YHUText value={"Rank"} /></small>
                       <strong>
-                        {preview?.rank || 'Unranked'}
+                        {preview?.rank || <YHUStaticCopy value={"Unranked"} />}
                       </strong>
                     </div>
                   </div>
@@ -792,7 +793,7 @@ export default function DashboardSquad({
                       className="yh-game-squad-secondary"
                       onClick={() => open('search')}
                     >
-                      Search Again
+                      <YHUStaticCopy value={"Search Again"} />
                     </button>
                     <button
                       type="button"
@@ -804,7 +805,7 @@ export default function DashboardSquad({
                       aria-busy={working}
                       onClick={joinSquad}
                     >
-                      {working ? 'Joining...' : 'Join This Squad'}
+                      {working ? <YHUStaticCopy value={"Joining..."} /> : yhuReviewedCopy("Join This Squad")}
                     </button>
                   </div>
                 </>
@@ -818,19 +819,19 @@ export default function DashboardSquad({
                     </div>
                     <div>
                       <div className="yh-game-squad-modal-kicker">
-                        Your Squad
+                        <YHUStaticCopy value={"Your Squad"} />
                       </div>
-                      <h2>{squad.name || 'Academy Squad'}</h2>
+                      <h2>{squad.name || <YHUStaticCopy value={"Academy Squad"} />}</h2>
                       <p>
                         {squad.description ||
-                          'Squad foundation active.'}
+                          <YHUStaticCopy value={"Squad foundation active."} />}
                       </p>
                     </div>
                   </div>
 
                   <nav
                     className="yh-game-squad-workspace-tabs"
-                    aria-label="Squad workspace"
+                    aria-label={yhuAccountUiCopy("Squad workspace")}
                   >
                     {TABS.map((name) => (
                       <button
@@ -861,21 +862,21 @@ export default function DashboardSquad({
                     <>
                       <div className="yh-game-squad-detail-stats">
                         <div>
-                          <small>Your Role</small>
+                          <small><YHUStaticCopy value={"Your Role"} /></small>
                           <strong>
                             {squadPayload?.membership?.role ||
                               squad.role ||
-                              'member'}
+                              <YHUStaticCopy value={"member"} />}
                           </strong>
                         </div>
                         <div>
-                          <small>Members</small>
+                          <small><YHUText value={"Members"} /></small>
                           <strong>
                             {members}/{slots}
                           </strong>
                         </div>
                         <div>
-                          <small>Squad Level</small>
+                          <small><YHUStaticCopy value={"Squad Level"} /></small>
                           <strong>
                             {numeric(squad.level) || 1}
                           </strong>
@@ -884,7 +885,7 @@ export default function DashboardSquad({
 
                       <div className="yh-game-squad-xp-panel">
                         <div className="yh-game-squad-xp-panel-head">
-                          <span>Total Squad XP</span>
+                          <span><YHUStaticCopy value={"Total Squad XP"} /></span>
                           <strong>{totalXp.toLocaleString()}</strong>
                         </div>
                         <div className="yh-game-squad-xp-track">
@@ -895,41 +896,41 @@ export default function DashboardSquad({
                             {levelCurrent.toLocaleString()}
                             {' / '}
                             {levelRequired.toLocaleString()}
-                            {' toward Level '}
+                            {<YHUStaticCopy value={" toward Level "} />}
                             {squadLevel + 1}
                           </span>
                           <strong>
                             {numeric(squad.weeklyXp).toLocaleString()}
-                            {' weekly XP'}
+                            {yhuReviewedCopy(" weekly XP")}
                           </strong>
                         </div>
                       </div>
 
                       <div className="yh-game-squad-ranking-summary">
                         <div>
-                          <small>Weekly Rank</small>
+                          <small><YHUStaticCopy value={"Weekly Rank"} /></small>
                           <strong>
                             {weeklyPosition?.position
                               ? '#' +
                                 weeklyPosition.position
-                              : 'Unranked'}
+                              : <YHUStaticCopy value={"Unranked"} />}
                           </strong>
                         </div>
                         <div>
-                          <small>All-Time Rank</small>
+                          <small><YHUStaticCopy value={"All-Time Rank"} /></small>
                           <strong>
                             {allTimePosition?.position
                               ? '#' +
                                 allTimePosition.position
-                              : 'Unranked'}
+                              : <YHUStaticCopy value={"Unranked"} />}
                           </strong>
                         </div>
                       </div>
 
                       <div className="yh-game-squad-invite-panel">
-                        <small>Invitation Code</small>
+                        <small><YHUText value={"Invitation Code"} /></small>
                         <strong>
-                          {squad.inviteCode || 'Unavailable'}
+                          {squad.inviteCode || <YHUStaticCopy value={"Unavailable"} />}
                         </strong>
                         <button
                           type="button"
@@ -939,9 +940,7 @@ export default function DashboardSquad({
                               squad.inviteCode,
                             )
                           }
-                        >
-                          Copy Code
-                        </button>
+                        ><YHUText value={"Copy Code"} /></button>
                         {isOwner && (
                           <button type="button" disabled={working}
                             onClick={() => askManagementAction({
@@ -951,9 +950,7 @@ export default function DashboardSquad({
                               method: 'POST',
                               url: '/api/academy/squad/invite/regenerate',
                               ownerOnly: true
-                            })}>
-                            Regenerate
-                          </button>
+                            })}><YHUText value={"Regenerate"} /></button>
                         )}
                       </div>
                     </>
@@ -963,28 +960,25 @@ export default function DashboardSquad({
                     <>
                       {missionEditor ? (
                         <>
-                          <div className="yh-game-squad-modal-kicker">
-                            Shared Squad Mission
-                          </div>
+                          <div className="yh-game-squad-modal-kicker"><YHUText value={"Shared Squad Mission"} /></div>
                           <h2>
                             {missionEditor.id
-                              ? 'Edit Squad Mission'
-                              : 'Create Squad Mission'}
+                              ? <YHUStaticCopy value={"Edit Squad Mission"} />
+                              : <YHUStaticCopy value={"Create Squad Mission"} />}
                           </h2>
                           <p className="yh-game-squad-modal-copy">
-                            Set a shared target that members can complete
-                            through verified Academy activity.
+                            <YHUStaticCopy value={"Set a shared target that members can complete\n                            through verified Academy activity."} />
                           </p>
                           <form onSubmit={saveSquadMission}>
                             <label>
-                              <span>Mission Title</span>
+                              <span><YHUText value={"Mission Title"} /></span>
                               <input name="title" required minLength={3}
                                 maxLength={100}
                                 defaultValue={missionEditor.title}
-                                placeholder="Complete 5 Academy Missions" />
+                                placeholder={yhuAccountUiCopy("Complete 5 Academy Missions")} />
                             </label>
                             <label>
-                              <span>Mission Type</span>
+                              <span><YHUStaticCopy value={"Mission Type"} /></span>
                               <select name="missionType"
                                 defaultValue={missionEditor.missionType}>
                                 {[
@@ -1003,25 +997,25 @@ export default function DashboardSquad({
                             </label>
                             <div className="yh-game-squad-mission-form-grid">
                               <label>
-                                <span>Target</span>
+                                <span><YHUText value={"Target"} /></span>
                                 <input name="target" type="number"
                                   min="1" max="10000" required
                                   defaultValue={missionEditor.target} />
                               </label>
                               <label>
-                                <span>Reward XP</span>
+                                <span><YHUText value={"Reward XP"} /></span>
                                 <input name="rewardXp" type="number"
                                   min="0" max="500" required
                                   defaultValue={missionEditor.rewardXp} />
                               </label>
                             </div>
                             <label>
-                              <span>Deadline</span>
+                              <span><YHUStaticCopy value={"Deadline"} /></span>
                               <input name="deadline" type="datetime-local"
                                 defaultValue={missionEditor.deadline} />
                             </label>
                             <label>
-                              <span>Description</span>
+                              <span><YHUText value={"Description"} /></span>
                               <textarea name="description" maxLength={500}
                                 rows={4}
                                 defaultValue={missionEditor.description}
@@ -1033,32 +1027,26 @@ export default function DashboardSquad({
                                 onClick={() => {
                                   setMissionEditor(null)
                                   setError('')
-                                }}>
-                                Back
-                              </button>
+                                }}><YHUText value={"Back"} /></button>
                               <button type="submit"
                                 className="yh-game-squad-primary"
                                 disabled={missionWorking}>
-                                {missionWorking ? 'Saving...'
+                                {missionWorking ? yhuReviewedCopy("Saving...")
                                   : missionEditor.id
-                                    ? 'Save Changes' : 'Create Mission'}
+                                    ? yhuReviewedCopy("Save Changes") : yhuReviewedCopy("Create Mission")}
                               </button>
                             </div>
                           </form>
                         </>
                       ) : missionHistory ? (
                         <>
-                          <div className="yh-game-squad-modal-kicker">
-                            Mission Contribution History
-                          </div>
+                          <div className="yh-game-squad-modal-kicker"><YHUText value={"Mission Contribution History"} /></div>
                           <h2>{missionHistory.mission.title}</h2>
                           <button type="button"
                             className="yh-game-squad-secondary"
-                            onClick={() => setMissionHistory(null)}>
-                            ← Back to Missions
-                          </button>
+                            onClick={() => setMissionHistory(null)}><YHUText value={"← Back to Missions"} /></button>
                           {missionHistory.loading ? (
-                            <p>Loading contribution history...</p>
+                            <p><YHUText value={"Loading contribution history..."} /></p>
                           ) : (
                             <>
                               <p>
@@ -1066,11 +1054,11 @@ export default function DashboardSquad({
                                   missionHistory.data?.contributions
                                 )
                                   ? missionHistory.data.contributions.length
-                                  : 0} verified contributions
+                                  : 0} <YHUStaticCopy value={"verified contributions"} />
                               </p>
                               <div className="yh-game-squad-history-summary">
                                 <div>
-                                  <small>Mission Progress</small>
+                                  <small><YHUStaticCopy value={"Mission Progress"} /></small>
                                   <strong>
                                     {numeric(
                                       missionHistory.data?.mission?.progress
@@ -1082,32 +1070,32 @@ export default function DashboardSquad({
                                   </strong>
                                 </div>
                                 <div>
-                                  <small>Contributors</small>
+                                  <small><YHUStaticCopy value={"Contributors"} /></small>
                                   <strong>
                                     {numeric(
                                       missionHistory.data?.contributorCount ??
                                       missionHistory.data?.contributors?.length
                                     )}
                                   </strong>
-                                  <span>Verified members</span>
+                                  <span><YHUStaticCopy value={"Verified members"} /></span>
                                 </div>
                                 <div>
-                                  <small>Contribution Events</small>
+                                  <small><YHUStaticCopy value={"Contribution Events"} /></small>
                                   <strong>
                                     {numeric(
                                       missionHistory.data?.contributionCount ??
                                       missionHistory.data?.contributions?.length
                                     )}
                                   </strong>
-                                  <span>Duplicate-safe actions</span>
+                                  <span><YHUStaticCopy value={"Duplicate-safe actions"} /></span>
                                 </div>
                               </div>
 
                               <section className="yh-game-squad-history-section">
                                 <div className="yh-game-squad-history-section-head">
                                   <div>
-                                    <small>Top Contributors</small>
-                                    <h3>Member Breakdown</h3>
+                                    <small><YHUText value={"Top Contributors"} /></small>
+                                    <h3><YHUText value={"Member Breakdown"} /></h3>
                                   </div>
                                 </div>
                                 <div className="yh-game-squad-history-contributors">
@@ -1122,13 +1110,13 @@ export default function DashboardSquad({
                                       <div>
                                         <strong>
                                           {contributor.displayName ||
-                                            'YH Member'}
+                                            <YHUStaticCopy value={"YH Member"} />}
                                         </strong>
                                         <small>
-                                          {contributor.role || 'member'}
+                                          {contributor.role || <YHUStaticCopy value={"member"} />}
                                           {' • '}
                                           {numeric(contributor.events)}
-                                          {' events'}
+                                          {' '}<YHUStaticCopy value={"events"} />
                                         </small>
                                       </div>
                                       <b>
@@ -1139,7 +1127,7 @@ export default function DashboardSquad({
                                   ))}
                                   {!missionHistory.data?.contributors?.length && (
                                     <div className="yh-game-squad-history-empty">
-                                      No member contributions yet.
+                                      <YHUText value={"No member contributions yet."} />
                                     </div>
                                   )}
                                 </div>
@@ -1147,8 +1135,8 @@ export default function DashboardSquad({
 
                               <div className="yh-game-squad-history-section-head">
                                 <div>
-                                  <small>Verified Activity</small>
-                                  <h3>Contribution Timeline</h3>
+                                  <small><YHUText value={"Verified Activity"} /></small>
+                                  <h3><YHUStaticCopy value={"Contribution Timeline"} /></h3>
                                 </div>
                               </div>
                               {(missionHistory.data?.contributions || [])
@@ -1160,11 +1148,11 @@ export default function DashboardSquad({
                                     </span>
                                     <div>
                                       <strong>
-                                        {entry.contributorName || 'YH Member'}
+                                        {entry.contributorName || <YHUStaticCopy value={"YH Member"} />}
                                       </strong>
                                       <p>
                                         {entry.label ||
-                                          'Squad mission contribution'}
+                                          <YHUStaticCopy value={"Squad mission contribution"} />}
                                       </p>
                                       <small>
                                         {formatSquadHistoryTime(
@@ -1180,9 +1168,9 @@ export default function DashboardSquad({
                       ) : (
                         <>
                           <div className="yh-game-squad-modal-kicker">
-                            Shared Operations
+                            <YHUStaticCopy value={"Shared Operations"} />
                           </div>
-                          <h2>Missions</h2>
+                          <h2><YHUText value={"Missions"} /></h2>
                           <div className="yh-game-squad-missions-toolbar">
                             <div className="yh-game-squad-mission-filters">
                               {['all', 'active', 'completed', 'cancelled']
@@ -1212,7 +1200,7 @@ export default function DashboardSquad({
                               <button type="button"
                                 className="yh-game-squad-primary"
                                 onClick={() => openMissionEditor()}>
-                                + Create Mission
+                                <YHUStaticCopy value={"+ Create Mission"} />
                               </button>
                             )}
                           </div>
@@ -1234,10 +1222,10 @@ export default function DashboardSquad({
                                           .replaceAll('_', ' ')}
                                       </small>
                                       <h3>
-                                        {mission.title || 'Squad Mission'}
+                                        {mission.title || <YHUStaticCopy value={"Squad Mission"} />}
                                       </h3>
                                     </div>
-                                    <span>{mission.status || 'active'}</span>
+                                    <span>{mission.status || <YHUStaticCopy value={"active"} />}</span>
                                   </div>
                                   {mission.description && (
                                     <p>{mission.description}</p>
@@ -1254,9 +1242,7 @@ export default function DashboardSquad({
                                       className="is-history"
                                       onClick={() =>
                                         void openSquadMissionHistory(mission)
-                                      }>
-                                      View History
-                                    </button>
+                                      }><YHUText value={"View History"} /></button>
                                     {missions?.canManage === true &&
                                       (mission.status || 'active') ===
                                         'active' && (
@@ -1264,17 +1250,13 @@ export default function DashboardSquad({
                                           <button type="button"
                                             onClick={() =>
                                               openMissionEditor(mission)
-                                            }>
-                                            Edit
-                                          </button>
+                                            }><YHUText value={"Edit"} /></button>
                                           <button type="button"
                                             className="is-danger"
                                             disabled={missionWorking}
                                             onClick={() =>
                                               void cancelSquadMission(mission)
-                                            }>
-                                            Cancel Mission
-                                          </button>
+                                            }><YHUText value={"Cancel Mission"} /></button>
                                         </>
                                       )}
                                   </div>
@@ -1282,10 +1264,10 @@ export default function DashboardSquad({
                               ))}
                           </div>
                           {missions === null && (
-                            <p>Loading Squad missions...</p>
+                            <p><YHUText value={"Loading Squad missions..."} /></p>
                           )}
                           {missions?.missions?.length === 0 && (
-                            <p>No Squad missions yet.</p>
+                            <p><YHUStaticCopy value={"No Squad missions yet."} /></p>
                           )}
                         </>
                       )}
@@ -1295,12 +1277,12 @@ export default function DashboardSquad({
                   {tab === 'rankings' && (
                     <>
                       <div className="yh-game-squad-modal-kicker">
-                        Rankings
+                        <YHUStaticCopy value={"Rankings"} />
                       </div>
                       <div className="yh-game-squad-ranking-grid">
                         <section>
                           <div className="yh-game-squad-member-list-head">
-                            Weekly Top Contributors
+                            <YHUStaticCopy value={"Weekly Top Contributors"} />
                           </div>
                           <div className="yh-game-squad-ranking-list">
                             {(Array.isArray(rankings?.weeklyContributors?.contributors)
@@ -1312,11 +1294,11 @@ export default function DashboardSquad({
                                 <div>
                                   <strong>
                                     {entry.displayName ||
-                                      entry.username || 'YH Member'}
+                                      entry.username || <YHUStaticCopy value={"YH Member"} />}
                                   </strong>
                                   <small>
                                     {numeric(entry.contributionCount)}
-                                    {' contributions'}
+                                    {<YHUStaticCopy value={" contributions"} />}
                                   </small>
                                 </div>
                                 <b>{numeric(entry.xp).toLocaleString()} XP</b>
@@ -1325,7 +1307,7 @@ export default function DashboardSquad({
                             {rankings && !rankings.weeklyContributors
                               ?.contributors?.length && (
                               <div className="yh-game-squad-empty-members">
-                                No weekly contributors yet.
+                                <YHUStaticCopy value={"No weekly contributors yet."} />
                               </div>
                             )}
                           </div>
@@ -1336,7 +1318,7 @@ export default function DashboardSquad({
                         ['All-Time', rankings?.allTime],
                       ].map(([label, result]) => (
                         <div key={label}>
-                          <h3>{label} Rank</h3>
+                          <h3>{label}<YHUText value={" Rank"} /></h3>
                           {Array.isArray(result?.leaderboard)
                             ? result.leaderboard.map(
                                 (entry, index) => (
@@ -1345,13 +1327,13 @@ export default function DashboardSquad({
                                     {' '}
                                     {entry.name ||
                                       entry.squadName ||
-                                      'Squad'}
+                                      <YHUStaticCopy value={"Squad"} />}
                                     {' · '}
                                     {numeric(entry.xp)} XP
                                   </p>
                                 ),
                               )
-                            : <p>Loading Squad rankings...</p>}
+                            : <p><YHUText value={"Loading Squad rankings..."} /></p>}
                         </div>
                       ))}
                     </>
@@ -1359,9 +1341,7 @@ export default function DashboardSquad({
 
                   {tab === 'members' && (
                     <div className="yh-game-squad-member-list">
-                      <div className="yh-game-squad-member-list-head">
-                        Members
-                      </div>
+                      <div className="yh-game-squad-member-list-head"><YHUText value={"Members"} /></div>
                       {Array.isArray(squad.members) &&
                        squad.members.length ? (
                         squad.members.map((member, index) => {
@@ -1376,7 +1356,7 @@ export default function DashboardSquad({
                               <span>{name.charAt(0).toUpperCase()}</span>
                               <div>
                                 <strong>{name}</strong>
-                                <small>{member.role || 'member'}</small>
+                                <small>{member.role || <YHUStaticCopy value={"member"} />}</small>
                               </div>
                               {isOwner && !owner && member.userId && (
                                 <div className="yh-game-squad-member-actions">
@@ -1395,7 +1375,7 @@ export default function DashboardSquad({
                                       },
                                       ownerOnly: true
                                     })}>
-                                    {captain ? 'Demote' : 'Make Captain'}
+                                    {captain ? <YHUStaticCopy value={"Demote"} /> : <YHUStaticCopy value={"Make Captain"} />}
                                   </button>
                                   <button type="button" className="is-danger"
                                     disabled={working}
@@ -1410,34 +1390,30 @@ export default function DashboardSquad({
                                       body: { action: 'remove' },
                                       ownerOnly: true,
                                       tone: 'danger'
-                                    })}>
-                                    Remove
-                                  </button>
+                                    })}><YHUText value={"Remove"} /></button>
                                 </div>
                               )}
                             </div>
                           )
                         })
                       ) : (
-                        <div className="yh-game-squad-empty-members">
-                          Member roster will appear here.
-                        </div>
+                        <div className="yh-game-squad-empty-members"><YHUText value={"Member roster will appear here."} /></div>
                       )}
                     </div>
                   )}
 
                   {tab === 'activity' && (
                     <div className="yh-game-squad-contributions">
-                      <h3>Activity</h3>
+                      <h3><YHUText value={"Activity"} /></h3>
                       {Array.isArray(squad.recentContributions)
                         ? squad.recentContributions.map(
                             (item, index) => (
                               <p key={item.id || index}>
-                                {item.contributorName || 'YH Member'}
+                                {item.contributorName || <YHUStaticCopy value={"YH Member"} />}
                                 {' · '}
                                 {item.label ||
                                   item.description ||
-                                  'Squad contribution'}
+                                  <YHUStaticCopy value={"Squad contribution"} />}
                                 {' · '}
                                 {numeric(item.xp)} XP
                               </p>
@@ -1445,8 +1421,7 @@ export default function DashboardSquad({
                           )
                         : (
                           <p>
-                            Complete Academy missions and
-                            check-ins to start building Squad XP.
+                            <YHUStaticCopy value={"Complete Academy missions and\n                            check-ins to start building Squad XP."} />
                           </p>
                         )}
                     </div>
@@ -1470,7 +1445,7 @@ export default function DashboardSquad({
                         ownerOnly: true,
                         tone: 'danger'
                       })}>
-                      Disband Squad
+                      <YHUStaticCopy value={"Disband Squad"} />
                     </button>
                   ) : (
                     <button type="button"
@@ -1485,9 +1460,7 @@ export default function DashboardSquad({
                         url: '/api/academy/squad/leave',
                         clearSquad: true,
                         tone: 'danger'
-                      })}>
-                      Leave Squad
-                    </button>
+                      })}><YHUText value={"Leave Squad"} /></button>
                   )}
                 </div>
               )}
@@ -1508,7 +1481,7 @@ export default function DashboardSquad({
                 {pendingAction.title}
               </div>
               <button type="button" className="yh-confirm-x"
-                aria-label="Close" disabled={working}
+                aria-label={memberUiCopy("Close")} disabled={working}
                 onClick={() => setPendingAction(null)}>✕</button>
             </div>
             <div className="yh-confirm-message">
@@ -1518,13 +1491,13 @@ export default function DashboardSquad({
               <button type="button"
                 className="btn-secondary yh-confirm-cancel"
                 disabled={working}
-                onClick={() => setPendingAction(null)}>Cancel</button>
+                onClick={() => setPendingAction(null)}><YHUText value={"Cancel"} /></button>
               <button type="button"
                 className={'btn-primary yh-confirm-ok' +
                   (pendingAction.tone === 'danger' ? ' is-danger' : '')}
                 disabled={working}
                 onClick={() => void executeManagementAction()}>
-                {working ? 'Working...' : pendingAction.okText}
+                {working ? <YHUStaticCopy value={"Working..."} /> : pendingAction.okText}
               </button>
             </div>
           </div>
@@ -1538,23 +1511,23 @@ export default function DashboardSquad({
       <article className="yh-game-side-card yh-game-squad-card">
         <div className="yh-game-side-card-head">
           <div>
-            <small>Squad System</small>
+            <small><YHUText value={"Squad System"} /></small>
             <h3>
               {joined
                 ? squad.name
                 : !approved
-                  ? 'Squad Locked'
+                  ? <YHUStaticCopy value={"Squad Locked"} />
                   : squadPayload == null
-                    ? 'Loading Squad'
-                    : 'No Squad Yet'}
+                    ? overviewLoaded ? <YHUStaticCopy value={"Squad unavailable"} /> : <YHUStaticCopy value={"Checking Squad…"} />
+                    : <YHUStaticCopy value={"No Squad Yet"} />}
             </h3>
           </div>
           <span className="yh-game-preview-badge">
             {joined
               ? (squadPayload?.membership?.role ||
                   squad.role ||
-                  'member')
-              : approved ? 'Live' : 'Locked'}
+                  <YHUStaticCopy value={"member"} />)
+              : !approved ? yhuReviewedCopy("Locked") : squadPayload ? yhuReviewedCopy("Live") : overviewLoaded ? yhuReviewedCopy("Unavailable") : <YHUStaticCopy value={"Checking"} />}
           </span>
         </div>
 
@@ -1562,7 +1535,7 @@ export default function DashboardSquad({
           {joined
             ? `${members} of ${slots} members • ` +
               `${numeric(squad.totalXp).toLocaleString()} XP`
-            : 'Create or join a small Academy team for shared missions, contracts, operations, and squad rankings.'}
+            : <YHUStaticCopy value={"Create or join a small Academy team for shared missions, contracts, operations, and squad rankings."} />}
         </p>
 
         <div
@@ -1591,18 +1564,16 @@ export default function DashboardSquad({
         {joined && (
           <div className="yh-game-squad-live-meta">
             <div>
-              <small>
-                Level {numeric(squad.level) || 1}
+              <small><YHUText value={"Level "} />{numeric(squad.level) || 1}
               </small>
               <strong>
                 {numeric(squad.weeklyXp).toLocaleString()}
-                {' '}weekly XP
-              </strong>
+                {' '}<YHUText value={"weekly XP"} /></strong>
             </div>
             <div>
-              <small>Invite Code</small>
+              <small><YHUStaticCopy value={"Invite Code"} /></small>
               <strong>
-                {squad.inviteCode || 'Unavailable'}
+                {squad.inviteCode || <YHUStaticCopy value={"Unavailable"} />}
               </strong>
             </div>
           </div>
@@ -1617,7 +1588,7 @@ export default function DashboardSquad({
             }
             onClick={() => void openWorkspace()}
           >
-            Open Squad
+            <YHUStaticCopy value={"Open Squad"} />
           </button>
         ) : (
           <div className="yh-game-squad-card-actions">
@@ -1627,16 +1598,14 @@ export default function DashboardSquad({
               disabled={!approved}
               onClick={() => open('create')}
             >
-              Create Squad
+              <YHUText value={"Create Squad"} />
             </button>
             <button
               type="button"
               className="yh-game-squad-secondary"
               disabled={!approved}
               onClick={() => open('search')}
-            >
-              Search for Squad
-            </button>
+            ><YHUText value={"Search for Squad"} /></button>
           </div>
         )}
       </article>

@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import { useEffect, useRef } from 'react'
 import DashboardUniverseSearch from './DashboardUniverseSearch'
+import { useRouteScopedBoolean } from '../../hooks/useRouteScopedBoolean'
 
 // Original dashboard.html mobile-shell contract. React owns the event handlers;
 // legacy dashboard.js must not be mounted alongside this component.
@@ -70,6 +72,8 @@ export default function DashboardMobileShell({
   onUtilityOpen,
   onProfileOpen,
 }) {
+  const memberUiCopy = useUiCopy()
+
   const division = ['academy', 'plazas', 'federation'].includes(activeWorkspace?.division)
     ? activeWorkspace.division
     : ''
@@ -79,15 +83,10 @@ export default function DashboardMobileShell({
   const headerTitle = division
     ? division === 'plazas' ? 'Plazas' : division.charAt(0).toUpperCase() + division.slice(1)
     : 'Dashboard'
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [commandOpen, setCommandOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useRouteScopedBoolean(workspaceKey)
+  const [commandOpen, setCommandOpen] = useRouteScopedBoolean(workspaceKey)
   const menuRef = useRef(null)
   const sheetRef = useRef(null)
-
-  useEffect(() => {
-    setMenuOpen(false)
-    setCommandOpen(false)
-  }, [workspaceKey])
 
   useEffect(() => {
     function dismiss(event) {
@@ -105,7 +104,7 @@ export default function DashboardMobileShell({
       document.removeEventListener('keydown', dismiss)
       document.removeEventListener('pointerdown', dismiss)
     }
-  }, [])
+  }, [setMenuOpen, setCommandOpen])
 
   const navigate = (key) => {
     setMenuOpen(false)
@@ -124,7 +123,7 @@ export default function DashboardMobileShell({
   }
 
   return (
-    <div className="yh-mobile-app-shell" id="yh-mobile-app-shell" aria-label="YH Universe mobile app navigation">
+    <div className="yh-mobile-app-shell" id="yh-mobile-app-shell" aria-label={memberUiCopy("YH Universe mobile app navigation")}>
       <header className="yh-mobile-app-header">
         <div className="yh-mobile-app-brand">
           <img src="/images/newlogojpg.jpg" alt="" className="yh-mobile-app-logo" aria-hidden="true" />
@@ -146,13 +145,13 @@ export default function DashboardMobileShell({
             id="yh-mobile-app-subtab-menu-btn"
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            aria-label="Open section menu"
+            aria-label={memberUiCopy("Open section menu")}
             onClick={() => setMenuOpen((value) => !value)}
           >
             <span id="yh-mobile-app-subtab-menu-label">{currentLabel}</span>
             <span className="yh-mobile-app-subtab-menu-arrow" aria-hidden="true">⌄</span>
           </button>
-          <div className="yh-mobile-app-subtab-menu-panel" id="yh-mobile-app-subtab-menu-panel" role="menu" aria-label="Section menu">
+          <div className="yh-mobile-app-subtab-menu-panel" id="yh-mobile-app-subtab-menu-panel" role="menu" aria-label={memberUiCopy("Section menu")}>
             {options.map(([key, label]) => (
               <button
                 key={key}
@@ -167,8 +166,8 @@ export default function DashboardMobileShell({
         </div>
 
         <div className="yh-mobile-app-actions">
-          <div className="yh-mobile-notification-host" id="yh-mobile-notification-host" aria-label="Notifications" />
-          <button type="button" className="yh-mobile-app-profile" id="yh-mobile-app-profile" aria-label="Open profile" onClick={() => onProfileOpen?.('')}>
+          <div className="yh-mobile-notification-host" id="yh-mobile-notification-host" aria-label={memberUiCopy("Notifications")} />
+          <button type="button" className="yh-mobile-app-profile" id="yh-mobile-app-profile" aria-label={memberUiCopy("Open profile")} onClick={() => onProfileOpen?.('')}>
             <span id="yh-mobile-app-profile-initial">{getMobileProfileInitial()}</span>
           </button>
         </div>
@@ -178,7 +177,7 @@ export default function DashboardMobileShell({
         <DashboardUniverseSearch mobile onProfileOpen={onProfileOpen} />
       </div>
 
-      <nav className="yh-mobile-app-subtabs" id="yh-mobile-app-subtabs" aria-label="Section tabs">
+      <nav className="yh-mobile-app-subtabs" id="yh-mobile-app-subtabs" aria-label={memberUiCopy("Section tabs")}>
         {Object.entries(DIVISION_TABS).map(([name, tabs]) => (
           <div key={name} className="yh-mobile-subnav-group" data-yh-mobile-subnav-group={name}>
             {tabs.map(([key, label]) => (
@@ -190,7 +189,7 @@ export default function DashboardMobileShell({
         ))}
       </nav>
 
-      <nav className="yh-mobile-bottom-nav" aria-label="Main app navigation">
+      <nav className="yh-mobile-bottom-nav" aria-label={memberUiCopy("Main app navigation")}>
         {MOBILE_NAV.map(([key, symbol, label]) => (
           <button
             key={key}
@@ -213,10 +212,10 @@ export default function DashboardMobileShell({
         aria-hidden={!commandOpen}
         inert={!commandOpen}
       >
-        <button type="button" className="yh-mobile-command-backdrop" data-yh-mobile-command-close aria-label="Close command" onClick={() => setCommandOpen(false)} />
-        <section className="yh-mobile-command-panel" role="dialog" aria-modal="true" aria-label="Command menu">
+        <button type="button" className="yh-mobile-command-backdrop" data-yh-mobile-command-close aria-label={memberUiCopy("Close command")} onClick={() => setCommandOpen(false)} />
+        <section className="yh-mobile-command-panel" role="dialog" aria-modal="true" aria-label={memberUiCopy("Command menu")}>
           <div className="yh-mobile-command-handle" aria-hidden="true" />
-          <div className="yh-mobile-command-head"><small>Command Sheet</small><strong>Utilities &amp; System</strong></div>
+          <div className="yh-mobile-command-head"><small><YHUText value={"Command Sheet"} /></small><strong><YHUText value={"Utilities & System"} /></strong></div>
           <div className="yh-mobile-command-grid">
             {MOBILE_COMMAND.map(([key, label]) => (
               <button key={key} type="button" data-yh-mobile-command-target={key} onClick={() => runUtility(key)}>

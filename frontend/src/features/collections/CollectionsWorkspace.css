@@ -1,15 +1,14 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap");
 @layer yhu-foundation{
 .yhu-collections-db {
-    --yh-bg: #050816;
+    --yh-bg: var(--yhu-web-surface);
     --yh-shell: rgba(6, 14, 28, 0.94);
-    --yh-panel: rgba(8, 18, 34, 0.78);
-    --yh-panel-strong: rgba(10, 22, 39, 0.94);
+    --yh-panel: var(--yhu-web-surface);
+    --yh-panel-strong: var(--yhu-web-surface);
     --yh-card: rgba(255, 255, 255, 0.04);
     --yh-border: rgba(96, 165, 250, 0.2);
     --yh-border-strong: rgba(56, 189, 248, 0.34);
-    --yh-text: #f8fbff;
-    --yh-muted: #94a3b8;
+    --yh-text: var(--yhu-web-text);
+    --yh-muted: var(--yhu-web-muted);
     --yh-blue: #38bdf8;
     --yh-green: #22c55e;
     --yh-red: #f87171;
@@ -21,7 +20,7 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
-    font-family: 'Poppins', sans-serif;
+    font-family: var(--yhu-web-body-font);
 }
 .yhu-collections-db {
     min-height: 100vh;
@@ -74,7 +73,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    color: #fff;
+    color: var(--yhu-web-text);
     text-decoration: none;
     font-size: 0.92rem;
     font-weight: 700;
@@ -134,7 +133,7 @@
 
 .collections-side-link:hover,
 .collections-side-link.is-active {
-    color: #fff;
+    color: var(--yhu-web-text);
     border-color: rgba(56, 189, 248, 0.34);
     background: rgba(56, 189, 248, 0.1);
 }
@@ -146,7 +145,7 @@
     place-items: center;
     border-radius: 999px;
     background: rgba(56, 189, 248, 0.12);
-    color: #bae6fd;
+    color: var(--yhu-web-text);
     font-size: 0.72rem;
 }
 
@@ -219,7 +218,7 @@
     border-radius: 999px;
     border: 1px solid rgba(56, 189, 248, 0.28);
     background: rgba(255, 255, 255, 0.04);
-    color: #fff;
+    color: var(--yhu-web-text);
     text-decoration: none;
     font-weight: 800;
     font-size: 0.82rem;
@@ -231,7 +230,7 @@
     padding: 10px 14px;
     border-radius: 999px;
     border: 1px solid rgba(56, 189, 248, 0.28);
-    color: #fff;
+    color: var(--yhu-web-text);
     text-decoration: none;
     font-weight: 800;
     font-size: 0.82rem;
@@ -293,7 +292,7 @@
 .collections-stat-card small {
     display: block;
     margin-top: 8px;
-    color: rgba(148, 163, 184, 0.82);
+    color: var(--yhu-web-muted);
     font-size: 0.72rem;
 }
 
@@ -305,7 +304,7 @@
     padding: 12px;
     border-radius: 22px;
     border: 1px solid rgba(255, 255, 255, 0.07);
-    background: rgba(2, 6, 23, 0.34);
+    background: var(--yhu-web-surface);
 }
 
 .collections-toolbar label {
@@ -324,8 +323,8 @@
     min-height: 44px;
     border-radius: 14px;
     border: 1px solid rgba(255, 255, 255, 0.09);
-    background: rgba(2, 6, 23, 0.62);
-    color: #fff;
+    background: var(--yhu-web-surface);
+    color: var(--yhu-web-text);
     outline: none;
     padding: 0 13px;
     font-size: 0.88rem;
@@ -354,7 +353,7 @@
 }
 
 .collections-view-toggle button.is-active {
-    color: #fff;
+    color: var(--yhu-web-text);
     background: rgba(56, 189, 248, 0.12);
     border-color: rgba(56, 189, 248, 0.3);
 }
@@ -448,7 +447,7 @@
 }
 
 .collections-card.is-mission-playbook {
-    border-color: rgba(139, 92, 246, 0.22);
+    border-color: var(--yhu-web-edge);
     background:
         radial-gradient(circle at top right, rgba(139, 92, 246, 0.12), transparent 38%),
         rgba(255, 255, 255, 0.035);
@@ -499,7 +498,7 @@
 }
 
 .collections-card-meta strong {
-    color: #fff;
+    color: var(--yhu-web-text);
 }
 
 .collections-card-tags {
@@ -509,7 +508,7 @@
 }
 
 .collections-tag {
-    color: #cbd5e1;
+    color: var(--yhu-web-text);
     background: rgba(148, 163, 184, 0.08);
     border: 1px solid rgba(148, 163, 184, 0.12);
     border-radius: 999px;
@@ -579,7 +578,7 @@
 }
 
 .collections-table-title strong {
-    color: #fff;
+    color: var(--yhu-web-text);
     font-size: 0.84rem;
 }
 
@@ -625,7 +624,7 @@
 }
 
 .collections-inspector-empty span {
-    color: #fff;
+    color: var(--yhu-web-text);
     font-weight: 900;
 }
 
@@ -667,7 +666,7 @@
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.1);
     background: rgba(255, 255, 255, 0.04);
-    color: #fff;
+    color: var(--yhu-web-text);
     font-size: 1.4rem;
     cursor: pointer;
     flex: 0 0 auto;
@@ -695,7 +694,7 @@
 }
 
 .collections-inspector-meta-row strong {
-    color: #fff;
+    color: var(--yhu-web-text);
     text-align: right;
 }
 
@@ -802,12 +801,12 @@
         @layer yhu-foundation{
 
         .yhu-collections-login {
-            --yh-bg: #050816;
-            --yh-panel: rgba(8, 18, 34, 0.82);
+            --yh-bg: var(--yhu-web-canvas);
+            --yh-panel: var(--yhu-web-surface);
             --yh-border: rgba(56, 189, 248, 0.22);
             --yh-border-strong: rgba(56, 189, 248, 0.4);
-            --yh-text: #f8fbff;
-            --yh-muted: #94a3b8;
+            --yh-text: var(--yhu-web-text);
+            --yh-muted: var(--yhu-web-muted);
             --yh-blue: #38bdf8;
             --yh-red: #f87171;
             --yh-green: #22c55e;
@@ -815,13 +814,13 @@
 .yhu-collections-login {
             box-sizing: border-box;
             margin: 0;
-            font-family: 'Poppins', sans-serif;
+            font-family: var(--yhu-web-body-font);
         }
 .yhu-collections-login * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Poppins', sans-serif;
+            font-family: var(--yhu-web-body-font);
         }
 .yhu-collections-login {
             min-height: 100vh;
@@ -908,8 +907,8 @@
             min-height: 52px;
             border-radius: 16px;
             border: 1px solid rgba(255, 255, 255, 0.09);
-            background: rgba(2, 6, 23, 0.62);
-            color: #fff;
+            background: var(--yhu-web-surface);
+            color: var(--yhu-web-text);
             outline: none;
             padding: 0 15px;
             font-size: 0.95rem;
@@ -925,7 +924,7 @@
             border-radius: 16px;
             border: 1px solid rgba(56, 189, 248, 0.36);
             background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(14, 165, 233, 0.08));
-            color: #fff;
+            color: var(--yhu-web-text);
             font-weight: 900;
             cursor: pointer;
         }

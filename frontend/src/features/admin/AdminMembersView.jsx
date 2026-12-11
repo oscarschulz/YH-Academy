@@ -1,3 +1,4 @@
+import { YHUText } from "../../app/YHUText.jsx"
 import AdminFilterMenu from './AdminFilterMenu'
 import { useEffect, useMemo, useState } from 'react'
 import { adminFetchJson, getAdminBootstrap } from './adminApi'
@@ -68,7 +69,7 @@ function MemberDrawer({
         <div className="drawer-head">
           <div className="drawer-head-main">
             <div className="drawer-head-copy">
-              <p className="eyebrow">Member</p>
+              <p className="eyebrow"><YHUText value={"Member"} /></p>
               <h3>{text(member.name)}</h3>
             </div>
           </div>
@@ -96,12 +97,12 @@ function MemberDrawer({
               </div>
 
               <div className="kv">
-                <span>Username</span>
+                <span><YHUText value={"Username"} /></span>
                 <strong>{text(member.username)}</strong>
               </div>
 
               <div className="kv">
-                <span>Status</span>
+                <span><YHUText value={"Status"} /></span>
                 <Badge value={member.status} />
               </div>
 
@@ -111,7 +112,7 @@ function MemberDrawer({
               </div>
 
               <div className="kv">
-                <span>Divisions</span>
+                <span><YHUText value={"Divisions"} /></span>
 
                 <div className="list-chips">
                   {divisions.map(division => (
@@ -203,11 +204,9 @@ export default function AdminMembersView({
     member => String(member.id) === selectedId
   )
 
-  useEffect(() => {
-    if (!active) {
-      setSelectedId('')
-    }
-  }, [active])
+  if (!active && selectedId) {
+    setSelectedId('')
+  }
 
   async function toggleMemberStatus(member) {
     const id = String(member?.id || '').trim()
@@ -380,9 +379,7 @@ export default function AdminMembersView({
                           onClick={() =>
                             setSelectedId(String(member.id))
                           }
-                        >
-                          Open
-                        </button>
+                        ><YHUText value={"Open"} /></button>
 
                         <MemberStatusAction
                           member={member}

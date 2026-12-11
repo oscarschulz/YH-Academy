@@ -1,12 +1,12 @@
 @layer yhu-foundation {:root {
-    --ae-bg: #020713;
-    --ae-panel: rgba(5, 14, 31, 0.76);
+    --ae-bg: var(--yhu-web-surface);
+    --ae-panel: var(--yhu-web-surface);
     --ae-line: rgba(103, 232, 249, 0.18);
     --ae-line-strong: rgba(103, 232, 249, 0.34);
     --ae-cyan: #67e8f9;
     --ae-blue: #2563eb;
-    --ae-text: #f8fbff;
-    --ae-muted: rgba(210, 223, 244, 0.72);
+    --ae-text: var(--yhu-web-text);
+    --ae-muted: var(--yhu-web-muted);
     --ae-font-display: "Orbitron", "Rajdhani", system-ui, sans-serif;
     --ae-font-head: "Rajdhani", "Poppins", system-ui, sans-serif;
     --ae-font-body: "Poppins", system-ui, sans-serif;
@@ -123,7 +123,7 @@ body[data-yh-page="academy-embed"] {
 
 .yhae-hero h1 {
     margin: 10px 0 8px;
-    color: #fff;
+    color: var(--yhu-web-text);
     font-family: var(--ae-font-head);
     font-size: clamp(3rem, 6vw, 6.8rem);
     line-height: 0.88;
@@ -135,7 +135,7 @@ body[data-yh-page="academy-embed"] {
 .yhae-hero h2,
 .yhae-panel h2 {
     margin: 0 0 10px;
-    color: #fff;
+    color: var(--yhu-web-text);
     font-family: var(--ae-font-head);
     font-size: clamp(1.3rem, 2vw, 2rem);
     line-height: 1.05;
@@ -206,7 +206,7 @@ body[data-yh-page="academy-embed"] {
 }
 
 .yhae-card p {
-    color: rgba(248, 251, 255, 0.9);
+    color: var(--yhu-web-muted);
     font-family: var(--ae-font-head);
     font-size: 1rem;
     font-weight: 800;
@@ -309,7 +309,7 @@ body[data-yh-page="academy-embed"] {
 }
 
 .yhae-metric-card strong {
-    color: #fff;
+    color: var(--yhu-web-text);
     font-family: var(--ae-font-head);
     font-size: clamp(1.9rem, 3vw, 3rem);
     line-height: 0.9;
@@ -337,7 +337,7 @@ body[data-yh-page="academy-embed"] {
 .yhae-inline-action {
     min-height: 38px;
     border: 1px solid rgba(103, 232, 249, 0.30);
-    color: #fff;
+    color: var(--yhu-web-muted);
     background: linear-gradient(180deg, rgba(37, 99, 235, 0.86), rgba(15, 47, 122, 0.82));
     padding: 0 14px;
     font-family: var(--ae-font-head);
@@ -363,7 +363,7 @@ body[data-yh-page="academy-embed"] {
 }
 
 .yhae-real-card[data-mission-status="completed"] {
-    border-color: rgba(52, 211, 153, 0.28);
+    border-color: var(--yhu-web-edge);
     background:
         radial-gradient(circle at 12% 0%, rgba(52, 211, 153, 0.08), transparent 34%),
         linear-gradient(180deg, rgba(8, 18, 38, 0.84), rgba(3, 8, 20, 0.72));
@@ -378,7 +378,7 @@ body[data-yh-page="academy-embed"] {
 
 .yhae-real-card-head em {
     border: 1px solid rgba(148, 163, 184, 0.22);
-    color: rgba(226, 232, 240, 0.78);
+    color: var(--yhu-web-text);
     background: rgba(148, 163, 184, 0.08);
     border-radius: 999px;
     padding: 4px 8px;
@@ -389,7 +389,7 @@ body[data-yh-page="academy-embed"] {
 
 .yhae-real-card[data-mission-status="completed"] .yhae-real-card-head em {
     border-color: rgba(52, 211, 153, 0.32);
-    color: #34d399;
+    color: var(--yhu-web-text);
     background: rgba(52, 211, 153, 0.08);
 }
 
@@ -397,7 +397,7 @@ body[data-yh-page="academy-embed"] {
 .yhae-playbook-card strong,
 .yhae-empty-state strong {
     margin: 0;
-    color: #fff;
+    color: var(--yhu-web-text);
     font-family: var(--ae-font-head);
     font-size: clamp(1.08rem, 1.3vw, 1.3rem);
     line-height: 1.06;
@@ -445,7 +445,7 @@ body[data-yh-page="academy-embed"] {
 
 .yhae-card-meta span {
     border: 1px solid rgba(103, 232, 249, 0.18);
-    color: rgba(226, 232, 240, 0.78);
+    color: var(--yhu-web-text);
     background: rgba(14, 165, 233, 0.06);
     border-radius: 999px;
     padding: 4px 8px;
@@ -471,7 +471,7 @@ body[data-yh-page="academy-embed"] {
 }
 
 .yhae-checkin-list strong {
-    color: #fff;
+    color: var(--yhu-web-text);
     font-family: var(--ae-font-head);
     font-size: 1.05rem;
 }
@@ -489,7 +489,7 @@ body[data-yh-page="academy-embed"] {
 }
 
 .yhae-warning-panel {
-    border-color: rgba(250, 204, 21, 0.28);
+    border-color: var(--yhu-web-edge);
     background:
         radial-gradient(circle at 12% 0%, rgba(250, 204, 21, 0.08), transparent 34%),
         linear-gradient(180deg, rgba(8, 18, 38, 0.84), rgba(3, 8, 20, 0.72));
@@ -546,7 +546,7 @@ body[data-yh-page="academy-embed"] {
 }
 
 .yhae-form-grid label span {
-    color: rgba(226, 232, 240, 0.82);
+    color: var(--yhu-web-text);
     font-family: var(--ae-font-head);
     font-weight: 800;
 }
@@ -561,8 +561,8 @@ body[data-yh-page="academy-embed"] {
     width: 100%;
     min-height: 44px;
     border: 1px solid rgba(103, 232, 249, 0.22);
-    color: #f8fbff;
-    background: rgba(3, 9, 24, 0.78);
+    color: var(--yhu-web-text);
+    background: var(--yhu-web-surface);
     padding: 11px 12px;
     border-radius: 0;
     outline: none;
@@ -674,7 +674,7 @@ body[data-yh-page="academy-embed"] *::-webkit-scrollbar-corner {
 }
 
 .yhae-ai-status-panel {
-    border-color: rgba(103, 232, 249, 0.28);
+    border-color: var(--yhu-web-edge);
     background:
         radial-gradient(circle at 14% 0%, rgba(103, 232, 249, 0.10), transparent 34%),
         radial-gradient(circle at 88% 12%, rgba(37, 99, 235, 0.14), transparent 30%),
@@ -694,7 +694,7 @@ body[data-yh-page="academy-embed"] *::-webkit-scrollbar-corner {
 
 .yhae-ghost-action {
     background: rgba(3, 9, 24, 0.72);
-    color: rgba(226, 232, 240, 0.86);
+    color: var(--yhu-web-text);
 }
 }
 /* END PATCH: Academy Embed premium scrollbars v2 */
@@ -814,7 +814,7 @@ body[data-yh-page="academy-embed"] {
     gap: 7px;
     margin: 10px 0 0;
     padding-left: 18px;
-    color: rgba(226, 232, 240, 0.82);
+    color: var(--yhu-web-text);
 }
 
 .yhae-detail-list li {
@@ -872,8 +872,8 @@ body[data-yh-page="academy-embed"] select:-webkit-autofill:focus {
 }
 
 body[data-yh-page="academy-embed"] input:-internal-autofill-selected {
-    background-color: rgba(3, 9, 24, 0.96);
-    color: #f8fbff;
+    background-color: var(--yhu-web-surface);
+    color: var(--yhu-web-text);
 }
 }
 /* END PATCH: Academy Embed dark autofill fields v1 */

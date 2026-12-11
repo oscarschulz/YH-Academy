@@ -1,5 +1,11 @@
-import { getStoredAuthToken, getCurrentUserId, normalizeId, getMemberId, normalizeRoom, normalizeMessage, formatMessageTime, isRoomBlocked, isRoomRestricted, useMessagesInbox, getMessagesInbox, updateMessagesInbox, loadMessagesInbox, rememberMessageProfile, hydrateMessageProfile, searchMessageMember, mergeMessageHistory, messageTimeIso, messagesOwner } from './messagesUtils.js'
-import {
+import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import ConversationDialog from './ConversationDialog'
+import '../../app/MemberWorkspaces.css'
+import UniverseLoading from '../../app/UniverseLoading'
+import { getStoredAuthToken, getCurrentUserId, normalizeId, getMemberId, normalizeRoom, normalizeMessage, formatMessageTime, isRoomBlocked, isRoomRestricted, useMessagesInbox, getMessagesInbox, updateMessagesInbox, loadMessagesInbox, rememberMessageProfile, hydrateMessageProfile, mergeMessageHistory, messageTimeIso, messagesOwner } from './messagesUtils.js'
+import { startTransition,
   useCallback,
   useEffect,
   useMemo,
@@ -7,6 +13,7 @@ import {
   useState,
 } from 'react'
 import { io } from 'socket.io-client'
+import { useNavigate } from 'react-router-dom'
 import { apiFetch } from '../../services/api/apiClient'
 
 export default function MessagesWorkspace({
@@ -14,6 +21,17 @@ export default function MessagesWorkspace({
   onProfileOpen,
   initialRoomId = '',
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
+  const navigate = useNavigate()
+  const [dialogKind, setDialogKind] = useState('')
+  const dialogOpener = useRef(null)
+  function showConversationDialog(kind, event) {
+    dialogOpener.current = event.currentTarget
+    setDialogKind(kind)
+  }
   const rooms = useMessagesInbox()
   const setRooms = updateMessagesInbox
 
@@ -74,10 +92,11 @@ export default function MessagesWorkspace({
 
   useEffect(() => {
     mountedRef.current = true
+    const pendingHistoryLoads = historyLoadsRef.current
     return () => {
       mountedRef.current = false
       roomLoadRef.current += 1
-      historyLoadsRef.current.clear()
+      pendingHistoryLoads.clear()
     }
   }, [])
 
@@ -102,6 +121,7 @@ export default function MessagesWorkspace({
     setActiveRoomId('')
     setLoadingThread(false)
     setActionsOpen(false)
+    if (initialRoomId) navigate('/messages', { replace: true })
   }
 
   const changeRoomFilter = filter => {
@@ -116,6 +136,11 @@ export default function MessagesWorkspace({
 
   const activeRoomIdRef =
     useRef('')
+
+  const updateActiveRoomId = useCallback(id => {
+    activeRoomIdRef.current = id
+    setActiveRoomId(id)
+  }, [])
 
   const messageListRef =
     useRef(null)
@@ -132,6 +157,28 @@ export default function MessagesWorkspace({
         ) || null,
       [rooms, activeRoomId],
     )
+
+  const mobileDmThreadOpen = Boolean(activeRoom)
+
+  useEffect(() => {
+    const mobile = window.matchMedia('(max-width: 768px)')
+
+    const sync = () => {
+      if (mobile.matches && mobileDmThreadOpen) {
+        document.body.setAttribute('data-yh-dashboard-dm-thread-open', 'true')
+      } else {
+        document.body.removeAttribute('data-yh-dashboard-dm-thread-open')
+      }
+    }
+
+    sync()
+    mobile.addEventListener('change', sync)
+
+    return () => {
+      mobile.removeEventListener('change', sync)
+      document.body.removeAttribute('data-yh-dashboard-dm-thread-open')
+    }
+  }, [mobileDmThreadOpen])
 
   const activeMessages =
     activeRoomId
@@ -258,7 +305,7 @@ export default function MessagesWorkspace({
         )
         void loadMessagesInbox({ force: true }).catch(() => {})
       },
-      [],
+      [setRooms],
     )
 
   const loadHistory =
@@ -365,9 +412,8 @@ export default function MessagesWorkspace({
     useCallback(async roomId => {
     const cleanId = normalizeId(roomId)
     if (!cleanId) return
-    activeRoomIdRef.current = cleanId
+    updateActiveRoomId(cleanId)
     setActionsOpen(false)
-    setActiveRoomId(cleanId)
     const room = getMessagesInbox().find(item => item.id === cleanId)
     if (room) setRoomFilter(room.roomType)
     socketRef.current?.emit('joinRoom', { roomId: cleanId })
@@ -381,7 +427,7 @@ export default function MessagesWorkspace({
         if (activeRoomIdRef.current === cleanId) composerRef.current?.focus()
       })
     }
-  }, [loadHistory, markRead])
+  }, [loadHistory, markRead, updateActiveRoomId])
 
   useEffect(() => {
     const token =
@@ -486,21 +532,29 @@ export default function MessagesWorkspace({
   useEffect(() => {
     const requestedRoomId = normalizeId(initialRoomId)
 
-    if (
-      !requestedRoomId ||
-      initialRoomHandledRef.current === requestedRoomId
-    ) return
+    if (!requestedRoomId) {
+      initialRoomHandledRef.current = ''
+      return
+    }
+
+    if (initialRoomHandledRef.current === requestedRoomId) return
 
     initialRoomHandledRef.current = requestedRoomId
     setRoomFilter('dm')
     void selectRoom(requestedRoomId)
   }, [initialRoomId, selectRoom])
 
+  const hydratedRoomId = activeRoom?.id
+  const hydratedRoomRecipientId = activeRoom?.recipientId
+  const hydratedRoomType = activeRoom?.roomType
+
   useEffect(() => {
-    if (!activeRoom) return
-    setRoomFilter(activeRoom.roomType)
-    if (activeRoom.roomType === 'dm') void hydrateMessageProfile(activeRoom.id).catch(() => null)
-  }, [activeRoom?.id, activeRoom?.recipientId, activeRoom?.roomType])
+    if (!hydratedRoomId) return
+    startTransition(() => { setRoomFilter(hydratedRoomType) })
+    if (hydratedRoomType === 'dm') {
+      void hydrateMessageProfile(hydratedRoomId).catch(() => null)
+    }
+  }, [hydratedRoomId, hydratedRoomRecipientId, hydratedRoomType])
 
   useEffect(() => {
     const list =
@@ -519,235 +573,27 @@ export default function MessagesWorkspace({
     activeMessages.length,
   ])
 
-  const findMember =
-    searchMessageMember
-
-  const startDirectMessage =
-    async () => {
-      const query =
-        window.prompt(
-          'Search member name or username to start DM:',
-        )
-
-      if (!query) return
-
-      const owner = messagesOwner()
-      try {
-      const member =
-        await findMember(
-          query,
-        )
-
-      if (owner !== messagesOwner()) return
-      const targetUserId =
-        getMemberId(member)
-
-      if (!targetUserId) {
-        onToast?.(
-          'No matching member found.',
-          'error',
-        )
-        return
-      }
-
-        const result =
-          await apiFetch(
-            '/api/realtime/rooms',
-            {
-              method: 'POST',
-
-              body:
-                JSON.stringify({
-                  roomType:
-                    'dm',
-
-                  targetUserId,
-                }),
-            },
-          )
-
-        if (owner !== messagesOwner()) return
-        const room =
-          result?.room
-
-        if (!room?.id) {
-          throw new Error(
-            'Direct message room was not created.',
-          )
-        }
-
-        rememberMessageProfile(member)
-        const normalized =
-          normalizeRoom(
-            room,
-            member,
-          )
-
-        setRooms(
-          (current) => [
-            normalized,
-            ...current.filter(
-              (entry) =>
-                entry.id !==
-                normalized.id,
-            ),
-          ],
-        )
-
-        setRoomFilter(
-          'dm',
-        )
-
-        await selectRoom(
-          normalized.id,
-        )
-
-        await loadRooms(true)
-      } catch (error) {
-        onToast?.(
-          error?.message ||
-            'Failed to start direct message.',
-          'error',
-        )
-      }
-    }
-
-  const createGroup =
-    async () => {
-      const groupName =
-        window.prompt(
-          'Group name:',
-        )
-
-      if (!groupName) {
-        return
-      }
-
-      const rawMembers =
-        window.prompt(
-          'Add members by name or username. Separate multiple members with commas:',
-        )
-
-      if (!rawMembers) {
-        return
-      }
-
-      const queries =
-        String(
-          rawMembers,
-        )
-          .split(',')
-          .map((item) =>
-            item.trim(),
-          )
-          .filter(Boolean)
-
-      if (!queries.length) {
-        onToast?.(
-          'Add at least one member.',
-          'error',
-        )
-        return
-      }
-
-      const owner = messagesOwner()
-      try {
-        const members =
-          await Promise.all(
-            queries.map(
-              (query) =>
-                findMember(
-                  query,
-                ),
-            ),
-          )
-
-        if (owner !== messagesOwner()) return
-        const memberUserIds =
-          Array.from(
-            new Set(
-              members
-                .map(
-                  getMemberId,
-                )
-                .filter(
-                  Boolean,
-                ),
-            ),
-          )
-
-        if (
-          !memberUserIds.length
-        ) {
-          throw new Error(
-            'No valid group members found.',
-          )
-        }
-
-        const result =
-          await apiFetch(
-            '/api/realtime/rooms',
-            {
-              method: 'POST',
-
-              body:
-                JSON.stringify({
-                  roomType:
-                    'group',
-
-                  name:
-                    String(
-                      groupName,
-                    ).trim(),
-
-                  memberUserIds,
-                }),
-            },
-          )
-
-        if (owner !== messagesOwner()) return
-        const room =
-          result?.room
-
-        if (!room?.id) {
-          throw new Error(
-            'Group room was not created.',
-          )
-        }
-
-        const normalized =
-          normalizeRoom(
-            room,
-          )
-
-        setRooms(
-          (current) => [
-            normalized,
-            ...current.filter(
-              (entry) =>
-                entry.id !==
-                normalized.id,
-            ),
-          ],
-        )
-
-        setRoomFilter(
-          'group',
-        )
-
-        await selectRoom(
-          normalized.id,
-        )
-
-        await loadRooms(true)
-      } catch (error) {
-        onToast?.(
-          error?.message ||
-            'Failed to create group.',
-          'error',
-        )
-      }
-    }
+  const openConversation = async (kind, name, members, owner) => {
+    if (!mountedRef.current || owner !== messagesOwner()) return false
+    const isGroup = kind === "group"
+    const member = members[0]
+    const roomInput = isGroup
+      ? { roomType: "group", name, memberUserIds: members.map(getMemberId) }
+      : { roomType: "dm", targetUserId: getMemberId(member) }
+    const result = await apiFetch("/api/realtime/rooms", {
+      method: "POST",
+      body: JSON.stringify(roomInput),
+    })
+    if (!mountedRef.current || owner !== messagesOwner()) return false
+    if (!result?.room?.id) throw new Error(isGroup ? "Group room was not created." : "Direct message room was not created.")
+    if (!isGroup) rememberMessageProfile(member)
+    const normalized = normalizeRoom(result.room, isGroup ? undefined : member)
+    setRooms(current => [normalized, ...current.filter(entry => entry.id !== normalized.id)])
+    setRoomFilter(kind)
+    await selectRoom(normalized.id)
+    void loadRooms(true).catch(() => {})
+    return true
+  }
 
   const sendMessage =
     async (event) => {
@@ -1073,36 +919,33 @@ export default function MessagesWorkspace({
     <section
       id="yh-dashboard-messages-workspace"
       className="yh-dashboard-system-workspace"
-      aria-label="Direct Messages workspace"
+      aria-label={yhuReviewedCopy("Direct Messages workspace")}
       data-yh-dm-thread-open={
         activeRoom
           ? 'true'
           : 'false'
       }
     >
+      {dialogKind && (
+        <ConversationDialog kind={dialogKind} returnFocus={dialogOpener.current} onCreate={openConversation} onClose={() => setDialogKind('')} />
+      )}
       <div className="yh-dashboard-system-workspace-content">
         <section
           className="yh-dashboard-dm-shell"
-          aria-label="YH Direct Messages"
+          aria-label={yhuReviewedCopy("YH Direct Messages")}
         >
           <header className="yh-dashboard-dm-head">
             <div>
-              <small>
-                YH DIRECT MESSAGES
-              </small>
+              <small><YHUText value={"YH DIRECT MESSAGES"} /></small>
 
-              <h2>
-                Messages
-              </h2>
+              <h2><YHUText value={"Messages"} /></h2>
 
-              <p>
-                Private one-to-one conversations with YH Universe members.
-              </p>
+              <p><YHUText value={"Private one-to-one conversations with YH Universe members."} /></p>
             </div>
 
             <span className="yh-dashboard-dm-unread-summary">
               {unreadTotal > 99
-                ? '99+ unread'
+                ? <YHUStaticCopy value={"99+ unread"} />
                 : `${unreadTotal} unread`}
             </span>
           </header>
@@ -1111,19 +954,15 @@ export default function MessagesWorkspace({
             <aside className="yh-dashboard-dm-inbox">
               <div className="yh-dashboard-dm-inbox-head">
                 <div>
-                  <small>
-                    INBOX
-                  </small>
+                  <small><YHUText value={"INBOX"} /></small>
 
-                  <strong>
-                    Conversations
-                  </strong>
+                  <strong><YHUText value={"Conversations"} /></strong>
                 </div>
 
                 <button
                   type="button"
                   className="yh-dashboard-dm-refresh-btn"
-                  aria-label="Refresh conversations"
+                  aria-label={memberUiCopy("Refresh conversations")}
                   disabled={
                     loadingRooms
                   }
@@ -1138,57 +977,45 @@ export default function MessagesWorkspace({
               <div className="yh-dashboard-dm-actions-row">
                 <button
                   type="button"
-                  className="btn-primary"
-                  onClick={
-                    startDirectMessage
-                  }
+                  className="yhu-member-primary"
+                  onClick={event => showConversationDialog('dm', event)}
                 >
                   <span aria-hidden="true">
                     ✉
-                  </span>{' '}
-                  Start DM
-                </button>
+                  </span>{' '}<YHUText value={"Start DM"} /></button>
 
                 <button
                   type="button"
-                  className="btn-secondary"
-                  onClick={
-                    createGroup
-                  }
+                  className="yhu-member-secondary"
+                  onClick={event => showConversationDialog('group', event)}
                 >
                   <span aria-hidden="true">
                     ◎
-                  </span>{' '}
-                  Create Group
-                </button>
+                  </span>{' '}<YHUText value={"Create Group"} /></button>
               </div>
 
               <div className="yh-dashboard-dm-filter-row">
                 <button
                   type="button"
-                  className={`btn-secondary ${
+                  className={`yhu-member-secondary ${
                     roomFilter ===
                     'dm'
                       ? 'is-active'
                       : ''
                   }`}
                   onClick={() => changeRoomFilter('dm')}
-                >
-                  DMs
-                </button>
+                ><YHUText value={"DMs"} /></button>
 
                 <button
                   type="button"
-                  className={`btn-secondary ${
+                  className={`yhu-member-secondary ${
                     roomFilter ===
                     'group'
                       ? 'is-active'
                       : ''
                   }`}
                   onClick={() => changeRoomFilter('group')}
-                >
-                  Groups
-                </button>
+                ><YHUText value={"Groups"} /></button>
               </div>
 
               <form
@@ -1202,8 +1029,8 @@ export default function MessagesWorkspace({
               >
                 <input
                   type="search"
-                  placeholder="Search conversations..."
-                  aria-label="Search conversations"
+                  placeholder={memberUiCopy("Search conversations...")}
+                  aria-label={memberUiCopy("Search conversations")}
                   autoComplete="off"
                   value={
                     searchQuery
@@ -1221,7 +1048,7 @@ export default function MessagesWorkspace({
 
               <div className="yh-dashboard-dm-status">
                 {loadingRooms
-                  ? 'Loading conversations...'
+                  ? <UniverseLoading title="Loading conversations…" inline />
                   : filteredRooms.length
                     ? `${filteredRooms.length} ${
                         roomFilter ===
@@ -1235,11 +1062,11 @@ export default function MessagesWorkspace({
                           : 's'
                       }`
                     : searchQuery
-                      ? 'No matching conversations.'
+                      ? <YHUStaticCopy value={"No matching conversations."} />
                       : roomFilter ===
                           'group'
-                        ? 'No groups yet.'
-                        : 'No direct messages yet.'}
+                        ? memberUiCopy("No groups yet.")
+                        : memberUiCopy("No direct messages yet.")}
               </div>
 
               <div className="yh-dashboard-dm-room-list">
@@ -1294,8 +1121,8 @@ export default function MessagesWorkspace({
                           {room.lastMessage ||
                             (room.roomType ===
                             'group'
-                              ? 'Group conversation'
-                              : 'Start the conversation.')}
+                              ? <YHUStaticCopy value={"Group conversation"} />
+                              : <YHUStaticCopy value={"Start the conversation."} />)}
                         </span>
                       </span>
 
@@ -1316,25 +1143,21 @@ export default function MessagesWorkspace({
 
             <section
               className="yh-dashboard-dm-thread"
-              aria-label="Active direct message"
+              aria-label={memberUiCopy("Active direct message")}
             >
               {!activeRoom ? (
                 <div className="yh-dashboard-dm-empty">
-                  <strong>
-                    Messages Inbox
-                  </strong>
+                  <strong><YHUText value={"Messages Inbox"} /></strong>
 
-                  <span>
-                    Choose a DM or Group from the inbox, or start a new conversation.
-                  </span>
+                  <span><YHUText value={"Choose a DM or Group from the inbox, or start a new conversation."} /></span>
                 </div>
               ) : (
                 <div className="yh-dashboard-dm-active">
                   <header className="yh-dashboard-dm-thread-head">
                     <button
                       type="button"
-                      className="btn-secondary yh-dashboard-dm-mobile-back"
-                      aria-label="Back to Messages inbox"
+                      className="yhu-member-secondary yh-dashboard-dm-mobile-back"
+                      aria-label={memberUiCopy("Back to Messages inbox")}
                       onClick={closeThread}
                     >
                       ←
@@ -1373,10 +1196,10 @@ export default function MessagesWorkspace({
                           {activeRoom.roomType ===
                           'group'
                             ? activeRoom.username ||
-                              'Group conversation'
+                              <YHUStaticCopy value={"Group conversation"} />
                             : activeRoom.username
                               ? `@${activeRoom.username}`
-                              : 'YH Universe member'}
+                              : <YHUStaticCopy value={"YH Universe member"} />}
                         </span>
                       </div>
                     </div>
@@ -1386,21 +1209,19 @@ export default function MessagesWorkspace({
                       <div className="yh-dashboard-dm-thread-actions">
                         <button
                           type="button"
-                          className="btn-secondary yh-dashboard-dm-view-profile-btn"
+                          className="yhu-member-secondary yh-dashboard-dm-view-profile-btn"
                           onClick={() =>
                             onProfileOpen?.(
                               activeRoom,
                             )
                           }
-                        >
-                          View Profile
-                        </button>
+                        ><YHUText value={"View Profile"} /></button>
 
                         <div ref={actionsRef} className="yh-dashboard-dm-thread-more">
                           <button
                             type="button"
                             className="yh-dashboard-dm-more-toggle"
-                            aria-label="Conversation options"
+                            aria-label={memberUiCopy("Conversation options")}
                             aria-haspopup="menu"
                             aria-expanded={
                               actionsOpen
@@ -1432,9 +1253,7 @@ export default function MessagesWorkspace({
                                     'delete',
                                   )
                                 }
-                              >
-                                Delete conversation
-                              </button>
+                              ><YHUText value={"Delete conversation"} /></button>
 
                               <button
                                 type="button"
@@ -1454,8 +1273,8 @@ export default function MessagesWorkspace({
                                 {isRoomBlocked(
                                   activeRoom,
                                 )
-                                  ? 'User blocked'
-                                  : 'Block user'}
+                                  ? <YHUStaticCopy value={"User blocked"} />
+                                  : <YHUStaticCopy value={"Block user"} />}
                               </button>
 
                               <button
@@ -1478,8 +1297,8 @@ export default function MessagesWorkspace({
                                 {isRoomRestricted(
                                   activeRoom,
                                 )
-                                  ? 'User restricted'
-                                  : 'Restrict user'}
+                                  ? <YHUStaticCopy value={"User restricted"} />
+                                  : <YHUStaticCopy value={"Restrict user"} />}
                               </button>
                             </div>
                           )}
@@ -1495,13 +1314,9 @@ export default function MessagesWorkspace({
                     className="yh-dashboard-dm-message-list"
                   >
                     {loadingThread ? (
-                      <div className="yh-dashboard-dm-status">
-                        Loading messages...
-                      </div>
+                      <UniverseLoading title="Loading messages…" inline />
                     ) : !activeMessages.length ? (
-                      <div className="yh-dashboard-dm-status">
-                        This is the beginning of your conversation.
-                      </div>
+                      <div className="yh-dashboard-dm-status"><YHUText value={"This is the beginning of your conversation."} /></div>
                     ) : (
                       activeMessages.map(
                         (
@@ -1536,7 +1351,7 @@ export default function MessagesWorkspace({
                               <small className="yh-dashboard-dm-message-meta">
                                 <span className="yh-dashboard-dm-message-author">
                                   {mine
-                                    ? 'You'
+                                    ? <YHUStaticCopy value={"You"} />
                                     : message.author ||
                                       activeRoom.name}
                                 </span>
@@ -1607,7 +1422,7 @@ export default function MessagesWorkspace({
 
                     <button
                       type="submit"
-                      className="btn-primary"
+                      className="yhu-member-primary"
                       disabled={
                         sendPending ||
                         composerLocked ||
@@ -1615,8 +1430,8 @@ export default function MessagesWorkspace({
                       }
                     >
                       {sendPending
-                        ? 'Sending...'
-                        : 'Send'}
+                        ? yhuReviewedCopy("Sending...")
+                        : yhuReviewedCopy("Send")}
                     </button>
                   </form>
                 </div>

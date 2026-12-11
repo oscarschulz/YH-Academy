@@ -1,3 +1,4 @@
+import UniverseLoading from '../../app/UniverseLoading'
 import { lazy, Suspense } from 'react'
 const PlazaExplorerWorkspace = lazy(() => import('./PlazaExplorerWorkspace'))
 const PlazaFeedWorkspace = lazy(() => import('./PlazaFeedWorkspace'))
@@ -127,7 +128,17 @@ function PlazaWorkspaceView({
     return <PlazaRequestsWorkspace onToast={onToast} onWorkspaceOpen={onWorkspaceOpen} />
   }
 
-  return null
+  return (
+    <div className="yh-plaza-react-state" role="alert">
+      Plaza section unavailable.
+      <button
+        type="button"
+        onClick={() => onWorkspaceOpen?.('plazas-explorer')}
+      >
+        Return to Plaza Home
+      </button>
+    </div>
+  )
 }
 
 
@@ -157,8 +168,8 @@ export default function PlazaWorkspace(props) {
   return (
     <Suspense
       fallback={
-        <div className="yh-plaza-react-state" role="status">
-          {PLAZA_WORKSPACE_LOADING_MESSAGES[workspaceKey] || 'Loading Plazas...'}
+        <div className="yhu-plaza-workspace-loading">
+          <UniverseLoading title={PLAZA_WORKSPACE_LOADING_MESSAGES[workspaceKey] || "Loading Plaza"} embedded />
         </div>
       }
     >

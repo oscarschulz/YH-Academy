@@ -54,13 +54,10 @@ export default function FederationWorkspace({
     () => [activeKey]
   );
 
-  useEffect(() => {
-    setVisitedKeys(previous =>
-      previous.includes(activeKey)
-        ? previous
-        : [...previous, activeKey]
-    );
-  }, [activeKey]);
+  // Preserve mounted sections when a new route becomes active.
+  if (!visitedKeys.includes(activeKey)) {
+    setVisitedKeys(previous => [...previous, activeKey]);
+  }
 
   const requestCommandData = useCallback(() => {
     if (inFlightRef.current) return inFlightRef.current;
@@ -72,9 +69,7 @@ export default function FederationWorkspace({
       });
 
       const approved =
-        me?.canEnterFederation === true ||
-        String(me?.applicationStatus || '')
-          .trim().toLowerCase() === 'approved';
+        me?.canEnterFederation === true;
 
       const urls = [
       "/api/federation/directory",
@@ -194,7 +189,17 @@ export default function FederationWorkspace({
   ];
 
   if (!sections.some(section => section.id === activeKey)) {
-    return null;
+    return (
+      <div role="alert" className="yh-federation-react-state">
+        Federation section unavailable.
+        <button
+          type="button"
+          onClick={() => onWorkspaceOpen?.('federation-command')}
+        >
+          Return to Federation Command
+        </button>
+      </div>
+    );
   }
 
   return (

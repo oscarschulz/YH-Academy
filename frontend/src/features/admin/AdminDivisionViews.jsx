@@ -1,6 +1,8 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText } from "../../app/YHUText.jsx"
 import AdminFilterMenu from './AdminFilterMenu'
 import AdminRowActionMenu from './AdminRowActionMenu'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { adminFetchJson, getAdminBootstrap, copyAdminText } from './adminApi'
 import AdminActionModal from './AdminActionModal'
 
@@ -90,7 +92,7 @@ function Table({ id, columns, rows, empty, actions, onOpen, drawerControls }) {
         <thead>
           <tr>
             {columns.map(([label]) => <th key={label}>{label}</th>)}
-            {typeof onOpen === 'function' && <th>Actions</th>}
+            {typeof onOpen === 'function' && <th><YHUText value={"Actions"} /></th>}
           </tr>
         </thead>
         <tbody id={id}>
@@ -112,9 +114,7 @@ function Table({ id, columns, rows, empty, actions, onOpen, drawerControls }) {
                       tableId: id,
                       ...(drawerControls?.(item) || {})
                     })}
-                  >
-                    Open
-                  </button>
+                  ><YHUText value={"Open"} /></button>
                     {typeof actions === 'function' && (
                     <AdminRowActionMenu>
                       {actions(item)}
@@ -366,9 +366,6 @@ function Inspector({
     ? str(record.requesterEmail)
     : ''
 
-  useEffect(() => {
-    setCopyFeedback('')
-  }, [record.id])
 
   async function copyRequestEmail() {
     const copied = await copyAdminText(requestEmail)
@@ -587,9 +584,7 @@ function Inspector({
                 <button
                   type="button"
                   onClick={copyRequestEmail}
-                >
-                  Copy Email
-                </button>
+                ><YHUText value={"Copy Email"} /></button>
               )}
 
               {copyFeedback && (
@@ -932,8 +927,7 @@ function federationEconomyCards(requests) {
       try {
         return new Intl.NumberFormat('en-US', {
           style: 'currency',
-          currency,
-          maximumFractionDigits: 0
+          currency
         }).format(amount)
       } catch {
         return currency + ' ' + amount
@@ -967,6 +961,8 @@ function federationEconomyCards(requests) {
 }
 
 function Academy({ state, search, refresh, open }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const [focus, setFocus] = useState('all')
   const [roadmapStatus, setRoadmapStatus] = useState('all')
   const [stage, setStage] = useState('all')
@@ -1189,7 +1185,7 @@ function Academy({ state, search, refresh, open }) {
             >
               <header className="admin-mission-header">
                 <div>
-                  <p className="eyebrow">Mission</p>
+                  <p className="eyebrow"><YHUText value={"Mission"} /></p>
                   <h4>{show(item.title)}</h4>
                 </div>
                 <span className="badge">
@@ -1203,7 +1199,7 @@ function Academy({ state, search, refresh, open }) {
 
               <div className="admin-mission-details">
                 <div>
-                  <span>Type</span>
+                  <span><YHUText value={"Type"} /></span>
                   <strong>{show(item.missionType)}</strong>
                 </div>
                 <div>
@@ -1211,16 +1207,16 @@ function Academy({ state, search, refresh, open }) {
                   <p>{list(item.tools).join(', ') || '—'}</p>
                 </div>
                 <div>
-                  <span>Proof Required</span>
+                  <span><YHUText value={"Proof Required"} /></span>
                   <p>{list(item.proofRequired).join(', ') || '—'}</p>
                 </div>
               </div>
 
               <section
                 className="admin-mission-payout"
-                aria-label="Payout"
+                aria-label={yhuReviewedCopy("Payout")}
               >
-                <h5>Payout</h5>
+                <h5><YHUText value={"Payout"} /></h5>
 
                 {item.payoutRules &&
                 typeof item.payoutRules === 'object' &&
@@ -2189,13 +2185,14 @@ function Plazas({ state, search, refresh, open, routeAcademy }) {
   const [routeStatus, setRouteStatus] = useState('all')
   const [lane, setLane] = useState('all')
   const [routeDialog, setRouteDialog] = useState(null)
+  const [listingDialog, setListingDialog] = useState(null)
 
   const op = useOperations(refresh)
   const listings = list(state.plazas)
   const routing = state.plazaRoutingDesk || {}
   const requests = list(routing.requests)
   const requestStateRef = useRef(requests)
-  requestStateRef.current = requests
+  useEffect(() => { requestStateRef.current = requests }, [requests])
   const summary = routing.summary || {}
 
   const visibleListings = listings.filter(x =>
@@ -2215,16 +2212,24 @@ function Plazas({ state, search, refresh, open, routeAcademy }) {
 
   function updateListing(item, payload, expected, description) {
     const id = str(item.id)
-    op.run(
-      `listing:${id}`,
-      `/api/admin/plazas/${encodeURIComponent(id)}/status`,
+    if (!id || op.busy || op.blocked.includes('listing:' + id)) return
+    op.setMessage('')
+    setListingDialog({ id, title: item.title || id, payload, expected, description })
+  }
+
+  async function confirmListing() {
+    if (!listingDialog || op.busy) return
+    const { id, payload, expected } = listingDialog
+    const saved = await op.run(
+      'listing:' + id,
+      '/api/admin/plazas/' + encodeURIComponent(id) + '/status',
       payload,
       snapshot => {
         const updated = find(snapshot.plazas, id)
         return updated && expected(updated)
-      },
-      `Confirm ${description} for ${item.title || id}?`
+      }
     )
+    if (saved) setListingDialog(null)
   }
 
   const plazaRoutePresets = {
@@ -2517,6 +2522,16 @@ function Plazas({ state, search, refresh, open, routeAcademy }) {
                   'listing approval'
                 )}
               />
+              {lower(item.status) !== 'archived' && (
+                <Action name="Archive" actionKey={`listing:${item.id}`}
+                  operations={op}
+                  click={() => updateListing(
+                    item, { status: 'archived' },
+                    x => lower(x.status) === 'archived',
+                    'listing archive'
+                  )}
+                />
+              )}
               <Action name={item.featured ? 'Unfeature' : 'Feature'}
                 actionKey={`listing:${item.id}`} operations={op}
                 click={() => updateListing(
@@ -2632,6 +2647,24 @@ function Plazas({ state, search, refresh, open, routeAcademy }) {
           )}
         />
       </Panel>
+
+      {listingDialog && (
+        <AdminActionModal
+          key={'listing:' + listingDialog.id}
+          title="Confirm Plaza listing change"
+          description={'Confirm ' + listingDialog.description + ' for ' + listingDialog.title + '?'}
+          submitLabel="Confirm Change"
+          busy={Boolean(op.busy)}
+          error={op.message}
+          onCancel={() => {
+            if (op.busy) return
+            op.setMessage('')
+            setListingDialog(null)
+          }}
+          onSubmit={confirmListing}
+          fields={[]}
+        />
+      )}
 
       {routeDialog && (
         <AdminActionModal
@@ -2942,6 +2975,7 @@ export default function AdminDivisionViews({
       )}
       {record && (
         <Inspector
+          key={`${record.tableId || ''}:${String(record.record?.id || record.id || '')}`}
           record={
             record.tableId === 'plaza-routing-requests-table'
               ? (

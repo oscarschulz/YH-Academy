@@ -1,3 +1,4 @@
+import { YHUText } from "../../app/YHUText.jsx"
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 
@@ -29,19 +30,6 @@ export default function AdminLoginPage() {
 
     for (const config of [
       {
-        rel: 'preconnect',
-        href: 'https://fonts.googleapis.com'
-      },
-      {
-        rel: 'preconnect',
-        href: 'https://fonts.gstatic.com',
-        crossOrigin: 'anonymous'
-      },
-      {
-        rel: 'stylesheet',
-        href: 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap'
-      },
-      {
         rel: 'stylesheet',
         href: '/admin-login.css'
       }
@@ -62,11 +50,7 @@ export default function AdminLoginPage() {
   }, [])
 
   useEffect(() => {
-    if (!validKey) {
-      setMessage('Invalid admin access route.')
-      setMessageType('error')
-      return undefined
-    }
+    if (!validKey) return undefined
 
     let cancelled = false
 
@@ -189,7 +173,7 @@ export default function AdminLoginPage() {
             <p className="admin-auth-eyebrow">
               Young Hustlers Universe
             </p>
-            <h1>Admin Access</h1>
+            <h1><YHUText value={"Admin Access"} /></h1>
           </div>
         </div>
 
@@ -225,7 +209,7 @@ export default function AdminLoginPage() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="admin-password">Admin Password</label>
+            <label htmlFor="admin-password"><YHUText value={"Admin Password"} /></label>
             <input
               id="admin-password"
               name="password"
@@ -248,10 +232,10 @@ export default function AdminLoginPage() {
 
         <div
           id="admin-auth-message"
-          className={`admin-auth-message ${messageType}`.trim()}
+          className={`admin-auth-message ${validKey ? messageType : 'error'}`.trim()}
           aria-live="polite"
         >
-          {message}
+          {validKey ? message : 'Invalid admin access route.'}
         </div>
 
         <div className="admin-auth-foot">

@@ -1,3 +1,5 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './DashboardSettingsHub.css'
@@ -33,6 +35,10 @@ export default function DashboardSettingsHub({
   onLogout,
   children
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
   const navigate = useNavigate()
   const [expanded, setExpanded] = useState(false)
 
@@ -50,11 +56,11 @@ export default function DashboardSettingsHub({
         'yhu-settings-unified' +
         (expanded ? ' is-expanded' : '')
       }
-      aria-label="Settings and tools"
+      aria-label={memberUiCopy("Settings and tools")}
     >
       <aside
         className="yhu-settings-rail"
-        aria-label="Settings sidebar"
+        aria-label={memberUiCopy("Settings sidebar")}
         onMouseEnter={() => {
           if (window.matchMedia('(hover: hover)').matches) {
             setExpanded(true)
@@ -76,9 +82,7 @@ export default function DashboardSettingsHub({
           onClick={() => setExpanded(value => !value)}
         >
           <span aria-hidden="true">☰</span>
-          <span className="yhu-settings-name">
-            Settings &amp; Tools
-          </span>
+          <span className="yhu-settings-name"><YHUText value={"Settings & Tools"} /></span>
         </button>
 
         <div className="yhu-settings-nav-groups">
@@ -117,21 +121,21 @@ export default function DashboardSettingsHub({
         <button
           type="button"
           className="yhu-settings-nav-item yhu-settings-logout"
-          title="Log out"
-          aria-label="Log out"
+          title={yhuReviewedCopy("Log out")}
+          aria-label={memberUiCopy("Log out")}
           onClick={() => onLogout?.()}
         >
           <span className="yhu-settings-glyph" aria-hidden="true">
             ↪
           </span>
-          <span className="yhu-settings-name">Log out</span>
+          <span className="yhu-settings-name"><YHUText value={"Log out"} /></span>
         </button>
       </aside>
 
       <div
         className="yhu-settings-detail"
         role="region"
-        aria-label="Settings content"
+        aria-label={memberUiCopy("Settings content")}
       >
         {children}
       </div>

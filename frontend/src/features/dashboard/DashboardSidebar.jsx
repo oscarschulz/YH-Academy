@@ -1,3 +1,5 @@
+import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import { useEffect, useState } from 'react'
 import {
   getCachedDivisionAccessState,
@@ -281,6 +283,10 @@ export default function DashboardSidebar({
   onUtilityOpen,
   onLogout,
 }) {
+  const yhuAccountUiCopy = useYhuAccountLabels()
+
+  const memberUiCopy = useUiCopy()
+
   const [
     expandedDivision,
     setExpandedDivision,
@@ -538,7 +544,7 @@ export default function DashboardSidebar({
       <div className="nav-brand">
         <img
           src="/images/newlogojpg.jpg"
-          alt="YH Logo"
+          alt={yhuAccountUiCopy("YH Logo")}
         />
 
         <span>UNIVERSE</span>
@@ -546,14 +552,12 @@ export default function DashboardSidebar({
 
       <div className="nav-actions yh-command-sidebar-nav">
         <div className="yh-sidebar-nav-group">
-          <div className="yh-sidebar-nav-label">
-            Navigation
-          </div>
+          <div className="yh-sidebar-nav-label"><YHUText value={"Navigation"} /></div>
 
           <button
             type="button"
             className="btn-secondary yh-sidebar-command-link yh-sidebar-primary-link yh-sidebar-command-center-label"
-            aria-label="My Dashboard"
+            aria-label={memberUiCopy("My Dashboard")}
             data-yh-dashboard-shell="overview"
             onClick={
               handleDashboardClick
@@ -567,9 +571,7 @@ export default function DashboardSidebar({
               />
             </span>
 
-            <span>
-              My Dashboard
-            </span>
+            <span><YHUText value={"My Dashboard"} /></span>
           </button>
 
           <DivisionGroup
@@ -646,9 +648,7 @@ export default function DashboardSidebar({
         </div>
 
         <div className="yh-sidebar-nav-group">
-          <div className="yh-sidebar-nav-label">
-            Utilities
-          </div>
+          <div className="yh-sidebar-nav-label"><YHUText value={"Utilities"} /></div>
 
           <UtilityButton
             workspaceKey="wallet"
@@ -660,9 +660,7 @@ export default function DashboardSidebar({
                 'wallet',
               )
             }
-          >
-            Wallet
-          </UtilityButton>
+          ><YHUText value={"Wallet"} /></UtilityButton>
 
           <UtilityButton
             workspaceKey="messages"
@@ -674,9 +672,7 @@ export default function DashboardSidebar({
                 'messages',
               )
             }
-          >
-            Messages
-          </UtilityButton>
+          ><YHUText value={"Messages"} /></UtilityButton>
 
           <UtilityButton
             workspaceKey="business-chats"
@@ -697,9 +693,7 @@ export default function DashboardSidebar({
                 'business-chats',
               )
             }
-          >
-            Business Chats
-          </UtilityButton>
+          ><YHUText value={"Business Chats"} /></UtilityButton>
 
           <UtilityButton
             workspaceKey="referral"
@@ -709,9 +703,7 @@ export default function DashboardSidebar({
                 'referral',
               )
             }
-          >
-            Referral
-          </UtilityButton>
+          ><YHUText value={"Referral"} /></UtilityButton>
 
           <UtilityButton
             workspaceKey="my-contacts"
@@ -721,9 +713,7 @@ export default function DashboardSidebar({
                 'my-contacts',
               )
             }
-          >
-            My Contacts
-          </UtilityButton>
+          ><YHUText value={"My Contacts"} /></UtilityButton>
 
           <UtilityButton
             workspaceKey="resources"
@@ -735,15 +725,11 @@ export default function DashboardSidebar({
                 'resources',
               )
             }
-          >
-            Resources
-          </UtilityButton>
+          ><YHUText value={"Resources"} /></UtilityButton>
         </div>
 
         <div className="yh-sidebar-nav-group yh-sidebar-system-group">
-          <div className="yh-sidebar-nav-label">
-            System
-          </div>
+          <div className="yh-sidebar-nav-label"><YHUText value={"System"} /></div>
 
           <UtilityButton
             workspaceKey="settings"
@@ -755,9 +741,7 @@ export default function DashboardSidebar({
                 'settings',
               )
             }
-          >
-            Settings
-          </UtilityButton>
+          ><YHUText value={"Settings"} /></UtilityButton>
 
           <button
             type="button"
@@ -774,9 +758,7 @@ export default function DashboardSidebar({
               />
             </span>
 
-            <span>
-              Log out
-            </span>
+            <span><YHUText value={"Log out"} /></span>
           </button>
         </div>
       </div>

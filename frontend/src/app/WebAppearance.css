@@ -1,0 +1,106 @@
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/yhu/Inter-Variable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Liberation Serif";
+  src: url("/fonts/yhu/LiberationSerif-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Shared web appearance tokens. Gold is only an edge accent. */
+:root {
+  --yhu-web-body-font: "Inter", system-ui, sans-serif;
+  --yhu-web-title-font: "Liberation Serif", "Times New Roman", serif;
+  --yhu-web-canvas: #000000;
+  --yhu-web-surface: #151515;
+  --yhu-web-text: #ffffff;
+  --yhu-web-muted: #c3c3c3;
+  --yhu-web-edge: #4a4a4a;
+  --yhu-web-hover: #212121;
+  --yhu-web-shadow: 0 10px 26px rgba(0, 0, 0, .28);
+  --yhu-web-link: #b6d5ff;
+  --yhu-web-success: #9ae6b4;
+  --yhu-web-danger: #ffb4b4;
+  --yhu-web-warning: #edce92;
+  --yhu-web-overlay: rgba(0, 0, 0, .62);
+  --yhu-web-scheme: dark;
+  --yhu-web-gold-edge: linear-gradient(135deg, #79551e, #c4903f 30%, #f0cd82 50%, #b98538 67%, #79551e);
+}
+
+:root[data-yhu-appearance="bright"] {
+  --yhu-web-canvas: #ffffff;
+  --yhu-web-surface: #f3f3f3;
+  --yhu-web-text: #000000;
+  --yhu-web-muted: #444444;
+  --yhu-web-edge: #b6b6b6;
+  --yhu-web-hover: #eaeaea;
+  --yhu-web-shadow: 0 8px 18px rgba(0, 0, 0, .09);
+  --yhu-web-link: #174d85;
+  --yhu-web-success: #196537;
+  --yhu-web-danger: #9e2424;
+  --yhu-web-warning: #704e14;
+  --yhu-web-overlay: rgba(0, 0, 0, .48);
+  --yhu-web-scheme: light;
+}
+
+.yhu-appearance-toggle {
+  position: fixed;
+  z-index: 160;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: .65rem;
+  background: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
+  color: var(--yhu-web-text);
+  font: 600 .84rem / 1 var(--yhu-web-body-font);
+  cursor: pointer;
+}
+
+.yhu-appearance-toggle--header {
+  position: absolute;
+  z-index: 2;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+
+.yhu-appearance-toggle:focus-visible {
+  outline: 2px solid var(--yhu-web-text);
+  outline-offset: 2px;
+}
+
+html {
+  color-scheme: var(--yhu-web-scheme);
+  background: var(--yhu-web-canvas);
+}
+
+@media (max-width: 767px) {
+  body:is([data-yh-view="hub"], [data-yh-view="academy"], .yh-plaza-page, .yh-federation-page) .yhu-appearance-toggle {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Give the member theme control its own space above Support. */
+body[data-yh-view="hub"] .yhu-appearance-toggle {
+  bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 767px) {
+  body[data-yh-view="hub"] .yhu-appearance-toggle {
+    bottom: calc(136px + env(safe-area-inset-bottom));
+  }
+}

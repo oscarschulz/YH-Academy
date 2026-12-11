@@ -1144,13 +1144,10 @@ body[data-yh-page="apply"] #step-1.yh-landing-step .yh-landing-division-controls
                 rgba(9, 20, 56, 0.96) 100%
             );
 
-        color: #ecfeff;
+        color: var(--yhu-web-text);
 
         font-family:
-            "Rajdhani",
-            "Poppins",
-            system-ui,
-            sans-serif;
+            var(--yhu-web-body-font);
 
         font-size: 1.18rem;
         font-weight: 900;

@@ -1,0 +1,50 @@
+/* Shared controls for the inbox, business conversations and account tools. */
+.yhu-member-primary,
+.yhu-member-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  max-width: 100%;
+  padding: 8px 13px;
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: 10px;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.yhu-member-primary {
+  border-color: transparent;
+  background: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
+}
+.yhu-member-secondary:not(:disabled):hover,
+.yhu-member-secondary.is-active { background: var(--yhu-web-hover); }
+.yhu-member-primary:disabled, .yhu-member-secondary:disabled { opacity: .55; cursor: not-allowed; }
+.yhu-member-field {
+  width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px;
+  border: 1px solid var(--yhu-web-edge); border-radius: 9px;
+  color: var(--yhu-web-text); background: var(--yhu-web-canvas); font: inherit;
+}
+.yhu-member-field::placeholder { color: var(--yhu-web-muted); opacity: 1; }
+.yhu-member-primary:focus-visible, .yhu-member-secondary:focus-visible, .yhu-member-field:focus-visible {
+  outline: 2px solid var(--yhu-web-text); outline-offset: 2px;
+}
+.yh-business-chat-dialog :is(h2,h3),
+#yh-dashboard-settings-workspace :is(h3,h4),
+#yh-dashboard-messages-workspace :is(h2,h3) { color: var(--yhu-web-text); }
+.yh-account-delete-dialog {
+  --yh-dashboard-modal-scrim: var(--yhu-web-overlay);
+  --yh-dashboard-modal-card-bg: var(--yhu-web-surface);
+}
+
+.yh-resource-mini-logo-fallback {
+  display: inline-grid;
+  place-items: center;
+  background: var(--yhu-web-hover);
+  color: var(--yhu-web-text);
+  font-size: .82rem;
+  font-weight: 700;
+}
+.yh-resource-mini-external { margin-inline-start: .5rem; color: var(--yhu-web-muted); }

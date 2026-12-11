@@ -15,8 +15,8 @@ body.yh-division-tutorial-open {
     display: grid;
     place-items: center;
     padding: clamp(16px, 3vw, 36px);
-    font-family: "Poppins", system-ui, sans-serif;
-    color: #f8fbff;
+    font-family: var(--yhu-web-body-font);
+    color: var(--yhu-web-text);
     isolation: isolate;
 }
 
@@ -28,40 +28,24 @@ body.yh-division-tutorial-open {
     position: absolute;
     inset: 0;
     background:
-        radial-gradient(circle at 18% 10%, rgba(56, 189, 248, 0.16), transparent 35%),
-        radial-gradient(circle at 82% 8%, rgba(37, 99, 235, 0.18), transparent 34%),
-        rgba(1, 5, 15, 0.86);
+        var(--yhu-web-overlay);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
 }
 
 .yh-division-tutorial-card {
-    --yh-tutorial-accent: #67e8f9;
-    --yh-tutorial-accent-rgb: 103, 232, 249;
     position: relative;
     z-index: 1;
     width: min(1040px, 100%);
-    max-height: min(760px, calc(100dvh - 32px));
-    overflow: hidden;
-    border: 1px solid rgba(223, 247, 255, 0.2);
+    max-height: min(760px, calc(100dvh - 2 * clamp(16px, 3vw, 36px)));
+    overflow: auto;
+    border: 1px solid transparent;
     border-radius: 28px;
     background:
-        radial-gradient(circle at 12% 0%, rgba(var(--yh-tutorial-accent-rgb), 0.13), transparent 38%),
-        linear-gradient(180deg, rgba(7, 18, 39, 0.98), rgba(2, 7, 20, 0.98));
+        linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
     box-shadow:
-        0 34px 90px rgba(0, 0, 0, 0.58),
-        0 0 52px rgba(var(--yh-tutorial-accent-rgb), 0.12),
-        inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-.yh-division-tutorial-overlay[data-yh-division="plazas"] .yh-division-tutorial-card {
-    --yh-tutorial-accent: #38bdf8;
-    --yh-tutorial-accent-rgb: 56, 189, 248;
-}
-
-.yh-division-tutorial-overlay[data-yh-division="federation"] .yh-division-tutorial-card {
-    --yh-tutorial-accent: #8bb4ff;
-    --yh-tutorial-accent-rgb: 139, 180, 255;
+        var(--yhu-web-shadow);
+    overscroll-behavior: contain;
 }
 
 .yh-division-tutorial-skip {
@@ -71,10 +55,10 @@ body.yh-division-tutorial-open {
     z-index: 4;
     min-height: 38px;
     padding: 0 14px;
-    border: 1px solid rgba(223, 247, 255, 0.16);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 999px;
-    color: rgba(238, 247, 255, 0.76);
-    background: rgba(3, 10, 24, 0.62);
+    color: var(--yhu-web-text);
+    background: var(--yhu-web-surface);
     font: inherit;
     font-size: 0.82rem;
     font-weight: 700;
@@ -84,10 +68,10 @@ body.yh-division-tutorial-open {
 
 .yh-division-tutorial-skip:hover,
 .yh-division-tutorial-skip:focus-visible {
-    color: #ffffff;
-    border-color: rgba(var(--yh-tutorial-accent-rgb), 0.44);
-    background: rgba(var(--yh-tutorial-accent-rgb), 0.1);
-    outline: none;
+    color: var(--yhu-web-text);
+    border-color: var(--yhu-web-text);
+    background: var(--yhu-web-hover);
+    outline: 2px solid var(--yhu-web-text);
 }
 
 .yh-division-tutorial-layout {
@@ -108,30 +92,17 @@ body.yh-division-tutorial-open {
     overflow: hidden;
     touch-action: pan-y;
     background:
-        linear-gradient(rgba(var(--yh-tutorial-accent-rgb), 0.045) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(var(--yh-tutorial-accent-rgb), 0.045) 1px, transparent 1px),
-        radial-gradient(circle at 50% 46%, rgba(var(--yh-tutorial-accent-rgb), 0.17), transparent 34%),
-        linear-gradient(145deg, rgba(6, 30, 64, 0.7), rgba(2, 8, 23, 0.88));
-    background-size: 34px 34px, 34px 34px, auto, auto;
-}
-
-.yh-division-tutorial-visual::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(90deg, transparent 78%, rgba(1, 5, 15, 0.38));
+        var(--yhu-web-surface);
 }
 
 .yh-division-tutorial-orbit {
     position: absolute;
     width: min(420px, 74%);
     aspect-ratio: 1;
-    border: 1px solid rgba(var(--yh-tutorial-accent-rgb), 0.18);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 50%;
     box-shadow:
-        0 0 0 34px rgba(var(--yh-tutorial-accent-rgb), 0.035),
-        0 0 0 72px rgba(var(--yh-tutorial-accent-rgb), 0.022);
+        none;
     animation: yhTutorialOrbit 14s linear infinite;
 }
 
@@ -142,8 +113,8 @@ body.yh-division-tutorial-open {
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: var(--yh-tutorial-accent);
-    box-shadow: 0 0 18px rgba(var(--yh-tutorial-accent-rgb), 0.7);
+    background: var(--yhu-web-edge);
+    box-shadow: none;
 }
 
 .yh-division-tutorial-orbit::before {
@@ -170,15 +141,12 @@ body.yh-division-tutorial-open {
     aspect-ratio: 1;
     display: grid;
     place-items: center;
-    border: 1px solid rgba(var(--yh-tutorial-accent-rgb), 0.34);
+    border: 1px solid transparent;
     border-radius: 42px;
     background:
-        radial-gradient(circle at 34% 22%, rgba(255, 255, 255, 0.16), transparent 38%),
-        linear-gradient(145deg, rgba(var(--yh-tutorial-accent-rgb), 0.22), rgba(4, 15, 35, 0.88));
+        linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
     box-shadow:
-        0 28px 64px rgba(0, 0, 0, 0.38),
-        0 0 42px rgba(var(--yh-tutorial-accent-rgb), 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        var(--yhu-web-shadow);
 }
 
 .yh-division-tutorial-image-shell img {
@@ -204,11 +172,11 @@ body.yh-division-tutorial-open {
     align-items: center;
     gap: 10px;
     padding: 8px 14px 8px 9px;
-    border: 1px solid rgba(223, 247, 255, 0.12);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 14px;
-    color: rgba(239, 248, 255, 0.9);
-    background: rgba(2, 8, 23, 0.62);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    color: var(--yhu-web-text);
+    background: var(--yhu-web-canvas);
+    box-shadow: none;
     font-size: 0.86rem;
     font-weight: 700;
 }
@@ -219,8 +187,8 @@ body.yh-division-tutorial-open {
     display: grid;
     place-items: center;
     border-radius: 9px;
-    color: var(--yh-tutorial-accent);
-    background: rgba(var(--yh-tutorial-accent-rgb), 0.1);
+    color: var(--yhu-web-text);
+    background: var(--yhu-web-surface);
     font-size: 0.68rem;
     letter-spacing: 0.08em;
 }
@@ -239,7 +207,7 @@ body.yh-division-tutorial-open {
     justify-content: space-between;
     gap: 16px;
     margin-bottom: 26px;
-    color: rgba(224, 238, 255, 0.58);
+    color: var(--yhu-web-muted);
     font-size: 0.76rem;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -247,13 +215,13 @@ body.yh-division-tutorial-open {
 }
 
 .yh-division-tutorial-meta span:first-child {
-    color: var(--yh-tutorial-accent);
+    color: var(--yhu-web-text);
 }
 
 .yh-division-tutorial-eyebrow {
     margin-bottom: 10px;
-    color: var(--yh-tutorial-accent);
-    font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+    color: var(--yhu-web-text);
+    font-family: var(--yhu-web-body-font);
     font-size: 0.72rem;
     font-weight: 800;
     letter-spacing: 0.14em;
@@ -262,8 +230,8 @@ body.yh-division-tutorial-open {
 
 .yh-division-tutorial-content h2 {
     margin: 0;
-    color: #ffffff;
-    font-family: "Rajdhani", "Poppins", system-ui, sans-serif;
+    color: var(--yhu-web-text);
+    font-family: var(--yhu-web-title-font);
     font-size: clamp(2rem, 4vw, 3.35rem);
     font-weight: 800;
     line-height: 0.98;
@@ -272,7 +240,7 @@ body.yh-division-tutorial-open {
 
 .yh-division-tutorial-content > p {
     margin: 20px 0 0;
-    color: rgba(223, 237, 255, 0.76);
+    color: var(--yhu-web-muted);
     font-size: clamp(0.94rem, 1.15vw, 1.04rem);
     line-height: 1.68;
 }
@@ -289,10 +257,10 @@ body.yh-division-tutorial-open {
     display: inline-flex;
     align-items: center;
     padding: 0 11px;
-    border: 1px solid rgba(var(--yh-tutorial-accent-rgb), 0.2);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 999px;
-    color: rgba(240, 249, 255, 0.9);
-    background: rgba(var(--yh-tutorial-accent-rgb), 0.07);
+    color: var(--yhu-web-text);
+    background: var(--yhu-web-surface);
     font-size: 0.76rem;
     font-weight: 700;
 }
@@ -310,15 +278,15 @@ body.yh-division-tutorial-open {
     padding: 0;
     border: 0;
     border-radius: 999px;
-    background: rgba(223, 247, 255, 0.2);
+    background: var(--yhu-web-edge);
     cursor: pointer;
     transition: width 160ms ease, background 160ms ease, box-shadow 160ms ease;
 }
 
 .yh-division-tutorial-dots button.is-active {
     width: 30px;
-    background: var(--yh-tutorial-accent);
-    box-shadow: 0 0 16px rgba(var(--yh-tutorial-accent-rgb), 0.48);
+    background: var(--yhu-web-gold-edge);
+    box-shadow: none;
 }
 
 .yh-division-tutorial-actions {
@@ -341,9 +309,9 @@ body.yh-division-tutorial-open {
 }
 
 .yh-division-tutorial-back {
-    border: 1px solid rgba(223, 247, 255, 0.16);
-    color: rgba(238, 247, 255, 0.82);
-    background: rgba(6, 18, 38, 0.68);
+    border: 1px solid var(--yhu-web-edge);
+    color: var(--yhu-web-text);
+    background: var(--yhu-web-surface);
 }
 
 .yh-division-tutorial-back:disabled {
@@ -352,10 +320,10 @@ body.yh-division-tutorial-open {
 }
 
 .yh-division-tutorial-next {
-    border: 1px solid rgba(223, 247, 255, 0.34);
-    color: #ffffff;
-    background: linear-gradient(135deg, var(--yh-tutorial-accent), #2563eb 74%, #0f2f7a);
-    box-shadow: 0 16px 34px rgba(37, 99, 235, 0.26);
+    border: 1px solid transparent;
+    color: var(--yhu-web-text);
+    background: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
+    box-shadow: none;
 }
 
 .yh-division-tutorial-back:not(:disabled):hover,
@@ -363,7 +331,7 @@ body.yh-division-tutorial-open {
 .yh-division-tutorial-back:not(:disabled):focus-visible,
 .yh-division-tutorial-next:focus-visible {
     transform: translateY(-1px);
-    outline: none;
+    outline: 2px solid var(--yhu-web-text);
 }
 
 .yh-tutorial-replay-grid {
@@ -375,10 +343,10 @@ body.yh-division-tutorial-open {
 .yh-tutorial-replay-btn {
     min-height: 46px;
     padding: 10px 14px;
-    border: 1px solid rgba(103, 232, 249, 0.2);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 12px;
-    color: #dff7ff;
-    background: rgba(6, 30, 64, 0.46);
+    color: var(--yhu-web-text);
+    background: var(--yhu-web-surface);
     font: inherit;
     font-size: 0.82rem;
     font-weight: 800;
@@ -438,10 +406,6 @@ body.yh-division-tutorial-open {
         padding: 54px 22px 26px;
         gap: 18px;
         touch-action: pan-y;
-    }
-
-    .yh-division-tutorial-visual::after {
-        background: linear-gradient(180deg, transparent 70%, rgba(1, 5, 15, 0.34));
     }
 
     .yh-division-tutorial-orbit {
@@ -552,7 +516,7 @@ body.yh-division-tutorial-open {
 .yh-division-tutorial-steps {
     margin: 16px 0 0;
     padding-left: 24px;
-    color: rgba(232, 243, 255, 0.86);
+    color: var(--yhu-web-text);
     font-size: 0.88rem;
     line-height: 1.5;
 }
@@ -569,7 +533,7 @@ body.yh-division-tutorial-open {
   max-height:85dvh; overflow-y:auto; padding:0;
   border:1px solid #32758e; border-radius:22px;
   background:linear-gradient(135deg,#09213b,#050b1c);
-  color:#f8fbff; font-family:Poppins,system-ui,sans-serif;
+  color:var(--yhu-web-text); font-family:var(--yhu-web-body-font);
   box-shadow:0 24px 90px #000b;
 }
 .yh-academy-context-guide::backdrop {
@@ -577,20 +541,20 @@ body.yh-division-tutorial-open {
 }
 .yh-academy-guide-inner { padding:clamp(22px,5vw,36px); }
 .yh-academy-guide-kicker {
-  color:#67e8f9; font-size:12px; font-weight:800;
+  color:var(--yhu-web-text); font-size:12px; font-weight:800;
   letter-spacing:.08em;
 }
 .yh-academy-context-guide [data-guide-count] {
-  color:#b4c5d8; font-size:12px; font-weight:700; margin-top:24px;
+  color:var(--yhu-web-text); font-size:12px; font-weight:700; margin-top:24px;
 }
 .yh-academy-context-guide h2 {
   font-size:clamp(22px,4vw,29px); margin:7px 0 20px;
   line-height:1.23;
 }
 .yh-academy-context-guide h3 {
-  font-size:18px; color:#67e8f9; margin:0 0 12px;
+  font-size:18px; color:var(--yhu-web-text); margin:0 0 12px;
 }
-.yh-academy-context-guide p { color:#d3dfed; line-height:1.6; }
+.yh-academy-context-guide p { color:var(--yhu-web-muted); line-height:1.6; }
 .yh-academy-guide-example {
   background:#1a3957; border-left:3px solid #67e8f9;
   border-radius:0 9px 9px 0; padding:12px 15px;
@@ -601,7 +565,7 @@ body.yh-division-tutorial-open {
 }
 .yh-academy-guide-buttons button {
   padding:10px 15px; border:1px solid #487797;
-  border-radius:10px; background:#14304b; color:#f8fbff;
+  border-radius:10px; background:#14304b; color:var(--yhu-web-text);
   font:inherit; font-size:13px; font-weight:700; cursor:pointer;
 }
 .yh-academy-guide-buttons button[data-guide-action="next"] {

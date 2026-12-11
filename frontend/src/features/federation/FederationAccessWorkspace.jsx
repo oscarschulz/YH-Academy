@@ -1,9 +1,18 @@
+import { validateFederationApplication } from './federationApplicationValidation.js'
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
 import FederationBadgePaymentCard from './FederationBadgePaymentCard'
+import {
+  readFederationJsonCache,
+  getFederationStrategicReadinessState
+} from './federationReadiness'
 import {
   useCallback,
   useEffect,
   useMemo,
   useState,
+  startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import './FederationAccessWorkspace.css'
@@ -210,183 +219,6 @@ function statusClass(
   return ''
 }
 
-function readFederationJsonCache(key, fallback = null) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch (_) {
-    return fallback;
-  }
-}
-
-function getFederationLadderOutcomeSnapshot() {
-  return readFederationJsonCache("yh_federation_ladder_outcome_v1", {}) || {};
-}
-
-export function getFederationStrategicReadinessState() {
-  const plazaSnapshot = readFederationJsonCache("yh_plaza_access_status_v1", {}) || {};
-  const federationSnapshot = readFederationJsonCache("yh_federation_access_status_v1", {}) || {};
-  const directorySnapshot = readFederationJsonCache("yhPlazaDirectoryStatusV1", {}) || {};
-  const ladderOutcome = getFederationLadderOutcomeSnapshot();
-
-  const plazaApproved =
-    plazaSnapshot?.canEnterPlaza === true ||
-    String(plazaSnapshot?.applicationStatus || "").trim().toLowerCase() === "approved";
-
-  const federationStatus = String(
-    federationSnapshot?.applicationStatus ||
-    ladderOutcome?.status ||
-    ""
-  ).trim().toLowerCase();
-
-  const federationApproved =
-    federationSnapshot?.canEnterFederation === true ||
-    federationStatus === "approved";
-
-  const score = Number(directorySnapshot?.opportunityScore || ladderOutcome?.score || 0);
-  const stage = String(directorySnapshot?.opportunityStage || "").trim();
-
-  if (!plazaApproved) {
-    return {
-      score: 0,
-      label: "Plaza First",
-      connectLabel: "Locked",
-      copy: "Federation candidacy starts after Plaza approval and signal-building inside Plaza.",
-      connectReady: false
-    };
-  }
-
-  if (!directorySnapshot || directorySnapshot.seeded !== true) {
-    return {
-      score: 0,
-      label: "Seed Plaza Profile",
-      connectLabel: "Locked",
-      copy: "Seed your Plaza profile first so the Federation layer can evaluate your signal.",
-      connectReady: false
-    };
-  }
-
-  if (federationStatus === "rejected") {
-    return {
-      score: Number(ladderOutcome?.score || score || 0),
-      label: "Review Rejected",
-      connectLabel: "Locked",
-      copy: String(
-        ladderOutcome?.copy ||
-        "Your Federation application was not approved in this cycle. Build stronger Plaza outcomes, trust, and leverage before reapplying."
-      ).trim(),
-      connectReady: false
-    };
-  }
-
-  if (federationStatus === "waitlisted") {
-    return {
-      score: Number(ladderOutcome?.score || score || 0),
-      label: "Waitlisted",
-      connectLabel: "Build More Signal",
-      copy: String(
-        ladderOutcome?.copy ||
-        "Your Federation application has been waitlisted. Strengthen your Plaza signal and strategic proof before the next review cycle."
-      ).trim(),
-      connectReady: false
-    };
-  }
-
-  if (federationStatus === "shortlisted") {
-    return {
-      score: Number(ladderOutcome?.score || score || 0),
-      label: "Shortlisted",
-      connectLabel: "Near Final Review",
-      copy: String(
-        ladderOutcome?.copy ||
-        "Your Federation application has reached shortlist status. You are near final review, but access is not unlocked yet."
-      ).trim(),
-      connectReady: false
-    };
-  }
-
-  if (federationStatus === "under review" || federationStatus === "screening") {
-    return {
-      score: Number(ladderOutcome?.score || score || 0),
-      label: federationStatus === "screening" ? "In Screening" : "In Federation Review",
-      connectLabel: "Locked",
-      copy: String(
-        ladderOutcome?.copy ||
-        "Your Federation application is currently in review. Admin is evaluating your candidacy against trust, leverage, and strategic value."
-      ).trim(),
-      connectReady: false
-    };
-  }
-
-  if (federationApproved) {
-    if (stage === "Ready for Strategic Escalation" || score >= 85) {
-      return {
-        score,
-        label: "Inside Federation",
-        connectLabel: "Ready",
-        copy: "Your Plaza layer is strong enough for strategic routing and higher-trust Connect readiness.",
-        connectReady: true
-      };
-    }
-
-    if (stage === "Ready for Matching" || score >= 65) {
-      return {
-        score,
-        label: "Inside Federation",
-        connectLabel: "Ready",
-        copy: "Your Plaza layer is strong enough for qualified Connect activity.",
-        connectReady: true
-      };
-    }
-
-    return {
-      score,
-      label: "Inside Federation",
-      connectLabel: "Build More Signal",
-      copy: "You are already inside Federation, but your Plaza layer still needs stronger signal for higher-trust Connect positioning.",
-      connectReady: false
-    };
-  }
-
-  if (stage === "Ready for Strategic Escalation" || score >= 85) {
-    return {
-      score,
-      label: "Strategic Candidate",
-      connectLabel: "Ready",
-      copy: "Your Plaza opportunity score is strong enough to support serious Federation candidacy and high-trust Connect readiness.",
-      connectReady: true
-    };
-  }
-
-  if (stage === "Ready for Matching" || score >= 65) {
-    return {
-      score,
-      label: "Ready for Review",
-      connectLabel: "Ready",
-      copy: "Your Plaza layer is strong enough for Federation review and qualified Connect readiness.",
-      connectReady: true
-    };
-  }
-
-  if (stage === "Active" || score >= 40) {
-    return {
-      score,
-      label: "Emerging Candidate",
-      connectLabel: "Build More Signal",
-      copy: "Your Plaza layer is active, but it still needs stronger outcomes and trust before serious Federation candidacy.",
-      connectReady: false
-    };
-  }
-
-  return {
-    score,
-    label: "Weak Candidate",
-    connectLabel: "Locked",
-    copy: "Build a stronger Plaza opportunity score before pushing toward Federation candidacy.",
-    connectReady: false
-  };
-}
-
 function getFederationTierFromScore(score = 0) {
   const safeScore = Math.max(0, Math.min(100, Number(score) || 0));
 
@@ -448,6 +280,10 @@ export default function FederationAccessWorkspace({
   onToast,
   onWorkspaceOpen,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
   const [
     me,
     setMe,
@@ -456,9 +292,21 @@ export default function FederationAccessWorkspace({
   const [
     form,
     setForm,
-  ] = useState(
-    EMPTY_FORM,
-  )
+  ] = useState(() => {
+    let referralCode = ''
+
+    try {
+      referralCode = clean(
+        new URLSearchParams(window.location.search).get('ref')
+      ).toUpperCase()
+    } catch {
+      /* Optional URL parsing unavailable. */
+    }
+
+    return referralCode
+      ? { ...EMPTY_FORM, referralCode }
+      : EMPTY_FORM
+  })
 
   const [
     loading,
@@ -578,34 +426,9 @@ export default function FederationAccessWorkspace({
     )
 
   useEffect(() => {
-    void loadAccess(refreshVersion > 0)
+    startTransition(() => { void loadAccess(refreshVersion > 0) })
   }, [loadAccess, refreshVersion])
 
-  useEffect(() => {
-    try {
-      const params =
-        new URLSearchParams(
-          window.location.search,
-        )
-
-      const ref =
-        clean(
-          params.get('ref'),
-        ).toUpperCase()
-
-      if (ref) {
-        setForm(
-          (current) => ({
-            ...current,
-
-            referralCode:
-              current.referralCode ||
-              ref,
-          }),
-        )
-      }
-    } catch {}
-  }, [])
 
   const application =
     me?.application &&
@@ -622,10 +445,7 @@ export default function FederationAccessWorkspace({
 
   const approved =
     me?.canEnterFederation ===
-      true ||
-    normalizedStatusKey(
-      status,
-    ) === 'approved'
+      true
 
   const hasApplication =
     Boolean(
@@ -716,79 +536,6 @@ export default function FederationAccessWorkspace({
       )
     }
 
-  const validate =
-    () => {
-      if (
-        !clean(
-          form.fullName,
-        ) ||
-        !clean(
-          form.email,
-        ) ||
-        !clean(
-          form.country,
-        ) ||
-        !clean(
-          form.city,
-        ) ||
-        !clean(
-          form.primaryCategory,
-        ) ||
-        !form.roles.length ||
-        !clean(
-          form.level,
-        )
-      ) {
-        return 'Please complete all required Federation application fields.'
-      }
-
-      if (
-        !clean(
-          form.lookingFor,
-        )
-      ) {
-        return 'Explain what you are looking for inside the Federation.'
-      }
-
-      if (
-        !clean(
-          form.canOffer,
-        )
-      ) {
-        return 'Explain what you can offer the Federation network.'
-      }
-
-      if (
-        !form.openTo.length
-      ) {
-        return 'Select at least one Federation opportunity you are open to.'
-      }
-
-      if (
-        !clean(
-          form.opportunityInsight,
-        )
-      ) {
-        return 'Add your major opportunity insight.'
-      }
-
-      if (
-        !clean(
-          form.tenKPlan,
-        )
-      ) {
-        return 'Explain what you would build with access to 10,000 high-value people.'
-      }
-
-      if (
-        !form.declaration
-      ) {
-        return 'Confirm the Federation application declaration first.'
-      }
-
-      return ''
-    }
-
   const submitApplication =
     async (event) => {
       event.preventDefault()
@@ -801,11 +548,11 @@ export default function FederationAccessWorkspace({
       }
 
       const validation =
-        validate()
+        validateFederationApplication(form)
 
       if (validation) {
         onToast?.(
-          validation,
+          memberUiCopy(validation),
           'error',
         )
         return
@@ -1072,11 +819,8 @@ export default function FederationAccessWorkspace({
 
   if (loading) {
     return (
-      <section className="yh-dashboard-react-workspace yh-federation-access-react-workspace">
-        <div className="yh-federation-access-state">
-          Loading Federation
-          access...
-        </div>
+      <section className="yh-dashboard-react-workspace yh-federation-access-react-workspace yhu-fed-workspace-loading">
+        <UniverseLoading title="Loading Federation access..." embedded />
       </section>
     )
   }
@@ -1090,26 +834,11 @@ export default function FederationAccessWorkspace({
         <div className="yh-federation-access-shell">
           <header className="yh-federation-access-hero">
             <div>
-              <span className="yh-federation-access-kicker">
-                Federation /
-                Access
-              </span>
+              <span className="yh-federation-access-kicker"><YHUText value={"Federation / Access"} /></span>
 
-              <h1>
-                Federation Access
-              </h1>
+              <h1><YHUText value={"Federation Access"} /></h1>
 
-              <p>
-                Federation access
-                is reviewed around
-                profile quality,
-                category
-                relevance, trust,
-                leverage,
-                regional
-                importance, and
-                strategic fit.
-              </p>
+              <p><YHUText value={"Federation access is reviewed around profile quality, category relevance, trust, leverage, regional importance, and strategic fit."} /></p>
             </div>
 
             <button
@@ -1125,8 +854,8 @@ export default function FederationAccessWorkspace({
               }
             >
               {refreshing
-                ? 'Refreshing...'
-                : 'Refresh'}
+                ? yhuReviewedCopy("Refreshing...")
+                : yhuReviewedCopy("Refresh")}
             </button>
           </header>
 
@@ -1139,17 +868,14 @@ export default function FederationAccessWorkspace({
           <section className="yh-federation-access-status-card">
             <div className="yh-federation-access-status-head">
               <div>
-                <span className="yh-federation-access-kicker">
-                  Current Access
-                  State
-                </span>
+                <span className="yh-federation-access-kicker"><YHUText value={"Current Access State"} /></span>
 
                 <h2>
-                  {approved
+                  <YHUText value={approved
                     ? 'Federation Member'
                     : hasApplication
                       ? status
-                      : 'Not Applied'}
+                      : 'Not Applied'} />
                 </h2>
               </div>
 
@@ -1164,11 +890,11 @@ export default function FederationAccessWorkspace({
                       : 'is-pending'
                 }
               >
-                {approved
+                <YHUText value={approved
                   ? 'Approved'
                   : hasApplication
                     ? status
-                    : 'Visitor'}
+                    : 'Visitor'} />
               </span>
             </div>
 
@@ -1220,9 +946,7 @@ export default function FederationAccessWorkspace({
                         'federation-command',
                       )
                     }
-                  >
-                    Open Command
-                  </button>
+                  ><YHUText value={"Open Command"} /></button>
 
                   <button
                     type="button"
@@ -1232,9 +956,7 @@ export default function FederationAccessWorkspace({
                         'federation-connect',
                       )
                     }
-                  >
-                    Open Connect
-                  </button>
+                  ><YHUText value={"Open Connect"} /></button>
                 </div>
                   </div>
                   <FederationBadgePaymentCard
@@ -1311,9 +1033,7 @@ export default function FederationAccessWorkspace({
                 </div>
                 <div className="yh-federation-access-existing-grid">
                   <div>
-                    <small>
-                      Submitted
-                    </small>
+                    <small><YHUText value={"Submitted"} /></small>
 
                     <strong>
                       {formatDate(
@@ -1326,9 +1046,7 @@ export default function FederationAccessWorkspace({
                   </div>
 
                   <div>
-                    <small>
-                      Category
-                    </small>
+                    <small><YHUText value={"Category"} /></small>
 
                     <strong>
                       {clean(
@@ -1340,9 +1058,7 @@ export default function FederationAccessWorkspace({
                   </div>
 
                   <div>
-                    <small>
-                      Country
-                    </small>
+                    <small><YHUText value={"Country"} /></small>
 
                     <strong>
                       {clean(
@@ -1354,9 +1070,7 @@ export default function FederationAccessWorkspace({
                   </div>
 
                   <div>
-                    <small>
-                      Review State
-                    </small>
+                    <small><YHUText value={"Review State"} /></small>
 
                     <strong>
                       {status}
@@ -1365,21 +1079,12 @@ export default function FederationAccessWorkspace({
                 </div>
               </>
             ) : (
-              <p>
-                You have not
-                submitted a
-                Federation
-                application yet.
-                Complete the
-                profile below to
-                enter the review
-                pipeline.
-              </p>
+              <p><YHUText value={"You have not submitted a Federation application yet. Complete the profile below to enter the review pipeline."} /></p>
             )}
           </section>
 
           <p role="status">
-            Strategic readiness: {readiness.label}.{readiness.score > 0 ? ' Score ' + readiness.score + '.' : ''} {readiness.copy}
+            {memberUiCopy("Strategic Readiness")}: {memberUiCopy(readiness.label)}.{readiness.score > 0 ? <> {memberUiCopy("Score")} <bdi>{readiness.score}</bdi>.</> : null} {readiness.copyIsCustom ? readiness.copy : memberUiCopy(readiness.copy)}
           </p>
 
           {mayApply && (
@@ -1391,24 +1096,11 @@ export default function FederationAccessWorkspace({
             >
               <div className="yh-federation-access-form-head">
                 <div>
-                  <span className="yh-federation-access-kicker">
-                    Request Access
-                  </span>
+                  <span className="yh-federation-access-kicker"><YHUText value={"Request Access"} /></span>
 
-                  <h2>
-                    Submit
-                    Federation
-                    Profile
-                  </h2>
+                  <h2><YHUText value={"Submit Federation Profile"} /></h2>
 
-                  <p>
-                    Every
-                    application is
-                    reviewed.
-                    Submission does
-                    not guarantee
-                    approval.
-                  </p>
+                  <p><YHUText value={"Every application is reviewed. Submission does not guarantee approval."} /></p>
                 </div>
 
                 <div className="yh-federation-access-completion">
@@ -1418,25 +1110,18 @@ export default function FederationAccessWorkspace({
                     }%
                   </strong>
 
-                  <span>
-                    required fields
-                    complete
-                  </span>
+                  <span><YHUText value={"required fields complete"} /></span>
                 </div>
               </div>
 
-              <div className="yh-federation-access-section-title">
-                Personal Details
-              </div>
+              <div className="yh-federation-access-section-title"><YHUText value={"Personal Details"} /></div>
 
               <div className="yh-federation-access-form-grid">
                 <label>
-                  <span>
-                    Full Name
-                  </span>
+                  <span><YHUText value={"Full Name"} /></span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     required
                     value={
                       form.fullName
@@ -1454,12 +1139,10 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    Email Address
-                  </span>
+                  <span><YHUText value={"Email Address"} /></span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     type="email"
                     required
                     value={
@@ -1478,12 +1161,10 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    Phone Number
-                  </span>
+                  <span><YHUText value={"Phone Number"} /></span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.phone
                     }
@@ -1500,13 +1181,10 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    Telegram
-                    Username
-                  </span>
+                  <span><YHUText value={"Telegram Username"} /></span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.telegram
                     }
@@ -1523,12 +1201,10 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    Country
-                  </span>
+                  <span><YHUText value={"Country"} /></span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     required
                     value={
                       form.country
@@ -1546,12 +1222,10 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    City
-                  </span>
+                  <span><YHUText value={"City"} /></span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     required
                     value={
                       form.city
@@ -1569,19 +1243,14 @@ export default function FederationAccessWorkspace({
                 </label>
               </div>
 
-              <div className="yh-federation-access-section-title">
-                Professional
-                Identity
-              </div>
+              <div className="yh-federation-access-section-title"><YHUText value={"Professional Identity"} /></div>
 
               <div className="yh-federation-access-form-grid">
                 <label>
-                  <span>
-                    Primary Category
-                  </span>
+                  <span><YHUText value={"Primary Category"} /></span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     required
                     value={
                       form.primaryCategory
@@ -1596,51 +1265,27 @@ export default function FederationAccessWorkspace({
                       )
                     }
                   >
-                    <option value="">
-                      Select category
-                    </option>
+                    <option value="">{memberUiCopy("Select category")}</option>
 
-                    <option value="Lawyers & Legal Strategists">
-                      Lawyers &
-                      Legal
-                      Strategists
-                    </option>
+                    <option value="Lawyers & Legal Strategists">{memberUiCopy("Lawyers & Legal Strategists")}</option>
 
-                    <option value="Politicians & Policy Advisors">
-                      Politicians &
-                      Policy Advisors
-                    </option>
+                    <option value="Politicians & Policy Advisors">{memberUiCopy("Politicians & Policy Advisors")}</option>
 
-                    <option value="Entrepreneurs & Investors">
-                      Entrepreneurs &
-                      Investors
-                    </option>
+                    <option value="Entrepreneurs & Investors">{memberUiCopy("Entrepreneurs & Investors")}</option>
 
-                    <option value="Influencers & Media Architects">
-                      Influencers &
-                      Media Architects
-                    </option>
+                    <option value="Influencers & Media Architects">{memberUiCopy("Influencers & Media Architects")}</option>
 
-                    <option value="Cybersecurity Experts">
-                      Cybersecurity
-                      Experts
-                    </option>
+                    <option value="Cybersecurity Experts">{memberUiCopy("Cybersecurity Experts")}</option>
 
-                    <option value="Operators Across Industries">
-                      Operators
-                      Across
-                      Industries
-                    </option>
+                    <option value="Operators Across Industries">{memberUiCopy("Operators Across Industries")}</option>
                   </select>
                 </label>
 
                 <label>
-                  <span>
-                    Current Level
-                  </span>
+                  <span><YHUText value={"Current Level"} /></span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     required
                     value={
                       form.level
@@ -1655,59 +1300,29 @@ export default function FederationAccessWorkspace({
                       )
                     }
                   >
-                    <option value="">
-                      Select level
-                    </option>
+                    <option value="">{memberUiCopy("Select level")}</option>
 
-                    <option value="Starting / Exploring">
-                      Starting /
-                      Exploring
-                    </option>
+                    <option value="Starting / Exploring">{memberUiCopy("Starting / Exploring")}</option>
 
-                    <option value="Early Stage">
-                      Early Stage
-                    </option>
+                    <option value="Early Stage">{memberUiCopy("Early Stage")}</option>
 
-                    <option value="1K+ network or income level">
-                      1K+ network or
-                      income level
-                    </option>
+                    <option value="1K+ network or income level">{memberUiCopy("1K+ network or income level")}</option>
 
-                    <option value="10K+ network or income level">
-                      10K+ network
-                      or income
-                      level
-                    </option>
+                    <option value="10K+ network or income level">{memberUiCopy("10K+ network or income level")}</option>
 
-                    <option value="50K+ network or income level">
-                      50K+ network
-                      or income
-                      level
-                    </option>
+                    <option value="50K+ network or income level">{memberUiCopy("50K+ network or income level")}</option>
 
-                    <option value="Established / High-Level Operator">
-                      Established /
-                      High-Level
-                      Operator
-                    </option>
+                    <option value="Established / High-Level Operator">{memberUiCopy("Established / High-Level Operator")}</option>
 
-                    <option value="Strong influence or institutional access">
-                      Strong
-                      influence or
-                      institutional
-                      access
-                    </option>
+                    <option value="Strong influence or institutional access">{memberUiCopy("Strong influence or institutional access")}</option>
                   </select>
                 </label>
 
                 <label>
-                  <span>
-                    Organization /
-                    Company
-                  </span>
+                  <span><YHUText value={"Organization / Company"} /></span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.company
                     }
@@ -1724,13 +1339,10 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    Years of
-                    Experience
-                  </span>
+                  <span><YHUText value={"Years of Experience"} /></span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.experience
                     }
@@ -1748,10 +1360,7 @@ export default function FederationAccessWorkspace({
               </div>
 
               <fieldset className="yh-federation-access-options">
-                <legend>
-                  Your Roles /
-                  Positions
-                </legend>
+                <legend><YHUText value={"Your Roles / Positions"} /></legend>
 
                 <div>
                   {ROLE_OPTIONS.map(
@@ -1785,19 +1394,14 @@ export default function FederationAccessWorkspace({
                 </div>
               </fieldset>
 
-              <div className="yh-federation-access-section-title">
-                Resources &
-                Leverage
-              </div>
+              <div className="yh-federation-access-section-title"><YHUText value={"Resources & Leverage"} /></div>
 
               <div className="yh-federation-access-form-grid">
                 <label>
-                  <span>
-                    Audience Size
-                  </span>
+                  <span><YHUText value={"Audience Size"} /></span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.audienceSize
                     }
@@ -1811,16 +1415,9 @@ export default function FederationAccessWorkspace({
                       )
                     }
                   >
-                    <option value="">
-                      Select audience
-                      size
-                    </option>
-                    <option value="None">
-                      None
-                    </option>
-                    <option value="Under 10K">
-                      Under 10K
-                    </option>
+                    <option value="">{memberUiCopy("Select audience size")}</option>
+                    <option value="None">{memberUiCopy("None")}</option>
+                    <option value="Under 10K">{memberUiCopy("Under 10K")}</option>
                     <option value="10K+">
                       10K+
                     </option>
@@ -1834,12 +1431,10 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    Capital Access
-                  </span>
+                  <span><YHUText value={"Capital Access"} /></span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.capitalRange
                     }
@@ -1853,16 +1448,9 @@ export default function FederationAccessWorkspace({
                       )
                     }
                   >
-                    <option value="">
-                      Select capital
-                      range
-                    </option>
-                    <option value="None">
-                      None
-                    </option>
-                    <option value="Under $1K">
-                      Under $1K
-                    </option>
+                    <option value="">{memberUiCopy("Select capital range")}</option>
+                    <option value="None">{memberUiCopy("None")}</option>
+                    <option value="Under $1K">{memberUiCopy("Under $1K")}</option>
                     <option value="$1K+">
                       $1K+
                     </option>
@@ -1876,12 +1464,10 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    Team Size
-                  </span>
+                  <span><YHUText value={"Team Size"} /></span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.teamSize
                     }
@@ -1895,13 +1481,8 @@ export default function FederationAccessWorkspace({
                       )
                     }
                   >
-                    <option value="">
-                      Select team
-                      size
-                    </option>
-                    <option value="Solo">
-                      Solo
-                    </option>
+                    <option value="">{memberUiCopy("Select team size")}</option>
+                    <option value="Solo">{memberUiCopy("Solo")}</option>
                     <option value="1-3">
                       1-3
                     </option>
@@ -1915,12 +1496,10 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    Skill Level
-                  </span>
+                  <span><YHUText value={"Skill Level"} /></span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.skillLevel
                     }
@@ -1934,30 +1513,17 @@ export default function FederationAccessWorkspace({
                       )
                     }
                   >
-                    <option value="">
-                      Select skill
-                      level
-                    </option>
-                    <option value="Beginner">
-                      Beginner
-                    </option>
-                    <option value="Intermediate">
-                      Intermediate
-                    </option>
-                    <option value="Advanced">
-                      Advanced
-                    </option>
-                    <option value="Elite">
-                      Elite
-                    </option>
+                    <option value="">{memberUiCopy("Select skill level")}</option>
+                    <option value="Beginner">{memberUiCopy("Beginner")}</option>
+                    <option value="Intermediate">{memberUiCopy("Intermediate")}</option>
+                    <option value="Advanced">{memberUiCopy("Advanced")}</option>
+                    <option value="Elite">{memberUiCopy("Elite")}</option>
                   </select>
                 </label>
               </div>
 
               <fieldset className="yh-federation-access-options">
-                <legend>
-                  Active Platforms
-                </legend>
+                <legend><YHUText value={"Active Platforms"} /></legend>
 
                 <div>
                   {PLATFORM_OPTIONS.map(
@@ -1991,21 +1557,14 @@ export default function FederationAccessWorkspace({
                 </div>
               </fieldset>
 
-              <div className="yh-federation-access-section-title">
-                Network Intent
-              </div>
+              <div className="yh-federation-access-section-title"><YHUText value={"Network Intent"} /></div>
 
               <div className="yh-federation-access-form-grid">
                 <label className="is-wide">
-                  <span>
-                    What are you
-                    looking for
-                    inside the
-                    Federation?
-                  </span>
+                  <span><YHUText value={"What are you looking for inside the Federation?"} /></span>
 
                   <textarea
-                    className="input-field"
+                    className="yh-fed-field"
                     required
                     rows="4"
                     value={
@@ -2024,14 +1583,10 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label className="is-wide">
-                  <span>
-                    What can you
-                    offer the
-                    network?
-                  </span>
+                  <span><YHUText value={"What can you offer the network?"} /></span>
 
                   <textarea
-                    className="input-field"
+                    className="yh-fed-field"
                     required
                     rows="4"
                     value={
@@ -2050,17 +1605,10 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label className="is-wide">
-                  <span>
-                    What kind of
-                    people,
-                    sectors, or
-                    opportunities
-                    do you want
-                    access to?
-                  </span>
+                  <span><YHUText value={"What kind of people, sectors, or opportunities do you want access to?"} /></span>
 
                   <textarea
-                    className="input-field"
+                    className="yh-fed-field"
                     rows="4"
                     value={
                       form.wantsAccessTo
@@ -2079,10 +1627,7 @@ export default function FederationAccessWorkspace({
               </div>
 
               <fieldset className="yh-federation-access-options">
-                <legend>
-                  What are you open
-                  to?
-                </legend>
+                <legend><YHUText value={"What are you open to?"} /></legend>
 
                 <div>
                   {OPEN_TO_OPTIONS.map(
@@ -2108,7 +1653,7 @@ export default function FederationAccessWorkspace({
                         />
 
                         <span>
-                          {option}
+                          {memberUiCopy(option)}
                         </span>
                       </label>
                     ),
@@ -2116,24 +1661,14 @@ export default function FederationAccessWorkspace({
                 </div>
               </fieldset>
 
-              <div className="yh-federation-access-section-title">
-                Intelligence
-                Filter
-              </div>
+              <div className="yh-federation-access-section-title"><YHUText value={"Intelligence Filter"} /></div>
 
               <div className="yh-federation-access-form-grid">
                 <label className="is-wide">
-                  <span>
-                    What major
-                    opportunity do
-                    you see right
-                    now that most
-                    people are
-                    missing?
-                  </span>
+                  <span><YHUText value={"What major opportunity do you see right now that most people are missing?"} /></span>
 
                   <textarea
-                    className="input-field"
+                    className="yh-fed-field"
                     required
                     rows="4"
                     maxLength={2500}
@@ -2153,19 +1688,10 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label className="is-wide">
-                  <span>
-                    If the
-                    Federation gave
-                    you access to
-                    10,000
-                    high-value
-                    people, what
-                    would you
-                    build?
-                  </span>
+                  <span><YHUText value={"If the Federation gave you access to 10,000 high-value people, what would you build?"} /></span>
 
                   <textarea
-                    className="input-field"
+                    className="yh-fed-field"
                     required
                     rows="4"
                     maxLength={2500}
@@ -2185,14 +1711,10 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    Can we feature
-                    your profile
-                    internally?
-                  </span>
+                  <span><YHUText value={"Can we feature your profile internally?"} /></span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.openToFeature
                     }
@@ -2206,27 +1728,15 @@ export default function FederationAccessWorkspace({
                       )
                     }
                   >
-                    <option value="">
-                      Select answer
-                    </option>
-                    <option value="yes">
-                      Yes
-                    </option>
-                    <option value="limited">
-                      Limited
-                      visibility
-                    </option>
-                    <option value="no">
-                      No
-                    </option>
+                    <option value="">{memberUiCopy("Select answer")}</option>
+                    <option value="yes">{memberUiCopy("Yes")}</option>
+                    <option value="limited">{memberUiCopy("Limited visibility")}</option>
+                    <option value="no">{memberUiCopy("No")}</option>
                   </select>
                 </label>
               </div>
 
-              <div className="yh-federation-access-section-title">
-                Verification &
-                Referral
-              </div>
+              <div className="yh-federation-access-section-title"><YHUText value={"Verification & Referral"} /></div>
 
               <div className="yh-federation-access-form-grid">
                 <label>
@@ -2236,7 +1746,7 @@ export default function FederationAccessWorkspace({
                   </span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     type="url"
                     value={
                       form.linkedin
@@ -2260,7 +1770,7 @@ export default function FederationAccessWorkspace({
                   </span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     type="url"
                     value={
                       form.website
@@ -2283,7 +1793,7 @@ export default function FederationAccessWorkspace({
                   </span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     type="url"
                     value={
                       form.twitter
@@ -2301,12 +1811,10 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    Referral Code
-                  </span>
+                  <span><YHUText value={"Referral Code"} /></span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.referralCode
                     }
@@ -2324,16 +1832,14 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    Referred By
-                  </span>
+                  <span><YHUText value={"Referred By"} /></span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.referredBy
                     }
-                    placeholder="Optional"
+                    placeholder={memberUiCopy("Optional")}
                     onChange={(
                       event,
                     ) =>
@@ -2347,14 +1853,10 @@ export default function FederationAccessWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    How did you hear
-                    about the
-                    Federation?
-                  </span>
+                  <span><YHUText value={"How did you hear about the Federation?"} /></span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.source
                     }
@@ -2388,24 +1890,11 @@ export default function FederationAccessWorkspace({
                   }
                 />
 
-                <span>
-                  I understand that
-                  submission does
-                  not guarantee
-                  approval and I
-                  confirm that the
-                  details I
-                  provided are
-                  accurate.
-                </span>
+                <span><YHUText value={"I understand that submission does not guarantee approval and I confirm that the details I provided are accurate."} /></span>
               </label>
 
               <div className="yh-federation-access-form-actions">
-                <span>
-                  Status after
-                  submission:
-                  Under Review
-                </span>
+                <span><YHUText value={"Status after submission: Under Review"} /></span>
 
                 <button
                   type="submit"
@@ -2415,8 +1904,8 @@ export default function FederationAccessWorkspace({
                   }
                 >
                   {submitting
-                    ? 'Submitting...'
-                    : 'Submit Federation Profile'}
+                    ? yhuReviewedCopy("Submitting...")
+                    : yhuReviewedCopy("Submit Federation Profile")}
                 </button>
               </div>
             </form>
@@ -2424,62 +1913,27 @@ export default function FederationAccessWorkspace({
 
           <section className="yh-federation-access-review-grid">
             <article>
-              <span className="yh-federation-access-kicker">
-                Review Logic
-              </span>
+              <span className="yh-federation-access-kicker"><YHUText value={"Review Logic"} /></span>
 
-              <h3>
-                What We Look For
-              </h3>
+              <h3><YHUText value={"What We Look For"} /></h3>
 
-              <p>
-                Professional
-                relevance,
-                network value,
-                trust, regional
-                importance, and
-                strategic fit.
-              </p>
+              <p><YHUText value={"Professional relevance, network value, trust, regional importance, and strategic fit."} /></p>
             </article>
 
             <article>
-              <span className="yh-federation-access-kicker">
-                Review Pipeline
-              </span>
+              <span className="yh-federation-access-kicker"><YHUText value={"Review Pipeline"} /></span>
 
-              <h3>
-                Human Approval
-              </h3>
+              <h3><YHUText value={"Human Approval"} /></h3>
 
-              <p>
-                Application state
-                remains controlled
-                by the existing
-                Federation review
-                backend. This
-                screen cannot
-                approve itself.
-              </p>
+              <p><YHUText value={"Application state remains controlled by the existing Federation review backend. This screen cannot approve itself."} /></p>
             </article>
 
             <article>
-              <span className="yh-federation-access-kicker">
-                Directory
-              </span>
+              <span className="yh-federation-access-kicker"><YHUText value={"Directory"} /></span>
 
-              <h3>
-                Protected Until
-                Approved
-              </h3>
+              <h3><YHUText value={"Protected Until Approved"} /></h3>
 
-              <p>
-                Full Federation
-                member identity and
-                operating details
-                stay protected
-                until approved
-                access is active.
-              </p>
+              <p><YHUText value={"Full Federation member identity and operating details stay protected until approved access is active."} /></p>
             </article>
           </section>
         </div>

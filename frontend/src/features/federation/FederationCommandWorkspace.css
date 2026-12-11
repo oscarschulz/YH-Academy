@@ -25,9 +25,9 @@
 .yh-federation-command-card,
 .yh-federation-command-metrics article,
 .yh-federation-command-lanes button {
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 20px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-command-hero-copy,
@@ -52,7 +52,7 @@
 .yh-federation-command-card p,
 .yh-federation-command-disclaimer,
 .yh-federation-framework-grid p {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   line-height: 1.55;
 }
 
@@ -85,7 +85,7 @@
 .yh-federation-status-chip {
   align-self: flex-start;
   padding: 5px 9px;
-  border: 1px solid rgba(14, 165, 233, .25);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
   font-size: .72rem;
 }
@@ -104,14 +104,14 @@
   gap: 4px;
   padding: 12px;
   border-radius: 14px;
-  background: rgba(148, 163, 184, .06);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-strategic-profile-grid small,
 .yh-federation-readiness-grid small,
 .yh-federation-operation-meta small,
 .yh-federation-command-metrics span {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-command-metrics {
@@ -155,7 +155,7 @@
   margin-top: 15px;
   padding: 16px;
   border-radius: 16px;
-  background: rgba(14, 165, 233, .07);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-primary-operation h3 {
@@ -176,7 +176,7 @@
 .yh-federation-primary-operation small,
 .yh-federation-region-grid button small,
 .yh-federation-region-grid button span {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-region-grid {
@@ -192,15 +192,15 @@
   padding: 12px;
   text-align: left;
   color: inherit;
-  border: 1px solid rgba(148, 163, 184, .12);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 14px;
-  background: rgba(148, 163, 184, .05);
+  background: var(--yhu-web-surface);
   cursor: pointer;
 }
 
 .yh-federation-region-grid button.is-home {
-  border-color: rgba(14, 165, 233, .32);
-  background: rgba(14, 165, 233, .07);
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-operation-summary {
@@ -222,7 +222,7 @@
   gap: 5px;
   padding: 12px;
   border-radius: 14px;
-  background: rgba(148, 163, 184, .06);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-operation-summary strong {
@@ -240,15 +240,15 @@
   flex: 0 0 auto;
   padding: 7px 11px;
   color: inherit;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
-  background: rgba(148, 163, 184, .04);
+  background: var(--yhu-web-surface);
   cursor: pointer;
 }
 
 .yh-federation-operation-filters button.is-active {
-  border-color: rgba(14, 165, 233, .4);
-  background: rgba(14, 165, 233, .09);
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-hover);
 }
 
 .yh-federation-operation-grid {
@@ -259,9 +259,9 @@
 
 .yh-federation-operation-grid > article {
   padding: 15px;
-  border: 1px solid rgba(148, 163, 184, .12);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 16px;
-  background: rgba(148, 163, 184, .04);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-operation-head h3 {
@@ -272,7 +272,7 @@
   align-self: flex-start;
   padding: 5px 8px;
   border-radius: 999px;
-  background: rgba(14, 165, 233, .08);
+  background: var(--yhu-web-surface);
   font-size: .72rem;
 }
 
@@ -303,7 +303,7 @@
   gap: 8px 14px;
   padding: 12px;
   border-radius: 14px;
-  background: rgba(148, 163, 184, .05);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-influence-grid article > div {
@@ -318,7 +318,7 @@
 
 .yh-federation-influence-grid em {
   grid-column: 1 / -1;
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   font-size: .72rem;
   font-style: normal;
 }
@@ -329,7 +329,7 @@
   gap: 10px;
   padding: 11px;
   border-radius: 13px;
-  background: rgba(148, 163, 184, .05);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-phase-list article > b,
@@ -345,12 +345,12 @@
 
 .yh-federation-phase-list small,
 .yh-federation-rank-path small {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-rank-path article.is-current {
-  outline: 1px solid rgba(14, 165, 233, .4);
-  background: rgba(14, 165, 233, .08);
+  outline: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-command-lanes {
@@ -371,7 +371,7 @@
 
 .yh-federation-command-lanes span,
 .yh-federation-command-lanes small {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-readiness-grid {
@@ -398,9 +398,9 @@
   gap: 10px;
   place-items: start;
   padding: 22px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-command-state {
@@ -408,7 +408,7 @@
 }
 
 .yh-federation-command-state.is-error {
-  border-color: rgba(239, 68, 68, .25);
+  border-color: var(--yhu-web-edge);
 }
 }
 

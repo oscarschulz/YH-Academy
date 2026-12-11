@@ -1,3 +1,5 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText } from "../../app/YHUText.jsx"
 import { useState } from 'react'
 import { adminFetchJson } from './adminApi'
 
@@ -6,8 +8,7 @@ const num = value => Number(value || 0) || 0
 
 const money = value => new Intl.NumberFormat('en-US', {
   style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0
+  currency: 'USD'
 }).format(num(value))
 
 function membershipMetrics(members) {
@@ -260,6 +261,8 @@ function Breakdown({ id, counts }) {
 }
 
 function BusinessChatAnalytics({ state }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const [fresh, setFresh] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -285,8 +288,24 @@ function BusinessChatAnalytics({ state }) {
     reportedConversations: reports.length
   }
 
-  const analytics =
-    fresh || state.businessChatAnalytics || fallback
+  /* YHU_PHASE5_ANALYTICS_CONTRACT_20261122 */
+  const raw = fresh || state.businessChatAnalytics || fallback;
+  const totalConversations =
+    raw.totalConversations ?? raw.totalBusinessConversations;
+
+  const analytics = {
+    ...raw,
+    totalConversations,
+    pendingReports: raw.pendingReports ?? raw.openReports,
+    reportStatusCounts: raw.reportStatusCounts ?? raw.reportsByStatus,
+    averageMessagesPerConversation:
+      raw.averageMessagesPerConversation ??
+      (
+        totalConversations > 0 && raw.totalMessages != null
+          ? Number(raw.totalMessages) / totalConversations
+          : null
+      )
+  };
 
   const stats = [
     [
@@ -371,7 +390,7 @@ function BusinessChatAnalytics({ state }) {
             onClick={refreshAnalytics}
             disabled={busy}
           >
-            {busy ? 'Refreshing...' : 'Refresh Analytics'}
+            {busy ? yhuReviewedCopy("Refreshing...") : 'Refresh Analytics'}
           </button>
         </div>
       </div>
@@ -385,7 +404,9 @@ function BusinessChatAnalytics({ state }) {
         {stats.map(([label, value, meta]) => (
           <article className="stat-card" key={label}>
             <span className="stat-label">{label}</span>
-            <strong className="stat-value">{num(value)}</strong>
+            <strong className="stat-value">
+              {value == null ? '—' : num(value)}
+            </strong>
             <small className="stat-foot">{meta}</small>
           </article>
         ))}
@@ -441,8 +462,7 @@ function BusinessChatAnalytics({ state }) {
 
                       <small>
                         {item.status || 'active'} •{' '}
-                        {num(item.messageCount)} messages
-                      </small>
+                        {num(item.messageCount)}<YHUText value={" messages"} /></small>
                     </article>
                   )
                 )

@@ -1,3 +1,4 @@
+import { YHUText } from "../../app/YHUText.jsx"
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -104,9 +105,7 @@ export default function AdminActionModal({
               letterSpacing: '.14em',
               color: '#8bb3ff',
               fontWeight: 700
-            }}>
-              Admin Action
-            </div>
+            }}><YHUText value={"Admin Action"} /></div>
 
             <h3 style={{ margin: '5px 0 4px' }}>
               {title}
@@ -204,9 +203,7 @@ export default function AdminActionModal({
           gap: 10,
           marginTop: 18
         }}>
-          <button type="button" disabled={busy} onClick={onCancel}>
-            Cancel
-          </button>
+          <button type="button" disabled={busy} onClick={onCancel}><YHUText value={"Cancel"} /></button>
 
           <button type="submit" disabled={busy}>
             {busy ? 'Processing...' : submitLabel}

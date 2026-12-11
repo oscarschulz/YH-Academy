@@ -137,7 +137,7 @@ export default function AdminRowActionMenu({
             maxHeight: position.maxHeight,
             zIndex: 10050
           }}
-          onClickCapture={event => {
+          onClick={event => {
             if (event.target.closest('button')) {
               setOpen(false)
             }

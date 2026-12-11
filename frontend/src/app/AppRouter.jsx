@@ -1,3 +1,4 @@
+import { YHUText as YHUStaticCopy } from "./YHUText.jsx"
 import UniverseLoading from './UniverseLoading'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
@@ -139,13 +140,18 @@ export default function AppRouter() {
       <Route path="/terms" element={<LegalPages page="terms" />} />
       <Route path="/child-safety" element={<LegalPages page="child-safety" />} />
       <Route path="/delete-account" element={<LegalPages page="delete-account" />} />
+      {/* YHU_LEGAL_HTML_ROUTE_ALIASES_V1 */}
+      <Route path="/privacy.html" element={<Navigate to="/privacy" replace />} />
+      <Route path="/terms.html" element={<Navigate to="/terms" replace />} />
+      <Route path="/child-safety.html" element={<Navigate to="/child-safety" replace />} />
+      <Route path="/delete-account.html" element={<Navigate to="/delete-account" replace />} />
       <Route path="/collections/:loginAccessKey" element={
-        <Suspense fallback={<div role="status" style={{ padding: 24 }}>Loading Collections...</div>}>
+        <Suspense fallback={<div role="status" style={{ padding: 24 }}><YHUStaticCopy value={"Loading Collections..."} /></div>}>
           <CollectionsPage />
         </Suspense>
       } />
       <Route path="/collections-login/:loginAccessKey" element={
-        <Suspense fallback={<div role="status" style={{ padding: 24 }}>Loading Collections Login...</div>}>
+        <Suspense fallback={<div role="status" style={{ padding: 24 }}><YHUStaticCopy value={"Loading Collections Login..."} /></div>}>
           <CollectionsLoginPage />
         </Suspense>
       } />
@@ -159,7 +165,7 @@ export default function AppRouter() {
         element={<Suspense fallback={null}><AiNurturePage /></Suspense>}
       />
       <Route path="/academy-embed" element={
-        <Suspense fallback={<div role="status" style={{ padding: 24 }}>Loading Academy...</div>}>
+        <Suspense fallback={<div role="status" style={{ padding: 24 }}><YHUStaticCopy value={"Loading Academy..."} /></div>}>
           <AcademyEmbedPage />
         </Suspense>
       } />

@@ -1,151 +1,34 @@
+import { PLAZA_TABS } from '../../app/memberDivisionNavigation.js'
+import PlazaSignalsPanel from './PlazaSignalsPanel.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
 import { Link as PlazaDashboardLink } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import plazaOriginalCssUrl from './PlazaShell.css?url'
 
 /* YHU_PLAZA_STANDALONE_SHELL_1TO1 */
 export function PlazaLoadingBar({ failed = false }) {
-  return (
-    <main
-      role={failed ? 'alert' : 'status'}
-      aria-live={failed ? 'assertive' : 'polite'}
-      style={{
-        minHeight: '100dvh',
-        width: '100%',
-        display: 'grid',
-        placeItems: 'center',
-        padding: 24,
-        background:
-          'radial-gradient(ellipse at center, #102b48 0%, #071629 55%, #050f1d 100%)',
-        color: '#eef4ff',
-        fontFamily: 'Poppins, sans-serif',
-      }}
-    >
-      <div style={{
-        width: 'min(300px, 86vw)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        textAlign: 'center',
-      }}>
-        <div style={{
-          display: 'grid',
-          placeItems: 'center',
-          width: 68,
-          height: 68,
-          borderRadius: 19,
-          border: '1px solid rgba(103,232,249,.25)',
-          background: 'rgba(18,47,75,.65)',
-          boxShadow: '0 0 30px rgba(56,189,248,.12)',
-        }}>
-          <img
-            src="/images/newlogojpg.jpg"
-            alt="Young Hustlers"
-            width={48}
-            height={48}
-            style={{
-              display: 'block',
-              width: 48,
-              height: 48,
-              maxWidth: 48,
-              maxHeight: 48,
-              objectFit: 'contain',
-            }}
-          />
-        </div>
-
-        <strong style={{
-          marginTop: 17,
-          color: '#b5e8fa',
-          fontSize: 11,
-          fontWeight: 800,
-          letterSpacing: '.16em',
-        }}>
-          THE PLAZA
-        </strong>
-
-        <p style={{
-          margin: '10px 0 18px',
-          color: '#dcefff',
-          fontSize: 13,
-          lineHeight: 1.5,
-        }}>
-          {failed
-            ? 'Unable to load Plaza styles.'
-            : 'Loading Plaza…'}
-        </p>
-
-        {!failed && (
-          <svg
-            viewBox="0 0 300 4"
-            width="300"
-            height="4"
-            role="progressbar"
-            aria-label="Loading Plaza"
-            aria-valuetext="Loading"
-            style={{
-              display: 'block',
-              width: '100%',
-              height: 4,
-              overflow: 'hidden',
-            }}
-          >
-            <defs>
-              <linearGradient
-                id="yhu-plaza-loader-gradient"
-                x1="0" y1="0" x2="1" y2="0"
-              >
-                <stop offset="0%" stopColor="#2563eb" />
-                <stop offset="55%" stopColor="#67e8f9" />
-                <stop offset="100%" stopColor="#38bdf8" />
-              </linearGradient>
-            </defs>
-
-            <rect
-              width="300"
-              height="4"
-              rx="2"
-              fill="#24425e"
-            />
-
-            <rect
-              x="-100"
-              width="100"
-              height="4"
-              rx="2"
-              fill="url(#yhu-plaza-loader-gradient)"
-            >
-              <animate
-                attributeName="x"
-                from="-100"
-                to="300"
-                dur="1.2s"
-                repeatCount="indefinite"
-              />
-            </rect>
-          </svg>
-        )}
-      </div>
-    </main>
-  )
+  return <UniverseLoading
+    title={failed ? "Unable to load Plaza" : "Loading Plaza"}
+    description={failed ? <YHUText value={"The page styles could not be loaded. You can return to the Dashboard and try again."} /> : undefined}
+    error={failed}
+    action={failed ? <PlazaDashboardLink to="/dashboard"><YHUText value={"Back to Dashboard"} /></PlazaDashboardLink> : undefined}
+  />
 }
 
-const ORIGINAL_PLAZA_TABS = [
-  ['explorer', 'Home', 'plazas-explorer', 'plaza atlas.png'],
-  ['opportunities', 'Opportunities', 'plazas-opportunities', 'opportunities.png'],
-  ['directory', 'Directory', 'plazas-directory', 'directory.png'],
-  ['regions', 'Regions', 'plazas-regions', 'regions.png'],
-  ['meetups', 'Meetups', 'plazas-meetups', 'meetups.png'],
-  ['messages', 'Conversations', 'plazas-conversations', 'conversations.png'],
-  ['inbox', 'Inbox', 'plazas-inbox', 'inbox.png'],
-  ['patron', 'Patron', 'plazas-patron', 'patron.png'],
-]
+const isApprovedPatron = result => result?.success === true &&
+  String(result.status || '').trim().toLowerCase() === 'approved'
 
 function PlazaStandaloneShell({ sectionId, onNavigate, children }) {
+  const memberUiCopy = useUiCopy()
+
+  const [patronDeskVisible, setPatronDeskVisible] = useState(false)
   const [signals, setSignals] = useState([])
   const [signalsLoading, setSignalsLoading] = useState(true)
   const [signalsError, setSignalsError] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const navigationRef = useRef(null)
   const [stylesheetState, setStylesheetState] = useState('loading')
 
   useEffect(() => {
@@ -200,6 +83,51 @@ function PlazaStandaloneShell({ sectionId, onNavigate, children }) {
       else body.setAttribute('data-yh-view', oldView)
     }
   }, [])
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined
+
+    const closeEscape = event => {
+      if (event.key === 'Escape') setMobileMenuOpen(false)
+    }
+
+    const closeOutside = event => {
+      if (!navigationRef.current?.contains(event.target)) {
+        setMobileMenuOpen(false)
+      }
+    }
+
+    document.addEventListener('keydown', closeEscape)
+    document.addEventListener('pointerdown', closeOutside)
+
+    return () => {
+      document.removeEventListener('keydown', closeEscape)
+      document.removeEventListener('pointerdown', closeOutside)
+    }
+  }, [mobileMenuOpen])
+
+  useEffect(() => {
+    let active = true
+    let busy = false
+    const refreshPatronStatus = async () => {
+      if (!active || busy) return
+      busy = true
+      try {
+        const result = await apiFetch('/api/plaza/patron-application-status', { cache: 'no-store' })
+        if (active) setPatronDeskVisible(isApprovedPatron(result))
+      } catch {
+        if (active) setPatronDeskVisible(false)
+      } finally {
+        busy = false
+      }
+    }
+    void refreshPatronStatus()
+    window.addEventListener('focus', refreshPatronStatus)
+    return () => {
+      active = false
+      window.removeEventListener('focus', refreshPatronStatus)
+    }
+  }, [sectionId, mobileMenuOpen])
 
   /* YHU_PLAZA_PHASE2_LIVE_SIGNALS_REFRESH */
   useEffect(() => {
@@ -290,6 +218,7 @@ function PlazaStandaloneShell({ sectionId, onNavigate, children }) {
 
         <div
           className="yhu-plaza-spa-navigation"
+          ref={navigationRef}
           data-mobile-open={mobileMenuOpen ? 'true' : 'false'}
         >
           <button
@@ -297,20 +226,20 @@ function PlazaStandaloneShell({ sectionId, onNavigate, children }) {
             className="yhu-plaza-spa-menu-toggle"
             aria-controls="yhu-plaza-spa-tabs"
             aria-expanded={mobileMenuOpen}
-            aria-label="Plaza Menu"
+            aria-label={memberUiCopy("Plaza Menu")}
             onClick={() => setMobileMenuOpen(current => !current)}
           >
             <span aria-hidden="true">☰</span>
-            <span>Plaza Menu</span>
+            <span><YHUText value={"Plaza Menu"} /></span>
           </button>
 
           <div className="yhu-plaza-spa-navigation-panel">
           <nav
             id="yhu-plaza-spa-tabs"
             className="yhu-plaza-spa-tabs"
-            aria-label="Plaza Menu"
+            aria-label={memberUiCopy("Plaza Menu")}
           >
-            {ORIGINAL_PLAZA_TABS.map(([key, title, workspaceKey, icon]) => {
+            {PLAZA_TABS.filter(([key]) => key !== 'patron-desk' || patronDeskVisible).map(([key, title, workspaceKey, icon]) => {
               const active = sectionId === (
                 key === 'messages' ? 'conversations' : key
               )
@@ -331,7 +260,7 @@ function PlazaStandaloneShell({ sectionId, onNavigate, children }) {
                   }}
                 >
                   <img className="yhu-plaza-spa-tab-icon" src={`/assets/academy/plaza icons/${icon}`} alt="" />
-                  <span>{title}</span>
+                  <span><YHUText value={title} /></span>
                 </button>
               )
             })}
@@ -339,46 +268,12 @@ function PlazaStandaloneShell({ sectionId, onNavigate, children }) {
           <PlazaDashboardLink
             to="/dashboard"
             className="yhu-plaza-spa-dashboard-link"
-            aria-label="Back to Dashboard"
-          >
-            ← Dashboard
-          </PlazaDashboardLink>
+            aria-label={memberUiCopy("Back to Dashboard")}
+          ><YHUText value={"← Dashboard"} /></PlazaDashboardLink>
           </div>
         </div>
 
-        <details className="yhu-plaza-spa-signals">
-          <summary>Plaza Signals</summary>
-
-          <div className="yhu-plaza-spa-signals-panel">
-            <div className="yh-plaza-rail-list" id="plazaRailSignals">
-              {signalsLoading ? (
-                <div className="yh-plaza-empty">Loading signals...</div>
-              ) : (
-                <>
-                  {signalsError && (
-                    <div className="yh-plaza-empty" role="status">
-                      Plaza Signals could not fully refresh.
-                    </div>
-                  )}
-                  {signals.length ? (
-                    signals.map((item, index) => (
-                      <article className="yh-plaza-rail-mini" key={index}>
-                        <strong>{item.title}</strong>
-                        <span>{item.note}</span>
-                      </article>
-                    ))
-                  ) : (
-                    <div className="yh-plaza-empty">
-                      {signalsError
-                        ? 'Plaza Signals unavailable.'
-                        : 'No recent signals yet.'}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-        </details>
+        <PlazaSignalsPanel signals={signals} signalsLoading={signalsLoading} signalsError={signalsError} />
       </header>
 
       <main className="yhu-plaza-spa-main">

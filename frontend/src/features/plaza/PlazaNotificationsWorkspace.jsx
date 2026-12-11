@@ -1,5 +1,7 @@
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import { useWebLanguage } from '../../app/webLanguage'
 import { clean, roleLabel, formatDate, relatedLabel } from './plazaNotificationViewUtils.js'
-import { apiFetch } from '../../services/api/apiClient'
+import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
 import { io } from 'socket.io-client'
 import {
   useEffect,
@@ -25,6 +27,7 @@ export default function PlazaNotificationsWorkspace({
   onToast,
   onWorkspaceOpen,
 }) {
+  const notificationCopy = useUiCopy()
   /* YHU_PLAZA_PHASE2_SERVER_NOTIFICATION_AUTHORITY */
   const [localItems, setLocalItems] = useState(
     () => readPlazaNotifications()
@@ -124,7 +127,7 @@ export default function PlazaNotificationsWorkspace({
       } catch (error) {
         if (active) {
           setServerError(
-            error?.message || 'Server notifications unavailable.'
+            error?.message || true
           )
         }
       }
@@ -141,19 +144,7 @@ export default function PlazaNotificationsWorkspace({
 
     /* YHU_PLAZA_PHASE3_REALTIME_NOTIFICATIONS */
 
-    const token = (() => {
-      try {
-        return String(
-          sessionStorage.getItem('yh_token') ||
-          localStorage.getItem('yh_token') ||
-          sessionStorage.getItem('token') ||
-          localStorage.getItem('token') ||
-          ''
-        ).trim()
-      } catch {
-        return ''
-      }
-    })()
+    const token = getStoredAuthToken()
 
     const socket = io({
       withCredentials: true,
@@ -280,7 +271,7 @@ export default function PlazaNotificationsWorkspace({
           'yh_plaza_open_conversation_id',
           updated.relatedId
         )
-      } catch {}
+      } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
       onWorkspaceOpen?.('plazas-conversations')
       return
@@ -293,7 +284,7 @@ export default function PlazaNotificationsWorkspace({
             'yh_plaza_open_inbox_id',
             updated.relatedId
           )
-        } catch {}
+        } catch { /* Optional browser storage unavailable; continue without persistence. */ }
       }
 
       onWorkspaceOpen?.('plazas-inbox')
@@ -305,7 +296,7 @@ export default function PlazaNotificationsWorkspace({
       return
     }
 
-    onToast?.('Notification marked as read.', 'success')
+    onToast?.(notificationCopy('Notification marked as read.'), 'success')
   }
 
   const markAllRead = async () => {
@@ -347,11 +338,20 @@ export default function PlazaNotificationsWorkspace({
     onToast?.(
       failed
         ? failed + ' server notifications failed to save.'
-        : 'Plaza notifications marked as read.',
+        : notificationCopy('Plaza notifications marked as read.'),
       failed ? 'error' : 'success'
     )
   }
 
+  return <PlazaNotificationsView items={items} visible={visible} role={role} unreadCount={unreadCount} serverError={serverError} onRoleChange={key => {
+    setRole(key)
+    updatePlazaUiState({ activeNotificationRole: key })
+  }} markAllRead={markAllRead} openNotification={openNotification} />
+}
+
+export function PlazaNotificationsView({items, visible, role, unreadCount, serverError, onRoleChange, markAllRead, openNotification}) {
+  const { code } = useWebLanguage()
+  const count = new Intl.NumberFormat(code)
   return (
     <section
       className="yh-dashboard-react-workspace yh-plaza-react-workspace"
@@ -362,24 +362,19 @@ export default function PlazaNotificationsWorkspace({
           <header className="yh-plaza-notifications-hero">
             <div>
               <span className="yh-plaza-react-kicker">
-                Plaza Operations
+                <YHUText value={"Plaza Operations"} />
               </span>
 
-              <h1>
-                Notifications
-              </h1>
+              <h1><YHUText value={"Notifications"} /></h1>
 
               <p>
-                Awareness and
-                delivery events
-                across your Plaza
-                activity.
+                <YHUText value={"Awareness and delivery events across your Plaza activity."} />
               </p>
             </div>
 
             <button
               type="button"
-              className="btn-secondary"
+              className="yh-plaza-button--secondary"
               disabled={
                 unreadCount === 0
               }
@@ -387,26 +382,22 @@ export default function PlazaNotificationsWorkspace({
                 markAllRead
               }
             >
-              Mark all read
+              <YHUText value={"Mark all read"} />
             </button>
           </header>
 
           {serverError && (
             <div className="yh-plaza-react-state is-error" role="status">
-              Server notifications unavailable: {serverError}
+              <YHUText value={"Server notifications unavailable."} />{typeof serverError === 'string' && <> {' '}{serverError}</>}
             </div>
           )}
 
           <div className="yh-plaza-notifications-meta">
             <span>
-              {unreadCount}{' '}
-              unread
-            </span>
+              {count.format(unreadCount)}{' '}<YHUText value={"unread"} /></span>
 
             <span>
-              {items.length}{' '}
-              total
-            </span>
+              {count.format(items.length)}{' '}<YHUText value={"total"} /></span>
           </div>
 
           <div className="yh-plaza-notifications-filters">
@@ -423,28 +414,13 @@ export default function PlazaNotificationsWorkspace({
                       ? 'is-active'
                       : ''
                   }
-                  onClick={() => {
-                    setRole(key)
-
-                    updatePlazaUiState({
-                      activeNotificationRole:
-                        key,
-                    })
-                  }}
+                  onClick={() => onRoleChange(key)}
                 >
-                  {label}
+                  <YHUText value={label} />
 
                   <span>
                     {
-                      items.filter(
-                        (item) =>
-                          key ===
-                            'all' ||
-                          item.audienceRole ===
-                            'all' ||
-                          item.audienceRole ===
-                            key,
-                      ).length
+                      count.format(items.filter(item => key === 'all' || item.audienceRole === 'all' || item.audienceRole === key).length)
                     }
                   </span>
                 </button>
@@ -454,9 +430,7 @@ export default function PlazaNotificationsWorkspace({
 
           {!visible.length ? (
             <div className="yh-plaza-react-state">
-              No notifications are
-              visible in this lane
-              yet.
+              <YHUText value={"No notifications are visible in this lane yet."} />
             </div>
           ) : (
             <div className="yh-plaza-notifications-list">
@@ -479,12 +453,7 @@ export default function PlazaNotificationsWorkspace({
                     <div className="yh-plaza-notification-card-head">
                       <div>
                         <span className="yh-plaza-notification-role">
-                          {item.audienceRole ===
-                          'all'
-                            ? 'All queues'
-                            : roleLabel(
-                                item.audienceRole,
-                              )}
+                          <YHUText value={roleLabel(item.audienceRole)} />
                         </span>
 
                         <h3>
@@ -493,7 +462,7 @@ export default function PlazaNotificationsWorkspace({
                       </div>
 
                       <span className="yh-plaza-notification-status">
-                        {item.status}
+                        {item.status === "read" || item.status === "unread" ? <YHUText value={item.status} /> : item.status}
                       </span>
                     </div>
 
@@ -505,9 +474,7 @@ export default function PlazaNotificationsWorkspace({
 
                     <div className="yh-plaza-notification-card-meta">
                       <span>
-                        {formatDate(
-                          item.createdAt,
-                        )}
+                        {formatDate(item.createdAt, code)}
                       </span>
 
                       <span>
@@ -519,15 +486,13 @@ export default function PlazaNotificationsWorkspace({
 
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="yh-plaza-button--secondary"
                       onClick={() =>
                         openNotification(
                           item,
                         )
                       }
-                    >
-                      Open
-                    </button>
+                    ><YHUText value={"Open"} /></button>
                   </article>
                 ),
               )}

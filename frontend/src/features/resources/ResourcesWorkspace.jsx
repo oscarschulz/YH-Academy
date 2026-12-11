@@ -1,18 +1,30 @@
+import { YHUText as YHUStaticCopy } from '../../app/YHUText.jsx'
+import { useUiCopy } from "../../app/YHUText.jsx"
+import { useState } from 'react'
+import '../../app/MemberWorkspaces.css'
 import { RESOURCES } from './resourcesData.js'
 function ResourceCard({
   resource,
 }) {
+  const [logoFailed, setLogoFailed] = useState(false)
   const content = (
     <div className="yh-resource-mini-top">
-      <img
-        src={resource.logo}
-        alt={resource.alt}
-        width="28"
-        height="28"
-        className="yh-resource-mini-logo"
-        loading="lazy"
-        decoding="async"
-      />
+      {logoFailed || !resource.logo ? (
+        <span className="yh-resource-mini-logo yh-resource-mini-logo-fallback" aria-hidden="true">
+          {resource.name.match(/^(?:The )?([A-Za-z0-9])/i)?.[1]?.toUpperCase() || '↗'}
+        </span>
+      ) : (
+        <img
+          src={resource.logo}
+          alt=""
+          width="28"
+          height="28"
+          className="yh-resource-mini-logo"
+          loading="lazy"
+          decoding="async"
+          onError={() => setLogoFailed(true)}
+        />
+      )}
 
       <div className="yh-resource-mini-copy-wrap">
         <div className="yh-resource-mini-name-row">
@@ -21,7 +33,7 @@ function ResourceCard({
             {!resource.disabled && (
               <span
                 aria-hidden="true"
-                style={{ color: '#22d3ee', marginLeft: 8 }}
+                className="yh-resource-mini-external"
               >
                 ↗
               </span>
@@ -62,21 +74,19 @@ function ResourceCard({
 }
 
 export default function ResourcesWorkspace() {
+  const memberUiCopy = useUiCopy()
+
   return (
     <section
       id="yh-resources-inline-view"
       className="yh-resources-inline-view"
-      aria-label="Resources"
+      aria-label={memberUiCopy("Resources")}
       data-yh-dashboard-react-surface="resources"
     >
       <div className="yh-resources-menu-panel-head">
-        <div className="yh-resources-menu-kicker">
-          Quick Access
-        </div>
+        <div className="yh-resources-menu-kicker"><YHUStaticCopy value={"Quick Access"} /></div>
 
-        <h4 className="yh-resources-menu-title">
-          Partnerships and Resources
-        </h4>
+        <h4 className="yh-resources-menu-title"><YHUStaticCopy value={"Partnerships and Resources"} /></h4>
       </div>
 
       <div className="yh-resources-menu-list">

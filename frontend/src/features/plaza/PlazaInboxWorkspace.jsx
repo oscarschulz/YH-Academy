@@ -1,3 +1,5 @@
+import { YHUText } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
 import {
   useEffect,
   useMemo,
@@ -15,9 +17,6 @@ import './PlazaInboxWorkspace.css'
 
 const INBOX_KEY =
   'yhPlazaInboxCleanV1'
-
-const CONVERSATIONS_KEY =
-  'yhPlazaConversationsCleanV1'
 
 const ROLES = [
   ['all', 'All queues'],
@@ -321,33 +320,7 @@ function writeInbox(
       INBOX_KEY,
       JSON.stringify(items),
     )
-  } catch {}
-}
-
-function readConversations() {
-  try {
-    return safeArray(
-      JSON.parse(
-        localStorage.getItem(
-          CONVERSATIONS_KEY,
-        ) ||
-          '[]',
-      ),
-    )
-  } catch {
-    return []
-  }
-}
-
-function writeConversations(
-  items,
-) {
-  try {
-    localStorage.setItem(
-      CONVERSATIONS_KEY,
-      JSON.stringify(items),
-    )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 }
 
 function currentLaneNote(item) {
@@ -508,44 +481,32 @@ export default function PlazaInboxWorkspace({
     setSelected,
   ] = useState(null)
 
+  const [pendingInboxId, setPendingInboxId] = useState(() => {
+    try {
+      return sessionStorage.getItem('yh_plaza_open_inbox_id') || ''
+    } catch {
+      return ''
+    }
+  })
+
+  if (pendingInboxId) {
+    const target = inboxItems.find(item => item.id === pendingInboxId)
+    if (target) {
+      setSelected(target)
+      setPendingInboxId('')
+    }
+  }
+
   const [
     busy,
     setBusy,
   ] = useState('')
 
   useEffect(() => {
-    let targetId = ''
-
     try {
-      targetId =
-        sessionStorage.getItem(
-          'yh_plaza_open_inbox_id',
-        ) || ''
-
-      if (targetId) {
-        sessionStorage.removeItem(
-          'yh_plaza_open_inbox_id',
-        )
-      }
-    } catch {}
-
-    if (!targetId) {
-      return
-    }
-
-    const target =
-      inboxItems.find(
-        (item) =>
-          item.id ===
-          targetId,
-      )
-
-    if (target) {
-      setSelected(
-        target,
-      )
-    }
-  }, [inboxItems])
+      sessionStorage.removeItem('yh_plaza_open_inbox_id')
+    } catch { /* Optional session storage. */ }
+  }, [])
 
   const visible =
     useMemo(
@@ -747,7 +708,7 @@ export default function PlazaInboxWorkspace({
           'yh_plaza_open_conversation_id',
           conversationId,
         )
-      } catch {}
+      } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
       onWorkspaceOpen?.(
         'plazas-conversations',
@@ -890,9 +851,7 @@ export default function PlazaInboxWorkspace({
           </header>
 
           {serverLoading && (
-            <div className="yh-plaza-react-state">
-              Loading Supabase Plaza requests...
-            </div>
+            <UniverseLoading title="Loading Plaza requests" inline />
           )}
 
           {serverError && (
@@ -907,9 +866,7 @@ export default function PlazaInboxWorkspace({
 
           <section className="yh-plaza-inbox-summary">
             <article>
-              <small>
-                Open Intake
-              </small>
+              <small><YHUText value={"Open Intake"} /></small>
 
               <strong>
                 {
@@ -931,9 +888,7 @@ export default function PlazaInboxWorkspace({
             </article>
 
             <article>
-              <small>
-                Conversations
-              </small>
+              <small><YHUText value={"Conversations"} /></small>
 
               <strong>
                 {
@@ -995,7 +950,7 @@ export default function PlazaInboxWorkspace({
             )}
           </div>
 
-          {!visible.length && (
+          {!serverLoading && !serverError && !visible.length && (
             <div className="yh-plaza-react-state">
               No incoming Plaza
               work is visible in
@@ -1042,7 +997,7 @@ export default function PlazaInboxWorkspace({
 
                   <p>
                     {item.summary ||
-                      'No intake summary added yet.'}
+                      <YHUText value={"No intake summary added yet."} />}
                   </p>
 
                   <div className="yh-plaza-inbox-meta-react">
@@ -1084,20 +1039,18 @@ export default function PlazaInboxWorkspace({
                   <div className="yh-plaza-inbox-actions">
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="yh-plaza-button--secondary"
                       onClick={() =>
                         setSelected(
                           item,
                         )
                       }
-                    >
-                      Open Intake
-                    </button>
+                    ><YHUText value={"Open Intake"} /></button>
 
                     {item.conversationId && (
                       <button
                         type="button"
-                        className="btn-primary"
+                        className="yh-plaza-button--primary"
                         onClick={() =>
                           openConversation(
                             item.conversationId,
@@ -1136,7 +1089,7 @@ export default function PlazaInboxWorkspace({
 
             <p>
               {selected.summary ||
-                'No intake summary added yet.'}
+                <YHUText value={"No intake summary added yet."} />}
             </p>
 
             <div className="yh-plaza-inbox-detail-meta">
@@ -1168,7 +1121,7 @@ export default function PlazaInboxWorkspace({
               </span>
 
               <select
-                className="input-field"
+                className="yh-plaza-field-control"
                 value={
                   selected.queueRole
                 }
@@ -1234,7 +1187,7 @@ export default function PlazaInboxWorkspace({
               ) && (
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="yh-plaza-button--secondary"
                   disabled={Boolean(busy)}
                   onClick={() =>
                     void updateStatus(selected, 'Under Review')
@@ -1247,7 +1200,7 @@ export default function PlazaInboxWorkspace({
               {selected.status === 'Under Review' && (
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="yh-plaza-button--secondary"
                   disabled={Boolean(busy)}
                   onClick={() =>
                     void updateStatus(selected, 'Matched')
@@ -1260,7 +1213,7 @@ export default function PlazaInboxWorkspace({
               {selected.status === 'Matched' && (
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="yh-plaza-button--secondary"
                   disabled={Boolean(busy)}
                   onClick={() =>
                     void updateStatus(selected, 'Conversation Opened')
@@ -1277,7 +1230,7 @@ export default function PlazaInboxWorkspace({
                       selected.status === 'Conversation Opened'))) && (
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="yh-plaza-button--primary"
                   disabled={
                     Boolean(
                       busy,
@@ -1302,7 +1255,7 @@ export default function PlazaInboxWorkspace({
                 'Closed' && (
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="yh-plaza-button--secondary"
                   disabled={Boolean(busy)}
                   onClick={() =>
                     void updateStatus(selected, 'Closed')
@@ -1314,15 +1267,13 @@ export default function PlazaInboxWorkspace({
 
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 onClick={() =>
                   setSelected(
                     null,
                   )
                 }
-              >
-                Done
-              </button>
+              ><YHUText value={"Done"} /></button>
             </div>
           </div>
         </div>

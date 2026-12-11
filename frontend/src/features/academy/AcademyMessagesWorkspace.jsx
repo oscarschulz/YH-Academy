@@ -1,11 +1,15 @@
-import { MESSAGES_TAB_KEY, readMessagesTab, writeMessagesTab } from './academyMessagesTab.js'
-import { MAX_ATTACHMENT_BYTES, clean, safeArray, stored, authToken, viewerId, viewerName, viewerAvatar, getRoomId, normalizeRoom, getMessageId, getMessageRoomId, getMessageText, getMessageAuthor, getMessageAuthorId, isOwnMessage, getMessageDate, getAttachment, mergeMessage, roomTime, createClientMessageId } from './academyMessagesUtils.js'
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import { readMessagesTab, writeMessagesTab } from './academyMessagesTab.js'
+import { MAX_ATTACHMENT_BYTES, clean, safeArray, authToken, viewerId, viewerName, viewerAvatar, getRoomId, normalizeRoom, getMessageId, getMessageRoomId, getMessageText, getMessageAuthor, isOwnMessage, getMessageDate, getAttachment, mergeMessage, roomTime, createClientMessageId } from './academyMessagesUtils.js'
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
+  startTransition,
 } from 'react'
 import { io } from 'socket.io-client'
 import { apiFetch } from '../../services/api/apiClient'
@@ -95,6 +99,10 @@ function MessageAttachment({
 export default function AcademyMessagesWorkspace({
   onToast,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
   const socketRef =
     useRef(null)
 
@@ -303,7 +311,7 @@ export default function AcademyMessagesWorkspace({
     )
 
   useEffect(() => {
-    void loadRooms()
+    startTransition(() => { void loadRooms() })
   }, [loadRooms])
 
   useEffect(() => {
@@ -324,13 +332,19 @@ export default function AcademyMessagesWorkspace({
       activeRoomRef.current =
         ''
 
-      setActiveRoomId('')
-      setMessages([])
+      startTransition(() => {
+        setActiveRoomId('')
+        setMessages([])
+      })
     }
   }, [
     activeTab,
     activeRoom,
   ])
+
+  const reportSocketError = useEffectEvent(
+    (message, kind) => onToast?.(message, kind)
+  )
 
   useEffect(() => {
     const socket =
@@ -543,12 +557,12 @@ export default function AcademyMessagesWorkspace({
 
       activeRoomRef.current = ''
       setActiveRoomId('')
-      onToast?.(payload.message || 'Failed to load this conversation.', 'error')
+      reportSocketError(payload.message || 'Failed to load this conversation.', 'error')
     }
 
     const handleMessageError =
       (payload = {}) => {
-        onToast?.(
+        reportSocketError(
           payload?.message ||
             'Message action failed.',
           'error',
@@ -588,7 +602,7 @@ export default function AcademyMessagesWorkspace({
 
         setSendBusy(false)
 
-        onToast?.(
+        reportSocketError(
           payload?.message ||
             'Message could not be sent.',
           'error',
@@ -716,7 +730,7 @@ export default function AcademyMessagesWorkspace({
           setComposer('')
           setAttachment(null)
 
-          onToast?.(
+          reportSocketError(
             'This conversation is no longer available.',
             'error',
           )
@@ -924,11 +938,6 @@ export default function AcademyMessagesWorkspace({
         query,
       )
     ) {
-      setMemberResults([])
-      setMemberSearchBusy(
-        false,
-      )
-
       return undefined
     }
 
@@ -1024,7 +1033,7 @@ export default function AcademyMessagesWorkspace({
             updatedAt: new Date().toISOString(),
           }),
         )
-      } catch {}
+      } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
       setMessages([])
       setThreadLoading(
@@ -1051,7 +1060,7 @@ export default function AcademyMessagesWorkspace({
               'POST',
           },
         )
-      } catch {}
+      } catch { /* Preserve existing non-throwing fallback behavior. */ }
 
       setRooms(
         (current) =>
@@ -1092,7 +1101,7 @@ export default function AcademyMessagesWorkspace({
         ) || ''
 
 
-    } catch {}
+    } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
     if (!targetRoomId) {
       return
@@ -1985,18 +1994,14 @@ export default function AcademyMessagesWorkspace({
         }`}>
           <div className="academy-messages-react-inbox-head">
             <div>
-              <div className="academy-profile-card-kicker">
-                The Academy
-              </div>
+              <div className="academy-profile-card-kicker"><YHUText value={"The Academy"} /></div>
 
-              <h2>
-                Messages
-              </h2>
+              <h2><YHUText value={"Messages"} /></h2>
 
               <small>
                 {connected
-                  ? 'Realtime connected'
-                  : 'Connecting realtime...'}
+                  ? yhuReviewedCopy("Realtime connected")
+                  : yhuReviewedCopy("Connecting realtime...")}
               </small>
             </div>
 
@@ -2004,8 +2009,8 @@ export default function AcademyMessagesWorkspace({
               <button
                 type="button"
                 className="academy-messages-icon-button"
-                aria-label="New conversation"
-                title="New conversation"
+                aria-label={memberUiCopy("New conversation")}
+                title={yhuReviewedCopy("New conversation")}
                 onClick={() =>
                   setNewMessageOpen(
                     true,
@@ -2018,8 +2023,8 @@ export default function AcademyMessagesWorkspace({
               <button
                 type="button"
                 className="academy-messages-icon-button"
-                aria-label="Refresh conversations"
-                title="Refresh conversations"
+                aria-label={memberUiCopy("Refresh conversations")}
+                title={yhuReviewedCopy("Refresh conversations")}
                 disabled={roomsLoading}
                 aria-busy={roomsLoading}
                 onClick={() =>
@@ -2054,9 +2059,7 @@ export default function AcademyMessagesWorkspace({
                   'dm',
                 )
               }
-            >
-              DMs
-            </button>
+            ><YHUText value={"DMs"} /></button>
 
             <button
               type="button"
@@ -2076,9 +2079,7 @@ export default function AcademyMessagesWorkspace({
                   'group',
                 )
               }
-            >
-              Groups
-            </button>
+            ><YHUText value={"Groups"} /></button>
           </div>
 
           <div
@@ -2089,10 +2090,7 @@ export default function AcademyMessagesWorkspace({
           >
             {roomsLoading &&
               !rooms.length && (
-                <div className="academy-profile-empty-state">
-                  Loading
-                  conversations...
-                </div>
+                <div className="academy-profile-empty-state"><YHUText value={"Loading conversations..."} /></div>
               )}
 
             {!roomsLoading &&
@@ -2219,9 +2217,7 @@ export default function AcademyMessagesWorkspace({
 
                     setMessages([])
                   }}
-                >
-                  ← Inbox
-                </button>
+                ><YHUText value={"← Inbox"} /></button>
 
                 <div>
                   <strong>
@@ -2300,9 +2296,7 @@ export default function AcademyMessagesWorkspace({
                         'hide',
                       )
                     }
-                  >
-                    Delete
-                  </button>
+                  ><YHUText value={"Delete"} /></button>
                 </div>
               </header>
 
@@ -2405,9 +2399,7 @@ export default function AcademyMessagesWorkspace({
                                   message,
                                 )
                               }
-                            >
-                              Edit
-                            </button>
+                            ><YHUText value={"Edit"} /></button>
 
                             <button
                               type="button"
@@ -2481,9 +2473,7 @@ export default function AcademyMessagesWorkspace({
                           null,
                         )
                       }
-                    >
-                      Remove
-                    </button>
+                    ><YHUText value={"Remove"} /></button>
                   </div>
                 )}
 
@@ -2569,8 +2559,8 @@ export default function AcademyMessagesWorkspace({
                     }
                   >
                     {sendBusy
-                      ? 'Sending...'
-                      : 'Send'}
+                      ? yhuReviewedCopy("Sending...")
+                      : yhuReviewedCopy("Send")}
                   </button>
                 </div>
               </form>
@@ -2605,9 +2595,7 @@ export default function AcademyMessagesWorkspace({
               Messages
             </div>
 
-            <h2>
-              New Conversation
-            </h2>
+            <h2><YHUText value={"New Conversation"} /></h2>
 
             <input
               className="input-field"
@@ -2615,14 +2603,15 @@ export default function AcademyMessagesWorkspace({
                 memberQuery
               }
               placeholder="Search Academy members..."
-              onChange={(
-                event,
-              ) =>
-                setMemberQuery(
-                  event.target
-                    .value,
-                )
-              }
+              onChange={(event) => {
+                const next = event.target.value
+                setMemberQuery(next)
+                const normalized = clean(next)
+                if (normalized.length < 2 || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+                  setMemberResults([])
+                  setMemberSearchBusy(false)
+                }
+              }}
             />
 
             <div className="academy-messages-member-picker">
@@ -2727,9 +2716,7 @@ export default function AcademyMessagesWorkspace({
                     false,
                   )
                 }
-              >
-                Cancel
-              </button>
+              ><YHUText value={"Cancel"} /></button>
 
               {selectedMemberIds.length ===
                 1 && (
@@ -2747,7 +2734,7 @@ export default function AcademyMessagesWorkspace({
                 >
                   {createRoomBusy
                     ? 'Opening...'
-                    : 'Start DM'}
+                    : yhuReviewedCopy("Start DM")}
                 </button>
               )}
 

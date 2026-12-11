@@ -26,7 +26,7 @@ export function writeMessagesTab(
       MESSAGES_TAB_KEY,
       next,
     )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
   return next
 }

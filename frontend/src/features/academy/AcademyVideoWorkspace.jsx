@@ -1,13 +1,15 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react'
 
 import {
   apiFetch,
+  getStoredAuthToken,
 } from '../../services/api/apiClient'
 import { io } from 'socket.io-client'
 
@@ -31,34 +33,22 @@ function VideoPeer({ peer }) {
   }, [peer.stream])
 
   return (
-    <div style={{
-      position: 'relative',
-      background: '#020617',
-      borderRadius: 14,
-      overflow: 'hidden',
-      aspectRatio: '16 / 9',
-    }}>
-      <video ref={videoRef} autoPlay playsInline
-        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-      />
-      <span style={{
-        position: 'absolute', left: 10, bottom: 10,
-        color: '#fff', background: '#0009', padding: '4px 8px',
-      }}>
-        {peer.name || 'Academy Member'}
-      </span>
-      <button type="button" className="btn-secondary"
-        style={{ position: 'absolute', top: 10, right: 10 }}
-        onClick={() => {
-          void videoRef.current?.play().catch(() => {})
-        }}>
-        Play audio
-      </button>
-    </div>
+    <figure className="yhu-video-tile">
+      <video ref={videoRef} autoPlay playsInline />
+      <figcaption className="yhu-video-tile-caption">
+        <span>{peer.name || 'Academy Member'}</span>
+        <button type="button" className="yhu-video-audio"
+          onClick={() => { void videoRef.current?.play().catch(() => {}) }}>
+          Play audio
+        </button>
+      </figcaption>
+    </figure>
   )
 }
 
-function VideoRtcSession({ room, ensureMedia, onToast, onRoomEnded }) {
+function VideoRtcSession({ room, ensureMedia, onToast, onRoomEnded, previewRef, onLeave, leaving, presence }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const id = roomId(room)
   const roomEndedRef = useRef(onRoomEnded)
   const socketRef = useRef(null)
@@ -173,8 +163,7 @@ function VideoRtcSession({ room, ensureMedia, onToast, onRoomEnded }) {
         if (cancelled) return
         localRef.current = stream
 
-        const token =
-          stored('yh_token') || stored('token')
+        const token = getStoredAuthToken()
 
         socket = io({
           autoConnect: false,
@@ -188,7 +177,6 @@ function VideoRtcSession({ room, ensureMedia, onToast, onRoomEnded }) {
         socket.on('connect', () => {
           socket.timeout(12000).emit('academyVoice:join', {
             roomId: id,
-            displayName: stored('yh_user_name') || 'YH Member',
           }, (error, reply) => {
             if (cancelled) return
             if (error || !reply?.success) {
@@ -393,34 +381,34 @@ function VideoRtcSession({ room, ensureMedia, onToast, onRoomEnded }) {
   }
 
   return (
-    <div style={{ marginTop: 12 }}>
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
-        gap: 12,
-      }}>
-        {peers.map(peer => (
-          <VideoPeer key={peer.id} peer={peer} />
-        ))}
-      </div>
-
-      <div className="roadmap-mission-actions"
-        style={{ marginTop: 12, flexWrap: 'wrap' }}>
-        <button type="button" className="btn-secondary"
+    <section className="yhu-video-stage" aria-label="Video call">
+      <div className="yhu-video-toolbar" role="group" aria-label="Video room controls">
+        <button type="button" className="yhu-video-control"
+          aria-label={cameraOn ? 'Turn Camera Off' : 'Turn Camera On'}
           onClick={() => toggle('video')}>
-          {cameraOn ? 'Turn Camera Off' : 'Turn Camera On'}
+          {cameraOn ? 'Cam on' : 'Cam off'}
         </button>
-        <button type="button" className="btn-secondary"
+        <button type="button" className="yhu-video-control"
+          aria-label={micOn ? 'Mute Microphone' : 'Unmute Microphone'}
           onClick={() => toggle('audio')}>
-          {micOn ? 'Mute Microphone' : 'Unmute Microphone'}
+          {micOn ? 'Mute' : 'Unmute'}
         </button>
-        <span role="status">
-          {connected ? 'Signaling connected' : 'Connecting...'}
-          {' · '}
-          {peers.length + 1} participant(s)
-        </span>
+        <button type="button" className="yhu-video-control yhu-video-control--leave"
+          disabled={leaving} onClick={onLeave}>
+          {leaving ? 'Leaving...' : yhuReviewedCopy("Leave Room")}
+        </button>
       </div>
-    </div>
+      <div className="yhu-video-grid">
+        {peers.map(peer => <VideoPeer key={peer.id} peer={peer} />)}
+        <figure className="yhu-video-tile yhu-video-tile--local">
+          <video ref={previewRef} autoPlay playsInline muted />
+          <figcaption className="yhu-video-tile-caption"><span><YHUText value={"You"} /></span></figcaption>
+        </figure>
+      </div>
+      <p role="status" className="yhu-video-status">
+        {connected ? presence : 'Connecting to video…'}
+      </p>
+    </section>
   )
 }
 
@@ -431,30 +419,6 @@ function clean(value = '') {
   return String(
     value ?? '',
   ).trim()
-}
-
-function stored(key = '') {
-  try {
-    return (
-      sessionStorage.getItem(
-        key,
-      ) ||
-      localStorage.getItem(
-        key,
-      ) ||
-      ''
-    )
-  } catch {
-    return ''
-  }
-}
-
-function currentUserId() {
-  return clean(
-    stored('yh_user_id') ||
-      stored('yh_user_uid') ||
-      stored('userId'),
-  )
 }
 
 function roomId(room = {}) {
@@ -539,15 +503,6 @@ function isJoinable(
   return true
 }
 
-function hostId(room = {}) {
-  return clean(
-    room.host_user_id ||
-      room.hostUserId ||
-      room.host_id ||
-      room.hostId,
-  )
-}
-
 function hostName(room = {}) {
   return clean(
     room.host_user_name ||
@@ -558,23 +513,32 @@ function hostName(room = {}) {
   )
 }
 
-function participantCount(
-  room = {},
-) {
-  return Math.max(
-    1,
-    Number(
-      room.participant_count ??
-        room.participantCount ??
-        room.participants_count ??
-        1,
-    ) || 1,
+function participantCount(room = {}) {
+  const count = Number(
+    room.connected_participant_count ?? 0,
   )
+  return Number.isFinite(count) ? Math.max(0, Math.trunc(count)) : 0
+}
+
+function videoJoinError(error) {
+  switch (error?.name) {
+    case 'NotAllowedError':
+      return 'Allow camera and microphone access for this site, then try again.'
+    case 'NotReadableError':
+    case 'AbortError':
+      return 'Could not open the camera or microphone. Close other apps or tabs using them, then try again.'
+    case 'NotFoundError':
+      return 'Connect a camera and microphone, then try again.'
+    default:
+      return error?.message || 'Failed to join the live video room. Please try again.'
+  }
 }
 
 export default function AcademyVideoWorkspace({
   onToast,
 }) {
+  const memberUiCopy = useUiCopy()
+
   const streamRef =
     useRef(null)
 
@@ -636,21 +600,11 @@ export default function AcademyVideoWorkspace({
     setTopic,
   ] = useState('')
 
-  const isHost =
-    useMemo(
-      () =>
-        Boolean(
-          currentUserId() &&
-            hostId(
-              activeRoom || {},
-            ) &&
-            currentUserId() ===
-              hostId(
-                activeRoom || {},
-              ),
-        ),
-      [activeRoom],
-    )
+  const [joinError, setJoinError] = useState(null)
+  const isHost = activeRoom?.viewerCanEnd === true
+  const latestActiveRoom = activeRoom
+    ? rooms.find(room => roomId(room) === roomId(activeRoom)) ?? activeRoom
+    : null
 
   const stopMedia =
     useCallback(() => {
@@ -725,7 +679,7 @@ export default function AcademyVideoWorkspace({
           stream.getTracks().forEach((track) => {
             try {
               track.stop()
-            } catch {}
+            } catch { /* Preserve existing non-throwing fallback behavior. */ }
           })
 
           throw new Error(
@@ -738,10 +692,19 @@ export default function AcademyVideoWorkspace({
       })
 
       mediaRequestRef.current = request
+      let mediaTimer
 
       try {
-        return await request
+        return await Promise.race([
+          request,
+          new Promise((_, reject) => {
+            mediaTimer = window.setTimeout(() => {
+              reject(new Error('Camera and microphone access timed out. Check the browser prompt, then try again.'))
+            }, 30000)
+          }),
+        ])
       } finally {
+        window.clearTimeout(mediaTimer)
         if (mediaRequestRef.current === request) {
           mediaRequestRef.current = null
         }
@@ -839,7 +802,7 @@ export default function AcademyVideoWorkspace({
             true,
           )
         },
-        30000,
+        5000,
       )
 
     return () => {
@@ -868,6 +831,7 @@ export default function AcademyVideoWorkspace({
       if (!id) return
 
       setBusyRoomId(id)
+      setJoinError(null)
 
       try {
         await ensureMedia()
@@ -892,9 +856,7 @@ export default function AcademyVideoWorkspace({
             ? result.room
             : room
 
-        setActiveRoom(
-          joined,
-        )
+        setActiveRoom({ ...joined, viewerCanEnd: result?.viewerCanEnd === true })
 
         onToast?.(
           'Live video room opened.',
@@ -909,11 +871,9 @@ export default function AcademyVideoWorkspace({
       ) {
         stopMedia()
 
-        onToast?.(
-          error?.message ||
-            'Failed to join live video room.',
-          'error',
-        )
+        const message = videoJoinError(error)
+        setJoinError({ roomId: id, message })
+        onToast?.(message, 'error')
       } finally {
         setBusyRoomId('')
       }
@@ -1077,11 +1037,6 @@ export default function AcademyVideoWorkspace({
         setTitle('')
         setTopic('')
 
-        onToast?.(
-          'Live video room started.',
-          'success',
-        )
-
         await joinRoom(
           created,
         )
@@ -1110,43 +1065,39 @@ export default function AcademyVideoWorkspace({
           <div className="academy-lead-missions-shell">
             <section className="academy-lead-missions-hero">
               <div>
-                <div className="academy-profile-card-kicker">
-                  Live Video
-                </div>
+                <div className="academy-profile-card-kicker"><YHUText value={"Live Video"} /></div>
 
-                <h2 className="academy-lead-missions-title">
-                  Video Lounge
-                </h2>
+                <h2 className="academy-lead-missions-title"><YHUText value={"Video Lounge"} /></h2>
 
                 <p className="academy-lead-missions-copy">
-                  Join live video networking rooms and breakdown sessions with Academy members.
+                  <YHUText value={"Join live video networking rooms and breakdown sessions with Academy members."} />
                 </p>
               </div>
 
               <div className="academy-lead-header-actions">
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="academy-ui-button academy-ui-button--secondary"
                   disabled={loading}
                   onClick={() =>
                     void loadRooms()
                   }
                 >
-                  {loading
+                  <YHUText value={loading
                     ? 'Refreshing...'
-                    : 'Refresh'}
+                    : 'Refresh'} />
                 </button>
 
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="academy-ui-button academy-ui-button--primary"
                   onClick={() =>
                     setCreateOpen(
                       true,
                     )
                   }
                 >
-                  + Start Video Call
+                  <YHUText value={"+ Start Video Call"} />
                 </button>
               </div>
             </section>
@@ -1154,14 +1105,14 @@ export default function AcademyVideoWorkspace({
             {loading &&
               !rooms.length && (
                 <div className="academy-profile-empty-state">
-                  Loading live video rooms...
+                  <YHUText value={"Loading live video rooms..."} />
                 </div>
               )}
 
             {!loading &&
               !rooms.length && (
                 <div className="academy-profile-empty-state">
-                  No live video rooms yet.
+                  <YHUText value={"No live video rooms yet."} />
                 </div>
               )}
 
@@ -1182,7 +1133,7 @@ export default function AcademyVideoWorkspace({
 
                       <span className="academy-mission-playbook-body">
                         <span className="academy-mission-playbook-kicker">
-                          Live now
+                          {room.host_connected === true ? 'Live now' : 'Waiting for host'}
                         </span>
 
                         <span className="academy-mission-playbook-title">
@@ -1199,20 +1150,17 @@ export default function AcademyVideoWorkspace({
                           )}
                         </span>
 
-                        <span className="academy-mission-playbook-meta">
-                          Hosted by{' '}
+                        <span className="academy-mission-playbook-meta"><YHUText value={"Hosted by"} />{' '}
                           {hostName(room)}
-                          {' • '}
-                          {participantCount(
-                            room,
-                          )}{' '}
-                          live
+                          {room.host_connected === true && (
+                            <> {' · '}{participantCount(room)} connected</>
+                          )}
                         </span>
                       </span>
 
                       <button
                         type="button"
-                        className="btn-primary"
+                        className="academy-ui-button academy-ui-button--primary"
                         disabled={
                           busyRoomId ===
                           id
@@ -1226,8 +1174,11 @@ export default function AcademyVideoWorkspace({
                         {busyRoomId ===
                         id
                           ? 'Joining...'
-                          : 'Join Room'}
+                          : room.viewer_is_host ? 'Rejoin as host' : 'Join Room'}
                       </button>
+                      {joinError?.roomId === id && (
+                        <p role="alert" className="academy-mission-playbook-copy">{joinError.message}</p>
+                      )}
                     </article>
                   )
                 },
@@ -1236,123 +1187,33 @@ export default function AcademyVideoWorkspace({
           </div>
         </div>
       ) : (
-        <div className="academy-lead-missions-scroll">
-          <div className="academy-lead-missions-shell">
-            <section className="academy-lead-missions-hero">
-              <div>
-                <div className="academy-profile-card-kicker">
-                  Live Video Room
-                </div>
+        <div className="yhu-video-room">
+          <header className="yhu-video-room-header">
+            <div>
+              <span className="yhu-video-room-kind">Live Video Room</span>
+              <h2>{clean(activeRoom.title || 'Video Lounge')}</h2>
+              {clean(activeRoom.topic) && <p>{clean(activeRoom.topic)}</p>}
+            </div>
+            {isHost && (
+              <button type="button" className="yhu-video-control yhu-video-control--end"
+                disabled={ending} onClick={() => void endRoom()}>
+                {ending ? 'Ending...' : 'End Live'}
+              </button>
+            )}
+          </header>
 
-                <h2 className="academy-lead-missions-title">
-                  {clean(
-                    activeRoom.title ||
-                      'Video Lounge',
-                  )}
-                </h2>
-
-                <p className="academy-lead-missions-copy">
-                  {clean(
-                    activeRoom.topic ||
-                      'Live Academy video networking',
-                  )}
-                </p>
-              </div>
-
-              <div className="academy-lead-header-actions">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={leaving}
-                  onClick={() =>
-                    void leaveRoom()
-                  }
-                >
-                  {leaving
-                    ? 'Leaving...'
-                    : 'Leave Room'}
-                </button>
-
-                {isHost && (
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    disabled={ending}
-                    onClick={() =>
-                      void endRoom()
-                    }
-                  >
-                    {ending
-                      ? 'Ending...'
-                      : 'End Live'}
-                  </button>
-                )}
-              </div>
-            </section>
-
-            <section className="academy-mission-playbook-detail-card">
-              <div
-                style={{
-                  width:
-                    '100%',
-                  overflow:
-                    'hidden',
-                  borderRadius:
-                    '18px',
-                  background:
-                    '#020617',
-                  aspectRatio:
-                    '16 / 9',
-                }}
-              >
-                <video
-                  ref={previewRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  style={{
-                    display:
-                      'block',
-                    width:
-                      '100%',
-                    height:
-                      '100%',
-                    objectFit:
-                      'cover',
-                  }}
-                />
-              </div>
-
-              <VideoRtcSession
-                room={activeRoom}
-                ensureMedia={ensureMedia}
-                onToast={onToast}
-                onRoomEnded={handleRemoteRoomEnded}
-              />
-              <div className="academy-mission-playbook-badges">
-                <span>
-                  📹 Camera controls
-                </span>
-
-                <span>
-                  🎤 Microphone controls
-                </span>
-
-                <span>
-                  {participantCount(
-                    activeRoom,
-                  )}{' '}
-                  live
-                </span>
-
-                {isHost && (
-                  <span>
-                    Host
-                  </span>
-                )}
-              </div>
-            </section>
-          </div>
+          <VideoRtcSession
+            room={activeRoom}
+            ensureMedia={ensureMedia}
+            onToast={onToast}
+            onRoomEnded={handleRemoteRoomEnded}
+            previewRef={previewRef}
+            onLeave={() => void leaveRoom()}
+            leaving={leaving}
+            presence={latestActiveRoom?.host_connected === true
+              ? participantCount(latestActiveRoom) + ' connected'
+              : isHost ? 'Connecting host…' : 'Waiting for host'}
+          />
         </div>
       )}
 
@@ -1361,7 +1222,7 @@ export default function AcademyVideoWorkspace({
           className="modal-overlay"
           role="dialog"
           aria-modal="true"
-          aria-label="Start Video Call"
+          aria-label={memberUiCopy("Start Video Call")}
         >
           <form
             className="modal-content academy-lead-form-grid"
@@ -1370,19 +1231,13 @@ export default function AcademyVideoWorkspace({
             }
           >
             <div className="academy-lead-form-span-2">
-              <div className="academy-profile-card-kicker">
-                Live Video
-              </div>
+              <div className="academy-profile-card-kicker"><YHUText value={"Live Video"} /></div>
 
-              <h2>
-                Start Video Call
-              </h2>
+              <h2><YHUText value={"Start Video Call"} /></h2>
             </div>
 
             <label className="form-group academy-lead-form-span-2">
-              <span>
-                Room Title
-              </span>
+              <span><YHUText value={"Room Title"} /></span>
 
               <input
                 className="input-field"
@@ -1400,9 +1255,7 @@ export default function AcademyVideoWorkspace({
             </label>
 
             <label className="form-group academy-lead-form-span-2">
-              <span>
-                Topic
-              </span>
+              <span><YHUText value={"Topic"} /></span>
 
               <textarea
                 className="input-field"
@@ -1422,20 +1275,18 @@ export default function AcademyVideoWorkspace({
             <div className="roadmap-mission-actions academy-lead-form-span-2">
               <button
                 type="button"
-                className="btn-secondary"
+                className="academy-ui-button academy-ui-button--secondary"
                 disabled={createBusy}
                 onClick={() =>
                   setCreateOpen(
                     false,
                   )
                 }
-              >
-                Cancel
-              </button>
+              ><YHUText value={"Cancel"} /></button>
 
               <button
                 type="submit"
-                className="btn-primary"
+                className="academy-ui-button academy-ui-button--primary"
                 disabled={createBusy}
               >
                 {createBusy

@@ -25,9 +25,9 @@
   display: grid;
   gap: 5px;
   padding: 15px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 16px;
-  background: rgba(15, 23, 42, 0.42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-plaza-inbox-summary strong {
@@ -35,7 +35,7 @@
 }
 
 .yh-plaza-inbox-summary small {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-plaza-inbox-role-row {
@@ -51,15 +51,15 @@
   gap: 7px;
   padding: 8px 12px;
   color: inherit;
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.38);
+  background: var(--yhu-web-surface);
   cursor: pointer;
 }
 
 .yh-plaza-inbox-role-row button.is-active {
-  border-color: rgba(14, 165, 233, 0.45);
-  background: rgba(14, 165, 233, 0.08);
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-hover);
 }
 
 .yh-plaza-inbox-grid-react {
@@ -69,9 +69,9 @@
 
 .yh-plaza-inbox-card-react {
   padding: 18px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
-  background: rgba(15, 23, 42, 0.42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-plaza-inbox-card-head-react {
@@ -90,7 +90,7 @@
 .yh-plaza-inbox-card-head-react span,
 .yh-plaza-inbox-meta-react span {
   padding: 5px 8px;
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
   font-size: 0.73rem;
 }
@@ -100,7 +100,7 @@
 }
 
 .yh-plaza-inbox-card-react > p {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   line-height: 1.5;
 }
 
@@ -110,11 +110,11 @@
   margin-top: 13px;
   padding: 11px;
   border-radius: 13px;
-  background: rgba(148, 163, 184, 0.06);
+  background: var(--yhu-web-surface);
 }
 
 .yh-plaza-inbox-lane-note span {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-plaza-inbox-actions,
@@ -133,7 +133,7 @@
 }
 
 .yh-plaza-inbox-detail-modal > p {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   line-height: 1.5;
 }
 
@@ -146,7 +146,7 @@
 .yh-plaza-inbox-detail-meta span {
   padding: 6px 9px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.06);
+  background: var(--yhu-web-surface);
 }
 
 .yh-plaza-inbox-detail-modal label {

@@ -20,9 +20,9 @@
   align-items: flex-start;
   gap: 18px;
   padding: 20px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 20px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-directory-hero h1 {
@@ -32,7 +32,7 @@
 .yh-federation-directory-hero p,
 .yh-federation-directory-card > p,
 .yh-federation-directory-profile-copy {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   line-height: 1.55;
 }
 
@@ -48,13 +48,13 @@
   gap: 5px;
   margin-top: 16px;
   padding: 14px;
-  border: 1px solid rgba(245, 158, 11, .22);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 15px;
-  background: rgba(245, 158, 11, .05);
+  background: color-mix(in srgb, var(--yhu-web-warning) 12%, var(--yhu-web-surface));
 }
 
 .yh-federation-directory-lock-note span {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-directory-summary {
@@ -68,9 +68,9 @@
   display: grid;
   gap: 5px;
   padding: 16px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 16px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-directory-summary strong {
@@ -78,7 +78,7 @@
 }
 
 .yh-federation-directory-summary small {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-directory-toolbar {
@@ -107,13 +107,13 @@
 
 .yh-federation-directory-card {
   padding: 18px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-directory-card.is-redacted {
-  background: rgba(148, 163, 184, .035);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-directory-member-head {
@@ -128,7 +128,7 @@
 }
 
 .yh-federation-directory-member-head > div > span {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   font-size: .82rem;
 }
 
@@ -136,7 +136,7 @@
   align-self: start;
   padding: 5px 8px;
   border-radius: 999px;
-  background: rgba(14, 165, 233, .08);
+  background: var(--yhu-web-surface);
   font-size: .7rem;
 }
 
@@ -147,7 +147,7 @@
   height: 46px;
   overflow: hidden;
   border-radius: 50%;
-  background: rgba(14, 165, 233, .1);
+  background: var(--yhu-web-surface);
   font-weight: 800;
 }
 
@@ -166,7 +166,7 @@
 
 .yh-federation-directory-meta span {
   padding: 5px 8px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
   font-size: .72rem;
 }
@@ -175,8 +175,8 @@
   margin-top: 14px;
   padding: 10px;
   border-radius: 12px;
-  background: rgba(148, 163, 184, .06);
-  color: var(--text-muted);
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-directory-actions {
@@ -192,9 +192,9 @@
   gap: 7px;
   margin-top: 18px;
   padding: 20px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-directory-profile-cover {
@@ -232,18 +232,18 @@
   gap: 4px;
   padding: 11px;
   border-radius: 13px;
-  background: rgba(148, 163, 184, .06);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-directory-profile-grid small {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-directory-profile-note {
   padding: 12px;
   border-radius: 13px;
-  background: rgba(14, 165, 233, .06);
-  color: var(--text-muted);
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-muted);
   line-height: 1.5;
 }
 }

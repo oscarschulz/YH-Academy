@@ -1,14 +1,20 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import {
   useCallback,
   useEffect,
   useMemo,
   useState,
+  startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import AcademyRoadmapBuilder from './AcademyRoadmapBuilder'
+import UniverseLoading from '../../app/UniverseLoading'
 
 const CACHE_KEY =
   'yh_academy_home'
+
+const EMPTY_MISSIONS = []
 
 function clean(value = '') {
   return String(
@@ -68,7 +74,7 @@ function writeCache(value) {
     window.dispatchEvent(
       new Event('yh-academy-home-updated')
     )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 }
 
 const PROGRESSION_CACHE_KEY =
@@ -124,7 +130,7 @@ function writeProgressionCache(
         cachedAt: new Date().toISOString(),
       }),
     )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
   /* YHU_ACADEMY_GAME_CORE_PROGRESSION_BRIDGE */
   let localCoreNotified = false
@@ -138,7 +144,7 @@ function writeProgressionCache(
         window.YHUGameCore
           .setAcademyProgressionCache(progression) === true
     }
-  } catch {}
+  } catch { /* Preserve existing non-throwing fallback behavior. */ }
 
   if (!localCoreNotified) {
     try {
@@ -148,7 +154,7 @@ function writeProgressionCache(
           { detail: progression },
         ),
       )
-    } catch {}
+    } catch { /* Preserve existing non-throwing fallback behavior. */ }
   }
 
   try {
@@ -164,7 +170,7 @@ function writeProgressionCache(
             window.parent.YHUGameCore
               .setAcademyProgressionCache(progression) === true
         }
-      } catch {}
+      } catch { /* Preserve existing non-throwing fallback behavior. */ }
 
       if (!parentCoreNotified) {
         window.parent.postMessage(
@@ -176,7 +182,7 @@ function writeProgressionCache(
         )
       }
     }
-  } catch {}
+  } catch { /* Preserve existing non-throwing fallback behavior. */ }
 }
 
 /* YHU_ACADEMY_FINAL_CANONICAL_RESULT_BRIDGE */
@@ -251,7 +257,7 @@ function publishAcademyResult(
           { detail },
         ),
       )
-    } catch {}
+    } catch { /* Preserve existing non-throwing fallback behavior. */ }
 
     try {
       if (window.parent && window.parent !== window) {
@@ -260,7 +266,7 @@ function publishAcademyResult(
           window.location.origin,
         )
       }
-    } catch {}
+    } catch { /* Preserve existing non-throwing fallback behavior. */ }
   }
 
   if (action !== 'academy_quest_reward') {
@@ -294,7 +300,7 @@ function publishAcademyResult(
         { detail: questAchievementState },
       ),
     )
-  } catch {}
+  } catch { /* Preserve existing non-throwing fallback behavior. */ }
 
   try {
     if (window.parent && window.parent !== window) {
@@ -306,7 +312,7 @@ function publishAcademyResult(
         window.location.origin,
       )
     }
-  } catch {}
+  } catch { /* Preserve existing non-throwing fallback behavior. */ }
 
   try {
     document.dispatchEvent(
@@ -315,7 +321,7 @@ function publishAcademyResult(
         { detail: result },
       ),
     )
-  } catch {}
+  } catch { /* Preserve existing non-throwing fallback behavior. */ }
 }
 
 function titleCase(
@@ -404,23 +410,22 @@ export default function AcademyRoadmapWorkspace({
   onToast,
   onWorkspaceOpen,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
   const [home, setHome] =
     useState(() =>
       readCache(),
     )
 
   const [loading, setLoading] =
-    useState(
-      !readCache(),
+    useState(() =>
+      new URLSearchParams(window.location.search).has('missionJournal') || !readCache(),
     )
 
   const [refreshing, setRefreshing] =
     useState(false)
-
-  const [
-    roadmapRefreshing,
-    setRoadmapRefreshing,
-  ] = useState(false)
 
   const [error, setError] =
     useState('')
@@ -757,68 +762,6 @@ export default function AcademyRoadmapWorkspace({
         load,
         loadCanonicalProgression,
       ],
-    )
-
-  const refreshRoadmap =
-    useCallback(
-      async () => {
-        setRoadmapRefreshing(
-          true,
-        )
-
-        try {
-          const result =
-            await apiFetch(
-              '/api/academy/roadmap/refresh',
-              {
-                method: 'POST',
-                body: JSON.stringify(
-                  {},
-                ),
-              },
-            )
-
-          const nextHome =
-            result?.home &&
-            typeof result.home ===
-              'object'
-              ? result.home
-              : readCache()
-
-          if (nextHome) {
-            writeCache(
-              nextHome,
-            )
-
-            setHome(
-              nextHome,
-            )
-          }
-
-          onToast?.(
-            'Roadmap refreshed.',
-            'success',
-          )
-
-          return nextHome
-        } catch (refreshError) {
-          const message =
-            refreshError?.message ||
-            'Roadmap refresh failed.'
-
-          onToast?.(
-            message,
-            'error',
-          )
-
-          return null
-        } finally {
-          setRoadmapRefreshing(
-            false,
-          )
-        }
-      },
-      [onToast],
     )
 
   const mergeMissionIntoHome = (
@@ -1171,9 +1114,7 @@ export default function AcademyRoadmapWorkspace({
       }
     }
 
-  const openMissionJournal = (
-    mission,
-  ) => {
+  const openMissionJournal = useCallback((mission) => {
     const missionId =
       clean(
         mission?.id,
@@ -1239,7 +1180,32 @@ export default function AcademyRoadmapWorkspace({
         mission?.verificationEvidenceSummary ||
         '',
     })
-  }
+  }, [onToast])
+
+  useEffect(() => {
+    if (loading || !home) return
+    const url = new URL(window.location.href)
+    const id = url.searchParams.get('missionJournal')
+    if (!id) return
+
+    const missionLists = [
+      home.missions, home.allMissions, home.todayMissions, home.roadmapSteps,
+      home.steps, home.todaySteps, home.generatedMissions,
+    ]
+    const mission = missionLists.filter(Array.isArray).flat().find(
+      item => clean(item?.id || item?.missionId || item?.stepId) === id
+    )
+
+    url.searchParams.delete('missionJournal')
+    window.history.replaceState(window.history.state, '', url)
+    if (!mission) {
+      onToast?.('This mission is no longer available on your roadmap.', 'error')
+    } else if (['completed', 'done'].includes(getMissionStatus(mission))) {
+      onToast?.('This mission is already complete.')
+    } else {
+      startTransition(() => openMissionJournal({ ...mission, id }))
+    }
+  }, [home, loading, openMissionJournal, onToast])
 
   const closeMissionJournal = () => {
     if (
@@ -1731,13 +1697,13 @@ export default function AcademyRoadmapWorkspace({
     }
 
   useEffect(() => {
-    void load({
-      silent: true,
+    startTransition(() => {
+      void load({ silent: true })
     })
   }, [load])
 
   useEffect(() => {
-    void loadCanonicalProgression()
+    startTransition(() => { void loadCanonicalProgression() })
   }, [
     loadCanonicalProgression,
   ])
@@ -1773,7 +1739,7 @@ export default function AcademyRoadmapWorkspace({
           ? home.roadmapSteps.slice(0, 5)
           : Array.isArray(home?.allMissions)
             ? home.allMissions.slice(0, 5)
-            : []
+            : EMPTY_MISSIONS
 
   const focusAreas =
     Array.isArray(
@@ -1956,7 +1922,7 @@ export default function AcademyRoadmapWorkspace({
   ) {
     return (
       <section
-        className="yh-dashboard-react-workspace"
+        className="yh-dashboard-react-workspace academy-roadmap-loading"
         data-yh-dashboard-react-surface="academy-roadmap"
       >
         <div className="academy-roadmap-loading-card" role="status">
@@ -1977,19 +1943,17 @@ export default function AcademyRoadmapWorkspace({
         <div className="academy-roadmap-apply-state-v1">
           <section className="academy-roadmap-apply-card-v1">
             <div className="academy-roadmap-apply-kicker-v1">
-              ROADMAP ACCESS
+              <YHUText value={"Roadmap access"} />
             </div>
 
-            <h3>Build your Academy roadmap</h3>
+            <h3><YHUText value={"Build your Academy roadmap"} /></h3>
 
             <p>
-              Your Academy account is active.
-              Roadmap access requires a setup application.
+              <YHUText value={"Your Academy account is active. Roadmap access requires a setup application."} />
             </p>
 
             <p>
-              Complete the intake to build your missions
-              and execution plan.
+              <YHUText value={"Complete the intake to build your missions and execution plan."} />
             </p>
 
             <div className="academy-roadmap-apply-actions-v1">
@@ -1998,7 +1962,7 @@ export default function AcademyRoadmapWorkspace({
                 className="academy-roadmap-apply-btn-v1"
                 onClick={() => setRoadmapBuilderMode('build')}
               >
-                Apply for Roadmap Access →
+                <YHUText value={'Apply for Roadmap Access'} />
               </button>
             </div>
           </section>
@@ -2038,7 +2002,7 @@ export default function AcademyRoadmapWorkspace({
             aria-busy={refreshing}
             onClick={() => void load()}
           >
-            {refreshing ? 'Checking...' : 'Retry'}
+            {refreshing ? yhuReviewedCopy("Checking...") : yhuReviewedCopy("Retry")}
           </button>
         </div>
       </section>
@@ -2052,8 +2016,10 @@ export default function AcademyRoadmapWorkspace({
     (home.emptyRoadmap === true || home.roadmapPending === true ||
       home.requiresRoadmapRebuild === true)
   ) {
-    const needsRebuild = home.requiresRoadmapRebuild === true ||
-      clean(home.roadmapRepair?.reason) === 'missing_personalization_input'
+    const firstSetup = clean(home.roadmapRepair?.reason) === 'initial_personalization_required'
+    const needsRebuild = !firstSetup && (home.requiresRoadmapRebuild === true ||
+      clean(home.roadmapRepair?.reason) === 'missing_personalization_input')
+    const builderMode = firstSetup ? 'build' : needsRebuild ? 'rebuild' : ''
 
     return (
       <section className="yh-dashboard-react-workspace"
@@ -2063,14 +2029,10 @@ export default function AcademyRoadmapWorkspace({
         <div className="roadmap-clean-shell">
           <div className="roadmap-clean-main">
             <h2>
-              {needsRebuild
-                ? 'Your Roadmap needs a one-time rebuild'
-                : 'Preparing your Academy Roadmap'}
+              {memberUiCopy(firstSetup ? 'Build your Academy Roadmap' : needsRebuild ? 'Your Roadmap needs a one-time rebuild' : 'Preparing your Academy Roadmap')}
             </h2>
             <p>
-              {clean(home.message) || (needsRebuild
-                ? 'Refresh your Roadmap personalization answers.'
-                : 'Your personalized missions are being restored.')}
+              {clean(home.message) || memberUiCopy(firstSetup ? 'Start with your goals to create your first personalized missions.' : needsRebuild ? 'Refresh your Roadmap personalization answers.' : 'Your personalized missions are being restored.')}
             </p>
             <div className="academy-roadmap-setup-actions">
               <button type="button" className="academy-ui-button academy-ui-button--secondary"
@@ -2087,7 +2049,7 @@ export default function AcademyRoadmapWorkspace({
             </div>
             {needsRebuild && roadmapBuilderMode === 'rebuild' && (
               <AcademyRoadmapBuilder
-                mode="rebuild"
+                mode={builderMode}
                 onToast={onToast}
                 onClose={() => setRoadmapBuilderMode('')}
                 onComplete={handleRoadmapBuilderComplete}
@@ -2112,12 +2074,10 @@ export default function AcademyRoadmapWorkspace({
           <section className="roadmap-clean-main">
             <div className="academy-roadmap-overview">
               <div>
-                <div className="roadmap-transform-eyebrow">
-                  Academy Roadmap
-                </div>
+                <div className="roadmap-transform-eyebrow"><YHUText value={"Academy Roadmap"} /></div>
 
                 <h1>
-                  {foundation}
+                  {memberUiCopy(foundation)}
                 </h1>
 
                 <p>
@@ -2127,7 +2087,7 @@ export default function AcademyRoadmapWorkspace({
                       roadmap.description ||
                       roadmap.summaryText,
                   ) ||
-                    'Your current execution roadmap inside the Academy.'}
+                    memberUiCopy('Your current execution roadmap inside the Academy.')}
                 </p>
 
 
@@ -2138,20 +2098,18 @@ export default function AcademyRoadmapWorkspace({
                   type="button"
                   className="academy-ui-button academy-ui-button--secondary"
                   disabled={
-                    roadmapRefreshing
+                    refreshing
                   }
                   aria-busy={
-                    roadmapRefreshing
+                    refreshing
                       ? 'true'
                       : 'false'
                   }
                   onClick={() =>
-                    void refreshRoadmap()
+                    void load()
                   }
                 >
-                  {roadmapRefreshing
-                    ? 'Refreshing Roadmap...'
-                    : 'Refresh Roadmap'}
+                  {memberUiCopy(refreshing ? 'Refreshing Roadmap...' : 'Refresh Roadmap')}
                 </button>
 
                 <button
@@ -2166,10 +2124,7 @@ export default function AcademyRoadmapWorkspace({
                     )
                   }
                 >
-                  {focusArea ===
-                  'No active focus yet'
-                    ? 'Build Roadmap'
-                    : 'Rebuild Roadmap'}
+                  {memberUiCopy(focusArea === 'No active focus yet' ? 'Build Roadmap' : 'Rebuild Roadmap')}
                 </button>
 
                 {focusArea !==
@@ -2199,7 +2154,7 @@ export default function AcademyRoadmapWorkspace({
 
               <div className="academy-roadmap-metrics">
                   <span>
-                    <small>Focus</small>
+                    <small><YHUText value={"Focus"} /></small>
                     <strong>
                       {focusArea}
                     </strong>
@@ -2213,7 +2168,7 @@ export default function AcademyRoadmapWorkspace({
                   </span>
 
                   <span>
-                    <small>Streak</small>
+                    <small><YHUText value={"Streak"} /></small>
                     <strong>
                       {streak} day
                       {streak === 1
@@ -2283,7 +2238,7 @@ export default function AcademyRoadmapWorkspace({
                               'yh_react_academy_profile_return_v1',
                               'academy-roadmap',
                             )
-                          } catch {}
+                          } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
                           onWorkspaceOpen?.('academy-profile')
                         }}
@@ -2328,17 +2283,16 @@ export default function AcademyRoadmapWorkspace({
             <div className="roadmap-clean-grid">
               <div className="roadmap-transform-card roadmap-today-card">
                 <div className="roadmap-transform-eyebrow">
-                  Today
+                  <YHUText value={"Today"} />
                 </div>
 
                 <h3>
-                  Current execution
+                  <YHUText value={"Current execution"} />
                 </h3>
 
                 <strong>
                   {completedCount} /{' '}
-                  {total} missions
-                </strong>
+                  {total}<YHUText value={" missions"} /></strong>
 
                 <ProgressBar
                   value={
@@ -2358,9 +2312,7 @@ export default function AcademyRoadmapWorkspace({
                     onClick={() =>
                       void openCheckin()
                     }
-                  >
-                    Daily Check-In
-                  </button>
+                  ><YHUText value={"Daily Check-In"} /></button>
                 </div>
               </div>
 
@@ -2433,9 +2385,7 @@ export default function AcademyRoadmapWorkspace({
             <div className="roadmap-clean-grid academy-roadmap-progression-row">
               <div className="academy-roadmap-quest-column">
                 <section className="roadmap-transform-card academy-quest-league-card">
-                  <div className="roadmap-transform-eyebrow">
-                    Academy Quest League
-                  </div>
+                  <div className="roadmap-transform-eyebrow"><YHUText value={"Academy Quest League"} /></div>
 
                   {progressionLoading &&
                   !championPlayer ? (
@@ -2448,8 +2398,7 @@ export default function AcademyRoadmapWorkspace({
                     </div>
                   ) : (
                     <>
-                      <h3 className="academy-quest-league-rank">
-                        Level{' '}
+                      <h3 className="academy-quest-league-rank"><YHUText value={"Level"} />{' '}
                         {number(
                           championPlayer.level,
                           1,
@@ -2472,9 +2421,7 @@ export default function AcademyRoadmapWorkspace({
                           </strong>
                         </span>
 
-                        <span>
-                          Next Rank
-                          <strong>
+                        <span><YHUText value={"Next Rank"} /><strong>
                             {clean(
                               championPlayer.nextRank,
                             ) ||
@@ -2482,9 +2429,7 @@ export default function AcademyRoadmapWorkspace({
                           </strong>
                         </span>
 
-                        <span>
-                          Weekly XP
-                          <strong>
+                        <span><YHUText value={"Weekly XP"} /><strong>
                             {number(
                               championPlayer.weeklyXp,
                               0,
@@ -2520,9 +2465,7 @@ export default function AcademyRoadmapWorkspace({
 
                       <div className="roadmap-transform-stat-list academy-quest-league-details">
                         <div>
-                          <span>
-                            Missions
-                          </span>
+                          <span><YHUText value={"Missions"} /></span>
 
                           <strong>
                             {number(
@@ -2538,9 +2481,7 @@ export default function AcademyRoadmapWorkspace({
                         </div>
 
                         <div>
-                          <span>
-                            Streak
-                          </span>
+                          <span><YHUText value={"Streak"} /></span>
 
                           <strong>
                             {number(
@@ -2586,11 +2527,11 @@ export default function AcademyRoadmapWorkspace({
                   <div className="roadmap-mission-board-head">
                     <div>
                       <div className="roadmap-transform-eyebrow">
-                        Persistent Quest Ledger
+                        <YHUText value={"Persistent Quest Ledger"} />
                       </div>
 
                       <h3>
-                        Daily & Weekly Quests
+                        <YHUText value={"Daily & Weekly Quests"} />
                       </h3>
                     </div>
 
@@ -2599,9 +2540,7 @@ export default function AcademyRoadmapWorkspace({
                         champions?.quests
                           ?.completedUnclaimed,
                         0,
-                      )}{' '}
-                      ready
-                    </strong>
+                      )}{' '}<YHUText value={"ready"} /></strong>
                   </div>
 
                   <div className="roadmap-mission-track">
@@ -2712,7 +2651,7 @@ export default function AcademyRoadmapWorkspace({
                               <small>
                                 {status ===
                                 'claimed'
-                                  ? 'Claimed'
+                                  ? yhuReviewedCopy("Claimed")
                                   : status ===
                                       'expired'
                                     ? 'Expired'
@@ -2729,9 +2668,7 @@ export default function AcademyRoadmapWorkspace({
               </div>
 
               <section className="roadmap-transform-card">
-                <div className="roadmap-transform-eyebrow">
-                  Solo Campaign
-                </div>
+                <div className="roadmap-transform-eyebrow"><YHUText value={"Solo Campaign"} /></div>
 
                 {Object.keys(
                   soloMode,
@@ -2866,11 +2803,11 @@ export default function AcademyRoadmapWorkspace({
             {championPlayer && (
               <section className="roadmap-transform-card academy-champions-panel">
                 <div className="roadmap-transform-eyebrow">
-                  Champions
+                  <YHUText value={"Champions"} />
                 </div>
 
                 <h3>
-                  Academy Leaderboards
+                  <YHUText value={"Academy Leaderboards"} />
                 </h3>
 
                 <div className="academy-champions-grid">
@@ -2973,7 +2910,7 @@ export default function AcademyRoadmapWorkspace({
                   </div>
 
                   <h3>
-                    Current missions
+                    <YHUText value={"Current missions"} />
                   </h3>
                 </div>
 
@@ -3088,9 +3025,7 @@ export default function AcademyRoadmapWorkspace({
                                       'stuck',
                                     )
                                   }
-                                >
-                                  Stuck
-                                </button>
+                                ><YHUText value={"Stuck"} /></button>
                               </div>
                             )}
                         </article>
@@ -3108,13 +3043,13 @@ export default function AcademyRoadmapWorkspace({
                 </div>
 
                 <h3>
-                  Planning signals
+                  <YHUText value={"Planning signals"} />
                 </h3>
 
                 <div className="roadmap-transform-stat-list">
                   <div>
                     <span>
-                      Completion Rate
+                      <YHUText value={"Completion Rate"} />
                     </span>
 
                     <strong>
@@ -3148,11 +3083,11 @@ export default function AcademyRoadmapWorkspace({
 
               <div className="roadmap-transform-card">
                 <div className="roadmap-transform-eyebrow">
-                  Adaptive Planning
+                  <YHUText value={"Adaptive Planning"} />
                 </div>
 
                 <h3>
-                  Current adjustment
+                  <YHUText value={"Current adjustment"} />
                 </h3>
 
                 <p>
@@ -3192,7 +3127,7 @@ export default function AcademyRoadmapWorkspace({
           data-yh-academy-checkin-modal
           role="dialog"
           aria-modal="true"
-          aria-label="Daily Check-In"
+          aria-label={memberUiCopy("Daily Check-In")}
           onMouseDown={(event) => {
             if (
               event.target ===
@@ -3209,9 +3144,7 @@ export default function AcademyRoadmapWorkspace({
             }
           >
             <div>
-              <h2>
-                Daily Check-In
-              </h2>
+              <h2><YHUText value={"Daily Check-In"} /></h2>
 
               <p>
                 Give the Academy an honest snapshot of today so your roadmap can adapt.
@@ -3397,7 +3330,7 @@ export default function AcademyRoadmapWorkspace({
                 disabled={
                   checkinBusy
                 }
-                placeholder="Optional"
+                placeholder={memberUiCopy("Optional")}
                 onChange={(event) =>
                   setCheckinDraft(
                     (current) => ({
@@ -3436,9 +3369,7 @@ export default function AcademyRoadmapWorkspace({
               />
             </label>
 
-            <label>
-              Reflection
-              <textarea
+            <label><YHUText value={"Reflection"} /><textarea
                 value={
                   checkinDraft
                     .reflectionText
@@ -3519,9 +3450,7 @@ export default function AcademyRoadmapWorkspace({
                 onClick={
                   closeCheckin
                 }
-              >
-                Cancel
-              </button>
+              ><YHUText value={"Cancel"} /></button>
 
               <button
                 type="submit"
@@ -3550,7 +3479,7 @@ export default function AcademyRoadmapWorkspace({
           data-yh-academy-mission-journal-modal
           role="dialog"
           aria-modal="true"
-          aria-label="Mission Journal"
+          aria-label={yhuReviewedCopy("Mission Journal")}
           onMouseDown={(event) => {
             if (
               event.target ===
@@ -3578,6 +3507,20 @@ export default function AcademyRoadmapWorkspace({
                 ) ||
                   'Record what you did, the result you produced, and what you learned.'}
               </p>
+              {clean(missionJournal.mission?.doneLooksLike) && (
+                <p><strong>Completion:</strong> {clean(missionJournal.mission.doneLooksLike)}</p>
+              )}
+              {Array.isArray(missionJournal.mission?.microActions) && missionJournal.mission.microActions.length > 0 && (
+                <ol aria-label="Mission steps">
+                  {missionJournal.mission.microActions.map((action, index) => <li key={index}>{clean(action)}</li>)}
+                </ol>
+              )}
+              {clean(missionJournal.mission?.difficultyLevel) && (
+                <p><strong>Difficulty:</strong> {clean(missionJournal.mission.difficultyLevel)}</p>
+              )}
+              {Array.isArray(missionJournal.mission?.lifeAreaImpact) && missionJournal.mission.lifeAreaImpact.length > 0 && (
+                <p><strong>Life areas:</strong> {missionJournal.mission.lifeAreaImpact.map(clean).filter(Boolean).join(', ')}</p>
+              )}
             </div>
 
             {missionJournalVerification &&
@@ -3765,9 +3708,10 @@ export default function AcademyRoadmapWorkspace({
                 : 'The Academy AI checks this against the mission’s proof requirement.'}
             </small>
 
-            <label>
-              Reflection
-            </label>
+            <label><YHUText value={"Reflection"} /></label>
+            {clean(missionJournal.mission?.reflectionPrompt) && (
+              <small>{clean(missionJournal.mission.reflectionPrompt)}</small>
+            )}
 
             <textarea
               value={
@@ -3818,9 +3762,7 @@ export default function AcademyRoadmapWorkspace({
                 onClick={
                   closeMissionJournal
                 }
-              >
-                Cancel
-              </button>
+              ><YHUText value={"Cancel"} /></button>
 
               <button
                 type="button"
@@ -3842,7 +3784,7 @@ export default function AcademyRoadmapWorkspace({
               >
                 {missionJournalBusy ===
                 'save'
-                  ? 'Saving...'
+                  ? yhuReviewedCopy("Saving...")
                   : 'Save Note'}
               </button>
 
@@ -3952,9 +3894,7 @@ export default function AcademyRoadmapWorkspace({
                 onClick={
                   closeMissionAction
                 }
-              >
-                Cancel
-              </button>
+              ><YHUText value={"Cancel"} /></button>
 
               <button
                 type="submit"

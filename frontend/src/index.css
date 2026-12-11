@@ -23,8 +23,8 @@ body {
 .yhu-legal-doc {
   min-height: 100vh;
   background: #070b14;
-  color: #f4f7fb;
-  font: 400 16px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--yhu-web-text);
+  font: 400 16px/1.7 var(--yhu-web-body-font);
 }
 .yhu-legal-doc, .yhu-legal-doc * { box-sizing: border-box; }
 .yhu-legal-doc main { width: min(900px, calc(100% - 32px)); margin: 0 auto; padding: 48px 0 72px; }
@@ -32,18 +32,42 @@ body {
 .yhu-legal-doc article { background: #0d1424; border: 1px solid rgba(255,255,255,.1); border-radius: 22px; padding: clamp(24px,5vw,48px); }
 .yhu-legal-doc h1 { margin-top: 0; font-size: clamp(2rem,6vw,3rem); line-height: 1.15; }
 .yhu-legal-doc h2 { margin-top: 36px; font-size: 1.25rem; }
-.yhu-legal-doc p, .yhu-legal-doc li { color: #a8b3c7; }
-.yhu-legal-doc a { color: #38bdf8; }
+.yhu-legal-doc p, .yhu-legal-doc li { color: var(--yhu-web-muted); }
+.yhu-legal-doc a { color: var(--yhu-web-link); }
 .yhu-legal-doc .updated { margin-bottom: 32px; font-size: .95rem; }
 .yhu-legal-doc ul { padding-left: 22px; }
-.yhu-legal-doc--safety { background: #050b18; font-family: Arial, sans-serif; line-height: 1.6; }
+.yhu-legal-doc--safety { background: #050b18; font-family: var(--yhu-web-body-font); line-height: 1.6; }
 .yhu-legal-doc--safety main { max-width: 760px; width: auto; padding: 48px 20px 64px; }
-.yhu-legal-doc--safety h1, .yhu-legal-doc--safety h2 { color: #fff; }
+.yhu-legal-doc--safety h1, .yhu-legal-doc--safety h2 { color: var(--yhu-web-text); }
 .yhu-legal-doc--safety h2 { margin-top: 24px; }
 .yhu-legal-doc--safety .card { background: #0b1426; border: 1px solid #1d3657; border-radius: 16px; padding: 24px; margin: 24px 0; }
-.yhu-legal-doc--safety .button { display: inline-block; margin-top: 10px; padding: 12px 18px; border-radius: 10px; background: #168fff; color: #fff; text-decoration: none; font-weight: 700; }
-.yhu-legal-doc--safety .muted { color: #b7c1d1; }
-.yhu-legal-doc--safety p { color: #f5f7fb; }
+.yhu-legal-doc--safety .button { display: inline-block; margin-top: 10px; padding: 12px 18px; border-radius: 10px; background: #168fff; color: var(--yhu-web-text); text-decoration: none; font-weight: 700; }
+.yhu-legal-doc--safety .muted { color: var(--yhu-web-muted); }
+.yhu-legal-doc--safety p { color: var(--yhu-web-muted); }
+}
+
+/* YHU foreground monogram: keep the original artwork; hide its square backdrop in the UI. */
+img[src="/images/newlogojpg.jpg"] {
+  clip-path: polygon(
+    29.98% 20.97%, 43.22% 20.97%, 42.34% 21.69%, 41.95% 22.57%,
+    42.34% 23.44%, 50.08% 34.45%, 57.66% 23.44%, 58.05% 22.57%,
+    57.81% 21.69%, 56.94% 20.97%, 70.02% 20.97%, 68.10% 21.45%,
+    66.67% 22.25%, 65.39% 24.00%, 53.83% 40.03%, 53.83% 50.80%,
+    59.65% 50.80%, 59.65% 41.23%, 59.41% 40.03%, 58.77% 38.92%,
+    57.50% 37.80%, 69.70% 37.80%, 68.10% 38.36%, 67.30% 39.31%,
+    66.99% 40.99%, 66.99% 65.55%, 67.22% 66.83%, 68.10% 68.02%,
+    69.70% 69.14%, 57.50% 69.14%, 58.77% 68.18%, 59.41% 67.15%,
+    59.65% 65.71%, 59.65% 55.82%, 53.83% 55.82%, 53.83% 72.25%,
+    54.15% 73.68%, 55.18% 74.80%, 56.54% 75.92%, 43.46% 75.92%,
+    45.06% 74.72%, 45.85% 73.60%, 46.25% 72.17%, 46.25% 55.82%,
+    40.19% 55.82%, 40.19% 65.71%, 40.51% 67.15%, 41.23% 68.18%,
+    42.58% 69.14%, 30.22% 69.14%, 31.82% 68.10%, 32.70% 66.83%,
+    32.93% 65.47%, 32.93% 40.99%, 32.62% 39.71%, 31.90% 38.76%,
+    30.22% 37.80%, 42.42% 37.80%, 41.07% 38.76%, 40.43% 39.71%,
+    40.19% 41.07%, 40.19% 50.80%, 46.25% 50.80%, 46.25% 40.03%,
+    34.69% 23.84%, 33.25% 22.25%, 31.74% 21.45%
+  );
+  scale: 1.33;
 }
 
 /* YHU foreground monogram: keep the original artwork; hide its square backdrop in the UI. */

@@ -1,3 +1,4 @@
+import { YHUText } from "../../app/YHUText.jsx"
 import './FederationCommandStrategicParity.css'
 
 function clean(value = '') { return String(value ?? '').trim() }
@@ -34,16 +35,12 @@ export default function FederationCommandStrategicParity({ model, onRefresh, onW
           onClick={() =>
             onRefresh?.()
           }
-        >
-          Refresh
-        </button>
+        ><YHUText value={"Refresh"} /></button>
       </header>
 
       <div className="yh-fed-strategic-metrics">
         <article>
-          <small>
-            Total Influence
-          </small>
+          <small><YHUText value={"Total Influence"} /></small>
 
           <strong>
             {formatNumber(
@@ -54,15 +51,11 @@ export default function FederationCommandStrategicParity({ model, onRefresh, onW
           <span>
             {formatNumber(
               model.weeklyInfluence,
-            )}{' '}
-            this week
-          </span>
+            )}{' '}<YHUText value={"this week"} /></span>
         </article>
 
         <article>
-          <small>
-            Verified Events
-          </small>
+          <small><YHUText value={"Verified Events"} /></small>
 
           <strong>
             {formatNumber(
@@ -87,15 +80,11 @@ export default function FederationCommandStrategicParity({ model, onRefresh, onW
             )}
           </strong>
 
-          <span>
-            Authority unwired
-          </span>
+          <span><YHUText value={"Authority unwired"} /></span>
         </article>
 
         <article>
-          <small>
-            Diplomacy Signals
-          </small>
+          <small><YHUText value={"Diplomacy Signals"} /></small>
 
           <strong>
             {formatNumber(
@@ -117,9 +106,7 @@ export default function FederationCommandStrategicParity({ model, onRefresh, onW
           <article className="yh-fed-strategic-card">
             <div className="yh-fed-strategic-card-head">
               <div>
-                <span>
-                  Influence Framework
-                </span>
+                <span><YHUText value={"Influence Framework"} /></span>
 
                 <h3>
                   Canonical Influence Ledger
@@ -133,9 +120,7 @@ export default function FederationCommandStrategicParity({ model, onRefresh, onW
 
             <div className="yh-fed-strategic-stat-list">
               <div>
-                <span>
-                  Total influence
-                </span>
+                <span><YHUText value={"Total influence"} /></span>
 
                 <strong>
                   {formatNumber(
@@ -157,9 +142,7 @@ export default function FederationCommandStrategicParity({ model, onRefresh, onW
               </div>
 
               <div>
-                <span>
-                  Verified events
-                </span>
+                <span><YHUText value={"Verified events"} /></span>
 
                 <strong>
                   {formatNumber(
@@ -273,7 +256,7 @@ export default function FederationCommandStrategicParity({ model, onRefresh, onW
               <span>Council Governance</span>
               <h3>Planned Strategic Review Path</h3>
             </div>
-            <span className="yh-fed-strategic-pill">Authority Unwired</span>
+            <span className="yh-fed-strategic-pill"><YHUText value={"Authority Unwired"} /></span>
           </div>
 
           <div className="yh-fed-strategic-stat-list">
@@ -342,9 +325,7 @@ export default function FederationCommandStrategicParity({ model, onRefresh, onW
               'federation-directory',
             )
           }
-        >
-          Open Directory
-        </button>
+        ><YHUText value={"Open Directory"} /></button>
 
         <span>
           {

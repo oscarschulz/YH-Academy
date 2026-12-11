@@ -1,3 +1,5 @@
+import { getStoredAuthToken as readYhuAuthToken } from '../../services/api/apiClient'
+
 export const CACHE_KEY = 'yh_business_chats_page_cache_v1'
 export const LAST_SEEN_KEY = 'yh_business_chats_page_seen_at_v1'
 export const PURPOSE_CACHE_KEY = 'yh_business_chats_selected_purpose_v1'
@@ -23,35 +25,7 @@ export function safeArray(value) {
   return Array.isArray(value) ? value : []
 }
 
-export function getStoredToken() {
-  const keys = [
-    'yh_token',
-    'token',
-    'authToken',
-    'access_token',
-  ]
-
-  const stores = [
-    sessionStorage,
-    localStorage,
-  ]
-
-  for (const store of stores) {
-    for (const key of keys) {
-      try {
-        const value = clean(
-          store.getItem(key),
-        )
-
-        if (value) {
-          return value
-        }
-      } catch {}
-    }
-  }
-
-  return ''
-}
+export const getStoredToken = readYhuAuthToken
 
 export function isJobPurpose(value = '') {
   const normalized =
@@ -753,7 +727,7 @@ function getBusinessChatOwnerId() {
 
   try {
     token = getStoredToken()
-  } catch {}
+  } catch { /* Preserve existing non-throwing fallback behavior. */ }
 
   if (token) {
     try {
@@ -780,7 +754,7 @@ function getBusinessChatOwnerId() {
 
         if (id) return id
       }
-    } catch {}
+    } catch { /* Preserve existing non-throwing fallback behavior. */ }
 
     // Do not use a stale stored ID with an unrecognized token.
     return ''
@@ -796,7 +770,7 @@ function getBusinessChatOwnerId() {
           user?.id || user?.uid || user?.user_id || user?.user?.id
         )
         if (id) return id
-      } catch {}
+      } catch { /* Preserve existing non-throwing fallback behavior. */ }
     }
   }
 
@@ -807,7 +781,7 @@ function getBusinessChatOwnerId() {
       try {
         const id = clean(store.getItem(key))
         if (id) return id
-      } catch {}
+      } catch { /* Preserve existing non-throwing fallback behavior. */ }
     }
   }
 
@@ -833,7 +807,7 @@ export function writePurposeCache(value) {
   try {
     const key = scopedBusinessChatKey(PURPOSE_CACHE_KEY);
     if (key) localStorage.setItem(key, clean(value));
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 }
 
 
@@ -853,7 +827,7 @@ function writeBusinessSeen(baseKey) {
   try {
     const key = scopedBusinessChatKey(baseKey)
     if (key) localStorage.setItem(key, String(at))
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
   return at
 }
 
@@ -904,5 +878,5 @@ export function writeCache(conversations) {
         savedAt: Date.now(),
       })
     )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 }

@@ -369,7 +369,7 @@ export function resolvePlazaExplorerHomeZone(regions = []) {
           localStorage.getItem(key)
         )
         if (value) return value
-      } catch {}
+      } catch { /* Optional browser storage unavailable; continue without persistence. */ }
     }
     return ''
   }

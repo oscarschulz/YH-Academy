@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { startTransition, useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import DashboardHeader from './DashboardHeader'
 import './DashboardHeader.css'
-import DashboardOverview, { DashboardTopStrip } from './DashboardOverview'
+import DashboardOverview, { DashboardIdentityProvider, DashboardTopStrip } from './DashboardOverview'
 import AcademyApplicationModal from './AcademyApplicationModal'
 import PlazaApplicationModal from './PlazaApplicationModal'
 import FederationApplicationModal from './FederationApplicationModal'
@@ -22,6 +22,7 @@ import PlazaWorkspace from '../plaza/PlazaWorkspace'
 import FederationWorkspace from '../federation/FederationWorkspace'
 import BusinessChatsWorkspace from '../business-chats/BusinessChatsWorkspace'
 import DashboardAssistant from './DashboardAssistant'
+import { clearClientAuthState } from '../../services/api/apiClient'
 
 
 function WorkspaceSurface({ workspace, onToast, onWorkspaceOpen }) {
@@ -235,11 +236,15 @@ export default function DashboardPage() {
     return null
   })
 
+  const syncRouteWorkspace = useCallback(next => {
+    startTransition(() => { setActiveWorkspace(next) })
+  }, [])
+
   useEffect(() => {
     let cancelled = false
 
     if (location.pathname === '/messages') {
-      setActiveWorkspace(
+      syncRouteWorkspace(
         dashboardResourceState(
           'messages',
           new URLSearchParams(location.search)
@@ -249,7 +254,7 @@ export default function DashboardPage() {
     }
 
     if (location.pathname === '/business-chats') {
-      setActiveWorkspace(
+      syncRouteWorkspace(
         dashboardResourceState(
           'business-chats',
           new URLSearchParams(location.search)
@@ -259,7 +264,7 @@ export default function DashboardPage() {
     }
 
     if (location.pathname === '/settings') {
-      setActiveWorkspace(current =>
+      syncRouteWorkspace(current =>
         current?.key === 'settings'
           ? current
           : dashboardResourceState('settings')
@@ -275,7 +280,7 @@ export default function DashboardPage() {
     const roomId = params.get('messagesRoomId')?.trim() || ''
 
     if (roomId) {
-      setActiveWorkspace(dashboardResourceState('messages', params))
+      syncRouteWorkspace(dashboardResourceState('messages', params))
       return undefined
     }
 
@@ -290,7 +295,7 @@ export default function DashboardPage() {
       DASHBOARD_RESOURCE_KEYS.has(key) &&
       key !== 'business-chats'
     ) {
-      setActiveWorkspace(dashboardResourceState(key, params))
+      syncRouteWorkspace(dashboardResourceState(key, params))
       return undefined
     }
 
@@ -305,7 +310,7 @@ export default function DashboardPage() {
           : ''
 
     if (accessDivision) {
-      setActiveWorkspace(null)
+      syncRouteWorkspace(null)
 
       verifyDivisionAccess(accessDivision)
         .then(state => {
@@ -316,7 +321,7 @@ export default function DashboardPage() {
             return
           }
 
-          setActiveWorkspace(
+          syncRouteWorkspace(
             key === 'business-chats'
               ? dashboardResourceState(key, params)
               : {
@@ -340,20 +345,20 @@ export default function DashboardPage() {
     }
 
     if (params.get('wallet') === '1') {
-      setActiveWorkspace(dashboardResourceState('wallet'))
+      syncRouteWorkspace(dashboardResourceState('wallet'))
     } else if (params.get('businessChats') === '1') {
       /* Preserve original guarded legacy handoff. */
     } else if (
       params.get('profile') === 'edit' ||
       params.get('open') === 'profile-editor'
     ) {
-      setActiveWorkspace(dashboardResourceState('profile'))
+      syncRouteWorkspace(dashboardResourceState('profile'))
     } else {
-      setActiveWorkspace(null)
+      syncRouteWorkspace(null)
     }
 
     return undefined
-  }, [location.pathname, location.search, navigate])
+  }, [location.pathname, location.search, navigate, syncRouteWorkspace])
 
   const [
     academyApplicationOpen,
@@ -387,7 +392,7 @@ export default function DashboardPage() {
       openFromQuery =
         new URLSearchParams(window.location.search)
           .get('wallet') === '1'
-    } catch {}
+    } catch { /* Preserve existing non-throwing fallback behavior. */ }
 
     try {
       openFromSession =
@@ -398,11 +403,11 @@ export default function DashboardPage() {
       sessionStorage.removeItem(
         'yh_open_wallet_on_dashboard_v1'
       )
-    } catch {}
+    } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
     if (!openFromQuery && !openFromSession) return
 
-    setActiveWorkspace(current => {
+    syncRouteWorkspace(current => {
       if (
         current?.key === 'messages' &&
         current?.roomId
@@ -416,7 +421,7 @@ export default function DashboardPage() {
         url: '',
       }
     })
-  }, [])
+  }, [syncRouteWorkspace])
 
   /* YHU_BUSINESS_CHATS_LEGACY_HANDOFF */
   useEffect(() => {
@@ -425,7 +430,7 @@ export default function DashboardPage() {
     try {
       const params = new URLSearchParams(window.location.search)
       shouldOpen = params.get('businessChats') === '1'
-    } catch {}
+    } catch { /* Preserve existing non-throwing fallback behavior. */ }
 
     try {
       const fromSession =
@@ -438,7 +443,7 @@ export default function DashboardPage() {
       )
 
       shouldOpen = shouldOpen || fromSession
-    } catch {}
+    } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
     if (!shouldOpen) return undefined
 
@@ -474,11 +479,11 @@ export default function DashboardPage() {
         sessionStorage.getItem(
           'yh_open_dashboard_profile_editor_v1'
         ) === '1'
-    } catch {}
+    } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
     if (!requested) return
 
-    setActiveWorkspace(current => {
+    syncRouteWorkspace(current => {
       if (current) return current
 
       return {
@@ -488,7 +493,7 @@ export default function DashboardPage() {
         memberId: '',
       }
     })
-  }, [])
+  }, [syncRouteWorkspace])
 
   useEffect(() => {
     const body =
@@ -791,35 +796,6 @@ export default function DashboardPage() {
     }
   }
 
-  /* The original mobile Dashboard has the same access gates as the sidebar. */
-  const handleMobileNavigate = async (workspaceKey) => {
-    if (workspaceKey === 'overview') {
-      handleDashboardOpen()
-      return
-    }
-
-    const resolvedWorkspaceKey = workspaceKey === 'academy'
-      ? resolveAcademyEntryWorkspaceKey()
-      : workspaceKey
-    const destination = getDashboardWorkspace(resolvedWorkspaceKey)
-    const division = destination?.division
-    if (!['academy', 'plazas', 'federation'].includes(division)) {
-      showToast('This section is unavailable.', 'error')
-      return
-    }
-
-    try {
-      const state = await verifyDivisionAccess(division)
-      if (!state?.approved) {
-        handleDivisionAccess(division, state)
-        return
-      }
-      handleWorkspaceOpen({ key: resolvedWorkspaceKey, ...destination })
-    } catch {
-      showToast('Unable to verify division access. Please try again.', 'error')
-    }
-  }
-
   const handleMobileUtilityOpen = async (workspaceKey) => {
     if (workspaceKey === 'logout') {
       handleLogout()
@@ -936,6 +912,7 @@ export default function DashboardPage() {
   const handleNotificationTarget = async (
     target = '',
     targetId = '',
+    notification = {},
   ) => {
     const normalized =
       String(target || '')
@@ -974,12 +951,11 @@ export default function DashboardPage() {
       return
     }
 
-    if (
-      normalized === 'profile'
-    ) {
-      handleProfileOpen(
-        targetId,
-      )
+    if (normalized === 'profile') {
+      const billingBadgeNotification = String(notification?.id || '')
+        .startsWith('verified_badge_active_')
+
+      handleProfileOpen(billingBadgeNotification ? '' : targetId)
       return
     }
 
@@ -1176,7 +1152,7 @@ export default function DashboardPage() {
           'yh_react_academy_profile_return_v1',
           returnKey,
         )
-      } catch {}
+      } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
       setActiveWorkspace({
         key: 'academy-profile',
@@ -1201,8 +1177,8 @@ export default function DashboardPage() {
 
     navigate(
       id
-        ? '/dashboard?messagesRoomId=' + encodeURIComponent(id)
-        : '/dashboard?workspace=messages'
+        ? '/messages?messagesRoomId=' + encodeURIComponent(id)
+        : '/messages'
     )
   }
 
@@ -1217,42 +1193,7 @@ export default function DashboardPage() {
       // Preserve ORIGINAL logout fallback.
     }
 
-    const keys = [
-      'yh_user_loggedIn',
-      'yh_user_name',
-      'yh_user_username',
-      'yh_user_email',
-      'yh_user_avatar',
-      'yh_academy_access',
-      'yh_academy_home',
-      'yh_token',
-      'token',
-      'authToken',
-      'access_token',
-      'yh_academy_membership_status_v1',
-      'yh_academy_application_profile',
-      'yh_academy_roadmap_profile_v1',
-      'yh_academy_roadmap_locked_v1',
-      'yh_academy_last_non_profile_view_v2',
-      'yh_react_academy_profile_return_v1',
-      'yh_academy_open_message_room_id',
-      'yh_admin_panel_state_v2',
-      'yh_admin_panel_state_v3_live'
-    ]
-
-    for (const storage of [localStorage, sessionStorage]) {
-      for (const key of keys) {
-        try {
-          storage.removeItem(key)
-        } catch {}
-      }
-    }
-
-    try {
-      sessionStorage.removeItem(
-        'yh_force_academy_application_after_auth'
-      )
-    } catch {}
+    clearClientAuthState()
 
     window.location.replace('/')
   }
@@ -1303,7 +1244,7 @@ export default function DashboardPage() {
           updatedAt: new Date().toISOString(),
         }),
       )
-    } catch {}
+    } catch { /* Optional browser storage unavailable; continue without persistence. */ }
   }, [activeWorkspace])
 
   /* YHU_ACADEMY_UI_SHELL_PARITY_20261025 — one workspace owner */
@@ -1444,7 +1385,7 @@ export default function DashboardPage() {
   )
 
   return (
-    <>
+    <DashboardIdentityProvider>
 
     <div className={isAcademy
       ? "dashboard-layout fade-in yh-academy-react-shell yhu-academy-p1"
@@ -1553,6 +1494,6 @@ export default function DashboardPage() {
         </div>
       )}
     </div>
-    </>
+    </DashboardIdentityProvider>
   )
 }

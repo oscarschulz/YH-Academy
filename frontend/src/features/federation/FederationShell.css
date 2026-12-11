@@ -7,8 +7,8 @@
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
-  color: #eef4ff;
-  background: transparent; font-family: 'Poppins', sans-serif;
+  color: var(--yhu-web-text);
+  background: var(--yhu-web-canvas); font-family: var(--yhu-web-body-font);
 }
 
 .yhu-fed-spa-header {
@@ -26,9 +26,9 @@
   margin: 0;
   padding: 0 clamp(12px,1.5vw,26px);
   border: 0;
-  border-bottom: 1px solid rgba(103,232,249,.18);
+  border-bottom: 1px solid var(--yhu-web-edge);
   border-radius: 0;
-  background: #081629;
+  background: var(--yhu-web-surface);
   box-shadow: none;
   overflow: visible;
 }
@@ -81,10 +81,10 @@
   flex: 0 0 auto;
   min-height: 40px;
   padding: 8px 12px;
-  border: 1px solid rgba(103,232,249,.24);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 9px;
   background: transparent;
-  color: #eef4ff;
+  color: var(--yhu-web-text);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
@@ -93,9 +93,9 @@
 }
 
 .yhu-fed-spa-dashboard-link:hover, .yhu-fed-spa-dashboard-link:focus-visible {
-border-color: rgba(103,232,249,.55);
-background: rgba(56,189,248,.19);
-color: #fff;
+border-color: var(--yhu-web-edge);
+background: var(--yhu-web-hover);
+color: var(--yhu-web-text);
 }
 
 .yhu-fed-spa-tabs {
@@ -135,7 +135,7 @@ color: #fff;
   border: 1px solid transparent;
   border-radius: 9px;
   background: transparent;
-  color: #eef4ff;
+  color: var(--yhu-web-text);
   font: inherit;
   font-size: 13px;
   line-height: 1.2;
@@ -154,9 +154,9 @@ color: #fff;
 
 .yhu-fed-spa-tab:hover,
 .yhu-fed-spa-tab.is-active {
-  border-color: rgba(103,232,249,.35);
-  background: rgba(56,189,248,.15);
-  color: #fff;
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-hover);
+  color: var(--yhu-web-text);
 }
 
 .yhu-fed-spa-signals {
@@ -174,10 +174,10 @@ color: #fff;
   gap: 8px;
   min-height: 40px;
   padding: 8px 12px;
-  border: 1px solid rgba(103,232,249,.24);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 9px;
-  background: #132d48;
-  color: #eef8ff;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
   font: inherit;
   font-size: 12px;
   line-height: 1.2;
@@ -193,7 +193,7 @@ color: #fff;
 
 .yhu-fed-spa-signals > summary::after {
   content: '⌄';
-  color: #67d8fa;
+  color: var(--yhu-web-text);
 }
 
 .yhu-fed-spa-signals-panel {
@@ -206,10 +206,10 @@ color: #fff;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 12px;
-  border: 1px solid rgba(103, 232, 249, .28);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 16px;
-  background: #071a30;
-  box-shadow: 0 22px 55px rgba(0,0,0,.42);
+  background: var(--yhu-web-surface);
+  box-shadow: var(--yhu-web-shadow);
   scrollbar-width: none; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); align-content: start; overflow-x: hidden;
 }
 
@@ -224,8 +224,14 @@ color: #fff;
   scrollbar-width: none; padding: clamp(12px,1.5vw,24px);
 }
 
+.yhu-fed-spa-main .yhu-fed-workspace-loading {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+}
+
 .yhu-fed-spa-shell :is(button,summary):focus-visible {
-  outline: 2px solid #67e8f9;
+  outline: 2px solid var(--yhu-web-edge);
   outline-offset: 2px;
 }
 
@@ -282,10 +288,10 @@ color: #fff;
     max-height: min(70dvh,500px);
     overflow-y: auto;
     padding: 10px;
-    border: 1px solid rgba(103,232,249,.24);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 14px;
-    background: #0b2038;
-    box-shadow: 0 22px 55px rgba(0,0,0,.42);
+    background: var(--yhu-web-surface);
+    box-shadow: var(--yhu-web-shadow);
     scrollbar-width: none;
   }
 
@@ -366,9 +372,9 @@ color: #fff;
   }
 }
 
-.yhu-fed-spa-signals-panel section { display: flex; gap: 6px; flex-direction: column; min-width: 0; padding: 12px; border: 1px solid rgba(103,232,249,.15); border-radius: 12px; background: rgba(16,43,68,.66); }
+.yhu-fed-spa-signals-panel section { display: flex; gap: 6px; flex-direction: column; min-width: 0; padding: 12px; border: 1px solid var(--yhu-web-edge); border-radius: 12px; background: var(--yhu-web-surface); }
 
-.yhu-fed-spa-signals-panel section > span { color: #67d8fa; font-size: 11px; font-weight: 700; line-height: 1.35; }
+.yhu-fed-spa-signals-panel section > span { color: var(--yhu-web-text); font-size: 11px; font-weight: 700; line-height: 1.35; }
 
 .yhu-fed-spa-signals-panel section > strong { font-size: 13px; }
 
@@ -378,27 +384,27 @@ color: #fff;
 
 .yhu-fed-spa-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 
-.yhu-fed-spa-tags span { padding: 4px 7px; border: 1px solid rgba(103,232,249,.2); border-radius: 7px; font-size: 11px; background: rgba(56,189,248,.08); line-height: 1.3; }
+.yhu-fed-spa-tags span { padding: 4px 7px; border: 1px solid var(--yhu-web-edge); border-radius: 7px; font-size: 11px; background: var(--yhu-web-surface); line-height: 1.3; }
 
-.yhu-fed-spa-universe-link { color: #b4edff; font-size: 12px; text-decoration: none; grid-column: 1 / -1; display: inline-flex; width: fit-content; max-width: 100%; padding: 8px 11px; border: 1px solid rgba(103,232,249,.28); border-radius: 9px; font-weight: 600; }
+.yhu-fed-spa-universe-link { color: var(--yhu-web-text); font-size: 12px; text-decoration: none; grid-column: 1 / -1; display: inline-flex; width: fit-content; max-width: 100%; padding: 8px 11px; border: 1px solid var(--yhu-web-edge); border-radius: 9px; font-weight: 600; }
 
 @layer yhu-foundation {body[data-yh-page="federation"] {
-  --bg: #070b13;
-  --panel: rgba(14, 19, 31, 0.28);
-  --panel-2: rgba(16, 24, 40, 0.28);
-  --panel-3: rgba(9, 14, 25, 0.28);
-  --card: rgba(19, 27, 44, 0.28);
-  --card-soft: rgba(14, 21, 35, 0.28);
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --text: #eef4ff;
-  --muted: #9ba8bd;
-  --blue: #4d8bff;
-  --blue-2: #8bb4ff;
-  --gold: #d3b270;
-  --green: #39d98a;
-  --danger: #ff6b6b;
-  --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  --bg: var(--yhu-web-canvas);
+  --panel: var(--yhu-web-surface);
+  --panel-2: var(--yhu-web-surface);
+  --panel-3: var(--yhu-web-surface);
+  --card: var(--yhu-web-surface);
+  --card-soft: var(--yhu-web-surface);
+  --border: var(--yhu-web-edge);
+  --border-strong: var(--yhu-web-edge);
+  --text: var(--yhu-web-text);
+  --muted: var(--yhu-web-muted);
+  --blue: var(--yhu-web-text);
+  --blue-2: var(--yhu-web-text);
+  --gold: var(--yhu-web-warning);
+  --green: var(--yhu-web-success);
+  --danger: var(--yhu-web-danger);
+  --shadow: var(--yhu-web-shadow);
   --radius-xl: 28px;
   --radius-lg: 22px;
   --radius-md: 16px;
@@ -441,25 +447,25 @@ body[data-yh-page="federation"] .yhu-fed-spa-shell .yh-fed-action {
 }
 
 body[data-yh-page="federation"] .yhu-fed-spa-shell .yh-fed-action-primary {
-  background: #38bdf8;
-  color: #061b2c;
-  border-color: #38bdf8;
+  background: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
+  color: var(--yhu-web-text);
+  border-color: transparent;
 }
 
 body[data-yh-page="federation"] .yhu-fed-spa-shell .yh-fed-action-secondary {
-  background: rgba(4, 20, 38, .35);
-  color: #38bdf8;
-  border-color: rgba(56, 189, 248, .72);
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-muted);
+  border-color: var(--yhu-web-edge);
 }
 
 body[data-yh-page="federation"] .yhu-fed-spa-shell .yh-fed-action-primary:hover:not(:disabled) {
-  background: #7dd3fc;
-  border-color: #7dd3fc;
+  background: var(--yhu-web-hover);
+  border-color: var(--yhu-web-edge);
   transform: translateY(-1px);
 }
 
 body[data-yh-page="federation"] .yhu-fed-spa-shell .yh-fed-action-secondary:hover:not(:disabled) {
-  background: rgba(56, 189, 248, .14);
+  background: var(--yhu-web-hover);
   transform: translateY(-1px);
 }
 
@@ -469,7 +475,7 @@ body[data-yh-page="federation"] .yhu-fed-spa-shell .yh-fed-action:disabled {
 }
 
 body[data-yh-page="federation"] .yhu-fed-spa-shell .yh-fed-action:focus-visible {
-  outline: 2px solid #7dd3fc;
+  outline: 2px solid var(--yhu-web-edge);
   outline-offset: 2px;
 }
 
@@ -730,10 +736,10 @@ body[data-yh-page="federation"] textarea {
 
   border:
     1px solid
-    rgba(77, 139, 255, 0.14);
+    var(--yhu-web-edge);
 
   background:
-    rgba(77, 139, 255, 0.035);
+    var(--yhu-web-surface);
 }
 
 .fed-directory-state-strip .fed-kicker {
@@ -910,7 +916,7 @@ body[data-yh-page="federation"] textarea {
   height: 10px;
   border-radius: 50%;
   background: var(--green);
-  box-shadow: 0 0 14px rgba(57, 217, 138, 0.75);
+  box-shadow: none;
 }
 
 .fed-expansion-stats {
@@ -1878,8 +1884,8 @@ body[data-fed-nav-mode="tabs"] .fed-section.is-active-panel {
   color-scheme: dark;
   padding-right: 48px;
   background-image:
-    linear-gradient(45deg, transparent 50%, rgba(223, 247, 255, 0.86) 50%),
-    linear-gradient(135deg, rgba(223, 247, 255, 0.86) 50%, transparent 50%);
+    linear-gradient(45deg, transparent 50%, var(--yhu-web-muted) 50%),
+    linear-gradient(135deg, var(--yhu-web-muted) 50%, transparent 50%);
   background-position:
     calc(100% - 22px) 50%,
     calc(100% - 16px) 50%;
@@ -1891,8 +1897,8 @@ body[data-fed-nav-mode="tabs"] .fed-section.is-active-panel {
 .fed-directory-toolbar select option,
 .fed-input-wrap select optgroup,
 .fed-directory-toolbar select optgroup {
-  background: #07152b;
-  color: #eef6ff;
+  background: var(--yhu-web-canvas);
+  color: var(--yhu-web-text);
 }
 }
 
@@ -1955,12 +1961,12 @@ body[data-fed-nav-mode="tabs"] .fed-section.is-active-panel {
 
 .fed-world-grid path {
   fill: none;
-  stroke: rgba(200, 221, 255, 0.08);
+  stroke: var(--yhu-web-muted);
   stroke-width: 1;
 }
 
 .fed-world-grid path.is-major {
-  stroke: rgba(212, 228, 255, 0.12);
+  stroke: var(--yhu-web-muted);
 }
 
 .fed-world-mass .mass-na,
@@ -1971,7 +1977,7 @@ body[data-fed-nav-mode="tabs"] .fed-section.is-active-panel {
 .fed-world-mass .mass-sea,
 .fed-world-mass .mass-au {
   fill: url(#fedLandGradient);
-  stroke: rgba(201, 220, 255, 0.16);
+  stroke: var(--yhu-web-muted);
   stroke-width: 1.15;
 }
 }
@@ -1980,7 +1986,7 @@ body[data-fed-nav-mode="tabs"] .fed-section.is-active-panel {
 
 .fed-world-coast path {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.085);
+  stroke: var(--yhu-web-muted);
   stroke-width: 1.35;
   stroke-linecap: round;
 }
@@ -1996,7 +2002,7 @@ body[data-fed-nav-mode="tabs"] .fed-section.is-active-panel {
 
 .fed-map-route {
   fill: none;
-  stroke: rgba(124, 172, 255, 0.32);
+  stroke: var(--yhu-web-muted);
   stroke-width: 2.1;
   stroke-linecap: round;
   stroke-dasharray: 10 14;
@@ -2008,18 +2014,18 @@ body[data-fed-nav-mode="tabs"] .fed-section.is-active-panel {
 }
 
 .fed-map-route.is-strong {
-  stroke: rgba(211, 178, 112, 0.28);
+  stroke: var(--yhu-web-muted);
   stroke-width: 1.6;
   stroke-dasharray: 0;
 }
 
 .fed-map-route.is-linked {
-  stroke: rgba(156, 199, 255, 0.92);
+  stroke: var(--yhu-web-muted);
   stroke-width: 2.7;
 }
 
 .fed-map-route.is-linked.is-strong {
-  stroke: rgba(235, 208, 147, 0.88);
+  stroke: var(--yhu-web-muted);
   stroke-width: 2.1;
 }
 }
@@ -2293,10 +2299,9 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-command-card {
   align-content: start;
   gap: 14px;
   overflow: visible;
-  border-color: rgba(103, 232, 249, 0.13);
+  border-color: var(--yhu-web-edge);
   background:
-    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.08), transparent 38%),
-    rgba(8, 13, 27, 0.72);
+    var(--yhu-web-surface);
 }
 
 body[data-yh-page="federation"] #memberCommandPanel .fed-command-card-hero {
@@ -3136,17 +3141,14 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 
   overflow: hidden;
 
-  border: 1px solid rgba(71, 178, 255, 0.22);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 24px;
 
   background:
-    radial-gradient(circle at 12% 0%, rgba(34, 211, 238, 0.16), transparent 38%),
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.12), transparent 42%),
-    linear-gradient(145deg, rgba(8, 20, 41, 0.96), rgba(4, 8, 20, 0.96));
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 18px 34px rgba(0, 0, 0, 0.20);
+    var(--yhu-web-shadow);
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -3171,13 +3173,7 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
   border-radius: 999px;
 
   background:
-    linear-gradient(
-      90deg,
-      transparent,
-      rgba(103, 232, 249, 0.72),
-      rgba(211, 178, 112, 0.42),
-      transparent
-    );
+    var(--yhu-web-gold-edge);
 
   pointer-events: none;
 }
@@ -3187,14 +3183,14 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 
   padding: 7px 10px;
 
-  border: 1px solid rgba(103, 232, 249, 0.30);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 0;
 
-  background: rgba(8, 47, 73, 0.34);
+  background: var(--yhu-web-surface);
 
-  color: #67e8f9;
+  color: var(--yhu-web-text);
 
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.11em;
@@ -3230,14 +3226,14 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 
   padding: 6px 10px;
 
-  border: 1px solid rgba(103, 232, 249, 0.22);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
 
-  background: rgba(8, 47, 73, 0.36);
+  background: var(--yhu-web-surface);
 
-  color: #67e8f9;
+  color: var(--yhu-web-text);
 
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -3253,29 +3249,29 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 .fed-connect-requests-empty-v2 h4 {
   margin: 0;
 
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  font-family: var(--yhu-web-title-font);
   font-size: 1.5rem;
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.025em;
 
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.28);
+  text-shadow: none;
 }
 
 .fed-connect-hero-card .fed-command-copy,
 .fed-connect-readiness-card-v2 .fed-command-copy,
 .fed-connect-requests-card-v2 .fed-command-copy,
 .fed-connect-requests-empty-v2 .fed-command-copy {
-  color: rgba(203, 213, 225, 0.80);
+  color: var(--yhu-web-text);
   line-height: 1.58;
 }
 
 .fed-connect-pills-v2 span {
   border-radius: 999px;
-  border-color: rgba(103, 232, 249, 0.26);
-  background: rgba(2, 8, 23, 0.18);
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-connect-stat-grid-v2 {
@@ -3291,37 +3287,35 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 
   padding: 14px;
 
-  border: 1px solid rgba(103, 232, 249, 0.14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
 
   background:
-    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.10), transparent 40%),
-    rgba(15, 23, 42, 0.42);
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    none;
 
   clip-path: none;
   -webkit-clip-path: none;
 }
 
 .fed-connect-stat-v2.is-total {
-  border-color: rgba(103, 232, 249, 0.22);
+  border-color: var(--yhu-web-edge);
   background:
-    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.15), transparent 44%),
-    rgba(8, 47, 73, 0.26);
+    var(--yhu-web-surface);
 }
 
 .fed-connect-stat-v2 strong {
-  color: #ffffff;
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-body-font);
   font-size: 1.48rem;
   font-weight: 800;
   line-height: 1;
 }
 
 .fed-connect-stat-v2 small {
-  color: rgba(203, 213, 225, 0.74);
+  color: var(--yhu-web-muted);
   font-size: 0.76rem;
   line-height: 1.32;
 }
@@ -3338,16 +3332,14 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
   margin-bottom: 16px;
   padding: 14px;
 
-  border: 1px solid rgba(103, 232, 249, 0.16);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 24px;
 
   background:
-    radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.10), transparent 42%),
-    rgba(8, 13, 27, 0.72);
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035),
-    0 18px 34px rgba(0, 0, 0, 0.16);
+    none;
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -3358,15 +3350,15 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 }
 
 .fed-connect-toolbar label {
-  color: rgba(103, 232, 249, 0.90);
+  color: var(--yhu-web-text);
 }
 
 .fed-connect-toolbar input,
 .fed-connect-toolbar select {
   min-height: 46px;
   border-radius: 16px;
-  border-color: rgba(103, 232, 249, 0.22);
-  background: rgba(2, 8, 23, 0.18);
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-canvas);
 }
 
 .fed-connect-grid {
@@ -3394,17 +3386,14 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 .fed-connect-opportunity-card-v2 {
   position: relative;
 
-  border: 1px solid rgba(103, 232, 249, 0.18);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 24px;
 
   background:
-    radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.12), transparent 42%),
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.10), transparent 38%),
-    linear-gradient(180deg, rgba(9, 19, 39, 0.88), rgba(4, 8, 20, 0.90));
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035),
-    0 18px 34px rgba(0, 0, 0, 0.18);
+    var(--yhu-web-shadow);
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -3425,8 +3414,8 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 .fed-connect-card h4 {
   max-width: 100%;
   margin: 6px 0 0;
-  color: #ffffff;
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-title-font);
   font-size: 1.22rem;
   line-height: 1.16;
   letter-spacing: -0.02em;
@@ -3434,7 +3423,7 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 }
 
 .fed-connect-card-summary-v2 {
-  color: rgba(203, 213, 225, 0.80);
+  color: var(--yhu-web-text);
   font-size: 0.9rem;
   line-height: 1.55;
 }
@@ -3443,11 +3432,11 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
   flex: 0 0 auto;
   max-width: 42%;
   padding: 7px 10px;
-  border: 1px solid rgba(211, 178, 112, 0.22);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
-  background: rgba(47, 32, 9, 0.24);
-  color: #f2d89c;
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  background: color-mix(in srgb, var(--yhu-web-warning) 12%, var(--yhu-web-surface));
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-body-font);
   font-size: 0.64rem;
   font-weight: 800;
   line-height: 1.15;
@@ -3469,12 +3458,12 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 
   padding: 7px 10px;
 
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
 
-  background: rgba(15, 23, 42, 0.50);
+  background: var(--yhu-web-surface);
 
-  color: rgba(241, 245, 249, 0.90);
+  color: var(--yhu-web-text);
 
   font-size: 0.74rem;
   font-weight: 800;
@@ -3493,7 +3482,7 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 }
 
 .fed-connect-card-foot small {
-  color: rgba(203, 213, 225, 0.72);
+  color: var(--yhu-web-muted);
   line-height: 1.35;
   overflow-wrap: break-word;
 }
@@ -3518,16 +3507,16 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 @layer yhu-foundation {
 
 #connect .fed-btn-primary {
-  border: 1px solid rgba(96, 165, 250, 0.42);
+  border: 1px solid transparent;
   background:
-    linear-gradient(135deg, rgba(37, 99, 235, 0.96), rgba(14, 165, 233, 0.82));
-  color: #ffffff;
+    linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
+  color: var(--yhu-web-text);
 }
 
 #connect .fed-btn-secondary {
-  border: 1px solid rgba(103, 232, 249, 0.22);
-  background: rgba(15, 23, 42, 0.50);
-  color: rgba(226, 232, 240, 0.90);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-muted);
 }
 
 .fed-connect-empty {
@@ -3545,15 +3534,14 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 .fed-connect-request-form input:focus,
 .fed-connect-request-form select:focus,
 .fed-connect-request-form textarea:focus {
-  border-color: rgba(103, 232, 249, 0.54);
+  border-color: var(--yhu-web-edge);
   box-shadow:
-    0 0 0 3px rgba(56, 189, 248, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    none;
 }
 
 .fed-connect-selected {
   margin: 8px 0 4px;
-  color: rgba(203, 213, 225, 0.80);
+  color: var(--yhu-web-text);
   font-weight: 600;
   line-height: 1.54;
   padding-left: 0;
@@ -3572,17 +3560,14 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 
   overflow: hidden;
 
-  border: 1px solid rgba(103, 232, 249, 0.18);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 24px;
 
   background:
-    radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.12), transparent 42%),
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.10), transparent 38%),
-    linear-gradient(180deg, rgba(9, 19, 39, 0.88), rgba(4, 8, 20, 0.90));
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035),
-    0 18px 34px rgba(0, 0, 0, 0.18);
+    var(--yhu-web-shadow);
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -3604,15 +3589,14 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 
   padding: 14px;
 
-  border: 1px solid rgba(148, 163, 184, 0.13);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
 
   background:
-    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.10), transparent 42%),
-    rgba(15, 23, 42, 0.46);
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    none;
 }
 
 .fed-connect-request-item div {
@@ -3622,7 +3606,7 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 }
 
 .fed-connect-request-item strong {
-  color: #ffffff;
+  color: var(--yhu-web-text);
   font-size: 0.98rem;
   line-height: 1.24;
   overflow-wrap: anywhere;
@@ -3630,7 +3614,7 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 
 .fed-connect-request-item small,
 .fed-connect-request-item span {
-  color: rgba(203, 213, 225, 0.72);
+  color: var(--yhu-web-muted);
   font-size: 0.8rem;
   line-height: 1.4;
   overflow-wrap: break-word;
@@ -3729,7 +3713,7 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 
   .fed-connect-hero-card .fed-command-copy,
   .fed-connect-readiness-card-v2 .fed-command-copy {
-    color: rgba(203, 213, 225, 0.80);
+    color: var(--yhu-web-text);
     font-size: 0.84rem;
     line-height: 1.5;
   }
@@ -3775,13 +3759,13 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
   }
 
   .fed-connect-card h4 {
-    color: #ffffff;
+    color: var(--yhu-web-text);
     font-size: 1.08rem;
     line-height: 1.2;
   }
 
   .fed-connect-card-summary-v2 {
-    color: rgba(203, 213, 225, 0.80);
+    color: var(--yhu-web-text);
     font-size: 0.84rem;
     line-height: 1.52;
   }
@@ -3814,7 +3798,7 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
   }
 
   .fed-connect-selected {
-    color: rgba(203, 213, 225, 0.82);
+    color: var(--yhu-web-text);
     font-size: 0.84rem;
     line-height: 1.5;
   }
@@ -4281,17 +4265,14 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 .fed-connect-request-panel {
   position: relative;
 
-  border: 1px solid rgba(103, 232, 249, 0.18);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 24px;
 
   background:
-    radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.12), transparent 42%),
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.10), transparent 38%),
-    linear-gradient(180deg, rgba(9, 19, 39, 0.88), rgba(4, 8, 20, 0.90));
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035),
-    0 18px 34px rgba(0, 0, 0, 0.18);
+    var(--yhu-web-shadow);
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -4325,10 +4306,10 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
   min-height: 54px;
   padding: 16px 18px;
   line-height: 1.45;
-  color: #eef6ff;
-  background: rgba(2, 8, 23, 0.38);
-  border: 1px solid rgba(223, 247, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(223, 247, 255, 0.045);
+  color: var(--yhu-web-text);
+  background: var(--yhu-web-surface);
+  border: 1px solid var(--yhu-web-edge);
+  box-shadow: none;
 }
 
 .fed-connect-request-form .fed-input-wrap {
@@ -4352,18 +4333,18 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-state-metric small {
 
 .fed-connect-request-form select option,
 .fed-connect-request-form select optgroup {
-  background: #07152b;
-  color: #eef6ff;
+  background: var(--yhu-web-canvas);
+  color: var(--yhu-web-text);
 }
 
 .fed-connect-request-form select option:checked {
-  background: #123869;
-  color: #ffffff;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
 }
 
 .fed-connect-request-form input::placeholder,
 .fed-connect-request-form textarea::placeholder {
-  color: rgba(226, 238, 255, 0.46);
+  color: var(--yhu-web-muted);
 }
 }
 
@@ -4418,17 +4399,14 @@ body[data-yh-page="federation"] #deal-rooms .fed-section-head {
   position: relative;
   overflow: hidden;
 
-  border: 1px solid rgba(71, 178, 255, 0.22);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 24px;
 
   background:
-    radial-gradient(circle at 12% 0%, rgba(34, 211, 238, 0.16), transparent 38%),
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.10), transparent 42%),
-    linear-gradient(145deg, rgba(8, 20, 41, 0.96), rgba(4, 8, 20, 0.96));
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 18px 34px rgba(0, 0, 0, 0.20);
+    none;
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -4447,13 +4425,7 @@ body[data-yh-page="federation"] #deal-rooms .fed-section-head::before {
   border-radius: 999px;
 
   background:
-    linear-gradient(
-      90deg,
-      transparent,
-      rgba(103, 232, 249, 0.60),
-      rgba(211, 178, 112, 0.36),
-      transparent
-    );
+    var(--yhu-web-gold-edge);
 
   pointer-events: none;
 }
@@ -4462,26 +4434,26 @@ body[data-yh-page="federation"] #deal-rooms .fed-kicker,
 body[data-yh-page="federation"] #deal-rooms .fed-form-section-title,
 body[data-yh-page="federation"] #deal-rooms .federation-match-label,
 body[data-yh-page="federation"] #deal-rooms .federation-deal-grid label span {
-  color: #67e8f9;
+  color: var(--yhu-web-text);
 
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-weight: 800;
   letter-spacing: 0.11em;
   text-transform: uppercase;
 }
 
 body[data-yh-page="federation"] #deal-rooms .fed-section-head h3 {
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  font-family: var(--yhu-web-title-font);
   font-weight: 800;
   letter-spacing: -0.025em;
 
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.28);
+  text-shadow: none;
 }
 
 body[data-yh-page="federation"] #deal-rooms .fed-section-head p {
-  color: rgba(203, 213, 225, 0.80);
+  color: var(--yhu-web-muted);
 }
 
 body[data-yh-page="federation"] #deal-rooms .fed-command-card,
@@ -4492,17 +4464,14 @@ body[data-yh-page="federation"] #deal-rooms .federation-match-box {
   position: relative;
   overflow: hidden;
 
-  border: 1px solid rgba(103, 232, 249, 0.18);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 24px;
 
   background:
-    radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.12), transparent 42%),
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.10), transparent 38%),
-    linear-gradient(180deg, rgba(9, 19, 39, 0.88), rgba(4, 8, 20, 0.90));
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035),
-    0 18px 34px rgba(0, 0, 0, 0.18);
+    var(--yhu-web-shadow);
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -4525,13 +4494,7 @@ body[data-yh-page="federation"] #deal-rooms .federation-match-box::before {
   border-radius: 999px;
 
   background:
-    linear-gradient(
-      90deg,
-      transparent,
-      rgba(103, 232, 249, 0.56),
-      rgba(211, 178, 112, 0.38),
-      transparent
-    );
+    var(--yhu-web-gold-edge);
 
   pointer-events: none;
 }
@@ -4540,9 +4503,9 @@ body[data-yh-page="federation"] #deal-rooms .fed-command-card h4,
 body[data-yh-page="federation"] #deal-rooms .fed-connect-card h4,
 body[data-yh-page="federation"] #deal-rooms .fed-state-card h4,
 body[data-yh-page="federation"] #deal-rooms .panel-card h4 {
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  font-family: var(--yhu-web-title-font);
   font-weight: 800;
   letter-spacing: -0.025em;
 }
@@ -4551,7 +4514,7 @@ body[data-yh-page="federation"] #deal-rooms .fed-command-copy,
 body[data-yh-page="federation"] #deal-rooms .fed-state-text,
 body[data-yh-page="federation"] #deal-rooms .federation-match-hint,
 body[data-yh-page="federation"] #deal-rooms .panel-card p {
-  color: rgba(203, 213, 225, 0.82);
+  color: var(--yhu-web-muted);
 }
 
 body[data-yh-page="federation"] #deal-rooms .fed-command-pills span,
@@ -4559,12 +4522,12 @@ body[data-yh-page="federation"] #deal-rooms .fed-status-list span,
 body[data-yh-page="federation"] #deal-rooms .fed-state-meta span,
 body[data-yh-page="federation"] #deal-rooms .fed-state-points span,
 body[data-yh-page="federation"] #deal-rooms .fed-admin-meta span {
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
 
-  background: rgba(15, 23, 42, 0.50);
+  background: var(--yhu-web-surface);
 
-  color: rgba(241, 245, 249, 0.90);
+  color: var(--yhu-web-text);
 
   font-weight: 800;
 
@@ -4580,15 +4543,14 @@ body[data-yh-page="federation"] #deal-rooms .fed-admin-stat {
   display: grid;
   align-content: space-between;
 
-  border: 1px solid rgba(103, 232, 249, 0.14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
 
   background:
-    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.10), transparent 40%),
-    rgba(15, 23, 42, 0.42);
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    var(--yhu-web-shadow);
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -4597,16 +4559,16 @@ body[data-yh-page="federation"] #deal-rooms .fed-admin-stat {
 body[data-yh-page="federation"] #deal-rooms .fed-state-metric strong,
 body[data-yh-page="federation"] #deal-rooms .fed-mini-value,
 body[data-yh-page="federation"] #deal-rooms .fed-admin-stat-value {
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-weight: 800;
 }
 
 body[data-yh-page="federation"] #deal-rooms .fed-state-metric small,
 body[data-yh-page="federation"] #deal-rooms .fed-mini-label,
 body[data-yh-page="federation"] #deal-rooms .fed-admin-stat-label {
-  color: rgba(203, 213, 225, 0.74);
+  color: var(--yhu-web-muted);
 }
 
 body[data-yh-page="federation"] #deal-rooms .federation-deal-grid {
@@ -4627,15 +4589,15 @@ body[data-yh-page="federation"] #deal-rooms .federation-deal-grid textarea,
 body[data-yh-page="federation"] #deal-rooms .fed-input-wrap input,
 body[data-yh-page="federation"] #deal-rooms .fed-input-wrap select,
 body[data-yh-page="federation"] #deal-rooms .fed-input-wrap textarea {
-  border: 1px solid rgba(103, 232, 249, 0.18);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 16px;
 
-  background: rgba(2, 8, 23, 0.58);
+  background: var(--yhu-web-canvas);
 
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    none;
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -4648,11 +4610,10 @@ body[data-yh-page="federation"] #deal-rooms .federation-deal-grid textarea:focus
 body[data-yh-page="federation"] #deal-rooms .fed-input-wrap input:focus,
 body[data-yh-page="federation"] #deal-rooms .fed-input-wrap select:focus,
 body[data-yh-page="federation"] #deal-rooms .fed-input-wrap textarea:focus {
-  border-color: rgba(103, 232, 249, 0.54);
+  border-color: var(--yhu-web-edge);
 
   box-shadow:
-    0 0 0 3px rgba(56, 189, 248, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    none;
 }
 
 body[data-yh-page="federation"] #deal-rooms .fed-btn,
@@ -4676,20 +4637,20 @@ body[data-yh-page="federation"] #deal-rooms .inline-actions .badge-btn {
 
 body[data-yh-page="federation"] #deal-rooms .fed-btn-primary,
 body[data-yh-page="federation"] #deal-rooms .inline-actions .badge-btn {
-  border: 1px solid rgba(96, 165, 250, 0.42);
+  border: 1px solid var(--yhu-web-edge);
 
   background:
-    linear-gradient(135deg, rgba(37, 99, 235, 0.96), rgba(14, 165, 233, 0.82));
+    var(--yhu-web-surface);
 
-  color: #ffffff;
+  color: var(--yhu-web-text);
 }
 
 body[data-yh-page="federation"] #deal-rooms .fed-btn-secondary {
-  border: 1px solid rgba(103, 232, 249, 0.22);
+  border: 1px solid var(--yhu-web-edge);
 
-  background: rgba(15, 23, 42, 0.50);
+  background: var(--yhu-web-surface);
 
-  color: rgba(226, 232, 240, 0.90);
+  color: var(--yhu-web-muted);
 }
 
 body[data-yh-page="federation"] #deal-rooms .inline-actions {
@@ -4808,17 +4769,14 @@ body[data-yh-page="federation"] #directory .fed-empty-block {
 
   overflow: hidden;
 
-  border: 1px solid rgba(103, 232, 249, 0.18);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 24px;
 
   background:
-    radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.12), transparent 42%),
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.10), transparent 38%),
-    linear-gradient(180deg, rgba(9, 19, 39, 0.88), rgba(4, 8, 20, 0.90));
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035),
-    0 18px 34px rgba(0, 0, 0, 0.18);
+    var(--yhu-web-shadow);
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -4841,13 +4799,7 @@ body[data-yh-page="federation"] #directory .fed-empty-block::before {
   border-radius: 999px;
 
   background:
-    linear-gradient(
-      90deg,
-      transparent,
-      rgba(103, 232, 249, 0.56),
-      rgba(211, 178, 112, 0.38),
-      transparent
-    );
+    var(--yhu-web-gold-edge);
 
   pointer-events: none;
 }
@@ -4860,9 +4812,9 @@ body[data-yh-page="federation"] #directory .fed-section-head {
 body[data-yh-page="federation"] #directory .fed-kicker,
 body[data-yh-page="federation"] #directory .fed-input-wrap label,
 body[data-yh-page="federation"] #directory .fed-directory-toolbar label {
-  color: #67e8f9;
+  color: var(--yhu-web-text);
 
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-weight: 800;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -4871,13 +4823,13 @@ body[data-yh-page="federation"] #directory .fed-directory-toolbar label {
 body[data-yh-page="federation"] #directory .fed-section-head h3,
 body[data-yh-page="federation"] #directory .fed-directory-state-strip h3,
 body[data-yh-page="federation"] #directory .fed-member-name {
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  font-family: var(--yhu-web-title-font);
   font-weight: 800;
   letter-spacing: -0.025em;
 
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.28);
+  text-shadow: none;
 }
 
 body[data-yh-page="federation"] #directory .fed-section-head p,
@@ -4885,7 +4837,7 @@ body[data-yh-page="federation"] #directory .fed-directory-state-strip p,
 body[data-yh-page="federation"] #directory .fed-member-role,
 body[data-yh-page="federation"] #directory .fed-member-desc,
 body[data-yh-page="federation"] #directory .fed-empty-block {
-  color: rgba(203, 213, 225, 0.82);
+  color: var(--yhu-web-muted);
 }
 
 body[data-yh-page="federation"] #directory .fed-directory-state-strip {
@@ -4918,15 +4870,15 @@ body[data-yh-page="federation"] #directory .fed-directory-toolbar input,
 body[data-yh-page="federation"] #directory .fed-directory-toolbar select {
   min-height: 48px;
 
-  border: 1px solid rgba(103, 232, 249, 0.18);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 16px;
 
-  background: rgba(2, 8, 23, 0.58);
+  background: var(--yhu-web-surface);
 
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    none;
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -4936,11 +4888,10 @@ body[data-yh-page="federation"] #directory .fed-input-wrap input:focus,
 body[data-yh-page="federation"] #directory .fed-input-wrap select:focus,
 body[data-yh-page="federation"] #directory .fed-directory-toolbar input:focus,
 body[data-yh-page="federation"] #directory .fed-directory-toolbar select:focus {
-  border-color: rgba(103, 232, 249, 0.54);
+  border-color: var(--yhu-web-edge);
 
   box-shadow:
-    0 0 0 3px rgba(56, 189, 248, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    none;
 }
 
 body[data-yh-page="federation"] #directory .fed-directory-grid {
@@ -4996,14 +4947,14 @@ body[data-yh-page="federation"] #directory .fed-member-badge {
 
   padding: 7px 10px;
 
-  border: 1px solid rgba(211, 178, 112, 0.22);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
 
-  background: rgba(47, 32, 9, 0.24);
+  background: color-mix(in srgb, var(--yhu-web-warning) 12%, var(--yhu-web-surface));
 
-  color: #f2d89c;
+  color: var(--yhu-web-warning);
 
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.07em;
@@ -5030,12 +4981,12 @@ body[data-yh-page="federation"] #directory .fed-member-meta span {
 
   padding: 7px 10px;
 
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
 
-  background: rgba(15, 23, 42, 0.50);
+  background: var(--yhu-web-surface);
 
-  color: rgba(241, 245, 249, 0.90);
+  color: var(--yhu-web-text);
 
   font-size: 0.74rem;
   font-weight: 800;
@@ -5066,12 +5017,12 @@ body[data-yh-page="federation"] #directory .fed-state-badge {
 
   padding: 8px 10px;
 
-  border: 1px solid rgba(103, 232, 249, 0.20);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
 
-  background: rgba(8, 47, 73, 0.34);
+  background: var(--yhu-web-surface);
 
-  color: #67e8f9;
+  color: var(--yhu-web-text);
 
   font-size: 0.76rem;
   font-weight: 800;
@@ -5204,17 +5155,14 @@ body[data-yh-page="federation"] #requests .fed-empty-block {
 
   overflow: hidden;
 
-  border: 1px solid rgba(103, 232, 249, 0.18);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 24px;
 
   background:
-    radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.12), transparent 42%),
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.10), transparent 38%),
-    linear-gradient(180deg, rgba(9, 19, 39, 0.88), rgba(4, 8, 20, 0.90));
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035),
-    0 18px 34px rgba(0, 0, 0, 0.18);
+    var(--yhu-web-shadow);
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -5236,13 +5184,7 @@ body[data-yh-page="federation"] #requests .fed-empty-block::before {
   border-radius: 999px;
 
   background:
-    linear-gradient(
-      90deg,
-      transparent,
-      rgba(103, 232, 249, 0.56),
-      rgba(211, 178, 112, 0.38),
-      transparent
-    );
+    var(--yhu-web-gold-edge);
 
   pointer-events: none;
 }
@@ -5255,9 +5197,9 @@ body[data-yh-page="federation"] #requests .fed-section-head {
 body[data-yh-page="federation"] #requests .fed-kicker,
 body[data-yh-page="federation"] #requests .fed-input-wrap label,
 body[data-yh-page="federation"] #requests .fed-requests-toolbar label {
-  color: #67e8f9;
+  color: var(--yhu-web-text);
 
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-weight: 800;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -5265,20 +5207,20 @@ body[data-yh-page="federation"] #requests .fed-requests-toolbar label {
 
 body[data-yh-page="federation"] #requests .fed-section-head h3,
 body[data-yh-page="federation"] #requests .fed-request-card h4 {
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  font-family: var(--yhu-web-title-font);
   font-weight: 800;
   letter-spacing: -0.025em;
 
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.28);
+  text-shadow: none;
 }
 
 body[data-yh-page="federation"] #requests .fed-section-head p,
 body[data-yh-page="federation"] #requests .fed-command-copy,
 body[data-yh-page="federation"] #requests .fed-state-text,
 body[data-yh-page="federation"] #requests .fed-empty-block {
-  color: rgba(203, 213, 225, 0.82);
+  color: var(--yhu-web-muted);
 }
 
 body[data-yh-page="federation"] #requests .fed-requests-toolbar {
@@ -5304,15 +5246,15 @@ body[data-yh-page="federation"] #requests .fed-requests-toolbar input,
 body[data-yh-page="federation"] #requests .fed-requests-toolbar select {
   min-height: 48px;
 
-  border: 1px solid rgba(103, 232, 249, 0.18);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 16px;
 
-  background: rgba(2, 8, 23, 0.58);
+  background: var(--yhu-web-surface);
 
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    none;
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -5322,11 +5264,10 @@ body[data-yh-page="federation"] #requests .fed-input-wrap input:focus,
 body[data-yh-page="federation"] #requests .fed-input-wrap select:focus,
 body[data-yh-page="federation"] #requests .fed-requests-toolbar input:focus,
 body[data-yh-page="federation"] #requests .fed-requests-toolbar select:focus {
-  border-color: rgba(103, 232, 249, 0.54);
+  border-color: var(--yhu-web-edge);
 
   box-shadow:
-    0 0 0 3px rgba(56, 189, 248, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    none;
 }
 
 body[data-yh-page="federation"] #requests .fed-requests-list {
@@ -5387,14 +5328,14 @@ body[data-yh-page="federation"] #requests .fed-state-badge {
 
   padding: 7px 10px;
 
-  border: 1px solid rgba(103, 232, 249, 0.22);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
 
-  background: rgba(8, 47, 73, 0.34);
+  background: var(--yhu-web-surface);
 
-  color: #67e8f9;
+  color: var(--yhu-web-text);
 
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.07em;
@@ -5410,22 +5351,22 @@ body[data-yh-page="federation"] #requests .fed-state-badge {
 body[data-yh-page="federation"] #requests .fed-state-badge.is-pending,
 body[data-yh-page="federation"] #requests .fed-state-badge.is-under-review,
 body[data-yh-page="federation"] #requests .fed-state-badge.is-screening {
-  border-color: rgba(211, 178, 112, 0.28);
-  background: rgba(47, 32, 9, 0.24);
-  color: #f2d89c;
+  border-color: var(--yhu-web-edge);
+  background: color-mix(in srgb, var(--yhu-web-warning) 12%, var(--yhu-web-surface));
+  color: var(--yhu-web-warning);
 }
 
 body[data-yh-page="federation"] #requests .fed-state-badge.is-approved,
 body[data-yh-page="federation"] #requests .fed-state-badge.is-shortlisted {
-  border-color: rgba(34, 197, 94, 0.24);
-  background: rgba(6, 39, 24, 0.24);
-  color: #86efac;
+  border-color: var(--yhu-web-edge);
+  background: color-mix(in srgb, var(--yhu-web-success) 12%, var(--yhu-web-surface));
+  color: var(--yhu-web-success);
 }
 
 body[data-yh-page="federation"] #requests .fed-state-badge.is-rejected {
-  border-color: rgba(248, 113, 113, 0.30);
-  background: rgba(69, 10, 10, 0.28);
-  color: #fca5a5;
+  border-color: var(--yhu-web-edge);
+  background: color-mix(in srgb, var(--yhu-web-danger) 12%, var(--yhu-web-surface));
+  color: var(--yhu-web-danger);
 }
 
 body[data-yh-page="federation"] #requests .fed-state-grid {
@@ -5442,15 +5383,14 @@ body[data-yh-page="federation"] #requests .fed-state-metric {
 
   padding: 14px;
 
-  border: 1px solid rgba(103, 232, 249, 0.14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
 
   background:
-    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.10), transparent 40%),
-    rgba(15, 23, 42, 0.42);
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    none;
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -5459,9 +5399,9 @@ body[data-yh-page="federation"] #requests .fed-state-metric {
 body[data-yh-page="federation"] #requests .fed-state-metric strong {
   display: block;
 
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-size: 1rem;
   font-weight: 800;
   line-height: 1.15;
@@ -5472,7 +5412,7 @@ body[data-yh-page="federation"] #requests .fed-state-metric strong {
 body[data-yh-page="federation"] #requests .fed-state-metric small {
   display: block;
 
-  color: rgba(203, 213, 225, 0.74);
+  color: var(--yhu-web-muted);
 
   font-size: 0.76rem;
   line-height: 1.34;
@@ -5498,12 +5438,12 @@ body[data-yh-page="federation"] #requests .fed-admin-meta span {
 
   padding: 7px 10px;
 
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
 
-  background: rgba(15, 23, 42, 0.50);
+  background: var(--yhu-web-surface);
 
-  color: rgba(241, 245, 249, 0.90);
+  color: var(--yhu-web-text);
 
   font-size: 0.74rem;
   font-weight: 800;
@@ -5534,20 +5474,20 @@ body[data-yh-page="federation"] #requests .badge-btn {
 
 body[data-yh-page="federation"] #requests .fed-btn-primary,
 body[data-yh-page="federation"] #requests .badge-btn {
-  border: 1px solid rgba(96, 165, 250, 0.42);
+  border: 1px solid var(--yhu-web-edge);
 
   background:
-    linear-gradient(135deg, rgba(37, 99, 235, 0.96), rgba(14, 165, 233, 0.82));
+    var(--yhu-web-surface);
 
-  color: #ffffff;
+  color: var(--yhu-web-text);
 }
 
 body[data-yh-page="federation"] #requests .fed-btn-secondary {
-  border: 1px solid rgba(103, 232, 249, 0.22);
+  border: 1px solid var(--yhu-web-edge);
 
-  background: rgba(15, 23, 42, 0.50);
+  background: var(--yhu-web-surface);
 
-  color: rgba(226, 232, 240, 0.90);
+  color: var(--yhu-web-muted);
 }
 
 body[data-yh-page="federation"] #requests .fed-empty-block {
@@ -5672,17 +5612,14 @@ body[data-yh-page="federation"] #referrals .fed-empty-block {
 
   overflow: hidden;
 
-  border: 1px solid rgba(103, 232, 249, 0.18);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 24px;
 
   background:
-    radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.12), transparent 42%),
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.10), transparent 38%),
-    linear-gradient(180deg, rgba(9, 19, 39, 0.88), rgba(4, 8, 20, 0.90));
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035),
-    0 18px 34px rgba(0, 0, 0, 0.18);
+    var(--yhu-web-shadow);
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -5705,13 +5642,7 @@ body[data-yh-page="federation"] #referrals .fed-empty-block::before {
   border-radius: 999px;
 
   background:
-    linear-gradient(
-      90deg,
-      transparent,
-      rgba(103, 232, 249, 0.56),
-      rgba(211, 178, 112, 0.38),
-      transparent
-    );
+    var(--yhu-web-gold-edge);
 
   pointer-events: none;
 }
@@ -5724,22 +5655,22 @@ body[data-yh-page="federation"] #referrals .fed-section-head {
 body[data-yh-page="federation"] #referrals .fed-kicker,
 body[data-yh-page="federation"] #referrals .fed-referral-link-label,
 body[data-yh-page="federation"] #referrals .fed-form-section-title {
-  color: #67e8f9;
+  color: var(--yhu-web-link);
 
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-weight: 800;
   letter-spacing: 0.11em;
   text-transform: uppercase;
 }
 
 body[data-yh-page="federation"] #referrals .fed-section-head h3,body[data-yh-page="federation"] #referrals .fed-referral-card h4,body[data-yh-page="federation"] #referrals .fed-referral-item-name {
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  font-family: var(--yhu-web-title-font);
   font-weight: 800;
   letter-spacing: -0.025em;
 
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.28);
+  text-shadow: none;
 }
 
 body[data-yh-page="federation"] #referrals .fed-section-head p,
@@ -5747,7 +5678,7 @@ body[data-yh-page="federation"] #referrals .fed-referral-caption,
 body[data-yh-page="federation"] #referrals .fed-referral-item-meta,
 body[data-yh-page="federation"] #referrals .fed-empty-block,
 body[data-yh-page="federation"] #referrals .fed-form-inline-note {
-  color: rgba(203, 213, 225, 0.82);
+  color: var(--yhu-web-muted);
 }
 
 body[data-yh-page="federation"] #referrals .fed-referral-layout {
@@ -5797,12 +5728,12 @@ body[data-yh-page="federation"] #referrals .fed-referral-code-main {
 }
 
 body[data-yh-page="federation"] #referrals .fed-referral-code strong {
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-weight: 800;
 
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.28);
+  text-shadow: none;
   display: block;
 
   max-width: 100%;
@@ -5834,15 +5765,15 @@ body[data-yh-page="federation"] #referrals .fed-referral-link-input {
 
   padding: 13px 14px;
 
-  border: 1px solid rgba(103, 232, 249, 0.18);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 16px;
 
-  background: rgba(2, 8, 23, 0.58);
+  background: var(--yhu-web-canvas);
 
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    none;
 
   outline: none;
 
@@ -5851,11 +5782,10 @@ body[data-yh-page="federation"] #referrals .fed-referral-link-input {
 }
 
 body[data-yh-page="federation"] #referrals .fed-referral-link-input:focus {
-  border-color: rgba(103, 232, 249, 0.54);
+  border-color: var(--yhu-web-edge);
 
   box-shadow:
-    0 0 0 3px rgba(56, 189, 248, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    none;
 }
 
 body[data-yh-page="federation"] #referrals .fed-referral-list {
@@ -5916,14 +5846,14 @@ body[data-yh-page="federation"] #referrals .fed-referral-item-top > small {
 
   padding: 7px 10px;
 
-  border: 1px solid rgba(103, 232, 249, 0.22);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
 
-  background: rgba(8, 47, 73, 0.34);
+  background: var(--yhu-web-surface);
 
-  color: #67e8f9;
+  color: var(--yhu-web-text);
 
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.07em;
@@ -5951,15 +5881,14 @@ body[data-yh-page="federation"] #referrals .fed-state-metric {
 
   padding: 14px;
 
-  border: 1px solid rgba(103, 232, 249, 0.14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
 
   background:
-    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.10), transparent 40%),
-    rgba(15, 23, 42, 0.42);
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    none;
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -5968,9 +5897,9 @@ body[data-yh-page="federation"] #referrals .fed-state-metric {
 body[data-yh-page="federation"] #referrals .fed-state-metric strong {
   display: block;
 
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-size: 1.1rem;
   font-weight: 800;
   line-height: 1.1;
@@ -5981,7 +5910,7 @@ body[data-yh-page="federation"] #referrals .fed-state-metric strong {
 body[data-yh-page="federation"] #referrals .fed-state-metric small {
   display: block;
 
-  color: rgba(203, 213, 225, 0.74);
+  color: var(--yhu-web-muted);
 
   font-size: 0.76rem;
   line-height: 1.34;
@@ -6007,20 +5936,20 @@ body[data-yh-page="federation"] #referrals .fed-referral-code-actions .fed-btn {
 @layer yhu-foundation {
 
 body[data-yh-page="federation"] #referrals .fed-btn-primary {
-  border: 1px solid rgba(96, 165, 250, 0.42);
+  border: 1px solid transparent;
 
   background:
-    linear-gradient(135deg, rgba(37, 99, 235, 0.96), rgba(14, 165, 233, 0.82));
+    linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
 
-  color: #ffffff;
+  color: var(--yhu-web-text);
 }
 
 body[data-yh-page="federation"] #referrals .fed-btn-secondary {
-  border: 1px solid rgba(103, 232, 249, 0.22);
+  border: 1px solid var(--yhu-web-edge);
 
-  background: rgba(15, 23, 42, 0.50);
+  background: var(--yhu-web-surface);
 
-  color: rgba(226, 232, 240, 0.90);
+  color: var(--yhu-web-muted);
 }
 
 body[data-yh-page="federation"] #referrals .fed-empty-block {
@@ -6280,7 +6209,7 @@ body[data-yh-page="federation"] #referrals .fed-empty-block {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--yhu-web-overlay);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   opacity: 0;
@@ -6326,9 +6255,9 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
   gap: 10px;
   padding: 20px 22px;
   border-radius: 18px;
-  background: rgba(17, 24, 39, 0.78);
-  border: 1px solid rgba(56, 189, 248, 0.22);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  background: var(--yhu-web-surface);
+  border: 1px solid var(--yhu-web-edge);
+  box-shadow: var(--yhu-web-shadow);
 }
 
 :where(body[data-yh-page="federation"]) .yh-tab-loader-logo {
@@ -6341,7 +6270,7 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
 
 :where(body[data-yh-page="federation"]) .yh-tab-loader-text {
   font-size: 1.03rem;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--yhu-web-text);
   letter-spacing: 0.02em;
 }
 }
@@ -6372,7 +6301,7 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  background: rgba(2, 6, 23, 0.68);
+  background: var(--yhu-web-surface);
   backdrop-filter: blur(12px) saturate(1.08);
   -webkit-backdrop-filter: blur(12px) saturate(1.08);
   transition: opacity 180ms ease, visibility 180ms ease;
@@ -6388,8 +6317,7 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 50% 16%, rgba(56, 189, 248, 0.14), transparent 38%),
-    rgba(2, 6, 23, 0.42);
+    var(--yhu-web-overlay);
 }
 
 .fed-universe-profile-card {
@@ -6400,15 +6328,11 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
   overflow-y: auto;
   padding: 22px;
   scrollbar-width: none;
-  border: 1px solid rgba(223, 247, 255, 0.28);
+  border: 1px solid var(--yhu-web-edge);
   background:
-    radial-gradient(circle at 12% 0%, rgba(103, 232, 249, 0.16), transparent 34%),
-    radial-gradient(circle at 86% 18%, rgba(37, 99, 235, 0.18), transparent 38%),
-    linear-gradient(180deg, rgba(6, 30, 64, 0.92), rgba(2, 8, 23, 0.96));
+    var(--yhu-web-surface);
   box-shadow:
-    0 34px 90px rgba(0, 0, 0, 0.62),
-    0 0 36px rgba(56, 189, 248, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    var(--yhu-web-shadow);
   clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% calc(100% - 18px), calc(100% - 18px) 100%, 18px 100%, 0 calc(100% - 18px), 0 18px);
 }
 
@@ -6424,12 +6348,12 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
   gap: 16px;
   margin-bottom: 18px;
   padding-bottom: 14px;
-  border-bottom: 1px solid rgba(223, 247, 255, 0.14);
+  border-bottom: 1px solid var(--yhu-web-edge);
 }
 
 .fed-universe-profile-headbar h3 {
   margin: 4px 0 0;
-  color: #fff;
+  color: var(--yhu-web-text);
   font-size: 1.32rem;
   line-height: 1.05;
   font-weight: 800;
@@ -6441,9 +6365,9 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
   min-width: 38px;
   display: inline-grid;
   place-items: center;
-  border: 1px solid rgba(223, 247, 255, 0.25);
-  background: rgba(2, 8, 23, 0.74);
-  color: #fff;
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
   cursor: pointer;
   line-height: 1;
   font-size: 1rem;
@@ -6453,8 +6377,8 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
 .fed-profile-preview-cover {
   min-height: 110px;
   overflow: hidden;
-  border: 1px solid rgba(223, 247, 255, 0.12);
-  background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.18), transparent 52%), rgba(2, 8, 23, 0.42);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-universe-profile-cover img,
@@ -6476,8 +6400,8 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
   overflow: hidden;
   font-weight: 800;
   font-size: 1.2rem;
-  border: 1px solid rgba(103, 232, 249, 0.34);
-  background: rgba(6, 30, 64, 0.68);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-universe-profile-avatar img,
@@ -6506,7 +6430,7 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
 .fed-profile-preview-main h4 {
   max-width: 100%;
   margin: 0;
-  color: #fff;
+  color: var(--yhu-web-text);
   font-size: 1.08rem;
   line-height: 1.18;
   overflow-wrap: anywhere;
@@ -6522,7 +6446,7 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
   max-width: 100%;
   line-height: 1.58;
   margin: 0;
-  color: rgba(226, 238, 255, 0.82);
+  color: var(--yhu-web-muted);
   overflow-wrap: break-word;
 }
 
@@ -6553,8 +6477,8 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
   padding: 7px 10px;
   font-size: 0.76rem;
   line-height: 1.22;
-  border: 1px solid rgba(223, 247, 255, 0.14);
-  background: rgba(2, 8, 23, 0.34);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
   overflow-wrap: break-word;
 }
 
@@ -6567,7 +6491,7 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
 
 .fed-universe-profile-signal strong,
 .fed-profile-preview-signal strong {
-  color: #dff7ff;
+  color: var(--yhu-web-text);
   font-size: 0.78rem;
   line-height: 1.15;
   letter-spacing: 0.08em;
@@ -6577,8 +6501,8 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
 .fed-universe-profile-note,
 .fed-profile-preview-note {
   padding: 12px 14px;
-  border: 1px solid rgba(223, 247, 255, 0.12);
-  background: rgba(2, 8, 23, 0.28);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 }
 
@@ -6689,10 +6613,10 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
   padding: 10px 12px;
   text-align: left;
   cursor: pointer;
-  color: #eef6ff;
-  border: 1px solid rgba(223, 247, 255, 0.16);
-  background: radial-gradient(circle at 10% 0%, rgba(103, 232, 249, 0.12), transparent 42%), linear-gradient(180deg, rgba(6, 30, 64, 0.34), rgba(2, 8, 23, 0.42));
-  box-shadow: inset 0 1px 0 rgba(223, 247, 255, 0.06), 0 12px 24px rgba(0, 0, 0, 0.18);
+  color: var(--yhu-web-text);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
+  box-shadow: var(--yhu-web-shadow);
   transition:
     transform 180ms ease,
     border-color 180ms ease,
@@ -6703,9 +6627,9 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
 .fed-card-owner.is-clickable:hover,
 .fed-card-owner.is-clickable:focus-visible {
   transform: translateY(-1px);
-  border-color: rgba(103, 232, 249, 0.42);
-  background: radial-gradient(circle at 10% 0%, rgba(103, 232, 249, 0.18), transparent 42%), linear-gradient(180deg, rgba(8, 38, 78, 0.46), rgba(2, 8, 23, 0.54));
-  box-shadow: inset 0 1px 0 rgba(223, 247, 255, 0.08), 0 16px 30px rgba(0, 0, 0, 0.24), 0 0 18px rgba(56, 189, 248, 0.1);
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-hover);
+  box-shadow: var(--yhu-web-shadow);
   outline: none;
 }
 
@@ -6722,10 +6646,10 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
   overflow: hidden;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #dff7ff;
-  border: 1px solid rgba(103, 232, 249, 0.28);
-  background: radial-gradient(circle at 40% 20%, rgba(223, 247, 255, 0.16), transparent 44%), rgba(2, 8, 23, 0.52);
-  box-shadow: inset 0 1px 0 rgba(223, 247, 255, 0.06), 0 0 16px rgba(56, 189, 248, 0.12);
+  color: var(--yhu-web-text);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
+  box-shadow: var(--yhu-web-shadow);
 }
 
 .fed-card-owner-avatar img {
@@ -6761,7 +6685,7 @@ body.yh-dashboard-inline-embed-body[data-yh-view="federation"] .yh-tab-loader {
 
 .fed-card-owner-meta small {
   min-width: 0;
-  color: rgba(226, 238, 255, 0.72);
+  color: var(--yhu-web-muted);
   font-size: 0.76rem;
   line-height: 1.28;
   overflow: visible;
@@ -6843,9 +6767,9 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 }
 
 .yh-fed-badge-avail-btn[data-badge-pending="true"] {
-  border-color: rgba(211, 178, 112, 0.32);
-  background: rgba(211, 178, 112, 0.1);
-  color: #f7d993;
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
 }
 }
 
@@ -6865,17 +6789,16 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 @layer yhu-foundation {
 
 .fed-strategic-command-heading-v1 {
-  border: 1px solid rgba(211, 178, 112, 0.16);
+  border: 1px solid var(--yhu-web-edge);
   background:
-    radial-gradient(circle at 92% 0, rgba(211, 178, 112, 0.12), transparent 34%),
-    linear-gradient(135deg, rgba(30, 25, 31, 0.72), rgba(6, 10, 22, 0.72));
+    var(--yhu-web-surface);
 }
 
 .fed-strategic-command-shell-v1 {
   display: grid;
   gap: 16px;
   margin-bottom: 20px;
-  color: #eef4ff;
+  color: var(--yhu-web-text);
 }
 
 .fed-strategic-hero-v1 {
@@ -6885,12 +6808,10 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   grid-template-columns: minmax(0, 1.38fr) minmax(300px, 0.62fr);
   gap: 18px;
   padding: clamp(22px, 2.2vw, 34px);
-  border: 1px solid rgba(211, 178, 112, 0.24);
+  border: 1px solid var(--yhu-web-edge);
   background:
-    radial-gradient(circle at 10% 0, rgba(77, 139, 255, 0.18), transparent 34%),
-    radial-gradient(circle at 96% 100%, rgba(211, 178, 112, 0.16), transparent 38%),
-    linear-gradient(135deg, rgba(20, 24, 42, 0.95), rgba(7, 9, 20, 0.94));
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+    var(--yhu-web-surface);
+  box-shadow: none;
 }
 
 .fed-strategic-hero-copy-v1,
@@ -6906,8 +6827,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 .fed-strategic-profile-grid-v1 small,
 .fed-strategic-operation-card-v1 > span,
 .fed-strategic-region-grid-v1 small {
-  color: #d3b270;
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  color: var(--yhu-web-muted);
+  font-family: var(--yhu-web-body-font);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -6917,8 +6838,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 .fed-strategic-hero-copy-v1 h4 {
   max-width: 760px;
   margin: 8px 0 10px;
-  color: #ffffff;
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-title-font);
   font-size: clamp(2rem, 3.6vw, 3.7rem);
   line-height: 0.98;
 }
@@ -6927,7 +6848,7 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 .fed-strategic-disclaimer-v1 {
   max-width: 820px;
   margin: 0;
-  color: #aab6ca;
+  color: var(--yhu-web-muted);
   line-height: 1.65;
 }
 
@@ -6942,8 +6863,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   display: grid;
   gap: 14px;
   padding: 18px;
-  border: 1px solid rgba(211, 178, 112, 0.2);
-  background: rgba(7, 10, 22, 0.62);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-profile-head-v1 {
@@ -6960,8 +6881,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 }
 
 .fed-strategic-profile-head-v1 strong {
-  color: #ffffff;
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-body-font);
   font-size: 1.8rem;
   line-height: 1;
 }
@@ -6969,8 +6890,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 .fed-strategic-profile-head-v1 > span,
 .fed-strategic-preview-badge-v1 {
   padding: 6px 8px;
-  border: 1px solid rgba(211, 178, 112, 0.22);
-  color: #e8cc8f;
+  border: 1px solid var(--yhu-web-edge);
+  color: var(--yhu-web-text);
   font-size: 0.68rem;
   white-space: nowrap;
 }
@@ -6999,10 +6920,10 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 
   border:
     1px solid
-    rgba(255, 255, 255, 0.07);
+    var(--yhu-web-edge);
 
   background:
-    rgba(255, 255, 255, 0.025);
+    var(--yhu-web-surface);
 
   box-sizing:
     border-box;
@@ -7010,7 +6931,7 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 
 .fed-strategic-profile-grid-v1 b {
   min-width: 0;
-  color: #ffffff;
+  color: var(--yhu-web-text);
   font-size: 0.86rem;
   overflow-wrap: anywhere;
 }
@@ -7026,25 +6947,25 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   display: grid;
   gap: 5px;
   padding: 16px;
-  border: 1px solid rgba(211, 178, 112, 0.14);
-  background: rgba(19, 20, 32, 0.54);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-metrics-v1 small {
-  color: #9ba8bd;
+  color: var(--yhu-web-muted);
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 
 .fed-strategic-metrics-v1 strong {
-  color: #ffffff;
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-body-font);
   font-size: 1.4rem;
 }
 
 .fed-strategic-metrics-v1 span {
-  color: #8694aa;
+  color: var(--yhu-web-text);
   font-size: 0.78rem;
   overflow-wrap: anywhere;
 }
@@ -7058,10 +6979,9 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 .fed-strategic-card-v1 {
   min-width: 0;
   padding: 19px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid var(--yhu-web-edge);
   background:
-    radial-gradient(circle at 100% 0, rgba(211, 178, 112, 0.08), transparent 34%),
-    rgba(11, 15, 28, 0.72);
+    var(--yhu-web-surface);
 }
 
 .fed-strategic-card-head-v1 {
@@ -7078,8 +6998,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 
 .fed-strategic-card-head-v1 h4 {
   margin: 4px 0 0;
-  color: #ffffff;
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-title-font);
   font-size: 1.35rem;
 }
 
@@ -7089,7 +7009,7 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   border: 0;
   padding: 0;
   background: transparent;
-  color: #8bb4ff;
+  color: var(--yhu-web-text);
   font-weight: 700;
   cursor: pointer;
 }
@@ -7101,13 +7021,13 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 
 .fed-strategic-operation-card-v1 h5 {
   margin: 0;
-  color: #ffffff;
+  color: var(--yhu-web-text);
   font-size: 1.12rem;
 }
 
 .fed-strategic-operation-card-v1 p {
   margin: 0;
-  color: #9ba8bd;
+  color: var(--yhu-web-muted);
   line-height: 1.6;
 }
 
@@ -7119,8 +7039,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 
 .fed-strategic-operation-card-v1 > div small {
   padding: 7px 9px;
-  border: 1px solid rgba(211, 178, 112, 0.15);
-  color: #d8c59c;
+  border: 1px solid var(--yhu-web-edge);
+  color: var(--yhu-web-muted);
 }
 
 .fed-strategic-region-grid-v1 {
@@ -7134,16 +7054,16 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   display: grid;
   gap: 5px;
   padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(255, 255, 255, 0.025);
-  color: #eef4ff;
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
   text-align: left;
   cursor: pointer;
 }
 
 .fed-strategic-region-grid-v1 button.is-home {
-  border-color: rgba(211, 178, 112, 0.4);
-  background: rgba(211, 178, 112, 0.07);
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-region-grid-v1 strong,
@@ -7152,7 +7072,7 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 }
 
 .fed-strategic-region-grid-v1 span {
-  color: #8d9bb0;
+  color: var(--yhu-web-text);
   font-size: 0.78rem;
 }
 
@@ -7169,30 +7089,29 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   gap: 6px;
   min-height: 150px;
   padding: 17px;
-  border: 1px solid rgba(77, 139, 255, 0.16);
+  border: 1px solid var(--yhu-web-edge);
   background:
-    radial-gradient(circle at 100% 0, rgba(77, 139, 255, 0.12), transparent 38%),
-    rgba(8, 13, 27, 0.72);
-  color: #eef4ff;
+    var(--yhu-web-surface);
+  color: var(--yhu-web-text);
   text-align: left;
   cursor: pointer;
 }
 
 .fed-strategic-lanes-v1 span {
-  color: #8bb4ff;
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-body-font);
   font-size: 0.68rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .fed-strategic-lanes-v1 strong {
-  color: #ffffff;
+  color: var(--yhu-web-text);
   font-size: 1rem;
 }
 
 .fed-strategic-lanes-v1 small {
-  color: #8d9bb0;
+  color: var(--yhu-web-muted);
   line-height: 1.5;
 }
 
@@ -7207,15 +7126,15 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   gap: 10px;
   align-items: center;
   padding: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.065);
-  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
   opacity: 0.55;
 }
 
 .fed-strategic-rank-path-v1 article.is-current {
   opacity: 1;
-  border-color: rgba(211, 178, 112, 0.4);
-  background: rgba(211, 178, 112, 0.07);
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-rank-path-v1 b {
@@ -7223,9 +7142,9 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   height: 40px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(211, 178, 112, 0.18);
-  color: #d3b270;
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  border: 1px solid var(--yhu-web-edge);
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-body-font);
   font-size: 0.72rem;
 }
 
@@ -7236,11 +7155,11 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 }
 
 .fed-strategic-rank-path-v1 strong {
-  color: #ffffff;
+  color: var(--yhu-web-text);
 }
 
 .fed-strategic-rank-path-v1 small {
-  color: #8997ac;
+  color: var(--yhu-web-muted);
   line-height: 1.4;
 }
 
@@ -7255,29 +7174,29 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   grid-template-areas: "label value" "note note";
   gap: 4px 12px;
   padding: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-readiness-v1 span {
   grid-area: label;
-  color: #dce6f7;
+  color: var(--yhu-web-text);
 }
 
 .fed-strategic-readiness-v1 strong {
   grid-area: value;
-  color: #ffffff;
+  color: var(--yhu-web-text);
 }
 
 .fed-strategic-readiness-v1 small {
   grid-area: note;
-  color: #8593a8;
+  color: var(--yhu-web-muted);
 }
 
 .fed-strategic-disclaimer-v1 {
   margin-top: 13px;
   padding-top: 13px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid var(--yhu-web-edge);
   font-size: 0.82rem;
 }
 
@@ -7285,13 +7204,13 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   display: grid;
   gap: 8px;
   padding: 16px;
-  border: 1px dashed rgba(211, 178, 112, 0.2);
-  color: #9ba8bd;
+  border: 1px dashed var(--yhu-web-edge);
+  color: var(--yhu-web-text);
   line-height: 1.55;
 }
 
 .fed-strategic-empty-v1 strong {
-  color: #ffffff;
+  color: var(--yhu-web-text);
 }
 }
 
@@ -7377,10 +7296,9 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   display: grid;
   gap: 14px;
   padding: clamp(18px, 1.8vw, 26px);
-  border: 1px solid rgba(211, 178, 112, 0.2);
+  border: 1px solid var(--yhu-web-edge);
   background:
-    radial-gradient(circle at 100% 0, rgba(211, 178, 112, 0.1), transparent 34%),
-    linear-gradient(180deg, rgba(20, 24, 42, 0.82), rgba(7, 9, 20, 0.8));
+    var(--yhu-web-surface);
 }
 
 .fed-strategic-operations-head-v2 { margin-bottom: 0; }
@@ -7396,16 +7314,16 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   display: grid;
   gap: 5px;
   padding: 13px;
-  border: 1px solid rgba(211, 178, 112, 0.12);
-  background: rgba(211, 178, 112, 0.035);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-operation-summary-v2 small,
 .fed-strategic-operation-item-head-v2 span,
 .fed-strategic-operation-meta-v2 small,
 .fed-strategic-influence-grid-v2 article > span small {
-  color: #d3b270;
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  color: var(--yhu-web-muted);
+  font-family: var(--yhu-web-body-font);
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.09em;
@@ -7413,13 +7331,13 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 }
 
 .fed-strategic-operation-summary-v2 strong {
-  color: #ffffff;
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-body-font);
   font-size: 1.32rem;
 }
 
 .fed-strategic-operation-summary-v2 span {
-  color: #8e9bb0;
+  color: var(--yhu-web-text);
   font-size: 0.78rem;
   line-height: 1.42;
 }
@@ -7433,17 +7351,17 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 .fed-strategic-operation-filters-v2 button {
   min-height: 38px;
   padding: 8px 12px;
-  border: 1px solid rgba(211, 178, 112, 0.14);
-  background: rgba(255, 255, 255, 0.025);
-  color: #aeb9cb;
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
   cursor: pointer;
 }
 
 .fed-strategic-operation-filters-v2 button:hover,
 .fed-strategic-operation-filters-v2 button.is-active {
-  border-color: rgba(211, 178, 112, 0.46);
-  background: rgba(211, 178, 112, 0.09);
-  color: #ffffff;
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-hover);
+  color: var(--yhu-web-text);
 }
 
 .fed-strategic-operation-board-v2 {
@@ -7458,8 +7376,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   align-content: start;
   gap: 12px;
   padding: 15px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-operation-item-head-v2 {
@@ -7478,8 +7396,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 
 .fed-strategic-operation-item-head-v2 h5 {
   margin: 0;
-  color: #ffffff;
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-title-font);
   font-size: 1.18rem;
   line-height: 1.08;
   overflow-wrap: anywhere;
@@ -7488,15 +7406,15 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 .fed-strategic-operation-item-head-v2 b {
   flex: 0 0 auto;
   padding: 6px 8px;
-  border: 1px solid rgba(77, 139, 255, 0.18);
-  color: #9bc4ff;
+  border: 1px solid var(--yhu-web-edge);
+  color: var(--yhu-web-text);
   font-size: 0.68rem;
   white-space: nowrap;
 }
 
 .fed-strategic-operation-item-v2 > p {
   margin: 0;
-  color: #aab6ca;
+  color: var(--yhu-web-muted);
   line-height: 1.55;
 }
 
@@ -7511,13 +7429,13 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   display: grid;
   gap: 4px;
   padding: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-operation-meta-v2 strong {
   min-width: 0;
-  color: #eef4ff;
+  color: var(--yhu-web-text);
   font-size: 0.78rem;
   overflow-wrap: anywhere;
 }
@@ -7531,7 +7449,7 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 }
 
 .fed-strategic-operation-action-v2 > small {
-  color: #8e9bb0;
+  color: var(--yhu-web-muted);
   line-height: 1.4;
 }
 
@@ -7539,9 +7457,9 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   flex: 0 0 auto;
   min-height: 38px;
   padding: 8px 11px;
-  border: 1px solid rgba(211, 178, 112, 0.28);
-  background: rgba(211, 178, 112, 0.08);
-  color: #f2d89c;
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
   cursor: pointer;
 }
 
@@ -7555,8 +7473,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   gap: 12px;
   align-items: center;
   padding: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-influence-grid-v2 article > div {
@@ -7565,8 +7483,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   gap: 3px;
 }
 
-.fed-strategic-influence-grid-v2 article > div strong { color: #ffffff; }
-.fed-strategic-influence-grid-v2 article > div small { color: #8e9bb0; line-height: 1.4; }
+.fed-strategic-influence-grid-v2 article > div strong { color: var(--yhu-web-text); }
+.fed-strategic-influence-grid-v2 article > div small { color: var(--yhu-web-muted); line-height: 1.4; }
 
 .fed-strategic-influence-grid-v2 article > span {
   display: grid;
@@ -7575,12 +7493,12 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 }
 
 .fed-strategic-influence-grid-v2 article > span b {
-  color: #ffffff;
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-body-font);
 }
 
 .fed-strategic-influence-grid-v2 article > em {
-  color: #f0c96f;
+  color: var(--yhu-web-text);
   font-size: 0.7rem;
   font-style: normal;
   white-space: nowrap;
@@ -7595,8 +7513,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   gap: 10px;
   align-items: center;
   padding: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-phase-path-v2 b {
@@ -7604,9 +7522,9 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   height: 40px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(211, 178, 112, 0.2);
-  color: #e7cb8e;
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  border: 1px solid var(--yhu-web-edge);
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-body-font);
   font-size: 0.72rem;
 }
 
@@ -7616,8 +7534,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   gap: 3px;
 }
 
-.fed-strategic-phase-path-v2 strong { color: #ffffff; }
-.fed-strategic-phase-path-v2 small { color: #8e9bb0; line-height: 1.4; }
+.fed-strategic-phase-path-v2 strong { color: var(--yhu-web-text); }
+.fed-strategic-phase-path-v2 small { color: var(--yhu-web-muted); line-height: 1.4; }
 }
 
 @media (max-width: 1100px) {
@@ -7663,10 +7581,9 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 .fed-strategic-regional-shell-v3 {
   min-width: 0;
   padding: 20px;
-  border: 1px solid rgba(211, 178, 112, 0.16);
+  border: 1px solid var(--yhu-web-edge);
   background:
-    radial-gradient(circle at 100% 0, rgba(211, 178, 112, 0.09), transparent 34%),
-    linear-gradient(135deg, rgba(13, 17, 31, 0.82), rgba(7, 10, 20, 0.78));
+    var(--yhu-web-surface);
 }
 
 .fed-strategic-council-head-v3,
@@ -7689,8 +7606,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   align-content: start;
   gap: 5px;
   padding: 13px;
-  border: 1px solid rgba(255, 255, 255, 0.075);
-  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-council-metrics-v3 small,
@@ -7700,8 +7617,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 .fed-strategic-diplomacy-board-v3 small,
 .fed-strategic-regional-map-v3 > button > span,
 .fed-strategic-regional-state-v3 small {
-  color: #d3b270;
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  color: var(--yhu-web-muted);
+  font-family: var(--yhu-web-body-font);
   font-size: 0.64rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -7711,15 +7628,15 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 .fed-strategic-council-metrics-v3 strong,
 .fed-strategic-diplomacy-summary-v3 strong {
   min-width: 0;
-  color: #ffffff;
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-body-font);
   font-size: 1.05rem;
   overflow-wrap: anywhere;
 }
 
 .fed-strategic-council-metrics-v3 span,
 .fed-strategic-diplomacy-summary-v3 span {
-  color: #8795aa;
+  color: var(--yhu-web-text);
   font-size: 0.74rem;
   line-height: 1.45;
 }
@@ -7741,8 +7658,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   gap: 11px;
   align-items: center;
   padding: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(255, 255, 255, 0.022);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-governance-framework-v3 article > b {
@@ -7750,9 +7667,9 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   height: 42px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(211, 178, 112, 0.2);
-  color: #e5ca8d;
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  border: 1px solid var(--yhu-web-edge);
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-body-font);
   font-size: 0.7rem;
 }
 
@@ -7763,11 +7680,11 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 }
 
 .fed-strategic-governance-framework-v3 strong {
-  color: #ffffff;
+  color: var(--yhu-web-text);
 }
 
 .fed-strategic-governance-framework-v3 article > div small {
-  color: #8795aa;
+  color: var(--yhu-web-muted);
   font-family: inherit;
   font-size: 0.76rem;
   font-weight: 400;
@@ -7777,7 +7694,7 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 }
 
 .fed-strategic-governance-framework-v3 article > span {
-  color: #d7c08f;
+  color: var(--yhu-web-text);
   font-size: 0.72rem;
   white-space: nowrap;
 }
@@ -7792,8 +7709,8 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
     "action action";
   gap: 7px 12px;
   padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(255, 255, 255, 0.022);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-regional-concerns-v3 article > div {
@@ -7804,19 +7721,19 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 }
 
 .fed-strategic-regional-concerns-v3 article > div strong {
-  color: #ffffff;
+  color: var(--yhu-web-text);
   overflow-wrap: anywhere;
 }
 
 .fed-strategic-regional-concerns-v3 article > span {
   grid-area: region;
-  color: #8e9bb0;
+  color: var(--yhu-web-text);
   font-size: 0.76rem;
 }
 
 .fed-strategic-regional-concerns-v3 article > b {
   grid-area: phase;
-  color: #e5ca8d;
+  color: var(--yhu-web-text);
   font-size: 0.72rem;
   text-align: right;
 }
@@ -7827,7 +7744,7 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   border: 0;
   padding: 0;
   background: transparent;
-  color: #8bb4ff;
+  color: var(--yhu-web-text);
   font-weight: 700;
   cursor: pointer;
 }
@@ -7844,10 +7761,9 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   display: grid;
   gap: 10px;
   padding: 15px;
-  border: 1px solid rgba(77, 139, 255, 0.14);
+  border: 1px solid var(--yhu-web-edge);
   background:
-    radial-gradient(circle at 100% 0, rgba(77, 139, 255, 0.09), transparent 38%),
-    rgba(7, 12, 25, 0.68);
+    var(--yhu-web-surface);
 }
 
 .fed-strategic-diplomacy-item-head-v3 {
@@ -7864,22 +7780,22 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 }
 
 .fed-strategic-diplomacy-item-head-v3 strong {
-  color: #ffffff;
+  color: var(--yhu-web-text);
   overflow-wrap: anywhere;
 }
 
 .fed-strategic-diplomacy-item-head-v3 > b {
   flex: 0 0 auto;
   padding: 5px 7px;
-  border: 1px solid rgba(77, 139, 255, 0.22);
-  color: #9fc0ff;
+  border: 1px solid var(--yhu-web-edge);
+  color: var(--yhu-web-text);
   font-size: 0.68rem;
   white-space: nowrap;
 }
 
 .fed-strategic-diplomacy-board-v3 p {
   margin: 0;
-  color: #929fb2;
+  color: var(--yhu-web-muted);
   font-size: 0.8rem;
   line-height: 1.52;
 }
@@ -7895,13 +7811,13 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   display: grid;
   gap: 4px;
   padding: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-diplomacy-meta-v3 strong {
   min-width: 0;
-  color: #eef4ff;
+  color: var(--yhu-web-text);
   font-size: 0.76rem;
   overflow-wrap: anywhere;
 }
@@ -7909,10 +7825,10 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 .fed-strategic-diplomacy-board-v3 > article > button {
   width: fit-content;
   margin-top: auto;
-  border: 1px solid rgba(77, 139, 255, 0.24);
+  border: 1px solid var(--yhu-web-edge);
   padding: 8px 10px;
-  background: rgba(77, 139, 255, 0.08);
-  color: #a8c7ff;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
   cursor: pointer;
 }
 
@@ -7922,12 +7838,9 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   padding: 18px;
-  border: 1px solid rgba(77, 139, 255, 0.11);
+  border: 1px solid var(--yhu-web-edge);
   background:
-    linear-gradient(rgba(77, 139, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(77, 139, 255, 0.04) 1px, transparent 1px),
-    radial-gradient(circle at 50% 45%, rgba(77, 139, 255, 0.08), transparent 52%),
-    rgba(4, 9, 20, 0.54);
+    var(--yhu-web-surface);
   background-size: 36px 36px, 36px 36px, auto, auto;
 }
 
@@ -7938,11 +7851,10 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   gap: 7px;
   min-height: 155px;
   padding: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--yhu-web-edge);
   background:
-    radial-gradient(circle at 100% 0, rgba(77, 139, 255, 0.11), transparent 42%),
-    rgba(8, 13, 27, 0.82);
-  color: #eef4ff;
+    var(--yhu-web-surface);
+  color: var(--yhu-web-text);
   text-align: left;
   cursor: pointer;
 }
@@ -7952,14 +7864,13 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 }
 
 .fed-strategic-regional-map-v3 > button.is-home {
-  border-color: rgba(211, 178, 112, 0.46);
+  border-color: var(--yhu-web-edge);
   background:
-    radial-gradient(circle at 100% 0, rgba(211, 178, 112, 0.16), transparent 42%),
-    rgba(24, 20, 22, 0.86);
+    var(--yhu-web-surface);
 }
 
 .fed-strategic-regional-map-v3 > button > strong {
-  color: #ffffff;
+  color: var(--yhu-web-text);
   font-size: 1rem;
   overflow-wrap: anywhere;
 }
@@ -7970,13 +7881,13 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
 }
 
 .fed-strategic-regional-map-v3 > button > div small {
-  color: #8e9bb0;
+  color: var(--yhu-web-muted);
   font-size: 0.72rem;
 }
 
 .fed-strategic-regional-map-v3 > button > em {
   margin-top: auto;
-  color: #d8c18f;
+  color: var(--yhu-web-text);
   font-size: 0.7rem;
   font-style: normal;
 }
@@ -7998,12 +7909,12 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   display: grid;
   gap: 4px;
   padding: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(255, 255, 255, 0.022);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-regional-state-v3 strong {
-  color: #ffffff;
+  color: var(--yhu-web-text);
   overflow-wrap: anywhere;
 }
 
@@ -8020,23 +7931,23 @@ body[data-yh-page="federation"] .fed-member-actions .fed-btn {
   gap: 8px;
   align-items: center;
   padding: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(255, 255, 255, 0.022);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 .fed-strategic-relationship-lanes-v3 article > span {
   min-width: 0;
-  color: #eef4ff;
+  color: var(--yhu-web-text);
   overflow-wrap: anywhere;
 }
 
 .fed-strategic-relationship-lanes-v3 article > b {
-  color: #d3b270;
+  color: var(--yhu-web-text);
 }
 
 .fed-strategic-relationship-lanes-v3 article > small {
   grid-column: 1 / -1;
-  color: #8593a8;
+  color: var(--yhu-web-muted);
   font-size: 0.7rem;
 }
 }
@@ -8144,8 +8055,7 @@ body[data-yh-page="federation"] .fed-strategic-regional-shell-v3,
 body[data-yh-page="federation"] #memberCommandPanel .fed-command-card {
   border-radius: 24px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035),
-    0 18px 34px rgba(0, 0, 0, 0.18);
+    var(--yhu-web-shadow);
 }
 
 body[data-yh-page="federation"] .fed-strategic-hero-v1 {
@@ -8155,12 +8065,10 @@ body[data-yh-page="federation"] .fed-strategic-hero-v1 {
 
   align-items: stretch;
 
-  border-color: rgba(71, 178, 255, 0.22);
+  border-color: var(--yhu-web-edge);
 
   background:
-    radial-gradient(circle at 12% 0%, rgba(34, 211, 238, 0.18), transparent 38%),
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.13), transparent 42%),
-    linear-gradient(145deg, rgba(8, 20, 41, 0.98), rgba(4, 8, 20, 0.96));
+    var(--yhu-web-surface);
 }
 
 body[data-yh-page="federation"] .fed-strategic-hero-copy-v1 {
@@ -8173,10 +8081,10 @@ body[data-yh-page="federation"] .fed-strategic-hero-copy-v1 > span {
   width: fit-content;
   padding: 7px 10px;
 
-  border: 1px solid rgba(103, 232, 249, 0.28);
-  background: rgba(8, 47, 73, 0.34);
+  border: 1px solid var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 
-  color: #67e8f9;
+  color: var(--yhu-web-text);
 }
 
 body[data-yh-page="federation"] .fed-strategic-hero-copy-v1 h4 {
@@ -8196,7 +8104,7 @@ body[data-yh-page="federation"] .fed-strategic-hero-copy-v1 h4 {
 
 body[data-yh-page="federation"] .fed-strategic-hero-copy-v1 p {
   max-width: 620px;
-  color: rgba(219, 234, 254, 0.78);
+  color: var(--yhu-web-muted);
   font-size: 0.98rem;
   line-height: 1.62;
 }
@@ -8214,10 +8122,9 @@ body[data-yh-page="federation"] .fed-strategic-profile-v1 {
   gap: 12px;
   padding: 16px;
 
-  border-color: rgba(211, 178, 112, 0.22);
+  border-color: var(--yhu-web-edge);
   background:
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.12), transparent 40%),
-    rgba(2, 6, 18, 0.50);
+    var(--yhu-web-surface);
 }
 
 body[data-yh-page="federation"] .fed-strategic-profile-head-v1 strong {
@@ -8239,8 +8146,8 @@ body[data-yh-page="federation"] .fed-strategic-profile-grid-v1 > span {
   min-height: 74px;
   padding: 12px;
 
-  border-color: rgba(148, 163, 184, 0.10);
-  background: rgba(15, 23, 42, 0.46);
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-surface);
 }
 
 body[data-yh-page="federation"] .fed-strategic-profile-grid-v1 b {
@@ -8258,11 +8165,10 @@ body[data-yh-page="federation"] .fed-strategic-metrics-v1 article {
 
   padding: 14px;
 
-  border-color: rgba(103, 232, 249, 0.14);
+  border-color: var(--yhu-web-edge);
 
   background:
-    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.10), transparent 40%),
-    rgba(15, 23, 42, 0.42);
+    var(--yhu-web-surface);
 }
 
 body[data-yh-page="federation"] .fed-strategic-metrics-v1 strong {
@@ -8276,10 +8182,9 @@ body[data-yh-page="federation"] .fed-strategic-grid-v1 {
 body[data-yh-page="federation"] .fed-strategic-card-v1 {
   padding: 17px;
 
-  border-color: rgba(148, 163, 184, 0.12);
+  border-color: var(--yhu-web-edge);
   background:
-    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.07), transparent 38%),
-    rgba(10, 16, 31, 0.72);
+    var(--yhu-web-surface);
 }
 
 body[data-yh-page="federation"] .fed-strategic-card-head-v1 h4 {
@@ -8295,12 +8200,12 @@ body[data-yh-page="federation"] .fed-strategic-empty-v1 button {
 
   padding: 8px 11px;
 
-  border: 1px solid rgba(96, 165, 250, 0.24);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
 
-  background: rgba(37, 99, 235, 0.12);
+  background: var(--yhu-web-surface);
 
-  color: #93c5fd;
+  color: var(--yhu-web-text);
 }
 
 body[data-yh-page="federation"] .fed-strategic-empty-v1 {
@@ -8310,11 +8215,10 @@ body[data-yh-page="federation"] .fed-strategic-empty-v1 {
   padding: 18px;
 
   border-radius: 20px;
-  border-color: rgba(103, 232, 249, 0.18);
+  border-color: var(--yhu-web-edge);
 
   background:
-    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.10), transparent 42%),
-    rgba(2, 8, 23, 0.36);
+    var(--yhu-web-surface);
 }
 
 body[data-yh-page="federation"] .fed-strategic-empty-v1 strong {
@@ -8323,7 +8227,7 @@ body[data-yh-page="federation"] .fed-strategic-empty-v1 strong {
 }
 
 body[data-yh-page="federation"] .fed-strategic-empty-v1 span {
-  color: rgba(203, 213, 225, 0.82);
+  color: var(--yhu-web-text);
 }
 
 body[data-yh-page="federation"] .fed-strategic-empty-actions-v1 {
@@ -8545,12 +8449,10 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-command-card-activity-v
   position: relative;
   overflow: hidden;
 
-  border-color: rgba(103, 232, 249, 0.18);
+  border-color: var(--yhu-web-edge);
 
   background:
-    radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.12), transparent 42%),
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.10), transparent 38%),
-    linear-gradient(180deg, rgba(9, 19, 39, 0.88), rgba(4, 8, 20, 0.90));
+    var(--yhu-web-surface);
 }
 
 body[data-yh-page="federation"] #memberCommandPanel .fed-command-card-referral-v2::before,
@@ -8563,13 +8465,7 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-command-card-activity-v
   height: 1px;
 
   background:
-    linear-gradient(
-      90deg,
-      transparent,
-      rgba(103, 232, 249, 0.56),
-      rgba(211, 178, 112, 0.38),
-      transparent
-    );
+    var(--yhu-web-gold-edge);
 
   pointer-events: none;
 }
@@ -8594,7 +8490,7 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-command-card-topline-v2
 body[data-yh-page="federation"] #memberCommandPanel .fed-command-card-topline-v2 h4 {
   margin: 0;
 
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
   font-size: 1.45rem;
   line-height: 1.08;
@@ -8612,14 +8508,14 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-command-status-pill-v2 
 
   padding: 6px 10px;
 
-  border: 1px solid rgba(103, 232, 249, 0.22);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
 
-  background: rgba(8, 47, 73, 0.36);
+  background: var(--yhu-web-surface);
 
-  color: #67e8f9;
+  color: var(--yhu-web-text);
 
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -8632,7 +8528,7 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-command-card-subcopy-v2
 
   max-width: 680px;
 
-  color: rgba(203, 213, 225, 0.78);
+  color: var(--yhu-web-text);
 
   font-size: 0.9rem;
   line-height: 1.52;
@@ -8664,39 +8560,35 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-command-metric-v2 {
 
   padding: 14px;
 
-  border: 1px solid rgba(148, 163, 184, 0.13);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
 
   background:
-    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.10), transparent 42%),
-    rgba(15, 23, 42, 0.46);
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    none;
 }
 
 body[data-yh-page="federation"] #memberCommandPanel .fed-command-metric-v2.is-total {
-  border-color: rgba(103, 232, 249, 0.22);
+  border-color: var(--yhu-web-edge);
 
   background:
-    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.15), transparent 44%),
-    rgba(8, 47, 73, 0.26);
+    var(--yhu-web-surface);
 }
 
 body[data-yh-page="federation"] #memberCommandPanel .fed-command-metric-v2.is-pending {
-  border-color: rgba(211, 178, 112, 0.22);
+  border-color: var(--yhu-web-edge);
 
   background:
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.15), transparent 44%),
-    rgba(47, 32, 9, 0.20);
+    color-mix(in srgb, var(--yhu-web-warning) 12%, var(--yhu-web-surface));
 }
 
 body[data-yh-page="federation"] #memberCommandPanel .fed-command-metric-v2.is-approved {
-  border-color: rgba(34, 197, 94, 0.20);
+  border-color: var(--yhu-web-edge);
 
   background:
-    radial-gradient(circle at 100% 0%, rgba(34, 197, 94, 0.12), transparent 44%),
-    rgba(6, 39, 24, 0.20);
+    color-mix(in srgb, var(--yhu-web-success) 12%, var(--yhu-web-surface));
 }
 
 body[data-yh-page="federation"] #memberCommandPanel .fed-command-metric-v2 strong {
@@ -8704,9 +8596,9 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-command-metric-v2 stron
 
   min-width: 0;
 
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-size: 1.62rem;
   font-weight: 800;
   line-height: 1;
@@ -8717,7 +8609,7 @@ body[data-yh-page="federation"] #memberCommandPanel .fed-command-metric-v2 stron
 body[data-yh-page="federation"] #memberCommandPanel .fed-command-metric-v2 small {
   display: block;
 
-  color: rgba(203, 213, 225, 0.74);
+  color: var(--yhu-web-muted);
 
   font-size: 0.78rem;
   font-weight: 600;
@@ -8872,17 +8764,14 @@ body[data-yh-page="federation"] :is(
   padding: 22px;
   margin-bottom: 18px;
 
-  border: 1px solid rgba(71, 178, 255, 0.22);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 24px;
 
   background:
-    radial-gradient(circle at 12% 0%, rgba(34, 211, 238, 0.16), transparent 38%),
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.12), transparent 42%),
-    linear-gradient(145deg, rgba(8, 20, 41, 0.96), rgba(4, 8, 20, 0.96));
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 18px 34px rgba(0, 0, 0, 0.20);
+    none;
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -8908,13 +8797,7 @@ body[data-yh-page="federation"] :is(
   border-radius: 999px;
 
   background:
-    linear-gradient(
-      90deg,
-      transparent,
-      rgba(103, 232, 249, 0.60),
-      rgba(211, 178, 112, 0.42),
-      transparent
-    );
+    var(--yhu-web-gold-edge);
 
   pointer-events: none;
 }
@@ -8963,17 +8846,14 @@ body[data-yh-page="federation"] :is(
 
   overflow: hidden;
 
-  border: 1px solid rgba(103, 232, 249, 0.18);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 24px;
 
   background:
-    radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.12), transparent 42%),
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.10), transparent 38%),
-    linear-gradient(180deg, rgba(9, 19, 39, 0.88), rgba(4, 8, 20, 0.90));
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035),
-    0 18px 34px rgba(0, 0, 0, 0.18);
+    var(--yhu-web-shadow);
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -9026,13 +8906,7 @@ body[data-yh-page="federation"] :is(
   border-radius: 999px;
 
   background:
-    linear-gradient(
-      90deg,
-      transparent,
-      rgba(103, 232, 249, 0.56),
-      rgba(211, 178, 112, 0.38),
-      transparent
-    );
+    var(--yhu-web-gold-edge);
 
   pointer-events: none;
 }
@@ -9057,9 +8931,9 @@ body[data-yh-page="federation"] :is(
   .federation-match-label,
   .federation-deal-grid label span
 ) {
-  color: #d3b270;
+  color: var(--yhu-web-link);
 
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.13em;
@@ -9086,13 +8960,13 @@ body[data-yh-page="federation"] :is(
   .fed-info-title,
   .fed-sector-title
 ) {
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-weight: 800;
   letter-spacing: -0.025em;
 
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.28);
+  text-shadow: none;
 }
 
 body[data-yh-page="federation"] :is(
@@ -9119,7 +8993,7 @@ body[data-yh-page="federation"] :is(
   .fed-criteria-card p,
   .fed-sector-card p
 ) {
-  color: rgba(203, 213, 225, 0.82);
+  color: var(--yhu-web-muted);
 
   line-height: 1.58;
 }
@@ -9154,15 +9028,14 @@ body[data-yh-page="federation"] :is(
 
   padding: 14px;
 
-  border: 1px solid rgba(148, 163, 184, 0.13);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
 
   background:
-    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.10), transparent 42%),
-    rgba(15, 23, 42, 0.46);
+    var(--yhu-web-surface);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    var(--yhu-web-shadow);
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -9185,9 +9058,9 @@ body[data-yh-page="federation"] :is(
 ) {
   display: block;
 
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
-  font-family: "Rajdhani", "Poppins", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-weight: 800;
   line-height: 1.05;
 
@@ -9211,7 +9084,7 @@ body[data-yh-page="federation"] :is(
 ) {
   display: block;
 
-  color: rgba(203, 213, 225, 0.74);
+  color: var(--yhu-web-muted);
 
   font-size: 0.76rem;
   line-height: 1.34;
@@ -9239,11 +9112,10 @@ body[data-yh-page="federation"] :is(
   .fed-state-card.is-featured,
   .fed-panel-emphasis
 ) {
-  border-color: rgba(211, 178, 112, 0.22);
+  border-color: var(--yhu-web-edge);
 
   background:
-    radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.12), transparent 40%),
-    rgba(2, 6, 18, 0.50);
+    var(--yhu-web-surface);
 }
 }
 
@@ -9274,12 +9146,12 @@ body[data-yh-page="federation"] :is(
 
   padding: 7px 10px;
 
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
 
-  background: rgba(15, 23, 42, 0.50);
+  background: var(--yhu-web-surface);
 
-  color: rgba(241, 245, 249, 0.90);
+  color: var(--yhu-web-muted);
 
   font-size: 0.74rem;
   font-weight: 800;
@@ -9311,14 +9183,14 @@ body[data-yh-page="federation"] :is(
 
   padding: 7px 10px;
 
-  border: 1px solid rgba(211, 178, 112, 0.24);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
 
-  background: rgba(47, 32, 9, 0.24);
+  background: color-mix(in srgb, var(--yhu-web-warning) 12%, var(--yhu-web-surface));
 
-  color: #f2d89c;
+  color: var(--yhu-web-warning);
 
-  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-family: var(--yhu-web-body-font);
   font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.07em;
@@ -9351,15 +9223,15 @@ body[data-yh-page="federation"] :is(
 ) {
   min-height: 48px;
 
-  border: 1px solid rgba(103, 232, 249, 0.18);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 16px;
 
-  background: rgba(2, 8, 23, 0.58);
+  background: var(--yhu-web-canvas);
 
-  color: #ffffff;
+  color: var(--yhu-web-text);
 
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    none;
 
   clip-path: none;
   -webkit-clip-path: none;
@@ -9379,11 +9251,10 @@ body[data-yh-page="federation"] :is(
   .federation-match-select,
   .fed-referral-link-input
 ):focus {
-  border-color: rgba(103, 232, 249, 0.54);
+  border-color: var(--yhu-web-edge);
 
   box-shadow:
-    0 0 0 3px rgba(56, 189, 248, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    none;
 }
 }
 
@@ -9439,12 +9310,12 @@ body[data-yh-page="federation"] :is(
   .fed-btn-primary,
   .badge-btn
 ) {
-  border: 1px solid rgba(96, 165, 250, 0.42);
+  border: 1px solid transparent;
 
   background:
-    linear-gradient(135deg, rgba(37, 99, 235, 0.96), rgba(14, 165, 233, 0.82));
+    linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
 
-  color: #ffffff;
+  color: var(--yhu-web-text);
 }
 
 body[data-yh-page="federation"] :is(
@@ -9455,11 +9326,11 @@ body[data-yh-page="federation"] :is(
   #referrals,
   #status
 ) .fed-btn-secondary {
-  border: 1px solid rgba(103, 232, 249, 0.22);
+  border: 1px solid var(--yhu-web-edge);
 
-  background: rgba(15, 23, 42, 0.50);
+  background: var(--yhu-web-surface);
 
-  color: rgba(226, 232, 240, 0.90);
+  color: var(--yhu-web-muted);
 }
 }
 
@@ -9702,3 +9573,20 @@ body[data-yh-page="federation"] :is(
 
 /* END PHASE 3E-FE-3 — COUNCIL, GOVERNANCE, DIPLOMACY, REGIONS */
 
+
+/* Federation form controls use the same appearance in every workspace. */
+.yh-fed-field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: 9px;
+  color: var(--yhu-web-text);
+  background: var(--yhu-web-canvas);
+  font: inherit;
+}
+.yh-fed-field::placeholder { color: var(--yhu-web-muted); opacity: 1; }
+.yh-fed-field:focus-visible { outline: 2px solid var(--yhu-web-text); outline-offset: 2px; }
+textarea.yh-fed-field { resize: vertical; }

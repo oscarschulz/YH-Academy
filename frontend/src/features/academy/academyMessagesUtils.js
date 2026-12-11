@@ -23,12 +23,7 @@ export function stored(key = '') {
   }
 }
 
-export function authToken() {
-  return (
-    stored('yh_token') ||
-    stored('token')
-  )
-}
+export { getStoredAuthToken as authToken } from '../../services/api/apiClient'
 
 export function viewerId() {
   return clean(

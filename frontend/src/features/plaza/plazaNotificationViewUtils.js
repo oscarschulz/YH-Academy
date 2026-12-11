@@ -17,9 +17,7 @@ export function roleLabel(
   )
 }
 
-export function formatDate(
-  value = '',
-) {
+export function formatDate(value = '', locale) {
   const date =
     new Date(value)
 
@@ -31,7 +29,7 @@ export function formatDate(
     return ''
   }
 
-  return date.toLocaleString()
+  return date.toLocaleString(locale)
 }
 
 export function relatedLabel(

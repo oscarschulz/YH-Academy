@@ -1,13 +1,17 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
 import {
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import './FederationConnectWorkspace.css'
-import { getFederationStrategicReadinessState } from './FederationAccessWorkspace'
+import { getFederationStrategicReadinessState } from './federationReadiness'
 
 const EMPTY_FORM = {
   leadId: '',
@@ -474,6 +478,10 @@ export default function FederationConnectWorkspace({
   onToast,
   onWorkspaceOpen,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
   const formRef =
     useRef(null)
 
@@ -570,11 +578,7 @@ export default function FederationConnectWorkspace({
 
           const approved =
             meResult?.canEnterFederation ===
-              true ||
-            clean(
-              meResult?.applicationStatus,
-            ).toLowerCase() ===
-              'approved'
+              true
 
           if (!approved) {
             setOpportunities([])
@@ -622,15 +626,14 @@ export default function FederationConnectWorkspace({
               ),
             )
           } else {
-            setOpportunities([])
-
             const message =
-              opportunityResult
-                .reason
-                ?.message ||
+              opportunityResult.reason?.message ||
               'Could not load Federation Connect opportunities.'
 
-            setError(message)
+            setError(
+              'Some Federation Connect sections are unavailable: ' +
+              message
+            )
           }
 
           if (
@@ -647,7 +650,13 @@ export default function FederationConnectWorkspace({
               ),
             )
           } else {
-            setRequests([])
+            const message =
+              requestResult.reason?.message ||
+              'Could not load Federation requests.'
+
+            setError(current =>
+              [current, message].filter(Boolean).join(' ')
+            )
           }
         } catch (
           loadError
@@ -671,7 +680,7 @@ export default function FederationConnectWorkspace({
     )
 
   useEffect(() => {
-    void loadConnect(refreshVersion > 0)
+    startTransition(() => { void loadConnect(refreshVersion > 0) })
   }, [loadConnect, refreshVersion])
 
   const currentIdentityKeys =
@@ -1107,37 +1116,30 @@ export default function FederationConnectWorkspace({
 
   const approved =
     me?.canEnterFederation ===
-      true ||
-    clean(
-      me?.applicationStatus,
-    ).toLowerCase() ===
-      'approved'
+      true
 
   const readiness = getFederationStrategicReadinessState()
   const readinessPanel = (
-    <section className="yh-federation-connect-requests-section" aria-label="Strategic Readiness">
-      <h2>Strategic Readiness</h2>
+    <section className="yh-federation-connect-requests-section" aria-label={memberUiCopy("Strategic Readiness")}>
+      <h2><YHUText value={"Strategic Readiness"} /></h2>
       <div className="yh-federation-connect-summary">
         <article>
-          <small>Candidacy</small>
-          <strong>{readiness.score > 0 ? readiness.score + ' · ' + readiness.label : readiness.label}</strong>
+          <small>{memberUiCopy("Candidacy")}</small>
+          <strong>{readiness.score > 0 ? <><bdi>{readiness.score}</bdi> · </> : null}{memberUiCopy(readiness.label)}</strong>
         </article>
         <article>
-          <small>Connect</small>
-          <strong>{readiness.connectLabel}</strong>
+          <small><YHUText value={"Connect"} /></small>
+          <strong>{memberUiCopy(readiness.connectLabel)}</strong>
         </article>
       </div>
-      <p>{readiness.copy}</p>
+      <p>{readiness.copyIsCustom ? readiness.copy : memberUiCopy(readiness.copy)}</p>
     </section>
   )
 
   if (loading) {
     return (
-      <section className="yh-dashboard-react-workspace yh-federation-connect-react-workspace">
-        <div className="yh-federation-connect-state">
-          Loading Federation
-          Connect...
-        </div>
+      <section className="yh-dashboard-react-workspace yh-federation-connect-react-workspace yhu-fed-workspace-loading">
+        <UniverseLoading title="Loading Federation Connect..." embedded />
       </section>
     )
   }
@@ -1150,10 +1152,7 @@ export default function FederationConnectWorkspace({
             Federation Connect
           </span>
 
-          <h1>
-            Federation approval
-            required
-          </h1>
+          <h1><YHUText value={"Federation approval required"} /></h1>
 
           <p>
             Connect opportunities
@@ -1181,9 +1180,7 @@ export default function FederationConnectWorkspace({
                 Federation / Connect
               </span>
 
-              <h1>
-                Strategic Connect
-              </h1>
+              <h1><YHUText value={"Strategic Connect"} /></h1>
 
               <p>
                 Review
@@ -1225,8 +1222,8 @@ export default function FederationConnectWorkspace({
                 }
               >
                 {refreshing
-                  ? 'Refreshing...'
-                  : 'Refresh'}
+                  ? yhuReviewedCopy("Refreshing...")
+                  : yhuReviewedCopy("Refresh")}
               </button>
             </div>
           </header>
@@ -1246,9 +1243,7 @@ export default function FederationConnectWorkspace({
             </article>
 
             <article>
-              <small>
-                My Requests
-              </small>
+              <small><YHUText value={"My Requests"} /></small>
 
               <strong>
                 {
@@ -1277,12 +1272,10 @@ export default function FederationConnectWorkspace({
           {readinessPanel}
           <section className="yh-federation-connect-filter-bar">
             <label>
-              <span>
-                Search
-              </span>
+              <span><YHUText value={"Search"} /></span>
 
               <input
-                className="input-field"
+                className="yh-fed-field"
                 value={search}
                 placeholder="Role, category, city, country..."
                 onChange={(
@@ -1302,7 +1295,7 @@ export default function FederationConnectWorkspace({
               </span>
 
               <select
-                className="input-field"
+                className="yh-fed-field"
                 value={
                   valueFilter
                 }
@@ -1346,12 +1339,10 @@ export default function FederationConnectWorkspace({
             </label>
 
             <label>
-              <span>
-                Country
-              </span>
+              <span><YHUText value={"Country"} /></span>
 
               <select
-                className="input-field"
+                className="yh-fed-field"
                 value={
                   countryFilter
                 }
@@ -1396,10 +1387,7 @@ export default function FederationConnectWorkspace({
             !filteredOpportunities.length && (
               <div className="yh-federation-connect-state">
                 <strong>
-                  No
-                  Federation-ready
-                  leads match this
-                  view.
+                  <YHUText value={"No Federation-ready leads match this view."} />
                 </strong>
 
                 <span>
@@ -1436,9 +1424,7 @@ export default function FederationConnectWorkspace({
                         <span className="yh-federation-connect-kicker">
                           {enumLabel(
                             opportunity.sourceDivision,
-                          )}{' '}
-                          Source
-                        </span>
+                          )}{' '}<YHUText value={"Source"} /></span>
 
                         <h3>
                           {
@@ -1532,7 +1518,7 @@ export default function FederationConnectWorkspace({
                       >
                         {own
                           ? 'Your Lead'
-                          : 'Request Connection'}
+                          : yhuReviewedCopy("Request Connection")}
                       </button>
                     </div>
                   </article>
@@ -1568,7 +1554,7 @@ export default function FederationConnectWorkspace({
                       ? 'Choose a lead, explain the business reason, and admin will review the safest introduction route.'
                       : readiness.connectReady
                         ? 'Fill the request fields below. Admin will match your request against the Federation-ready lead database.'
-                        : 'Connect readiness: ' + readiness.connectLabel + '. ' + readiness.copy}
+                        : <>{memberUiCopy("Connect readiness")}: {memberUiCopy(readiness.connectLabel)}. {readiness.copyIsCustom ? readiness.copy : memberUiCopy(readiness.copy)}</>}
                   </p>
                 </div>
 
@@ -1593,7 +1579,7 @@ export default function FederationConnectWorkspace({
                   </span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.requestedTier
                     }
@@ -1632,7 +1618,7 @@ export default function FederationConnectWorkspace({
                   </span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.companyName
                     }
@@ -1655,11 +1641,11 @@ export default function FederationConnectWorkspace({
                   </span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.companyWebsite
                     }
-                    placeholder="Optional"
+                    placeholder={memberUiCopy("Optional")}
                     onChange={(
                       event,
                     ) =>
@@ -1678,7 +1664,7 @@ export default function FederationConnectWorkspace({
                   </span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.contactName
                     }
@@ -1696,12 +1682,10 @@ export default function FederationConnectWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    Contact Role
-                  </span>
+                  <span><YHUText value={"Contact Role"} /></span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     required
                     value={
                       form.contactRole
@@ -1720,12 +1704,10 @@ export default function FederationConnectWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    Contact Type
-                  </span>
+                  <span><YHUText value={"Contact Type"} /></span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     required
                     value={
                       form.contactType
@@ -1789,12 +1771,10 @@ export default function FederationConnectWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    City
-                  </span>
+                  <span><YHUText value={"City"} /></span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.city
                     }
@@ -1812,12 +1792,10 @@ export default function FederationConnectWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    Country
-                  </span>
+                  <span><YHUText value={"Country"} /></span>
 
                   <input
-                    className="input-field"
+                    className="yh-fed-field"
                     required
                     value={
                       form.country
@@ -1842,7 +1820,7 @@ export default function FederationConnectWorkspace({
                   </span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.sourceMethod
                     }
@@ -1896,7 +1874,7 @@ export default function FederationConnectWorkspace({
                   </span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.channel
                     }
@@ -1943,7 +1921,7 @@ export default function FederationConnectWorkspace({
                   </span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.pipelineStage
                     }
@@ -1997,7 +1975,7 @@ export default function FederationConnectWorkspace({
                   </span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.priority
                     }
@@ -2036,7 +2014,7 @@ export default function FederationConnectWorkspace({
                   </span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.budgetRange
                     }
@@ -2073,12 +2051,10 @@ export default function FederationConnectWorkspace({
                 </label>
 
                 <label>
-                  <span>
-                    Urgency
-                  </span>
+                  <span><YHUText value={"Urgency"} /></span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.urgency
                     }
@@ -2117,7 +2093,7 @@ export default function FederationConnectWorkspace({
                   </span>
 
                   <select
-                    className="input-field"
+                    className="yh-fed-field"
                     value={
                       form.preferredIntroType
                     }
@@ -2159,7 +2135,7 @@ export default function FederationConnectWorkspace({
                   </span>
 
                   <textarea
-                    className="input-field"
+                    className="yh-fed-field"
                     required
                     rows="4"
                     maxLength={1200}
@@ -2187,7 +2163,7 @@ export default function FederationConnectWorkspace({
                   </span>
 
                   <textarea
-                    className="input-field"
+                    className="yh-fed-field"
                     rows="3"
                     maxLength={1200}
                     value={
@@ -2212,7 +2188,7 @@ export default function FederationConnectWorkspace({
                   </span>
 
                   <textarea
-                    className="input-field"
+                    className="yh-fed-field"
                     rows="3"
                     maxLength={1200}
                     value={
@@ -2249,7 +2225,7 @@ export default function FederationConnectWorkspace({
                   }
                 >
                   {submitting
-                    ? 'Submitting...'
+                    ? yhuReviewedCopy("Submitting...")
                     : readiness.connectReady
                       ? 'Submit Strategic Contact Request'
                       : 'Submit Contact Request'}
@@ -2261,9 +2237,7 @@ export default function FederationConnectWorkspace({
           <section className="yh-federation-connect-requests-section">
             <div className="yh-federation-connect-section-head">
               <div>
-                <span className="yh-federation-connect-kicker">
-                  My Requests
-                </span>
+                <span className="yh-federation-connect-kicker"><YHUText value={"My Requests"} /></span>
 
                 <h2>
                   Connection
@@ -2378,8 +2352,7 @@ export default function FederationConnectWorkspace({
                           )}
                         </div>
 
-                        <small>
-                          Submitted{' '}
+                        <small><YHUText value={"Submitted"} />{' '}
                           {formatDate(
                             request.createdAt,
                           )}

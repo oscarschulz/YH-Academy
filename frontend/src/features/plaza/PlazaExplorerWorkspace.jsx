@@ -1,9 +1,13 @@
-import { clean, safeArray, normalizeFeed, normalizeOpportunity, normalizeDirectory, normalizeRegion, formatBudget, normalizePlazaReputation, plazaReputationRank, resolvePlazaExplorerHomeZone } from './plazaExplorerUtils.js'
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
+import { clean, normalizeFeed, normalizeOpportunity, normalizeDirectory, normalizeRegion, formatBudget, normalizePlazaReputation, plazaReputationRank, resolvePlazaExplorerHomeZone } from './plazaExplorerUtils.js'
 import {
   useCallback,
   useEffect,
   useMemo,
   useState,
+  startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import PlazaFeedWorkspace from './PlazaFeedWorkspace.jsx'
@@ -12,6 +16,8 @@ export default function PlazaExplorerWorkspace({
   onToast,
   onWorkspaceOpen,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const [
     feed,
     setFeed,
@@ -79,101 +85,78 @@ export default function PlazaExplorerWorkspace({
         setError('')
 
         try {
-          const [
-            feedResult,
-            opportunitiesResult,
-            directoryResult,
-            regionsResult,
-            reputationResult,
-          ] =
-            await Promise.all([
-              apiFetch(
-                '/api/plaza/feed?limit=60',
-                {
-                  method: 'GET',
-                  cache:
-                    'no-store',
-                },
-              ),
+          const sources = [
+            ['feed', '/api/plaza/feed?limit=60', 'feed'],
+            ['opportunities', '/api/plaza/opportunities?limit=80', 'opportunities'],
+            ['directory', '/api/plaza/directory?limit=80', 'directory'],
+            ['regions', '/api/plaza/regions?limit=80', 'regions'],
+            ['reputation', '/api/plaza/reputation?limit=50', null],
+          ]
 
-              apiFetch(
-                '/api/plaza/opportunities?limit=80',
-                {
-                  method: 'GET',
-                  cache:
-                    'no-store',
-                },
-              ),
-
-              apiFetch(
-                '/api/plaza/directory?limit=80',
-                {
-                  method: 'GET',
-                  cache:
-                    'no-store',
-                },
-              ),
-
-              apiFetch(
-                '/api/plaza/regions?limit=80',
-                {
-                  method: 'GET',
-                  cache:
-                    'no-store',
-                },
-              ),
-
-              apiFetch(
-                '/api/plaza/reputation?limit=50',
-                {
-                  method: 'GET',
-                  cache:
-                    'no-store',
-                },
-              ),
-            ])
-
-          setFeed(
-            safeArray(
-              feedResult?.feed,
-            ).map(
-              normalizeFeed,
-            ),
+          const results = await Promise.allSettled(
+            sources.map(([, url]) =>
+              apiFetch(url, { method: 'GET', cache: 'no-store' })
+            )
           )
 
-          setOpportunities(
-            safeArray(
-              opportunitiesResult
-                ?.opportunities,
-            ).map(
-              normalizeOpportunity,
-            ),
-          )
+          const problems = []
 
-          setDirectory(
-            safeArray(
-              directoryResult
-                ?.directory,
-            ).map(
-              normalizeDirectory,
-            ),
-          )
+          const valid = index => {
+            const response = results[index]
+            const name = sources[index][0]
 
-          setRegions(
-            safeArray(
-              regionsResult
-                ?.regions,
-            ).map(
-              normalizeRegion,
-            ),
-          )
+            if (response.status !== 'fulfilled') {
+              problems.push(
+                name + ': ' +
+                (response.reason?.message || 'request failed')
+              )
+              return null
+            }
 
+            const payload = response.value
+            const key = sources[index][2]
 
-          setReputation(
-            normalizePlazaReputation(
-              reputationResult || {},
-            ),
-          )
+            if (key && !Array.isArray(payload?.[key])) {
+              problems.push(name + ': unexpected response')
+              return null
+            }
+
+            return payload
+          }
+
+          const feedResult = valid(0)
+          const opportunitiesResult = valid(1)
+          const directoryResult = valid(2)
+          const regionsResult = valid(3)
+          const reputationResult = valid(4)
+
+          if (feedResult) {
+            setFeed(feedResult.feed.map(normalizeFeed))
+          }
+
+          if (opportunitiesResult) {
+            setOpportunities(
+              opportunitiesResult.opportunities.map(normalizeOpportunity)
+            )
+          }
+
+          if (directoryResult) {
+            setDirectory(directoryResult.directory.map(normalizeDirectory))
+          }
+
+          if (regionsResult) {
+            setRegions(regionsResult.regions.map(normalizeRegion))
+          }
+
+          if (reputationResult) {
+            setReputation(normalizePlazaReputation(reputationResult))
+          }
+
+          if (problems.length) {
+            setError(
+              'Plaza Home data unavailable: ' + problems.join(' | ')
+            )
+          }
 
           const workflowResults = await Promise.allSettled([
             apiFetch('/api/plaza/requests?limit=200', {
@@ -194,6 +177,23 @@ export default function PlazaExplorerWorkspace({
               ? result.value[field]
               : null
           })
+
+          const unavailable = workflowResults
+            .map((result, index) =>
+              result.status !== 'fulfilled' || rows[index] === null
+                ? ['requests', 'conversations', 'meetups'][index]
+                : null
+            )
+            .filter(Boolean)
+
+          if (unavailable.length) {
+            setError(current =>
+              [
+                current,
+                'Plaza activity unavailable: ' + unavailable.join(', '),
+              ].filter(Boolean).join(' ')
+            )
+          }
 
           setPlazaWorkflow({
             requests: rows[0]?.length ?? null,
@@ -223,7 +223,7 @@ export default function PlazaExplorerWorkspace({
     )
 
   useEffect(() => {
-    void loadExplorer()
+    startTransition(() => { void loadExplorer() })
   }, [loadExplorer])
 
   const activeOpportunities =
@@ -427,41 +427,27 @@ export default function PlazaExplorerWorkspace({
         <div className="yh-plaza-react-shell">
           <header className="yh-plaza-react-hero">
             <div>
-              <span className="yh-plaza-react-kicker">
-                Plazas / Open World
-              </span>
+              <span className="yh-plaza-react-kicker"><YHUText value={"Plazas / Open World"} /></span>
 
-              <h1>
-                Plaza Explorer
-              </h1>
+              <h1><YHUText value={"Plaza Explorer"} /></h1>
 
-              <p>
-                Explore active
-                regions, members,
-                opportunities and
-                current movement
-                across the Plazas.
-              </p>
+              <p><YHUText value={"Explore active regions, members, opportunities and current movement across the Plazas."} /></p>
 
               {/* YHU_PLAZA_ORIGINAL_HOME_SHORTCUTS_PARITY */}
               <div className="yh-plaza-open-world-actions-v1">
                 <button
                   type="button"
-                  className="yh-plaza-btn yh-plaza-btn-primary"
+                  className="yh-plaza-btn yh-plaza-yh-plaza-button--primary"
                   data-plaza-open-world-screen="opportunities"
                   onClick={() => onWorkspaceOpen?.('plazas-opportunities')}
-                >
-                  Browse Opportunities
-                </button>
+                ><YHUText value={"Browse Opportunities"} /></button>
 
                 <button
                   type="button"
-                  className="yh-plaza-btn yh-plaza-btn-secondary"
+                  className="yh-plaza-btn yh-plaza-yh-plaza-button--secondary"
                   data-plaza-open-world-screen="regions"
                   onClick={() => onWorkspaceOpen?.('plazas-regions')}
-                >
-                  Explore Regions
-                </button>
+                ><YHUText value={"Explore Regions"} /></button>
               </div>
             </div>
 
@@ -477,19 +463,17 @@ export default function PlazaExplorerWorkspace({
             >
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 onClick={() =>
                   onWorkspaceOpen?.(
                     'plazas-notifications',
                   )
                 }
-              >
-                Notifications
-              </button>
+              ><YHUText value={"Notifications"} /></button>
 
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 disabled={
                   refreshing
                 }
@@ -500,17 +484,14 @@ export default function PlazaExplorerWorkspace({
                 }
               >
                 {refreshing
-                  ? 'Refreshing...'
-                  : 'Refresh'}
+                  ? yhuReviewedCopy("Refreshing...")
+                  : yhuReviewedCopy("Refresh")}
               </button>
             </div>
           </header>
 
           {loading && (
-            <div className="yh-plaza-react-state">
-              Loading Plaza
-              Explorer...
-            </div>
+            <UniverseLoading title="Loading Plaza Explorer..." inline />
           )}
 
           {error &&
@@ -520,12 +501,11 @@ export default function PlazaExplorerWorkspace({
               </div>
             )}
 
-          {!loading &&
-            !error && (
+          {!loading && (
               <>
                 <section className="yh-plaza-react-metrics">
                   <article>
-                    <small>Home Zone</small>
+                    <small><YHUText value={"Home Zone"} /></small>
                     <strong>{homeZone.label}</strong>
                     <span>
                       {homeZone.established
@@ -534,67 +514,47 @@ export default function PlazaExplorerWorkspace({
                             homeZone.country
                           ].filter(Boolean).join(', ') ||
                           'Assigned Plaza region'
-                        : 'No matching home region established'}
+                        : yhuReviewedCopy("No matching home region established")}
                     </span>
                   </article>
                   <article>
-                    <small>
-                      Regional Zones
-                    </small>
+                    <small><YHUText value={"Regional Zones"} /></small>
 
                     <strong>
                       {regions.length.toLocaleString()}
                     </strong>
 
-                    <span>
-                      Visible Plaza
-                      regions
-                    </span>
+                    <span><YHUText value={"Visible Plaza regions"} /></span>
                   </article>
 
                   <article>
-                    <small>
-                      Opportunity Quests
-                    </small>
+                    <small><YHUText value={"Opportunity Quests"} /></small>
 
                     <strong>
                       {activeOpportunities.length.toLocaleString()}
                     </strong>
 
-                    <span>
-                      Currently
-                      actionable
-                    </span>
+                    <span><YHUText value={"Currently actionable"} /></span>
                   </article>
 
                   <article>
-                    <small>
-                      Visible Members
-                    </small>
+                    <small><YHUText value={"Visible Members"} /></small>
 
                     <strong>
                       {directory.length.toLocaleString()}
                     </strong>
 
-                    <span>
-                      Current directory
-                      signal
-                    </span>
+                    <span><YHUText value={"Current directory signal"} /></span>
                   </article>
 
                   <article>
-                    <small>
-                      World Signals
-                    </small>
+                    <small><YHUText value={"World Signals"} /></small>
 
                     <strong>
                       {feed.length.toLocaleString()}
                     </strong>
 
-                    <span>
-                      Current feed
-                      movement
-                    </span>
+                    <span><YHUText value={"Current feed movement"} /></span>
                   </article>
                 </section>
 
@@ -603,9 +563,7 @@ export default function PlazaExplorerWorkspace({
                 <section className="yh-plaza-react-section">
                   <div className="yh-plaza-react-section-head">
                     <div>
-                      <span className="yh-plaza-react-kicker">
-                        Explorer Reputation
-                      </span>
+                      <span className="yh-plaza-react-kicker"><YHUText value={"Explorer Reputation"} /></span>
 
                       <h2>
                         {reputationRank.label}
@@ -615,51 +573,37 @@ export default function PlazaExplorerWorkspace({
 
                   <div className="yh-plaza-react-metrics">
                     <article>
-                      <small>
-                        Total Reputation
-                      </small>
+                      <small><YHUText value={"Total Reputation"} /></small>
 
                       <strong>
                         {reputation.totalReputation.toLocaleString()}
                       </strong>
 
-                      <span>
-                        Verified Plaza reputation
-                      </span>
+                      <span><YHUText value={"Verified Plaza reputation"} /></span>
                     </article>
 
                     <article>
-                      <small>
-                        This Week
-                      </small>
+                      <small><YHUText value={"This Week"} /></small>
 
                       <strong>
                         {reputation.weeklyReputation.toLocaleString()}
                       </strong>
 
-                      <span>
-                        Weekly reputation earned
-                      </span>
+                      <span><YHUText value={"Weekly reputation earned"} /></span>
                     </article>
 
                     <article>
-                      <small>
-                        Verified Events
-                      </small>
+                      <small><YHUText value={"Verified Events"} /></small>
 
                       <strong>
                         {reputation.eventCount.toLocaleString()}
                       </strong>
 
-                      <span>
-                        Reputation ledger events
-                      </span>
+                      <span><YHUText value={"Reputation ledger events"} /></span>
                     </article>
 
                     <article>
-                      <small>
-                        Next Rank
-                      </small>
+                      <small><YHUText value={"Next Rank"} /></small>
 
                       <strong>
                         {reputationRank.nextLabel}
@@ -686,9 +630,7 @@ export default function PlazaExplorerWorkspace({
                         World Map
                       </span>
 
-                      <h2>
-                        Regional Zones
-                      </h2>
+                      <h2><YHUText value={"Regional Zones"} /></h2>
                     </div>
                   </div>
 
@@ -713,10 +655,10 @@ export default function PlazaExplorerWorkspace({
                           >
                             <small>
                               {zone.state === 'home'
-                                ? 'Home Zone'
+                                ? yhuReviewedCopy("Home Zone")
                                 : zone.state === 'discovered'
                                   ? 'Discovered'
-                                  : 'Available'}
+                                  : yhuReviewedCopy("Available")}
                             </small>
 
                             <strong>
@@ -728,19 +670,14 @@ export default function PlazaExplorerWorkspace({
                               Plazas •{' '}
                               {
                                 zone.countries
-                              }{' '}
-                              Countries
-                            </span>
+                              }{' '}<YHUText value={"Countries"} /></span>
 
                             {zone.members >
                               0 && (
                               <span>
                                 {
                                   zone.members
-                                }{' '}
-                                visible
-                                members
-                              </span>
+                                }{' '}<YHUText value={"visible members"} /></span>
                             )}
                           </button>
                         ),
@@ -790,21 +727,15 @@ export default function PlazaExplorerWorkspace({
                       </>
                     ) : (
                       <div className="yh-plaza-react-state">
-                        No actionable
-                        opportunity quest
-                        is available yet.
+                        <YHUText value={"No actionable opportunity quest is available yet."} />
                       </div>
                     )}
                   </article>
 
                   <article className="yh-plaza-react-panel">
-                    <span className="yh-plaza-react-kicker">
-                      Network
-                    </span>
+                    <span className="yh-plaza-react-kicker"><YHUText value={"Network"} /></span>
 
-                    <h2>
-                      Visible Members
-                    </h2>
+                    <h2><YHUText value={"Visible Members"} /></h2>
 
                     <div className="yh-plaza-react-list">
                       {directory
@@ -854,7 +785,7 @@ export default function PlazaExplorerWorkspace({
                     data-plaza-open-world-screen="opportunities"
                     onClick={() => onWorkspaceOpen?.('plazas-opportunities')}
                   >
-                    <span>Opportunities</span>
+                    <span><YHUText value={"Opportunities"} /></span>
                     <strong>Find Your Next Move</strong>
                     <small>Discover projects, collaborations, services, and active opportunities.</small>
                   </button>
@@ -864,7 +795,7 @@ export default function PlazaExplorerWorkspace({
                     data-plaza-open-world-screen="directory"
                     onClick={() => onWorkspaceOpen?.('plazas-directory')}
                   >
-                    <span>Directory</span>
+                    <span><YHUText value={"Directory"} /></span>
                     <strong>Discover Members</strong>
                     <small>Find builders, connectors, operators, and specialists.</small>
                   </button>
@@ -874,7 +805,7 @@ export default function PlazaExplorerWorkspace({
                     data-plaza-open-world-screen="meetups"
                     onClick={() => onWorkspaceOpen?.('plazas-meetups')}
                   >
-                    <span>Meetups</span>
+                    <span><YHUText value={"Meetups"} /></span>
                     <strong>Connect Locally</strong>
                     <small>Find regional gatherings and Patron-led Plaza sessions.</small>
                   </button>
@@ -884,7 +815,7 @@ export default function PlazaExplorerWorkspace({
                     data-plaza-open-world-screen="messages"
                     onClick={() => onWorkspaceOpen?.('plazas-conversations')}
                   >
-                    <span>Conversations</span>
+                    <span><YHUText value={"Conversations"} /></span>
                     <strong>Continue Discussions</strong>
                     <small>Continue context-based conversations with members and collaborators.</small>
                   </button>
@@ -957,7 +888,7 @@ export default function PlazaExplorerWorkspace({
                           <strong>{label}</strong>
                           <span>
                             {value === null
-                              ? 'Unavailable'
+                              ? yhuReviewedCopy("Unavailable")
                               : value.toLocaleString()}
                           </span>
                         </div>
@@ -968,7 +899,7 @@ export default function PlazaExplorerWorkspace({
                     </p>
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="yh-plaza-button--secondary"
                       onClick={() => onWorkspaceOpen?.('plazas-requests')}
                     >
                       Open Requests
@@ -1003,9 +934,7 @@ export default function PlazaExplorerWorkspace({
                             </small>
 
                             <strong>
-                              {
-                                item.title
-                              }
+                              <YHUText value={item.title} />
                             </strong>
 
                             <p>

@@ -1,3 +1,6 @@
+import { YHUText as YHUStaticCopy, useUiCopy as useYhuAccountLabels } from "./YHUText.jsx"
+import { YHUText } from "./YHUText.jsx"
+import UniverseLoading from './UniverseLoading'
 import {
   useCallback,
   useEffect,
@@ -19,7 +22,6 @@ import PlazaStandaloneShell, { PlazaLoadingBar } from '../features/plaza/PlazaSt
 import '../features/plaza/PlazaAccessGate.css'
 import FederationWorkspace from '../features/federation/FederationWorkspace'
 import FederationStandaloneShell from '../features/federation/FederationStandaloneShell'
-import BusinessChatsWorkspace from '../features/business-chats/BusinessChatsWorkspace'
 import ProfileWorkspace from '../features/profile/ProfileWorkspace'
 import WalletWorkspace from '../features/wallet/WalletWorkspace'
 
@@ -143,59 +145,46 @@ function RouteToast({ toast }) {
 }
 
 function PlazaAccessGate({ access, onBack }) {
+  const yhuAccountUiCopy = useYhuAccountLabels()
+
   const status = String(access?.status || '').trim()
 
   return (
     <main className="yhu-plaza-access-screen">
       <section className="yhu-plaza-access-card">
         <div className="yhu-plaza-access-brand">
-          <img src="/images/newlogojpg.jpg" alt="YH Logo" />
+          <img src="/images/newlogojpg.jpg" alt={yhuAccountUiCopy("YH Logo")} />
           <span>YH Universe</span>
         </div>
 
         <div className="yhu-plaza-access-heading">
-          <span>Plaza Application</span>
-          <h1>The Plaza is application-reviewed.</h1>
+          <span><YHUText value={"Plaza Application"} /></span>
+          <h1><YHUText value={"The Plaza is application-reviewed."} /></h1>
           <p>
-            Any YH member can apply for Plaza access anytime.
-            Your Academy Score, Plaza-ready signal, and profile
-            depth will be shown to admin as review context,
-            but they no longer block the application.
+            <YHUStaticCopy value={"Any YH member can apply for Plaza access anytime.\n            Your Academy Score, Plaza-ready signal, and profile\n            depth will be shown to admin as review context,\n            but they no longer block the application."} />
           </p>
         </div>
 
         {access?.hasApplication && status !== 'rejected' ? (
           <div className="yhu-plaza-access-status" role="status">
             <strong>
-              Your Plaza application is {status || 'under review'}.
+              <YHUStaticCopy value={"Your Plaza application is"} /> {status || yhuAccountUiCopy("under review")}.
             </strong>
             <p>
-              Admin approval is required before you can enter
-              the Plaza universe. You do not need to submit
-              another application right now.
+              <YHUStaticCopy value={"Admin approval is required before you can enter\n              the Plaza universe. You do not need to submit\n              another application right now."} />
             </p>
           </div>
         ) : status === 'rejected' ? (
           <div className="yhu-plaza-access-status" role="status">
-            <strong>
-              Your previous Plaza application was not approved.
-            </strong>
-            <p>
-              You may submit a new application with stronger,
-              clearer information.
-            </p>
+            <strong><YHUText value={"Your previous Plaza application was not approved."} /></strong>
+            <p><YHUText value={"You may submit a new application with stronger, clearer information."} /></p>
           </div>
         ) : null}
 
         <div className="yhu-plaza-access-stop">
-          <strong>Plaza access is locked.</strong>
-          <p>
-            Go back to the Dashboard to apply or check
-            your current application status.
-          </p>
-          <button type="button" onClick={onBack}>
-            Back to Dashboard
-          </button>
+          <strong><YHUText value={"Plaza access is locked."} /></strong>
+          <p><YHUText value={"Go back to the Dashboard to apply or check your current application status."} /></p>
+          <button type="button" onClick={onBack}><YHUText value={"Back to Dashboard"} /></button>
         </div>
       </section>
     </main>
@@ -203,19 +192,7 @@ function PlazaAccessGate({ access, onBack }) {
 }
 
 function AccessChecking() {
-  return (
-    <main
-      aria-live="polite"
-      style={{
-        minHeight: '100dvh',
-        display: 'grid',
-        placeItems: 'center',
-        padding: '24px',
-      }}
-    >
-      <p>Checking access…</p>
-    </main>
-  )
+  return <UniverseLoading title="Checking access" />
 }
 
 
@@ -431,7 +408,10 @@ export default function WorkspaceRoute({
             ? getWorkspaceSection('plaza', plazaSection)
               ? getWorkspacePath('plaza', plazaSection)
               : null
-            : WORKSPACE_KEY_PATHS[workspaceKey]
+            : (WORKSPACE_KEY_PATHS[workspaceKey] ||
+                (getWorkspace(workspaceKey)
+                  ? getDefaultWorkspacePath(workspaceKey)
+                  : null))
 
         if (!target) {
           showToast(
@@ -639,7 +619,7 @@ export default function WorkspaceRoute({
 
     if (workspaceId === 'academy') {
       return (
-        <AcademyStandaloneShell sectionId={sectionId} navigateTo={navigate}>
+        <AcademyStandaloneShell sectionId={sectionId} navigateTo={navigate} onToast={showToast}>
           <AcademyWorkspace
             workspaceKey={
               workspaceKey
@@ -734,25 +714,19 @@ export default function WorkspaceRoute({
 
   /* YHU_PROFILE_DM_ROOM_HANDOFF_PARITY */
   if (workspaceId === 'profile') {
-    const targetMemberId =
-      new URLSearchParams(
-        window.location.search,
-      ).get(
-        'memberId',
-      ) || ''
+    const profileParams = new URLSearchParams(location.search)
+    const targetMemberId = profileParams.get('memberId') || ''
+    const messagesReturnRoomId = profileParams.get('messagesReturnRoomId') || ''
 
     return (
       <>
         <ProfileWorkspace
-          memberId={
-            targetMemberId
-          }
+          memberId={targetMemberId}
+          backLabel={messagesReturnRoomId ? 'Back to Messages' : 'Back'}
           onBack={() => {
-            navigate(
-              targetMemberId
-                ? '/academy/community'
-                : '/dashboard',
-            )
+            navigate(messagesReturnRoomId
+              ? '/messages?messagesRoomId=' + encodeURIComponent(messagesReturnRoomId)
+              : targetMemberId ? '/academy/community' : '/dashboard')
           }}
           onToast={showToast}
           onOpenMessages={(roomId) =>
@@ -794,3 +768,5 @@ export default function WorkspaceRoute({
     />
   )
 }
+
+/* YHU_PHASE1_CANONICAL_20261122 */

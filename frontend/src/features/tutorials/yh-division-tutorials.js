@@ -248,7 +248,7 @@
                 localStorage.getItem('token') ||
                 ''
             ).trim();
-        } catch (_) {
+        } catch {
             return '';
         }
     }
@@ -265,7 +265,7 @@
                     .map((char) => `%${char.charCodeAt(0).toString(16).padStart(2, '0')}`)
                     .join('')
             ));
-        } catch (_) {
+        } catch {
             return {};
         }
     }
@@ -392,7 +392,7 @@
                 state: normalizeState(parsed?.state || parsed?.tutorials || parsed || {}),
                 pending: parsed?.pending && typeof parsed.pending === 'object' ? parsed.pending : {}
             };
-        } catch (_) {
+        } catch {
             return { state: buildEmptyState(), pending: {} };
         }
     }
@@ -407,21 +407,7 @@
                 pending: nextPending,
                 updatedAt: new Date().toISOString()
             }));
-        } catch (_) {}
-    }
-
-    function mergeStateKeepingNewest(serverState = {}, localState = {}) {
-        const server = normalizeState(serverState);
-        const local = normalizeState(localState);
-        const merged = buildEmptyState();
-
-        Object.keys(DIVISION_CONFIG).forEach((division) => {
-            merged[division] = local[division].completedVersion > server[division].completedVersion
-                ? local[division]
-                : server[division];
-        });
-
-        return merged;
+        } catch { /* Optional browser storage unavailable; continue without persistence. */ }
     }
 
     async function tutorialFetch(url, options = {}) {
@@ -488,11 +474,8 @@
             );
             return tutorialStateCache;
         }
+        if (tutorialStatePromise) return tutorialStatePromise;
         if (tutorialStateCache && !force) return tutorialStateCache;
-        if (tutorialStatePromise && !force) return tutorialStatePromise;
-
-        const localRecord = readLocalRecord();
-        tutorialStateCache = normalizeState(localRecord.state);
 
         tutorialStatePromise =
             tutorialFetch(
@@ -926,7 +909,7 @@ function retryPendingCompletions() {
     function isEmbeddedChildPage() {
         try {
             return window.parent && window.parent !== window;
-        } catch (_) {
+        } catch {
             return false;
         }
     }
@@ -952,28 +935,6 @@ function retryPendingCompletions() {
     function getCurrentWorkspace() {
         return String(document.body?.getAttribute('data-yh-unified-workspace') || '').trim().toLowerCase();
     }
-
-function isDashboardParentDivisionOverview(
-    division = ''
-) {
-    if (!isDashboardPage()) {
-        return false;
-    }
-
-    const cleanDivision =
-        normalizeDivision(
-            division
-        );
-
-    const workspace =
-        getCurrentWorkspace();
-
-    if (!cleanDivision || !workspace) {
-        return false;
-    }
-
-    return workspace === cleanDivision;
-}
 
 function currentWorkspaceBelongsToDivision(
     division = ''
@@ -1158,7 +1119,7 @@ function currentWorkspaceBelongsToDivision(
                     type: PARENT_MESSAGE_TYPE,
                     division: cleanDivision
                 }, window.location.origin);
-            } catch (_) {}
+            } catch { /* Preserve existing non-throwing fallback behavior. */ }
         };
 
         send();
@@ -1166,50 +1127,6 @@ function currentWorkspaceBelongsToDivision(
         window.setTimeout(send, 800);
         return true;
     }
-
-function routeDashboardParentToDefault(
-    division = ''
-) {
-    if (!isDashboardPage()) {
-        return false;
-    }
-
-    const cleanDivision =
-        normalizeDivision(
-            division
-        );
-
-    if (!cleanDivision) {
-        return false;
-    }
-
-    const workspace =
-        getCurrentWorkspace();
-
-    /*
-     * Parent division overviews are final navigation
-     * destinations by themselves.
-     *
-     * NEVER automatically promote:
-     *
-     * academy    -> academy-roadmap
-     * plazas     -> plazas-explorer
-     * federation -> federation-command
-     *
-     * A child workspace may only open from an
-     * explicit user action.
-     */
-    if (workspace === cleanDivision) {
-        document.body?.setAttribute(
-            'data-yh-parent-division-overview-held',
-            cleanDivision
-        );
-
-        return false;
-    }
-
-    return false;
-}
 
     const plazaDismissedScopes = new Set();
 
@@ -1473,7 +1390,7 @@ function routeDashboardParentToDefault(
                     returnFocus.focus({
                         preventScroll: true
                     });
-                } catch (_) {
+                } catch {
                     returnFocus.focus();
                 }
             });
@@ -1651,7 +1568,7 @@ function academyGuideDone(name) {
   const key = academyGuideStorageKey(name);
   if (!key) return true;
   try { return localStorage.getItem(key) === 'completed'; }
-  catch (_) { return false; }
+  catch { return false; }
 }
 
 function closeAcademyGuide(completed) {
@@ -1660,7 +1577,7 @@ function closeAcademyGuide(completed) {
     const key = academyGuideStorageKey(academyGuideName);
     if (key) {
       try { localStorage.setItem(key, 'completed'); }
-      catch (_) {}
+      catch { /* Optional browser storage unavailable; continue without persistence. */ }
     }
   }
   if (academyGuideDialog?.open) academyGuideDialog.close();
@@ -2119,7 +2036,7 @@ function scheduleCurrentEntry(
             const scope = getAccountScope();
             if (!scope || scope === 'current-user') return '';
             return ACADEMY_MISSION_ELIGIBILITY_PREFIX + ':' + scope;
-        } catch (_) {
+        } catch {
             return '';
         }
     }
@@ -2131,7 +2048,7 @@ function scheduleCurrentEntry(
         try {
             localStorage.setItem(key, 'eligible');
             return true;
-        } catch (_) {
+        } catch {
             return false;
         }
     }
@@ -2142,7 +2059,7 @@ function scheduleCurrentEntry(
 
         try {
             return localStorage.getItem(key) === 'eligible';
-        } catch (_) {
+        } catch {
             return false;
         }
     }

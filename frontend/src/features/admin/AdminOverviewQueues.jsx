@@ -1,3 +1,4 @@
+import { YHUText } from "../../app/YHUText.jsx"
 import { ApplicationSubmittedAt, Badge, Gate } from './AdminApplicationsView'
 
 const list = value => Array.isArray(value) ? value : []
@@ -242,11 +243,11 @@ export function AdminNewestApplications({
                 <td data-label="Goal / Background">
                   <div className="app-preview">
                     <div className="app-preview-line">
-                      <span>Goal</span>
+                      <span><YHUText value={"Goal"} /></span>
                       <p>{app.goal || 'No goal submitted.'}</p>
                     </div>
                     <div className="app-preview-line">
-                      <span>Background</span>
+                      <span><YHUText value={"Background"} /></span>
                       <p>
                         {app.background ||
                           'No background submitted.'}
@@ -279,9 +280,7 @@ export function AdminNewestApplications({
                     onClick={() =>
                       onOpenApplication(String(app.id))
                     }
-                  >
-                    View Form
-                  </button>
+                  ><YHUText value={"View Form"} /></button>
                 </td>
               </tr>
             )) : (

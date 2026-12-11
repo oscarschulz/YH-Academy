@@ -49,7 +49,7 @@ export function updatePlazaUiState(
       PLAZA_UI_STATE_KEY,
       JSON.stringify(next),
     )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
   return next
 }

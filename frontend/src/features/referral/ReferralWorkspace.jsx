@@ -1,5 +1,9 @@
-import { REFERRAL_CACHE_KEY, readCache, writeCache, formatMoney, formatDate, getDisplayName, getStatusLabel, getStatusTone } from './referralUtils.js'
-import {
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText } from "../../app/YHUText.jsx"
+import '../../app/MemberWorkspaces.css'
+import UniverseLoading from '../../app/UniverseLoading'
+import { readCache, writeCache, formatMoney, formatDate, getDisplayName, getStatusLabel, getStatusTone } from './referralUtils.js'
+import { startTransition,
   useCallback,
   useEffect,
   useState,
@@ -9,6 +13,8 @@ import { apiFetch } from '../../services/api/apiClient'
 export default function ReferralWorkspace({
   onToast,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const [snapshot, setSnapshot] =
     useState(
       () =>
@@ -81,9 +87,9 @@ export default function ReferralWorkspace({
     )
 
   useEffect(() => {
-    refresh({
-      silent: true,
-    }).catch(() => {})
+    startTransition(() => {
+      refresh({ silent: true }).catch(() => {})
+    })
   }, [refresh])
 
   const referral =
@@ -196,13 +202,9 @@ export default function ReferralWorkspace({
           aria-label="Universe referral program"
         >
           <div className="yh-universe-referral-main">
-            <div className="yh-universe-referral-kicker yh-academy-parent-kicker">
-              Universe Referral Program
-            </div>
+            <div className="yh-universe-referral-kicker yh-academy-parent-kicker"><YHUText value={"Universe Referral Program"} /></div>
 
-            <h3 className="yh-universe-referral-title yh-academy-parent-title">
-              Invite members. Earn from their purchases.
-            </h3>
+            <h3 className="yh-universe-referral-title yh-academy-parent-title"><YHUText value={"Invite members. Earn from their purchases."} /></h3>
 
             <p className="yh-universe-referral-copy yh-academy-parent-muted">
               Share your Universe link. When someone you invited makes a purchase or payment, you earn 2.81% commission from that payment inside the wallet system.
@@ -214,15 +216,14 @@ export default function ReferralWorkspace({
                 id="yh-universe-referral-link"
                 className="yh-universe-referral-link"
                 value={
-                  referralLink ||
-                  'Loading referral link...'
+                  referralLink || (loading ? "Loading referral link…" : "Referral link unavailable")
                 }
                 readOnly
               />
 
               <button
                 type="button"
-                className={`btn-secondary yh-universe-referral-copy-btn ${
+                className={`yhu-member-secondary yh-universe-referral-copy-btn ${
                   copyState ===
                   'copied'
                     ? 'is-copied'
@@ -258,9 +259,7 @@ export default function ReferralWorkspace({
 
           <div className="yh-universe-referral-stats">
             <article className="yh-academy-parent-stat tw-rounded-2xl">
-              <span>
-                Referral Code
-              </span>
+              <span><YHUText value={"Referral Code"} /></span>
 
               <strong>
                 {String(
@@ -272,9 +271,7 @@ export default function ReferralWorkspace({
             </article>
 
             <article className="yh-academy-parent-stat tw-rounded-2xl">
-              <span>
-                Total Invited
-              </span>
+              <span><YHUText value={"Total Invited"} /></span>
 
               <strong>
                 {Number(
@@ -285,9 +282,7 @@ export default function ReferralWorkspace({
             </article>
 
             <article className="yh-academy-parent-stat tw-rounded-2xl">
-              <span>
-                Paying Referrals
-              </span>
+              <span><YHUText value={"Paying Referrals"} /></span>
 
               <strong>
                 {Number(
@@ -299,9 +294,7 @@ export default function ReferralWorkspace({
             </article>
 
             <article className="yh-academy-parent-stat tw-rounded-2xl">
-              <span>
-                Total Earned
-              </span>
+              <span><YHUText value={"Total Earned"} /></span>
 
               <strong>
                 {formatMoney(
@@ -320,18 +313,14 @@ export default function ReferralWorkspace({
           <div className="yh-universe-referral-recent">
             <div className="yh-universe-referral-recent-head">
               <div>
-                <div className="yh-universe-referral-kicker yh-academy-parent-kicker">
-                  Recent Referrals
-                </div>
+                <div className="yh-universe-referral-kicker yh-academy-parent-kicker"><YHUText value={"Recent Referrals"} /></div>
 
-                <h4 className="yh-universe-referral-recent-title">
-                  Referral commission activity
-                </h4>
+                <h4 className="yh-universe-referral-recent-title"><YHUText value={"Referral commission activity"} /></h4>
               </div>
 
               <button
                 type="button"
-                className="btn-secondary yh-universe-referral-refresh-btn"
+                className="yhu-member-secondary yh-universe-referral-refresh-btn"
                 disabled={
                   loading
                 }
@@ -343,21 +332,17 @@ export default function ReferralWorkspace({
                 }
               >
                 {loading
-                  ? 'Refreshing...'
-                  : 'Refresh'}
+                  ? yhuReviewedCopy("Refreshing...")
+                  : yhuReviewedCopy("Refresh")}
               </button>
             </div>
 
             <div className="yh-universe-referral-list">
               {loading &&
               !referrals.length ? (
-                <div className="yh-universe-referral-empty">
-                  Loading recent referrals...
-                </div>
+                <UniverseLoading title="Loading recent referrals…" inline />
               ) : !referrals.length ? (
-                <div className="yh-universe-referral-empty">
-                  No referrals yet. Copy your link and invite your first member into YH Universe.
-                </div>
+                <div className="yh-universe-referral-empty"><YHUText value={"No referrals yet. Copy your link and invite your first member into YH Universe."} /></div>
               ) : (
                 referrals
                   .slice(
@@ -493,9 +478,7 @@ export default function ReferralWorkspace({
                                 <span>
                                   {
                                     commissionCount
-                                  }{' '}
-                                  payment
-                                  {commissionCount ===
+                                  }{' '}<YHUText value={"payment"} />{commissionCount ===
                                   1
                                     ? ''
                                     : 's'}

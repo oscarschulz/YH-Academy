@@ -64,7 +64,7 @@ export function writeCache(snapshot) {
       key,
       JSON.stringify(snapshot)
     )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 }
 
 export function formatMoney(

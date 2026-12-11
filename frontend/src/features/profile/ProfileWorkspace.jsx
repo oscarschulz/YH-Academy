@@ -1,19 +1,27 @@
-import { uploadProfileAsset } from './profileApi.js'
+import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
+import { clearOwnProfileRequests, readOwnProfile, uploadProfileAsset } from './profileApi.js'
 import { rememberMessageProfile, updateMessagesInbox, normalizeRoom, messagesOwner } from '../messages/messagesUtils.js'
-import { clean, first, firstArray, splitList, getStoredToken, normalizeProfile } from './profileUtils.js'
-import {
+import { clean, splitList, normalizeProfile } from './profileUtils.js'
+import { startTransition,
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
 } from 'react'
-import { apiFetch } from '../../services/api/apiClient'
+import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
 import { useNavigate } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import './ProfileWorkspace.css'
 
 
 function YHUProfileMediaCropper({ file, kind, onApply, onCancel, onToast }) {
+  const memberUiCopy = useUiCopy()
+
   const frameRef = useRef(null)
   const imageRef = useRef(null)
   const pointers = useRef(new Map())
@@ -27,15 +35,16 @@ function YHUProfileMediaCropper({ file, kind, onApply, onCancel, onToast }) {
 
   const maximum = kind === 'cover' ? 3.5 : 4
 
+  const reportImageLoadError = useEffectEvent(
+    message => onToast?.(message, 'error')
+  )
+
   useEffect(() => {
     const url = URL.createObjectURL(file)
     const image = new Image()
     let active = true
 
     imageRef.current = null
-    setNatural({ w: 0, h: 0 })
-    setZoom(1.2)
-    setOffset({ x: 0, y: 0 })
     pointers.current.clear()
     gesture.current = null
 
@@ -50,7 +59,7 @@ function YHUProfileMediaCropper({ file, kind, onApply, onCancel, onToast }) {
 
     image.onerror = () => {
       if (active) {
-        onToast?.('Could not load the selected image.', 'error')
+        reportImageLoadError('Could not load the selected image.')
       }
     }
 
@@ -191,7 +200,7 @@ function YHUProfileMediaCropper({ file, kind, onApply, onCancel, onToast }) {
 
 
   /* Single crop geometry for preview and export. */
-  const drawCrop = context => {
+  const drawCrop = useCallback(context => {
     const image = imageRef.current
     if (!image || !natural.w || !natural.h ||
         !frame.w || !frame.h) return
@@ -203,7 +212,16 @@ function YHUProfileMediaCropper({ file, kind, onApply, onCancel, onToast }) {
       imageWidth,
       imageHeight
     )
-  }
+  }, [
+    natural.w,
+    natural.h,
+    frame.w,
+    frame.h,
+    imageWidth,
+    imageHeight,
+    offset.x,
+    offset.y,
+  ])
 
   useEffect(() => {
     const canvas = previewRef.current
@@ -223,7 +241,7 @@ function YHUProfileMediaCropper({ file, kind, onApply, onCancel, onToast }) {
     context.imageSmoothingQuality = 'high'
 
     drawCrop(context)
-  }, [natural, frame, zoom, offset])
+  }, [natural, frame, zoom, offset, drawCrop])
 
   const apply = () => {
     const img = imageRef.current
@@ -267,20 +285,20 @@ function YHUProfileMediaCropper({ file, kind, onApply, onCancel, onToast }) {
 
   return (
     <div className="yhu-p2-crop-overlay"
-      role="dialog" aria-modal="true" aria-label="Crop Image">
+      role="dialog" aria-modal="true" aria-label={memberUiCopy("Crop Image")}>
       <div className="yhu-p2-crop-panel">
         <header>
           <div>
-            <span>Image Cropper</span>
+            <span><YHUText value={"Image Cropper"} /></span>
             <h3>
               {kind === 'cover'
-                ? 'Crop Cover Photo'
-                : 'Crop Profile Picture'}
+                ? <YHUStaticCopy value={"Crop Cover Photo"} />
+                : <YHUStaticCopy value={"Crop Profile Picture"} />}
             </h3>
-            <p>Drag and zoom the image before applying.</p>
+            <p><YHUText value={"Drag and zoom the image before applying."} /></p>
           </div>
 
-          <button type="button" aria-label="Close cropper"
+          <button type="button" aria-label={memberUiCopy("Close cropper")}
             onClick={onCancel}>×</button>
         </header>
 
@@ -306,20 +324,20 @@ function YHUProfileMediaCropper({ file, kind, onApply, onCancel, onToast }) {
             className="yhu-p2-crop-canvas"
             ref={previewRef}
             role="img"
-            aria-label="Crop preview"
+            aria-label={memberUiCopy("Crop preview")}
           />
           <div className="yhu-p2-crop-grid" aria-hidden="true" />
         </div>
 
         <div className="yhu-p2-crop-zoom">
-          <span>Zoom / Size</span>
+          <span><YHUText value={"Zoom / Size"} /></span>
           <output>{Math.round(zoom * 100)}%</output>
           <button type="button" onClick={() => updateZoom(zoom - 0.12)}>
             −
           </button>
           <input
             type="range" min="1" max={maximum} step="0.01"
-            value={zoom} aria-label="Crop zoom"
+            value={zoom} aria-label={memberUiCopy("Crop zoom")}
             onChange={event => updateZoom(event.target.value)}
           />
           <button type="button" onClick={() => updateZoom(zoom + 0.12)}>
@@ -328,16 +346,15 @@ function YHUProfileMediaCropper({ file, kind, onApply, onCancel, onToast }) {
         </div>
 
         <p>
-          Drag the photo to center the visible crop. Pinch on mobile or
-          use the size control on desktop.
+          <YHUStaticCopy value={"Drag the photo to center the visible crop. Pinch on mobile or\n          use the size control on desktop."} />
         </p>
 
         <footer>
           <button type="button" className="yhu-profile-button is-quiet"
-            onClick={onCancel}>Cancel</button>
+            onClick={onCancel}><YHUText value={"Cancel"} /></button>
           <button type="button" className="yhu-profile-button is-primary"
             disabled={!natural.w || !natural.h}
-            onClick={apply}>Apply Crop</button>
+            onClick={apply}><YHUText value={"Apply Crop"} /></button>
         </footer>
       </div>
     </div>
@@ -351,12 +368,18 @@ export default function ProfileWorkspace({
   onToast,
   onOpenMessages,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
   const navigate = useNavigate()
   const isSelf =
     !clean(memberId)
 
   const [profile, setProfile] =
     useState(null)
+
+  const [socialState, setSocialState] = useState('loading')
 
   const [loading, setLoading] =
     useState(true)
@@ -395,28 +418,43 @@ export default function ProfileWorkspace({
   const [removeAvatar, setRemoveAvatar] = useState(false)
   const [removeCover, setRemoveCover] = useState(false)
   const [cropTarget, setCropTarget] = useState(null)
+
+  useEffect(() => {
+    if (!cropTarget && !editing) return undefined
+
+    const onEscape = event => {
+      if (event.key !== 'Escape' || saving) return
+      event.preventDefault()
+      if (cropTarget) setCropTarget(null)
+      else setEditing(false)
+    }
+
+    document.addEventListener('keydown', onEscape)
+    return () => document.removeEventListener('keydown', onEscape)
+  }, [cropTarget, editing, saving])
   const [avatarPreview, setAvatarPreview] = useState('')
   const [coverPreview, setCoverPreview] = useState('')
+  const avatarObjectUrlRef = useRef('')
+  const coverObjectUrlRef = useRef('')
+
+  const updateMediaPreview = (kind, file) => {
+    const isCover = kind === 'cover'
+    const urlRef = isCover ? coverObjectUrlRef : avatarObjectUrlRef
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current)
+    const nextUrl = file ? URL.createObjectURL(file) : ''
+    urlRef.current = nextUrl
+    if (isCover) setCoverPreview(nextUrl)
+    else setAvatarPreview(nextUrl)
+  }
 
   useEffect(() => {
-    if (!avatarFile) {
-      setAvatarPreview('')
-      return
+    const avatarUrlRef = avatarObjectUrlRef
+    const coverUrlRef = coverObjectUrlRef
+    return () => {
+      if (avatarUrlRef.current) URL.revokeObjectURL(avatarUrlRef.current)
+      if (coverUrlRef.current) URL.revokeObjectURL(coverUrlRef.current)
     }
-    const url = URL.createObjectURL(avatarFile)
-    setAvatarPreview(url)
-    return () => URL.revokeObjectURL(url)
-  }, [avatarFile])
-
-  useEffect(() => {
-    if (!coverFile) {
-      setCoverPreview('')
-      return
-    }
-    const url = URL.createObjectURL(coverFile)
-    setCoverPreview(url)
-    return () => URL.revokeObjectURL(url)
-  }, [coverFile])
+  }, [])
 
   const chooseMedia = (file, kind) => {
     if (!file) return
@@ -438,9 +476,11 @@ export default function ProfileWorkspace({
   const applyMedia = (file, kind) => {
     if (kind === 'cover') {
       setCoverFile(file)
+      updateMediaPreview('cover', file)
       setRemoveCover(false)
     } else {
       setAvatarFile(file)
+      updateMediaPreview('avatar', file)
       setRemoveAvatar(false)
     }
     setCropTarget(null)
@@ -449,9 +489,11 @@ export default function ProfileWorkspace({
   const clearMedia = kind => {
     if (kind === 'cover') {
       setCoverFile(null)
+      updateMediaPreview('cover', null)
       setRemoveCover(true)
     } else {
       setAvatarFile(null)
+      updateMediaPreview('avatar', null)
       setRemoveAvatar(true)
     }
   }
@@ -462,6 +504,9 @@ export default function ProfileWorkspace({
   const hydrate =
     useCallback(async () => {
       const generation = ++hydrateGenerationRef.current
+      const owner = getStoredAuthToken()
+      const isCurrent = () => generation === hydrateGenerationRef.current && owner === getStoredAuthToken()
+      setSocialState('loading')
       setLoading(true)
       setError('')
 
@@ -479,7 +524,7 @@ export default function ProfileWorkspace({
           ) {
             received[sourceName] = data
 
-            if (generation === hydrateGenerationRef.current) {
+            if (isCurrent()) {
               const updated = normalizeProfile(
                 received.academy,
                 received.universe,
@@ -499,31 +544,10 @@ export default function ProfileWorkspace({
         let universeResult
 
         if (isSelf) {
-          ;[
-            universeResult,
-            academyResult,
-          ] =
-            await Promise.allSettled([
-              reveal(
-                'universe',
-                apiFetch(
-                  '/api/universe/profile',
-                  {
-                    method: 'GET',
-                  },
-                ),
-              ),
-
-              reveal(
-                'academy',
-                apiFetch(
-                  '/api/academy/profile',
-                  {
-                    method: 'GET',
-                  },
-                ),
-              ),
-            ])
+          ;[universeResult, academyResult] = await Promise.allSettled([
+            reveal('universe', readOwnProfile('universe')),
+            reveal('academy', readOwnProfile('academy')),
+          ])
         } else {
           /* YHU_REACT_PROFILE_ACCESS_PARITY */
           const targetId =
@@ -602,9 +626,8 @@ export default function ProfileWorkspace({
           !Object.keys(universe)
             .length
         ) {
-          throw new Error(
-            'Profile not found.',
-          )
+          const missing = [academyResult, universeResult].every(result => result?.reason?.status === 404)
+          throw new Error(missing ? 'Profile not found.' : 'Could not load your profile. Please try again.')
         }
 
         const normalized =
@@ -616,15 +639,16 @@ export default function ProfileWorkspace({
               : 'visited',
           )
 
-        if (generation !== hydrateGenerationRef.current) {
+        if (!isCurrent()) {
           return null
         }
 
         setProfile(normalized)
+        setSocialState(isSelf && (academyResult.status !== 'fulfilled' || academy.recentPostsAvailable === false) ? 'unavailable' : 'ready')
 
         return normalized
       } catch (loadError) {
-        if (generation !== hydrateGenerationRef.current) {
+        if (!isCurrent()) {
           return null
         }
 
@@ -641,7 +665,7 @@ export default function ProfileWorkspace({
 
         return null
       } finally {
-        if (generation === hydrateGenerationRef.current) {
+        if (isCurrent()) {
           setLoading(false)
         }
       }
@@ -652,7 +676,7 @@ export default function ProfileWorkspace({
     ])
 
   useEffect(() => {
-    void hydrate()
+    startTransition(() => { void hydrate() })
 
     return () => {
       hydrateGenerationRef.current += 1
@@ -696,11 +720,17 @@ export default function ProfileWorkspace({
 
     setAvatarFile(null)
     setCoverFile(null)
+    updateMediaPreview('avatar', null)
+    updateMediaPreview('cover', null)
     setRemoveAvatar(false)
     setRemoveCover(false)
     setCropTarget(null)
     setEditing(true)
   }
+
+  const openEditorFromHandoff = useEffectEvent(
+    () => openEditor()
+  )
 
   const editorDeepLinkConsumedRef = useRef(false)
 
@@ -741,7 +771,7 @@ export default function ProfileWorkspace({
           'yh_open_dashboard_profile_editor_v1'
         )
       }
-    } catch {}
+    } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
     if (shouldOpen) {
       editorDeepLinkConsumedRef.current = true
@@ -782,7 +812,7 @@ export default function ProfileWorkspace({
         /* Keep the editor available when History API is blocked. */
       }
 
-      openEditor()
+      openEditorFromHandoff()
     }
   }, [isSelf, profile])
 
@@ -996,18 +1026,19 @@ export default function ProfileWorkspace({
               payload.cover_photo,
             )
           }
-        } catch {}
+        } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
         if (removeAvatar || removeCover) {
           try {
             if (removeAvatar) localStorage.removeItem('yh_user_avatar')
             if (removeCover) localStorage.removeItem('yh_user_cover_photo')
-          } catch {}
+          } catch { /* Optional browser storage unavailable; continue without persistence. */ }
         }
 
         setEditing(false)
 
         try {
+          clearOwnProfileRequests()
           window.dispatchEvent(new Event('yh:profile-updated'))
         } catch {
           /* Noncritical in restricted browser runtimes. */
@@ -1053,6 +1084,7 @@ export default function ProfileWorkspace({
 
       setPostBody('')
       onToast?.('Posted to Global Community.', 'success')
+      clearOwnProfileRequests()
       void hydrate()
     } catch (postError) {
       onToast?.(
@@ -1285,33 +1317,16 @@ export default function ProfileWorkspace({
 
   if (loading || error || !profile) {
     return (
-      <section className="yhu-profile-workspace" aria-label="YH Universe profile">
-        <div className={loading ? "yhu-profile-load-inline" : "yhu-profile-status"} role="status">
-          {loading ? (
-            <div className="yhu-profile-loading-stack">
-              <div className="yhu-profile-loading-emblem">
-                <img
-                  src="/images/newlogojpg.jpg"
-                  alt="Young Hustlers"
-                  width={48}
-                  height={48}
-                />
-              </div>
-              <strong>YH UNIVERSE</strong>
-              <span>Loading profile...</span>
-              <div
-                className="yhu-profile-loading-track"
-                aria-hidden="true"
-              >
-                <span />
-              </div>
-            </div>
-          ) : (error || 'Profile not found.')}
+      <section className="yhu-profile-workspace yhu-profile-workspace--pending" aria-label={memberUiCopy("YH Universe profile")}>
+        <header className="yhu-profile-toolbar">
+          <div className="yhu-profile-page-heading"><h1><YHUText value={isSelf ? "My Profile" : "Member Profile"} /></h1></div>
+          {onBack && <button type="button" className="yhu-profile-button" onClick={onBack}>{backLabel}</button>}
+        </header>
+        <div className={loading ? "yhu-profile-load-inline" : "yhu-profile-status"} role={loading ? undefined : "status"}>
+          {loading ? <UniverseLoading title="Loading profile" embedded /> : (error && error !== 'Profile not found.' ? error : memberUiCopy("Profile not found."))}
           {!loading && (
             <button type="button" className="yhu-profile-button"
-              onClick={() => void hydrate()}>
-              Try Again
-            </button>
+              onClick={() => void hydrate()}><YHUText value={"Try Again"} /></button>
           )}
         </div>
       </section>
@@ -1344,7 +1359,7 @@ export default function ProfileWorkspace({
     <section
       id="yh-dashboard-profile-view-workspace"
       className="yh-dashboard-system-workspace yhu-profile-workspace"
-      aria-label="YH Universe profile"
+      aria-label={memberUiCopy("YH Universe profile")}
       data-yh-dashboard-react-surface="profile"
     >
       <div
@@ -1358,7 +1373,7 @@ export default function ProfileWorkspace({
               <span className="yhu-profile-eyebrow">
                 YH UNIVERSE / PROFILE
               </span>
-              <h1>{isSelf ? 'My Profile' : 'Member Profile'}</h1>
+              <h1><YHUText value={isSelf ? "My Profile" : "Member Profile"} /></h1>
             </div>
 
             <div className="yhu-profile-toolbar-actions">
@@ -1367,17 +1382,15 @@ export default function ProfileWorkspace({
 
               {isSelf && (
                 <button type="button" className="yhu-profile-button is-primary"
-                  onClick={openEditor}>
-                  Edit Profile
-                </button>
+                  onClick={openEditor}><YHUText value={"Edit Profile"} /></button>
               )}
             </div>
           </header>
 
           {/* YHU_PROFILE_RESUME_FEED_V1 */}
           <div className="yhu-profile-resume-layout">
-            <aside className="yhu-profile-resume-sidebar" aria-label="Profile information">
-              <section className="yhu-profile-hero" aria-label="Profile overview">
+            <aside className="yhu-profile-resume-sidebar" aria-label={memberUiCopy("Profile information")}>
+              <section className="yhu-profile-hero" aria-label={memberUiCopy("Profile overview")}>
             <div className="yhu-profile-resume-banner">
               {profile.coverPhoto && (
                 <img src={profile.coverPhoto} alt="" />
@@ -1395,6 +1408,18 @@ export default function ProfileWorkspace({
               <div className="yhu-profile-resume-identity-copy">
                 <h2>{profile.displayName}</h2>
                 <p>{profile.username ? '@' + profile.username : '@yh-member'}</p>
+                {profile.verificationBadges?.length > 0 && (
+                  <div className="yhu-profile-tags" aria-label={memberUiCopy("Verification badges")}>
+                    {profile.verificationBadges.map(division => {
+                      const code = division === 'academy' ? 'YHA' : 'YHF'
+                      return (
+                        <span key={division}>
+                          <img src={'/images/' + code.toLowerCase() + '%20badge.png'} alt="" width="18" height="18" />
+                          {code}<YHUText value={" Verified"} /></span>
+                      )
+                    })}
+                  </div>
+                )}
 
 
               </div>
@@ -1405,23 +1430,23 @@ export default function ProfileWorkspace({
 
 
               <div className="yhu-profile-social"
-              aria-label="Profile social statistics">
-              <div><strong>{profile.followersCount}</strong><span>Followers</span></div>
-              <div><strong>{profile.followingCount}</strong><span>Following</span></div>
-              <div><strong>{profile.friendsCount}</strong><span>Friends</span></div>
+              aria-label={memberUiCopy("Profile social statistics")}>
+              <div><strong>{profile.followersCount}</strong><span><YHUText value={"Followers"} /></span></div>
+              <div><strong>{profile.followingCount}</strong><span><YHUText value={"Following"} /></span></div>
+              <div><strong>{profile.friendsCount}</strong><span><YHUText value={"Friends"} /></span></div>
             </div>
             </section>
               <section className="yhu-profile-card yhu-profile-about">
               <div className="yhu-profile-card-heading">
-                <span>ABOUT</span>
-                <h3>About Me</h3>
+                <span><YHUText value={"ABOUT"} /></span>
+                <h3><YHUText value={"About Me"} /></h3>
               </div>
 
               <p className="yhu-profile-bio">{profile.bio}</p>
 
               {profile.roleTrack && (
                 <div className="yhu-profile-mini-detail">
-                  <span>Role Track</span>
+                  <span><YHUText value={"Role Track"} /></span>
                   <strong>{profile.roleTrack}</strong>
                 </div>
               )}
@@ -1438,30 +1463,30 @@ export default function ProfileWorkspace({
               {/* YHU_PROFILE_IDENTITY_R7 */}
               <section
                 className="yhu-profile-card yhu-profile-identity-details"
-                aria-label="Membership and profile information"
+                aria-label={memberUiCopy("Membership and profile information")}
               >
                 <div className="yhu-profile-card-heading">
-                  <span>MEMBERSHIP & PROFILE</span>
-                  <h3>Profile details</h3>
+                  <span><YHUText value={"MEMBERSHIP & PROFILE"} /></span>
+                  <h3><YHUText value={"Profile details"} /></h3>
                 </div>
 
                 <div className="yhu-profile-identity-grid">
                   <div className="yhu-profile-identity-item">
-                    <span>Member Role</span>
+                    <span><YHUText value={"Member Role"} /></span>
                     <strong>{profile.roleLabel}</strong>
                   </div>
 
                   <div className="yhu-profile-identity-item">
-                    <span>Profile Type</span>
+                    <span><YHUText value={"Profile Type"} /></span>
                     <strong>
-                      {isSelf ? 'Unified profile' : 'Member profile'}
+                      {isSelf ? yhuReviewedCopy("Unified profile") : yhuReviewedCopy("Member profile")}
                     </strong>
                   </div>
 
                   {profile.marketplaceReady && (
                     <div className="yhu-profile-identity-item">
-                      <span>Marketplace</span>
-                      <strong>Marketplace Ready</strong>
+                      <span><YHUText value={"Marketplace"} /></span>
+                      <strong><YHUText value={"Marketplace Ready"} /></strong>
                     </div>
                   )}
                 </div>
@@ -1471,8 +1496,8 @@ export default function ProfileWorkspace({
                 <div className="yhu-profile-member-actions">
                   <button type="button" className="yhu-profile-button is-primary"
                     disabled={followBusy} onClick={toggleFollow}>
-                    {followBusy ? 'Updating...'
-                      : profile.followedByMe ? 'Following' : 'Follow'}
+                    {followBusy ? <YHUStaticCopy value={"Updating..."} />
+                      : profile.followedByMe ? yhuReviewedCopy("Following") : <YHUStaticCopy value={"Follow"} />}
                   </button>
 
                   <button
@@ -1493,25 +1518,25 @@ export default function ProfileWorkspace({
                     }
                   >
                     {profile.isFriend
-                      ? 'Friends'
+                      ? yhuReviewedCopy("Friends")
                       : profile.incomingFriendRequestPending
-                        ? friendBusy ? 'Accepting...' : 'Accept Request'
+                        ? friendBusy ? <YHUStaticCopy value={"Accepting..."} /> : <YHUStaticCopy value={"Accept Request"} />
                         : profile.outgoingFriendRequestPending
-                          ? 'Request Sent'
-                          : friendBusy ? 'Sending...' : 'Add Friend'}
+                          ? <YHUStaticCopy value={"Request Sent"} />
+                          : friendBusy ? yhuReviewedCopy("Sending...") : <YHUStaticCopy value={"Add Friend"} />}
                   </button>
 
                   <button type="button" className="yhu-profile-button"
                     disabled={messageBusy} onClick={openMessage}>
-                    {messageBusy ? 'Opening...' : 'Message'}
+                    {messageBusy ? <YHUStaticCopy value={"Opening..."} /> : yhuReviewedCopy("Message")}
                   </button>
                 </div>
               )}
               </section>
               <section className="yhu-profile-card">
                 <div className="yhu-profile-card-heading">
-                  <span>PROFILE SIGNALS</span>
-                  <h3>Collaboration profile</h3>
+                  <span><YHUStaticCopy value={"PROFILE SIGNALS"} /></span>
+                  <h3><YHUText value={"Collaboration profile"} /></h3>
                 </div>
 
                 {signals.length > 0 ? (
@@ -1526,31 +1551,29 @@ export default function ProfileWorkspace({
                     ))}
                   </div>
                 ) : (
-                  <p className="yhu-profile-muted">
-                    No collaboration details added yet.
-                  </p>
+                  <p className="yhu-profile-muted"><YHUText value={"No collaboration details added yet."} /></p>
                 )}
               </section>
             </aside>
 
             <div className="yhu-profile-resume-feed">
               {isSelf && (
-                <section className="yhu-profile-card yhu-profile-composer" aria-label="Create a post">
+                <section className="yhu-profile-card yhu-profile-composer" aria-label={memberUiCopy("Create a post")}>
                   <div className="yhu-profile-card-heading">
-                    <span>SHARE WITH THE ACADEMY</span>
-                    <h3>Create a post</h3>
+                    <span><YHUText value={"SHARE WITH THE ACADEMY"} /></span>
+                    <h3><YHUText value={"Create a post"} /></h3>
                   </div>
                   <form onSubmit={submitProfilePost}>
-                    <label className="yhu-profile-composer-label" htmlFor="yhu-profile-post-body">What's on your mind?</label>
+                    <label className="yhu-profile-composer-label" htmlFor="yhu-profile-post-body"><YHUText value={"What's on your mind?"} /></label>
                     <textarea id="yhu-profile-post-body" rows={3}
                       placeholder="Share an update with the Academy..."
                       value={postBody} disabled={postBusy}
                       onChange={event => setPostBody(event.target.value)} />
                     <div className="yhu-profile-composer-actions">
-                      <span>Posting to the Academy global feed</span>
+                      <span><YHUText value={"Posting to the Academy global feed"} /></span>
                       <button type="submit" className="yhu-profile-button is-primary"
                         disabled={postBusy || !clean(postBody)}>
-                        {postBusy ? 'Posting...' : 'Post'}
+                        {postBusy ? <YHUStaticCopy value={"Posting..."} /> : <YHUStaticCopy value={"Post"} />}
                       </button>
                     </div>
                   </form>
@@ -1558,8 +1581,8 @@ export default function ProfileWorkspace({
               )}
               <section className="yhu-profile-card">
                 <div className="yhu-profile-card-heading">
-                  <span>POSTS</span>
-                  <h3>Posts & shared posts</h3>
+                  <span><YHUText value={"POSTS"} /></span>
+                  <h3><YHUText value={"Posts & shared posts"} /></h3>
                 </div>
 
                 {posts.length > 0 ? (
@@ -1575,13 +1598,13 @@ export default function ProfileWorkspace({
                             <strong>{profile.displayName}</strong>
                             <span>{post.created_at || post.createdAt
                               ? new Date(post.created_at || post.createdAt).toLocaleDateString()
-                              : 'Recently'} · {post.share ? 'Shared post' : 'Post'}</span>
+                              : <YHUStaticCopy value={"Recently"} />} · {post.share ? <YHUStaticCopy value={"Shared post"} /> : <YHUStaticCopy value={"Post"} />}</span>
                           </div>
                         </div>
-                        <p>{clean(post.body || post.text) || (post.share ? 'Shared a post from the Academy feed.' : '')}</p>
+                        <p>{clean(post.body || post.text) || (post.share ? <YHUStaticCopy value={"Shared a post from the Academy feed."} /> : '')}</p>
                         <div className="yhu-profile-post-engagement">
-                          <span>{Number(post.like_count ?? post.likeCount ?? 0)} likes</span>
-                          <span>{Number(post.comment_count ?? post.commentCount ?? 0)} comments</span>
+                          <span>{Number(post.like_count ?? post.likeCount ?? 0)} <YHUStaticCopy value={"likes"} /></span>
+                          <span>{Number(post.comment_count ?? post.commentCount ?? 0)}{" "}<YHUText value={"comments"} /></span>
                         </div>
 
                         {post.id && (
@@ -1589,18 +1612,16 @@ export default function ProfileWorkspace({
                             type="button"
                             className="yhu-profile-button"
                             onClick={() => openPostInFeed(post.id)}
-                          >
-                            Open in Feed
-                          </button>
+                          ><YHUText value={"Open in Feed"} /></button>
                         )}
                       </article>
                     ))}
                   </div>
                 ) : (
                   <p className="yhu-profile-muted">
-                    {isSelf
-                      ? 'You have not shared any posts yet.'
-                      : 'This member has not shared any posts yet.'}
+                    {socialState === 'loading' ? <YHUStaticCopy value={"Loading recent posts…"} /> : socialState === 'unavailable'
+                      ? <YHUStaticCopy value={"Recent posts could not be loaded."} />
+                      : isSelf ? <YHUStaticCopy value={"You have not shared any posts yet."} /> : <YHUStaticCopy value={"This member has not shared any posts yet."} />}
                   </p>
                 )}
               </section>
@@ -1609,28 +1630,30 @@ export default function ProfileWorkspace({
         </div>
       </div>
 
-      {cropTarget && (
-        <YHUProfileMediaCropper
+      {cropTarget && createPortal(
+<YHUProfileMediaCropper
+          key={`${cropTarget.kind}:${cropTarget.file?.name}:${cropTarget.file?.size}:${cropTarget.file?.lastModified}`}
           file={cropTarget.file}
           kind={cropTarget.kind}
           onApply={applyMedia}
           onCancel={() => setCropTarget(null)}
           onToast={onToast}
-        />
+        />,
+        document.body
       )}
 
-      {editing && (
-        <div className="yhu-profile-editor-overlay" role="dialog"
+      {editing && createPortal(
+<div className="yhu-profile-editor-overlay" role="dialog"
           aria-modal="true" aria-labelledby="yhu-profile-editor-title">
           <div className="yhu-profile-editor-panel">
             <header className="yhu-profile-editor-head">
               <div>
-                <span className="yhu-profile-eyebrow">UNIFIED PROFILE</span>
-                <h2 id="yhu-profile-editor-title">Edit Profile</h2>
-                <p>Update your profile information and photos.</p>
+                <span className="yhu-profile-eyebrow"><YHUText value={"UNIFIED PROFILE"} /></span>
+                <h2 id="yhu-profile-editor-title"><YHUText value={"Edit Profile"} /></h2>
+                <p><YHUText value={"Update your profile information and photos."} /></p>
               </div>
 
-              <button aria-label="Close" title="Close" data-yhu-profile-close-compact="true" type="button" className="yhu-profile-button is-quiet"
+              <button aria-label={memberUiCopy("Close")} title={yhuReviewedCopy("Close")} data-yhu-profile-close-compact="true" type="button" className="yhu-profile-button is-quiet"
                 disabled={saving} onClick={() => setEditing(false)}>×</button>
             </header>
 
@@ -1650,13 +1673,11 @@ export default function ProfileWorkspace({
                           : undefined
                       }
                     >
-                      <span>Cover Photo</span>
+                      <span><YHUText value={"Cover Photo"} /></span>
                     </div>
 
                     <div className="yhu-p2-actions">
-                      <label className="yhu-profile-button is-quiet">
-                        Change Cover
-                        <input
+                      <label className="yhu-profile-button is-quiet"><YHUText value={"Change Cover"} /><input
                           type="file"
                           accept="image/*"
                           hidden
@@ -1673,9 +1694,7 @@ export default function ProfileWorkspace({
                           removeCover ||
                           (!coverFile && !profile?.coverPhoto)
                         }
-                        onClick={() => clearMedia('cover')}>
-                        Remove Cover
-                      </button>
+                        onClick={() => clearMedia('cover')}><YHUText value={"Remove Cover"} /></button>
                     </div>
                   </div>
 
@@ -1688,11 +1707,9 @@ export default function ProfileWorkspace({
                     </div>
 
                     <div className="yhu-p2-avatar-controls">
-                      <strong>Profile Picture</strong>
+                      <strong><YHUText value={"Profile Picture"} /></strong>
                       <div className="yhu-p2-actions">
-                        <label className="yhu-profile-button is-quiet">
-                          Change Profile Picture
-                          <input
+                        <label className="yhu-profile-button is-quiet"><YHUText value={"Change Profile Picture"} /><input
                             type="file"
                             accept="image/*"
                             hidden
@@ -1710,7 +1727,7 @@ export default function ProfileWorkspace({
                             (!avatarFile && !profile?.avatar)
                           }
                           onClick={() => clearMedia('avatar')}>
-                          Remove Profile Picture
+                          <YHUStaticCopy value={"Remove Profile Picture"} />
                         </button>
                       </div>
                     </div>
@@ -1734,7 +1751,7 @@ export default function ProfileWorkspace({
                 ))}
 
                 <label className="yhu-profile-field is-full">
-                  <span>Bio</span>
+                  <span><YHUText value={"Bio"} /></span>
                   <textarea rows={4} value={draft.bio || ''}
                     onChange={event =>
                       setDraft(current => ({
@@ -1746,7 +1763,7 @@ export default function ProfileWorkspace({
                 </label>
 
                 <label className="yhu-profile-field">
-                  <span>Marketplace Ready</span>
+                  <span><YHUText value={"Marketplace Ready"} /></span>
                   <select value={draft.marketplaceReady || 'no'}
                     onChange={event =>
                       setDraft(current => ({
@@ -1765,17 +1782,16 @@ export default function ProfileWorkspace({
 
               <footer className="yhu-profile-editor-actions">
                 <button type="button" className="yhu-profile-button is-quiet"
-                  disabled={saving} onClick={() => setEditing(false)}>
-                  Cancel
-                </button>
+                  disabled={saving} onClick={() => setEditing(false)}><YHUText value={"Cancel"} /></button>
                 <button type="submit" className="yhu-profile-button is-primary"
                   disabled={saving}>
-                  {saving ? 'Saving Profile...' : 'Save Changes'}
+                  {saving ? <YHUStaticCopy value={"Saving Profile..."} /> : yhuReviewedCopy("Save Changes")}
                 </button>
               </footer>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   )

@@ -1,4 +1,10 @@
+import ApplicationQuestionProgress from "../../app/ApplicationQuestionProgress.jsx"
+import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
+import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
+import { YHUText } from "../../app/YHUText.jsx"
+import { DashboardIdentity } from './DashboardIdentityContext'
 import {
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -801,8 +807,7 @@ function createInitialForm() {
   return {
     ...EMPTY_FORM,
 
-    fullName:
-      identity.name,
+    fullName: null,
 
     email:
       identity.email,
@@ -925,6 +930,8 @@ function applyDraft(
         draft.fields[id]
 
       if (!saved) return
+      if (key === 'fullName' && (saved.value == null ||
+          (draft.version === 1 && (!saved.value || saved.value === 'Hustler')))) return
 
       if (
         key.startsWith(
@@ -1211,6 +1218,8 @@ export default function FederationApplicationModal({
   onSubmitted,
   onToast,
 }) {
+  const yhuAccountUiCopy = useYhuAccountLabels()
+
   const gate =
     getFederationGate()
 
@@ -1226,8 +1235,11 @@ export default function FederationApplicationModal({
     [directStrategic],
   )
 
-  const [form, setForm] =
-    useState(createInitialForm)
+  const profileName = useContext(DashboardIdentity)?.fullName || ''
+  const [answers, setForm] = useState(createInitialForm)
+  const form = useMemo(() => ({
+    ...answers, fullName: answers.fullName ?? profileName,
+  }), [answers, profileName])
   const draftInitialized = useRef(false)
 
   const [stepIndex, setStepIndex] =
@@ -1357,6 +1369,7 @@ export default function FederationApplicationModal({
     Object.entries(
       FIELD_IDS,
     ).forEach(([key, id]) => {
+      if (key === 'fullName' && answers.fullName == null) return
       const checkbox =
         key.startsWith(
           'declaration',
@@ -1366,11 +1379,11 @@ export default function FederationApplicationModal({
         value: checkbox
           ? ''
           : String(
-              form[key] || '',
+              answers[key] || '',
             ),
 
         checked: checkbox
-          ? form[key] === true
+          ? answers[key] === true
           : false,
       }
     })
@@ -1379,7 +1392,7 @@ export default function FederationApplicationModal({
       localStorage.setItem(
         getDraftKey(),
         JSON.stringify({
-          version: 1,
+          version: 2,
           activeIndex:
             stepIndex,
           fields,
@@ -1389,7 +1402,7 @@ export default function FederationApplicationModal({
       )
     } catch { /* Noncritical browser storage or optional operation. */ }
   }, [
-    form,
+    answers,
     stepIndex,
     open,
     submittedSnapshot,
@@ -1951,18 +1964,16 @@ export default function FederationApplicationModal({
         throw new Error('Federation application response was incomplete. Your draft has been kept.')
       }
 
+      const applicationStatus =
+        normalizeAccessStatus(result?.applicationStatus) ||
+        normalizeAccessStatus(savedApplication.status) ||
+        'under review'
+
       const snapshot = {
         hasApplication: true,
-
-        canEnterFederation:
-          false,
-
-        applicationStatus:
-          'under review',
-
-        application:
-          savedApplication,
-
+        canEnterFederation: applicationStatus === 'approved',
+        applicationStatus,
+        application: savedApplication,
         member: null,
       }
 
@@ -2039,7 +2050,7 @@ export default function FederationApplicationModal({
       return (
         <div className="yh-federation-form-section yh-federation-declaration-section is-yh-one-question-active">
           <h3>
-            Declaration
+           <YHUStaticCopy value={"Declaration"} />n
           </h3>
 
           <label className="yh-federation-check-row">
@@ -2058,7 +2069,7 @@ export default function FederationApplicationModal({
             />
 
             <span>
-              I understand that Federation access is selective and not guaranteed.
+             <YHUStaticCopy value={"I understand that Federation access is selective and not guaranteed."} />.
             </span>
           </label>
 
@@ -2078,7 +2089,7 @@ export default function FederationApplicationModal({
             />
 
             <span>
-              I confirm that the information I provided is accurate.
+             <YHUStaticCopy value={"I confirm that the information I provided is accurate."} />.
             </span>
           </label>
 
@@ -2098,7 +2109,7 @@ export default function FederationApplicationModal({
             />
 
             <span>
-              I understand that introductions and contact access must be handled professionally.
+             <YHUStaticCopy value={"I understand that introductions and contact access must be handled professionally."} />.
             </span>
           </label>
         </div>
@@ -2266,11 +2277,11 @@ export default function FederationApplicationModal({
             />
 
             <strong className="yh-division-application-submit-title">
-              Submitting your application for review.
+             <YHUStaticCopy value={"Submitting your Federation application."} />.
             </strong>
 
             <p className="yh-division-application-submit-copy">
-              Please wait while your application is securely sent for admin review.
+             <YHUStaticCopy value={"Please wait while we confirm your application status."} />.
             </p>
           </div>
         ) : submittedSnapshot ? (
@@ -2282,15 +2293,13 @@ export default function FederationApplicationModal({
             <button
               type="button"
               className="yh-federation-apply-close yh-dashboard-division-submitted-x"
-              aria-label="Close Federation application confirmation"
+              aria-label={yhuAccountUiCopy("Close Federation application confirmation")}
               onClick={close}
             >
               ✖
             </button>
 
-            <div className="yh-dashboard-plaza-submitted-kicker">
-              Federation Application
-            </div>
+            <div className="yh-dashboard-plaza-submitted-kicker"><YHUText value={"Federation Application"} /></div>
 
             <div
               className="yh-dashboard-plaza-submitted-icon"
@@ -2301,20 +2310,18 @@ export default function FederationApplicationModal({
 
             <h2>
               {approved
-                ? 'Federation Access Approved'
-                : 'Application Submitted for Review'}
+                ? <YHUStaticCopy value={"Federation Access Approved"} />
+                : <YHUStaticCopy value={"Application Submitted for Review"} />}
             </h2>
 
             <p className="yh-dashboard-plaza-submitted-lead">
               {approved
-                ? 'Your Federation application has been approved and your access is now active.'
-                : 'Your Federation application has been received successfully and is now pending admin review.'}
+                ? <YHUStaticCopy value={"Your Federation application has been approved and your access is now active."} />
+                : <YHUStaticCopy value={"Your Federation application has been received successfully and is now pending admin review."} />}
             </p>
 
             <div className="yh-dashboard-plaza-submitted-status">
-              <span>
-                Application Status
-              </span>
+              <span><YHUText value={"Application Status"} /></span>
 
               <strong>
                 {formatStatus(
@@ -2327,17 +2334,15 @@ export default function FederationApplicationModal({
 
             <p className="yh-dashboard-plaza-submitted-copy">
               {approved
-                ? 'You can now close this confirmation and enter the Federation from your Dashboard.'
-                : 'Your Federation access will remain locked until an admin reviews and approves your application. You will receive an update once the review is complete.'}
+                ? <YHUStaticCopy value={"You can now close this confirmation and enter the Federation from your Dashboard."} />
+                : <YHUStaticCopy value={"Your Federation access will remain locked until an admin reviews and approves your application. You will receive an update once the review is complete."} />}
             </p>
 
             <button
               type="button"
               className="btn-primary yh-dashboard-plaza-submitted-close yh-dashboard-division-submitted-close"
               onClick={close}
-            >
-              Close ➔
-            </button>
+            ><YHUText value={"Close ➔"} /></button>
           </div>
         ) : (
           <>
@@ -2345,27 +2350,25 @@ export default function FederationApplicationModal({
               id="btn-close-federation-apply"
               type="button"
               className="yh-federation-apply-close"
-              aria-label="Close Federation application"
+              aria-label={yhuAccountUiCopy("Close Federation application")}
               onClick={close}
             >
               ✖
             </button>
 
             <div className="yh-federation-apply-head">
-              <div className="yh-dashboard-federation-kicker">
-                Federation Application
-              </div>
+              <div className="yh-dashboard-federation-kicker"><YHUText value={"Federation Application"} /></div>
 
               <h2 id="yh-dashboard-federation-apply-title">
                 {directStrategic
-                  ? 'Apply for Federation Strategic Review'
-                  : 'Apply for Federation Access'}
+                  ? <YHUStaticCopy value={"Apply for Federation Strategic Review"} />
+                  : <YHUStaticCopy value={"Apply for Federation Access"} />}
               </h2>
 
               <p>
                 {directStrategic
-                  ? 'This route is for high-value applicants who are not moving through the normal Academy score ladder. Admin will review your authority, proof, network, capital, and strategic value.'
-                  : 'Apply to enter the private strategic layer of Young Hustlers. Access is reviewed based on trust, leverage, network value, regional relevance, and your ability to contribute or request high-value introductions.'}
+                  ? <YHUStaticCopy value={"This route is for high-value applicants who are not moving through the normal Academy score ladder. Admin will review your authority, proof, network, capital, and strategic value."} />
+                  : <YHUStaticCopy value={"Apply to enter the private strategic layer of Young Hustlers. Access is reviewed based on trust, leverage, network value, regional relevance, and your ability to contribute or request high-value introductions."} />}
               </p>
             </div>
 
@@ -2396,15 +2399,7 @@ export default function FederationApplicationModal({
             >
               <div className="yh-one-question-head">
                 <div className="yh-one-question-meta">
-                  <span>
-                    Question{' '}
-                    {stepIndex + 1}
-                  </span>
-
-                  <span>
-                    {stepIndex + 1} of{' '}
-                    {steps.length}
-                  </span>
+                  <ApplicationQuestionProgress current={stepIndex + 1} total={steps.length} />
                 </div>
 
                 <div className="yh-one-question-title">
@@ -2439,9 +2434,7 @@ export default function FederationApplicationModal({
                     stepIndex === 0
                   }
                   onClick={back}
-                >
-                  ← Back
-                </button>
+                ><YHUText value={"← Back"} /></button>
 
                 {stepIndex <
                 steps.length - 1 ? (
@@ -2449,16 +2442,14 @@ export default function FederationApplicationModal({
                     type="button"
                     className="btn-primary yh-one-question-next"
                     onClick={next}
-                  >
-                    Continue ➔
-                  </button>
+                  ><YHUText value={"Continue ➔"} /></button>
                 ) : (
                   <button
                     type="submit"
                     className="btn-primary"
                     id="btn-submit-federation-application"
                   >
-                    Submit Federation Application ➔
+                   <YHUStaticCopy value={"Submit Federation Application ➔"} />➔
                   </button>
                 )}
               </div>

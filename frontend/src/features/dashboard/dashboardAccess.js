@@ -132,12 +132,14 @@ export async function fetchAcademyAccess() {
     result?.applicationStatus || application?.status,
   )
 
-  // A successful backend response overrides stale local markers.
-  const applicationStatus = hasApplication
-    ? (reportedStatus && reportedStatus !== 'none'
-        ? reportedStatus
-        : 'under review')
-    : ''
+  // Preserve server-reported status for legacy approved members.
+  // A nested application record is not required for membership.
+  const applicationStatus =
+    reportedStatus && reportedStatus !== 'none'
+      ? reportedStatus
+      : hasApplication
+        ? 'under review'
+        : ''
 
   const snapshot = {
     hasApplication,
@@ -365,7 +367,7 @@ export function getCachedDivisionAccessState(division) {
   }
 }
 
-export async function verifyDivisionAccess(division) {
+export async function verifyDivisionAccess(division, options) {
   let fetchTask
 
   if (division === 'academy') {
@@ -378,7 +380,7 @@ export async function verifyDivisionAccess(division) {
     return getCachedDivisionAccessState(division)
   }
 
-  const snapshot = await fetchTask()
+  const snapshot = await fetchTask(options)
 
   if (division === 'academy') {
     return buildAcademyState(snapshot)

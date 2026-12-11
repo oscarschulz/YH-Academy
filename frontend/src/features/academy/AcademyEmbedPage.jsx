@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import AcademyEmbedStage from './AcademyEmbedStage.jsx'
+import { getStoredAuthToken } from '../../services/api/apiClient'
 import { AcademyLoadingScreen } from './AcademyShell.jsx'
 import './AcademyEmbedPage.css'
 
@@ -112,27 +113,7 @@ function createAcademyRuntime({render,setLoading,setBusy,schedule,delay,signal,i
         return SECTION_COPY[raw] ? raw : 'roadmap';
     }
 
-    function getStoredToken() {
-        try {
-            if (window.YHSharedCore?.getStoredAuthToken) {
-                return cleanText(window.YHSharedCore.getStoredAuthToken());
-            }
-        } catch (_) {}
-
-        try {
-            return cleanText(
-                sessionStorage.getItem('yh_token') ||
-                localStorage.getItem('yh_token') ||
-                sessionStorage.getItem('token') ||
-                localStorage.getItem('token') ||
-                sessionStorage.getItem('yh_auth_token') ||
-                localStorage.getItem('yh_auth_token') ||
-                ''
-            );
-        } catch (_) {
-            return '';
-        }
-    }
+    const getStoredToken = getStoredAuthToken;
 
     async function fetchJson(url, options = {}) {
       const token = getStoredToken();
@@ -148,10 +129,10 @@ function createAcademyRuntime({render,setLoading,setBusy,schedule,delay,signal,i
         }
       });
       const text = await response.text();
-      let payload = {};
+      let payload;
       try {
         payload = text ? JSON.parse(text) : {};
-      } catch (_) {
+      } catch {
         payload = {
           success:false,
           message:text || 'Invalid JSON response.'
@@ -190,7 +171,7 @@ function createAcademyRuntime({render,setLoading,setBusy,schedule,delay,signal,i
             try {
                 localStorage.removeItem(key);
                 sessionStorage.removeItem(key);
-            } catch (_) {}
+            } catch { /* Optional browser storage unavailable; continue without persistence. */ }
         });
     }
 
@@ -304,7 +285,7 @@ function createAcademyRuntime({render,setLoading,setBusy,schedule,delay,signal,i
     function readRoadmapIntakeSubmitted() {
         try {
             return localStorage.getItem(getRoadmapIntakeStorageKey()) === 'true';
-        } catch (_) {
+        } catch {
             return false;
         }
     }
@@ -314,7 +295,7 @@ function createAcademyRuntime({render,setLoading,setBusy,schedule,delay,signal,i
 
         try {
             localStorage.setItem(getRoadmapIntakeStorageKey(), 'true');
-        } catch (_) {}
+        } catch { /* Optional browser storage unavailable; continue without persistence. */ }
     }
 
     function clearRoadmapIntakeSubmitted() {
@@ -322,7 +303,7 @@ function createAcademyRuntime({render,setLoading,setBusy,schedule,delay,signal,i
 
         try {
             localStorage.removeItem(getRoadmapIntakeStorageKey());
-        } catch (_) {}
+        } catch { /* Optional browser storage unavailable; continue without persistence. */ }
     }
 
     function normalizeRoadmapStepItem(step = {}, index = 0) {
@@ -933,13 +914,6 @@ function createAcademyRuntime({render,setLoading,setBusy,schedule,delay,signal,i
         return MISSION_KEY_ALIASES[key] || key;
     }
 
-    function getCoreMissionByKey(value = '') {
-        const key = getMissionKey(value);
-        return CORE_MISSION_PLAYBOOKS.find((mission) => mission.key === key) || null;
-    }
-
-
-
     function normalizeMissionPlaybooks(rawPlaybooks = []) {
         const byKey = new Map(
             CORE_MISSION_PLAYBOOKS.map((mission) => [mission.key, { ...mission }])
@@ -1021,7 +995,7 @@ function createAcademyRuntime({render,setLoading,setBusy,schedule,delay,signal,i
                     }
 
                     renderRoadmapGenerationPending(home);
-                } catch (_) {
+                } catch {
                     renderRoadmapGenerationPending(
                         normalizeRoadmapHomePayload(state.roadmapHome) ||
                         getFallbackRoadmapHome('Still waiting for Roadmap generation status.')
@@ -1136,7 +1110,7 @@ function createAcademyRuntime({render,setLoading,setBusy,schedule,delay,signal,i
                         clearRoadmapIntakeSubmitted();
                         return;
                     }
-                } catch (_) {}
+                } catch { /* Preserve existing non-throwing fallback behavior. */ }
             }
 
             state.roadmapHome = {
@@ -1221,30 +1195,16 @@ function createAcademyRuntime({render,setLoading,setBusy,schedule,delay,signal,i
     }
 
 
-    async function completeMission(missionId = '') {
-        const cleanId = cleanText(missionId);
-        if (!cleanId) return;
+    function completeMission(missionId = '') {
+        const id = cleanText(missionId);
+        if (!id) return;
 
-        showLoader('Updating mission...');
-
+        const journal = new URL('/academy/roadmap', window.location.origin);
+        journal.searchParams.set('missionJournal', id);
         try {
-            await fetchJson(`/api/academy/missions/${encodeURIComponent(cleanId)}/complete`, {
-                method: 'POST',
-                body: JSON.stringify({
-                    completionNote: 'Completed from Dashboard V3 Academy Embed.'
-                })
-            });
-
-            if (!isCurrent()) return;
-            if (state.section === 'missions') {
-                await loadMissionsData();
-            } else {
-                await loadRoadmapData();
-            }
-        } catch (error) {
-            renderError(error?.message || 'Mission update failed.');
-        } finally {
-            hideLoader();
+            window.top.location.href = journal.href;
+        } catch {
+            window.location.assign(journal.href);
         }
     }
 
@@ -1353,7 +1313,7 @@ function createAcademyRuntime({render,setLoading,setBusy,schedule,delay,signal,i
     clearStoredAuthTokens();
     try {
       window.top.location.href = '/login';
-    } catch (_) {
+    } catch {
       window.location.href = '/login';
     }
   }

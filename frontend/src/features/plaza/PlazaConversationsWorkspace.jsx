@@ -1,15 +1,17 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
 import {
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  startTransition,
 } from 'react'
 import { io } from 'socket.io-client'
-import { apiFetch } from '../../services/api/apiClient'
-import {
-  createPlazaNotification,
-} from './plazaNotifications'
+import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
+import './plazaNotifications'
 import './PlazaConversationsWorkspace.css'
 
 const LOCAL_CONVERSATIONS_KEY =
@@ -31,26 +33,7 @@ function safeArray(value) {
     : []
 }
 
-function storedToken() {
-  try {
-    return clean(
-      sessionStorage.getItem(
-        'yh_token',
-      ) ||
-        localStorage.getItem(
-          'yh_token',
-        ) ||
-        sessionStorage.getItem(
-          'token',
-        ) ||
-        localStorage.getItem(
-          'token',
-        ),
-    )
-  } catch {
-    return ''
-  }
-}
+const storedToken = getStoredAuthToken
 
 function queueRole(
   value = '',
@@ -288,19 +271,6 @@ function readLocalConversations() {
   }
 }
 
-function writeLocalConversations(
-  conversations,
-) {
-  try {
-    localStorage.setItem(
-      LOCAL_CONVERSATIONS_KEY,
-      JSON.stringify(
-        conversations,
-      ),
-    )
-  } catch {}
-}
-
 function readSeenMap() {
   try {
     const value =
@@ -328,7 +298,7 @@ function writeSeenMap(map) {
       SEEN_KEY,
       JSON.stringify(map),
     )
-  } catch {}
+  } catch { /* Preserve existing non-throwing fallback behavior. */ }
 }
 
 function bootstrapSeenBaseline(
@@ -380,7 +350,7 @@ function bootstrapSeenBaseline(
       SEEN_BOOTSTRAPPED_KEY,
       '1',
     )
-  } catch {}
+  } catch { /* Preserve existing non-throwing fallback behavior. */ }
 }
 
 function latestTimestamp(
@@ -556,6 +526,8 @@ export default function PlazaConversationsWorkspace({
   onToast,
   onWorkspaceOpen,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const socketRef =
     useRef(null)
 
@@ -571,17 +543,32 @@ export default function PlazaConversationsWorkspace({
     serverConversationsRef.current = serverConversations
   }, [serverConversations])
 
-  const [
-    localConversations,
-    setLocalConversations,
-  ] = useState(() =>
+  const [localConversations] = useState(() =>
     readLocalConversations(),
   )
 
   const [
     activeId,
     setActiveId,
-  ] = useState('')
+  ] = useState(() => {
+    try {
+      const id = clean(
+        sessionStorage.getItem(
+          'yh_plaza_open_conversation_id'
+        )
+      )
+
+      sessionStorage.removeItem(
+        'yh_plaza_open_conversation_id'
+      )
+
+      return id
+    } catch {
+      /* Optional session storage unavailable. */
+    }
+
+    return ''
+  })
 
   const [
     loading,
@@ -653,18 +640,6 @@ export default function PlazaConversationsWorkspace({
         conversations,
         activeId,
       ],
-    )
-
-  const localIds =
-    useMemo(
-      () =>
-        new Set(
-          localConversations.map(
-            (item) =>
-              item.id,
-          ),
-        ),
-      [localConversations],
     )
 
   const upsertServer =
@@ -913,29 +888,9 @@ export default function PlazaConversationsWorkspace({
   ])
 
   useEffect(() => {
-    void loadConversations()
+    startTransition(() => { void loadConversations() })
   }, [loadConversations])
 
-  useEffect(() => {
-    let id = ''
-
-    try {
-      id =
-        clean(
-          sessionStorage.getItem(
-            'yh_plaza_open_conversation_id',
-          ),
-        )
-
-      sessionStorage.removeItem(
-        'yh_plaza_open_conversation_id',
-      )
-    } catch {}
-
-    if (id) {
-      setActiveId(id)
-    }
-  }, [])
 
   // Keep read receipts current when a conversation receives new messages.
   useEffect(() => {
@@ -965,19 +920,6 @@ export default function PlazaConversationsWorkspace({
 
       markSeen(
         conversation,
-      )
-    }
-
-  const persistLocal =
-    (
-      next,
-    ) => {
-      setLocalConversations(
-        next,
-      )
-
-      writeLocalConversations(
-        next,
       )
     }
 
@@ -1180,31 +1122,25 @@ export default function PlazaConversationsWorkspace({
         <aside className="yh-plaza-conversation-list-pane">
           <header>
             <div>
-              <span className="yh-plaza-react-kicker">
-                Plazas
-              </span>
+              <span className="yh-plaza-react-kicker"><YHUText value={"Plazas"} /></span>
 
-              <h1>
-                Conversations
-              </h1>
+              <h1><YHUText value={"Conversations"} /></h1>
             </div>
 
             <div className="yh-plaza-conversation-header-actions">
               <button
                 type="button"
-                className="btn-primary"
+                className="yh-plaza-button--primary"
                 onClick={() =>
                   onWorkspaceOpen?.(
                     'business-chats',
                   )
                 }
-              >
-                Open Business Bridge
-              </button>
+              ><YHUText value={"Open Business Bridge"} /></button>
 
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 disabled={
                   refreshing
                 }
@@ -1216,7 +1152,7 @@ export default function PlazaConversationsWorkspace({
               >
                 {refreshing
                   ? '...'
-                  : 'Refresh'}
+                  : yhuReviewedCopy("Refresh")}
               </button>
             </div>
           </header>
@@ -1235,18 +1171,12 @@ export default function PlazaConversationsWorkspace({
           </div>
 
           {loading && (
-            <div className="yh-plaza-react-state">
-              Loading
-              conversations...
-            </div>
+            <UniverseLoading title="Loading conversations..." inline />
           )}
 
           {!loading &&
             !conversations.length && (
-              <div className="yh-plaza-react-state">
-                No conversation is
-                open yet.
-              </div>
+              <div className="yh-plaza-react-state"><YHUText value={"No conversation is open yet."} /></div>
             )}
 
           <div className="yh-plaza-conversation-list">
@@ -1314,9 +1244,7 @@ export default function PlazaConversationsWorkspace({
                       </span>
 
                       {unread && (
-                        <b>
-                          New
-                        </b>
+                        <b><YHUText value={"New"} /></b>
                       )}
                     </div>
 
@@ -1348,19 +1276,11 @@ export default function PlazaConversationsWorkspace({
         <main className="yh-plaza-conversation-thread-pane">
           {!activeConversation ? (
             <div className="yh-plaza-conversation-empty">
-              <span className="yh-plaza-react-kicker">
-                Plaza Messaging
-              </span>
+              <span className="yh-plaza-react-kicker"><YHUText value={"Plaza Messaging"} /></span>
 
-              <h2>
-                Choose a conversation
-              </h2>
+              <h2><YHUText value={"Choose a conversation"} /></h2>
 
-              <p>
-                Open a thread to
-                view its routing
-                context and reply.
-              </p>
+              <p><YHUText value={"Open a thread to view its routing context and reply."} /></p>
             </div>
           ) : (
             <>
@@ -1390,7 +1310,7 @@ export default function PlazaConversationsWorkspace({
                 <div className="yh-plaza-conversation-safety">
                   <button
                     type="button"
-                    className="btn-secondary"
+                    className="yh-plaza-button--secondary"
                     disabled={
                       Boolean(
                         safetyBusy,
@@ -1401,13 +1321,11 @@ export default function PlazaConversationsWorkspace({
                         true,
                       )
                     }
-                  >
-                    Report
-                  </button>
+                  ><YHUText value={"Report"} /></button>
 
                   <button
                     type="button"
-                    className="btn-secondary"
+                    className="yh-plaza-button--secondary"
                     disabled={
                       Boolean(
                         safetyBusy,
@@ -1425,12 +1343,12 @@ export default function PlazaConversationsWorkspace({
                     {safetyBusy ===
                     'close'
                       ? 'Closing...'
-                      : 'Close'}
+                      : yhuReviewedCopy("Close")}
                   </button>
 
                   <button
                     type="button"
-                    className="btn-secondary"
+                    className="yh-plaza-button--secondary"
                     disabled={
                       Boolean(
                         safetyBusy,
@@ -1518,7 +1436,7 @@ export default function PlazaConversationsWorkspace({
                 }
               >
                 <textarea
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   required
                   rows="3"
                   disabled={
@@ -1550,7 +1468,7 @@ export default function PlazaConversationsWorkspace({
 
                 <button
                   type="submit"
-                  className="btn-primary"
+                  className="yh-plaza-button--primary"
                   disabled={
                     sending ||
                     isLocked(activeConversation) ||
@@ -1560,7 +1478,7 @@ export default function PlazaConversationsWorkspace({
                   }
                 >
                   {sending
-                    ? 'Sending...'
+                    ? yhuReviewedCopy("Sending...")
                     : 'Send Reply'}
                 </button>
               </form>
@@ -1611,12 +1529,10 @@ export default function PlazaConversationsWorkspace({
               </h2>
 
               <label>
-                <span>
-                  Reason
-                </span>
+                <span><YHUText value={"Reason"} /></span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   required
                   value={
                     reportForm.reason
@@ -1669,7 +1585,7 @@ export default function PlazaConversationsWorkspace({
                 </span>
 
                 <textarea
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   rows="4"
                   value={
                     reportForm.details
@@ -1695,7 +1611,7 @@ export default function PlazaConversationsWorkspace({
               <div className="roadmap-mission-actions">
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="yh-plaza-button--secondary"
                   disabled={
                     safetyBusy ===
                     'report'
@@ -1705,13 +1621,11 @@ export default function PlazaConversationsWorkspace({
                       false,
                     )
                   }
-                >
-                  Cancel
-                </button>
+                ><YHUText value={"Cancel"} /></button>
 
                 <button
                   type="submit"
-                  className="btn-primary"
+                  className="yh-plaza-button--primary"
                   disabled={
                     safetyBusy ===
                     'report'

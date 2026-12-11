@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { apiFetch } from '../../services/api/apiClient'
+import { apiFetch, getStoredAuthToken as readYhuAuthToken } from '../../services/api/apiClient'
 
 // One user-scoped inbox snapshot for the workspace and navigation badge.
 const EMPTY_MESSAGES = Object.freeze([])
@@ -188,7 +188,7 @@ export function getStoredValue(...keys) {
       if (sessionValue) {
         return sessionValue
       }
-    } catch {}
+    } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
     try {
       const localValue =
@@ -199,18 +199,13 @@ export function getStoredValue(...keys) {
       if (localValue) {
         return localValue
       }
-    } catch {}
+    } catch { /* Optional browser storage unavailable; continue without persistence. */ }
   }
 
   return ''
 }
 
-export function getStoredAuthToken() {
-  return getStoredValue(
-    'yh_token',
-    'token',
-  )
-}
+export const getStoredAuthToken = readYhuAuthToken
 
 export function getCurrentUserId() {
   return getStoredValue(

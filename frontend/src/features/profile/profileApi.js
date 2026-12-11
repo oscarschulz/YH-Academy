@@ -1,3 +1,4 @@
+import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
 import { clean, getStoredToken } from './profileUtils'
 export async function uploadProfileAsset(
   file,
@@ -23,7 +24,7 @@ export async function uploadProfileAsset(
         `${normalizedKind}.jpg`,
     )
       .replace(
-        /[^\w.\-]+/g,
+        /[^\w.-]+/g,
         '-',
       )
       .slice(0, 90)}`
@@ -103,4 +104,24 @@ export async function uploadProfileAsset(
   return clean(
     result.media.url,
   )
+}
+
+// Share pending own-profile reads between the header and Profile page. Never reuse them across sessions.
+const ownProfileRequests = new Map()
+
+export function clearOwnProfileRequests() { ownProfileRequests.clear() }
+
+export function readOwnProfile(source) {
+  const session = getStoredAuthToken()
+  const existing = ownProfileRequests.get(source)
+  if (session && existing?.session === session) return existing.promise
+  const promise = apiFetch(source === 'academy' ? '/api/academy/profile' : '/api/universe/profile', {
+    method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(8000),
+  })
+  if (!session) return promise
+  const active = { session, promise }
+  ownProfileRequests.set(source, active)
+  const release = () => { if (ownProfileRequests.get(source) === active) ownProfileRequests.delete(source) }
+  void promise.then(release, release)
+  return promise
 }

@@ -1,4 +1,5 @@
 import { formatApplicationSubmittedAt } from './adminApplicationDate.mjs'
+import { YHUText } from "../../app/YHUText.jsx"
 import AdminFilterMenu from './AdminFilterMenu'
 import { useEffect, useMemo, useState } from 'react'
 import { adminFetchJson, getAdminBootstrap, copyAdminText } from './adminApi'
@@ -6,6 +7,7 @@ import AdminActionModal from './AdminActionModal'
 
 // YHU_ADMIN_PHASE1_INLINE_V1
 const finalStatuses = new Set(['approved', 'rejected'])
+const EMPTY_APPLICATIONS = []
 
 const tones = {
   New: 'blue',
@@ -35,6 +37,11 @@ const capWords = value =>
   asText(value, 'general')
     .replace(/-/g, ' ')
     .replace(/\b\w/g, char => char.toUpperCase())
+
+export function ApplicationSubmittedAt({ value }) {
+  const date = formatApplicationSubmittedAt(value)
+  return date ? <time dateTime={date.iso}>{date.label}</time> : 'Not recorded'
+}
 
 export function Badge({ value }) {
   const label = asText(value)
@@ -522,7 +529,7 @@ function ApplicationFederationDetails({ record }) {
             </div>
 
             <div className="federation-score-lockup">
-              <span>Score</span>
+              <span><YHUText value={"Score"} /></span>
               <strong>{profileScore}</strong>
               <span className={
                 'badge badge-' + (
@@ -560,7 +567,7 @@ function ApplicationFederationDetails({ record }) {
             </div>
 
             <div className="federation-score-lockup">
-              <span>Score</span>
+              <span><YHUText value={"Score"} /></span>
               <strong>{strategicScore}</strong>
               <Badge value={
                 snapshot.federationReadinessLabel || 'Plaza First'
@@ -712,7 +719,7 @@ function ApplicationDrawer({
             </div>
           </div>
 
-          <div className="drawer-head-actions">
+          <div className="drawer-head-subtools">
             <Badge value={record.status || 'Under Review'} />
 
             <select
@@ -750,11 +757,11 @@ function ApplicationDrawer({
                 </>
               )}
             </select>
+          </div>
 
+          <div className="drawer-head-actions">
             {String(record.email || '').trim() && (
-              <button type="button" onClick={copyEmail}>
-                Copy Email
-              </button>
+              <button type="button" className="ghost-btn drawer-copy-btn" onClick={copyEmail}><YHUText value={"Copy Email"} /></button>
             )}
 
             <button
@@ -768,8 +775,8 @@ function ApplicationDrawer({
           </div>
         </div>
 
+        {copyFeedback && <p role="status">{copyFeedback}</p>}
         <div className="drawer-body">
-          {copyFeedback && <p role="status">{copyFeedback}</p>}
           <div className="drawer-section application-hero">
             <div className="application-kicker">
               Applicant Intake Reader
@@ -972,11 +979,6 @@ function ApplicationDrawer({
   )
 }
 
-export function ApplicationSubmittedAt({ value }) {
-  const date = formatApplicationSubmittedAt(value)
-  return date ? <time dateTime={date.iso}>{date.label}</time> : 'Not recorded'
-}
-
 export default function AdminApplicationsView({
   state,
   refresh,
@@ -988,6 +990,7 @@ export default function AdminApplicationsView({
   const [divisionFilter, setDivisionFilter] = useState('all')
   const [gateFilter, setGateFilter] = useState('all')
   const [selectedId, setSelectedId] = useState('')
+  const [lastOpenApplicationRequest, setLastOpenApplicationRequest] = useState(openApplicationRequest)
   const [pendingId, setPendingId] = useState('')
   const [unverifiedIds, setUnverifiedIds] = useState([])
   const [message, setMessage] = useState('')
@@ -996,7 +999,7 @@ export default function AdminApplicationsView({
 
   const applications = Array.isArray(state?.applications)
     ? state.applications
-    : []
+    : EMPTY_APPLICATIONS
 
   const rows = useMemo(() => applications.filter(app =>
     (statusFilter === 'all' || app.status === statusFilter) &&
@@ -1031,17 +1034,16 @@ export default function AdminApplicationsView({
     app => String(app.id) === manualUnlockId
   )
 
-  useEffect(() => {
+  if (lastOpenApplicationRequest !== openApplicationRequest) {
+    setLastOpenApplicationRequest(openApplicationRequest)
     if (openApplicationRequest?.id) {
       setSelectedId(String(openApplicationRequest.id))
     }
-  }, [openApplicationRequest])
+  }
 
-  useEffect(() => {
-    if (!selected && selectedId) {
-      setSelectedId('')
-    }
-  }, [selected, selectedId])
+  if (!selected && selectedId) {
+    setSelectedId('')
+  }
 
   async function saveManualUnlock(record, input) {
     const id = String(record?.id || '').trim()
@@ -1384,7 +1386,7 @@ export default function AdminApplicationsView({
                     <td data-label="Goal / Background">
                       <div className="app-preview">
                         <div className="app-preview-line">
-                          <span>Goal</span>
+                          <span><YHUText value={"Goal"} /></span>
                           <p>
                             {asText(
                               app.goal,
@@ -1394,7 +1396,7 @@ export default function AdminApplicationsView({
                         </div>
 
                         <div className="app-preview-line">
-                          <span>Background</span>
+                          <span><YHUText value={"Background"} /></span>
                           <p>
                             {asText(
                               app.background,
@@ -1434,9 +1436,7 @@ export default function AdminApplicationsView({
                           onClick={() =>
                             setSelectedId(String(app.id || ''))
                           }
-                        >
-                          View Form
-                        </button>
+                        ><YHUText value={"View Form"} /></button>
 
                         <ReviewActions
                           record={app}

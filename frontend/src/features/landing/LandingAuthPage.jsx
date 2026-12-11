@@ -1,3 +1,8 @@
+import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
+import { LANDING_DIVISION_CARDS } from './landingDivisionCopy.js'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import { useWebLanguage } from '../../app/webLanguage'
+import WebAppearanceToggle from '../../app/WebAppearanceToggle'
 import UniverseLoading from '../../app/UniverseLoading'
 import {
   startTransition,
@@ -166,6 +171,8 @@ function PasswordField({
   autoComplete,
   inputClassName = '',
 }) {
+  const yhuUi = useUiCopy()
+
   const [
     visible,
     setVisible,
@@ -192,6 +199,8 @@ function PasswordField({
 
       <button
         type="button"
+        aria-label={yhuUi(visible ? "Hide password" : "Show password")}
+        aria-pressed={visible}
         onClick={() =>
           setVisible(
             (current) =>
@@ -200,12 +209,27 @@ function PasswordField({
         }
       >
         {visible
-          ? 'Hide'
-          : 'Show'}
+          ? yhuUi("Hide")
+          : yhuUi("Show")}
       </button>
     </div>
   )
 }
+
+const localAuthMessages = new Set([
+  "Please enter your email/username and password.",
+  "Enter your registered email address.",
+  "Please enter a valid email address.",
+  "Please enter your full name.",
+  "Please enter a username.",
+  "Please enter your city and country.",
+  "Passwords do not match.",
+  "Profile photo is required. Choose and crop a photo first.",
+  "Recovery code sent.",
+  "Unable to send recovery code.",
+  "Failed to resend code.",
+  "Notification"
+])
 
 function Toast({
   toast,
@@ -257,7 +281,7 @@ function Toast({
       </strong>
 
       <span>
-        {toast.message}
+        {localAuthMessages.has(toast.message) ? <YHUText value={toast.message} /> : toast.message}
       </span>
     </div>
   )
@@ -369,14 +393,9 @@ function Cropper({
       >
         <div className="yh-react-crop-head">
           <div>
-            <h3>
-              Crop Profile Photo
-            </h3>
+            <h3><YHUText value={"Crop Profile Photo"} /></h3>
 
-            <p>
-              Drag the image and
-              adjust zoom.
-            </p>
+            <p><YHUText value={"Drag the image and adjust zoom."} /></p>
           </div>
 
           <button
@@ -416,9 +435,7 @@ function Cropper({
         </div>
 
         <label className="yh-react-crop-zoom">
-          <span>
-            Zoom
-          </span>
+          <span><YHUText value={"Zoom"} /></span>
 
           <input
             type="range"
@@ -444,9 +461,7 @@ function Cropper({
             type="button"
             className="yh-react-btn-secondary"
             onClick={onCancel}
-          >
-            Cancel
-          </button>
+          ><YHUText value={"Cancel"} /></button>
 
           <button
             type="button"
@@ -457,9 +472,7 @@ function Cropper({
                 offset,
               })
             }
-          >
-            Use Cropped Photo
-          </button>
+          ><YHUText value={"Use Cropped Photo"} /></button>
         </div>
       </div>
     </div>
@@ -645,14 +658,23 @@ function YhuAerospaceCraft() {
   )
 }
 
-export default function LandingAuthPage({ initialMode = 'login' }) {
-  const navigate = useNavigate()
+export default function LandingAuthPage({
+  initialMode = 'login',
+  onAuthenticated,
+}) {
+  const yhuAccountUiCopy = useYhuAccountLabels()
+
+  const yhuUi = useUiCopy()
+
+  const { code, dir, t } = useWebLanguage()
   const [
     mode,
     setMode,
   ] = useState(
     initialMode,
   )
+
+  const navigate = useNavigate()
 
   // YHU_L09_CLEANUP_L10
   // New React landing owns its layout.
@@ -757,10 +779,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
     setLiveConnected,
   ] = useState(false)
 
-  const [
-    soundEnabled,
-
-  setSoundEnabled,] = useState(() => {
+  const [soundEnabled] = useState(() => {
     try {
       return (
         localStorage.getItem(
@@ -884,6 +903,16 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
       },
       [playClick],
     )
+
+  const openPasswordRecovery = useCallback(() => {
+    switchMode('forgot', { scroll: false })
+    if (!onAuthenticated) navigate('/forgot-password')
+  }, [navigate, onAuthenticated, switchMode])
+
+  const returnFromPasswordRecovery = useCallback(() => {
+    setMode('login')
+    if (!onAuthenticated) navigate('/login', { replace: true })
+  }, [navigate, onAuthenticated])
 
   // YHU_L11_AEROSPACE_GATEWAY — Visual transition only
   const [aeroFlight, setAeroFlight] = useState(null)
@@ -1150,6 +1179,11 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
           result.token,
         )
 
+        if (onAuthenticated) {
+          onAuthenticated()
+          return
+        }
+
         try {
           sessionStorage.setItem(
             POST_LOGIN_KEY,
@@ -1170,7 +1204,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
           navigate(`${destination}?auth=${Date.now()}`, { replace: true })
         })
       },
-      [navigate],
+      [navigate, onAuthenticated],
     )
 
   const handleDeleted =
@@ -2072,7 +2106,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {postLogin && (
-        <UniverseLoading title="Entering Universe" description="Preparing your workspace." />
+        <UniverseLoading title={yhuUi("Entering Universe")} description={yhuAccountUiCopy("Preparing your workspace.")} />
       )}
 
       {landingVisible ? (
@@ -2084,7 +2118,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
             <a
               href="#top"
               className="yh-l09-wordmark"
-              aria-label="Young Hustlers Universe home"
+              aria-label={yhuUi("Young Hustlers Universe home")}
             >
               <img src="/images/newlogojpg.jpg" alt="" />
               <span>
@@ -2093,25 +2127,25 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
               </span>
             </a>
 
+            <WebAppearanceToggle inHeader />
+
             <nav className="yh-l09-nav-links">
-              <a href="#mobile">Mobile</a>
-              <a href="#divisions">Divisions</a>
+              <a href="#mobile"><span lang={code} dir={dir}>{t("mobile")}</span></a>
+              <a href="#divisions"><span lang={code} dir={dir}>{t("divisions")}</span></a>
               <button type="button" onClick={enterTerminal}>
-                Access Terminal
+                <span lang={code} dir={dir}>{t("terminal")}</span>
               </button>
               <button
                 type="button"
                 className="yh-l09-outline"
                 onClick={enterTerminal}
-              >
-                Sign in →
-              </button>
+              ><YHUText value={"Sign in →"} /></button>
             </nav>
 
             <button
               type="button"
               className="yh-l09-menu-toggle"
-              aria-label="Toggle navigation"
+              aria-label={yhuUi("Toggle navigation")}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(v => !v)}
             >
@@ -2121,14 +2155,12 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
             {mobileMenuOpen && (
               <nav className="yh-l09-mobile-menu">
                 <a href="#mobile" onClick={() => setMobileMenuOpen(false)}>
-                  Mobile
+                  <span lang={code} dir={dir}>{t("mobile")}</span>
                 </a>
                 <a href="#divisions" onClick={() => setMobileMenuOpen(false)}>
-                  Divisions
+                  <span lang={code} dir={dir}>{t("divisions")}</span>
                 </a>
-                <button type="button" onClick={enterTerminal}>
-                  Sign in →
-                </button>
+                <button type="button" onClick={enterTerminal}><YHUText value={"Sign in →"} /></button>
               </nav>
             )}
           </header>
@@ -2141,36 +2173,25 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                   YOUNG HUSTLERS UNIVERSE
                 </div>
 
-                <h1>
-                  The Future of <em>Global Networking</em>
+                <h1><YHUText value={"The Future of "} /><em><YHUText value={"Global Networking"} /></em>
                 </h1>
 
-                <p className="yh-l09-lead">
-                  The old world ran on information.
-                  <br />
-                  The next one runs on trust, access, and verified people.
-                </p>
+                <p className="yh-l09-lead"><YHUText value={"The old world ran on information."} /><br /><YHUText value={"The next one runs on trust, access, and verified people."} /></p>
 
-                <p className="yh-l09-body-copy">
-                  Young Hustlers is a global organization built for
-                  trusted access, verified connection, and real
-                  opportunity across borders.
-                </p>
+                <p className="yh-l09-body-copy"><YHUText value={"Young Hustlers is a global organization built for trusted access, verified connection, and real opportunity across borders."} /></p>
 
                 <div className="yh-l09-hero-actions">
                   <button
                     type="button"
                     className="yh-l09-primary"
                     onClick={enterTerminal}
-                  >
-                    Access Terminal →
-                  </button>
-                  <a href="#divisions">▷ Explore divisions</a>
+                  ><YHUText value={"Access Terminal →"} /></button>
+                  <a href="#divisions"><YHUText value={"▷ Explore divisions"} /></a>
                 </div>
 
                 <div className="yh-l09-trust">
-                  <span>✧ Trusted access</span>
-                  <span>◎ Verified connection</span>
+                  <span><YHUText value={"✧ Trusted access"} /></span>
+                  <span><YHUText value={"◎ Verified connection"} /></span>
                 </div>
               </div>
 
@@ -2187,43 +2208,33 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                   />
                 </div>
 
-                <div className="yh-l09-orbit-label yh-l09-node-a">
-                  ✦ Academy
-                </div>
-                <div className="yh-l09-orbit-label yh-l09-node-b">
-                  ◇ Plazas
-                </div>
-                <div className="yh-l09-orbit-label yh-l09-node-c">
-                  ◈ Federation
-                </div>
+                <div className="yh-l09-orbit-label yh-l09-node-a"><YHUText value={"✦ Academy"} /></div>
+                <div className="yh-l09-orbit-label yh-l09-node-b"><YHUText value={"◇ Plazas"} /></div>
+                <div className="yh-l09-orbit-label yh-l09-node-c"><YHUText value={"◈ Federation"} /></div>
 
                 <div className="yh-l09-signal">
-                  <strong>Universe connection</strong>
+                  <strong><YHUText value={"Universe connection"} /></strong>
                   <span>
                     {feed.some(
                       item => !String(item.id || '').startsWith(
                         'academy_live_placeholder_'
                       )
                     )
-                      ? 'Live activity connected'
-                      : 'Ready to connect'}
+                      ? yhuUi("Live activity connected")
+                      : yhuUi("Ready to connect")}
                   </span>
                 </div>
               </div>
             </div>
 
-            <a href="#activity" className="yh-l09-scroll">
-              SCROLL TO EXPLORE ↓
-            </a>
+            <a href="#activity" className="yh-l09-scroll"><YHUText value={"SCROLL TO EXPLORE ↓"} /></a>
           </section>
 
           <section id="activity" className="yh-l09-section">
             <div className="yh-l09-container">
-              <div className="yh-l09-kicker">
-                PUBLIC UNIVERSE ACTIVITY
-              </div>
-              <h2>Latest verified activity</h2>
-              <p>Updates from the YHU public activity service.</p>
+              <div className="yh-l09-kicker"><YHUText value={"PUBLIC UNIVERSE ACTIVITY"} /></div>
+              <h2><YHUText value={"Latest verified activity"} /></h2>
+              <p><YHUText value={"Updates from the YHU public activity service."} /></p>
 
               {feed.filter(
                 item => !String(item.id || '').startsWith(
@@ -2247,44 +2258,19 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                     ))}
                 </div>
               ) : (
-                <p>No recent public activity.</p>
+                <p><YHUText value={"No recent public activity."} /></p>
               )}
             </div>
           </section>
 
           <section id="divisions" className="yh-l09-section">
             <div className="yh-l09-container">
-              <div className="yh-l09-kicker">
-                02 / CHOOSE YOUR DIRECTION
-              </div>
-              <h2>
-                Three spaces. <em>One upward trajectory.</em>
+              <div className="yh-l09-kicker"><YHUText value={"02 / CHOOSE YOUR DIRECTION"} /></div>
+              <h2><YHUText value={"Three spaces."} />{" "}<em><YHUText value={"One upward trajectory."} /></em>
               </h2>
 
               <div className="yh-l09-divisions-grid">
-                {[
-                  {
-                    number: '01',
-                    name: 'Academy',
-                    kicker: 'Find your opportunities',
-                    icon: '/images/academy%20icon.png',
-                    text: 'Find jobs and opportunities, build your roadmap through AI-guided missions, enter a like-minded community, track execution, and step into live sessions.',
-                  },
-                  {
-                    number: '02',
-                    name: 'Plazas',
-                    kicker: 'The marketplace layer',
-                    icon: '/images/plaza%20icon.png',
-                    text: 'The marketplace layer of Young Hustlers. Skills, services, offers, talent, and monetization pathways already connect through the dashboard.',
-                  },
-                  {
-                    number: '03',
-                    name: 'Federation',
-                    kicker: 'The strategic network layer',
-                    icon: '/images/federation%20icon.png',
-                    text: 'The strategic network layer for high-value contacts, leverage, and long-term relationship capital is now available through the dashboard.',
-                  },
-                ].map((d, i) => (
+                {LANDING_DIVISION_CARDS.map((d, i) => (
                   <button
                     type="button"
                     key={d.number}
@@ -2299,10 +2285,10 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                       <img src={d.icon} alt="" />
                     </span>
                     <span className="yh-l09-division-body">
-                      <small>{d.kicker}</small>
-                      <strong>{d.name}</strong>
-                      <span>{d.text}</span>
-                      <b>Select space →</b>
+                      <small>{yhuUi(d.kicker)}</small>
+                      <strong>{yhuUi(d.name)}</strong>
+                      <span>{yhuUi(d.text)}</span>
+                      <b><YHUText value={"Select space"} /><span aria-hidden="true">{" →"}</span></b>
                     </span>
                   </button>
                 ))}
@@ -2312,25 +2298,16 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
 
           <section className="yh-l09-section yh-l09-cta">
             <div className="yh-l09-container">
-              <div className="yh-l09-kicker">
-                ACCESS YOUR PASSPORT INTO THE YOUNG HUSTLERS UNIVERSE
-              </div>
-              <h2>
-                Access your passport into the{' '}
+              <div className="yh-l09-kicker"><YHUText value={"ACCESS YOUR PASSPORT INTO THE YOUNG HUSTLERS UNIVERSE"} /></div>
+              <h2><YHUText value={"Access your passport into the"} />{' '}
                 <em>Young Hustlers Universe</em>
               </h2>
-              <p>
-                Log in to continue your mission or create an account
-                to enter the Academy, Plazas, and Federation through
-                the dashboard.
-              </p>
+              <p><YHUText value={"Log in to continue your mission or create an account to enter the Academy, Plazas, and Federation through the dashboard."} /></p>
               <button
                 type="button"
                 className="yh-l09-primary"
                 onClick={enterTerminal}
-              >
-                Access Terminal →
-              </button>
+              ><YHUText value={"Access Terminal →"} /></button>
             </div>
           </section>
 
@@ -2340,22 +2317,15 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
           >
             <div className="yh-l09-container yh-l09-mobile-grid">
               <div>
-                <div className="yh-l09-kicker">
-                  YOUNG HUSTLERS IS READY ON MOBILE
-                </div>
-                <h2>
-                  Your universe, <em>wherever you are.</em>
+                <div className="yh-l09-kicker"><YHUText value={"YOUNG HUSTLERS IS READY ON MOBILE"} /></div>
+                <h2><YHUText value={"Your universe,"} />{" "}<em><YHUText value={"wherever you are."} /></em>
                 </h2>
-                <p>
-                  Explore Young Hustlers on this website.
-                  Official mobile application download links will
-                  be shown here when verified.
-                </p>
+                <p><YHUText value={"Explore Young Hustlers on this website. Official mobile application download links will be shown here when verified."} /></p>
 
                 <div className="yh-l09-mobile-status">
                   <div
                     className="yh-l09-store-badge"
-                    aria-label="Google Play download coming soon"
+                    aria-label={yhuUi("Google Play download coming soon")}
                   >
                     <svg viewBox="0 0 48 48" aria-hidden="true">
                       <path fill="#21C064" d="M7 4 L28 24 L7 44 Z"/>
@@ -2365,21 +2335,21 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                       <path fill="#F85E64" d="M7 44 L28 24 L37 33 Z"/>
                     </svg>
                     <span className="yh-l09-store-copy">
-                      <small>GET IT ON</small>
+                      <small><YHUText value={"COMING SOON"} /></small>
                       <strong>Google Play</strong>
                     </span>
                   </div>
 
                   <div
                     className="yh-l09-store-badge"
-                    aria-label="App Store download coming soon"
+                    aria-label={yhuUi("App Store download coming soon")}
                   >
                     <svg viewBox="0 0 24 24"
                       fill="currentColor" aria-hidden="true">
                       <path d="M17.05 20.28c-.98.95-2.05.8-3.12.35-1.13-.47-2.17-.5-3.36 0-1.49.63-2.28.45-3.18-.35C2.29 15.03 3.05 7.03 8.87 6.74c1.42.07 2.41.78 3.24.84 1.24-.25 2.42-.98 3.75-.89 1.6.13 2.8.77 3.6 1.93-3.28 1.96-2.5 6.29.5 7.47-.6 1.5-1.38 2.98-2.91 4.2ZM12.03 6.64c-.15-2.23 1.66-4.07 3.74-4.25.29 2.56-2.32 4.46-3.74 4.25Z"/>
                     </svg>
                     <span className="yh-l09-store-copy">
-                      <small>Download on the</small>
+                      <small><YHUText value={"COMING SOON"} /></small>
                       <strong>App Store</strong>
                     </span>
                   </div>
@@ -2398,22 +2368,19 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
             </div>
           </section>
 
-          <footer className="yh-l09-footer">
-            <div className="yh-l09-container">
-              <a href="#top" className="yh-l09-wordmark">
-                <img src="/images/newlogojpg.jpg" alt="" />
-                <span>
-                  <strong>YOUNG HUSTLERS</strong>
-                  <small>UNIVERSE</small>
-                </span>
-              </a>
-              <span>YOUNG HUSTLERS UNIVERSE</span>
-              <span>© 2026 Young Hustlers Universe</span>
-              <nav>
-                <a href="/privacy">Privacy</a>
-                <a href="/terms">Terms</a>
-              </nav>
-            </div>
+          <footer id="site-footer" className="yh-l09-footer">
+            <a href="#top" className="yh-l09-wordmark yh-l09-footer-brand" aria-label={yhuUi("Young Hustlers Universe home")}>
+              <img src="/images/newlogojpg.jpg" alt="" />
+              <span>
+                <strong>YOUNG HUSTLERS</strong>
+                <small>UNIVERSE</small>
+              </span>
+            </a>
+            <small className="yh-l09-footer-copyright">&copy; {new Date().getFullYear()} Young Hustlers Universe</small>
+            <nav aria-label={yhuUi("Legal")}>
+              <a href="/privacy"><YHUText value={"Privacy Policy"} /></a>
+              <a href="/terms"><YHUText value={"Terms of Use"} /></a>
+            </nav>
           </footer>
         </div>
       ) : (
@@ -2457,9 +2424,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                   window.location.assign('/')
                 }
               }}
-            >
-              ← Back to home
-            </button>
+            ><YHUText value={"← Back to home"} /></button>
 
             {/* YHU_L10_CUSTOM_TERMINAL */}
             <section className="yh-l09-login-card">
@@ -2468,16 +2433,21 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                   src="/images/newlogojpg.jpg"
                   alt="Young Hustlers Universe"
                 />
-                <h1>Access Terminal</h1>
-                <p>Secure entry to your divisions</p>
+                <h1><span lang={code} dir={dir}>{t("terminal")}</span></h1>
+                <p><YHUText value={"Secure entry to your divisions"} /></p>
               </div>
 
               <form
                 onSubmit={submitLogin}
+                onInvalid={event => {
+                  event.preventDefault()
+                  event.target.focus()
+                  showToast("Please enter your email/username and password.", "error")
+                }}
                 className="yh-l09-login-form"
               >
                 <label>
-                  <span>Email or username</span>
+                  <span><YHUText value={"Email or username"} /></span>
                   <div className="yh-l09-input-shell">
                     <span aria-hidden="true" className="yh-l10-input-icon">
                       <svg viewBox="0 0 24 24" fill="none"
@@ -2504,7 +2474,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                 </label>
 
                 <label>
-                  <span>Password</span>
+                  <span><YHUText value={"Password"} /></span>
                   <div className="yh-l09-input-shell">
                     <span aria-hidden="true" className="yh-l10-input-icon">
                       <svg viewBox="0 0 24 24" fill="none"
@@ -2517,7 +2487,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                     <PasswordField
                       inputClassName="yh-l09-password"
                       value={login.password}
-                      placeholder="Enter your password"
+                      placeholder={yhuUi("Enter your password")}
                       autoComplete="current-password"
                       onChange={e =>
                         setLogin(c => ({
@@ -2532,12 +2502,8 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                 <div className="yh-l09-forgot-row">
                   <button
                     type="button"
-                    onClick={() =>
-                      switchMode('forgot', { scroll: false })
-                    }
-                  >
-                    Forgot password?
-                  </button>
+                    onClick={openPasswordRecovery}
+                  ><YHUText value={"Forgot password?"} /></button>
                 </div>
 
                 <button
@@ -2545,20 +2511,17 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                   className="yh-l09-signin"
                   disabled={busy === 'login'}
                 >
-                  {busy === 'login' ? 'Signing in...' : 'Sign In →'}
+                  {busy === 'login' ? yhuUi("Signing in...") : yhuUi("Sign In →")}
                 </button>
               </form>
 
-              <p className="yh-l09-login-footer">
-                No account yet?{' '}
+              <p className="yh-l09-login-footer"><YHUText value={"No account yet?"} />{' '}
                 <button
                   type="button"
                   onClick={() =>
                     navigateAerospace('register')
                   }
-                >
-                  Create your passport
-                </button>
+                ><YHUText value={"Create your passport"} /></button>
               </p>
             </section>
           </div>
@@ -2574,7 +2537,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
               type="button"
               id="btn-flip-login"
               className="btn-back-icon auth-stop-propagation"
-              aria-label="Close create account form"
+              aria-label={yhuUi("Close create account form")}
               onClick={() => navigateAerospace('login')}
             >
               ×
@@ -2585,26 +2548,22 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
               }
             >
 <div className="text-center mb-large mt-small">
-    <img src="/images/newlogojpg.jpg" alt="YH Logo" className="step1-logo" />
+    <img src="/images/newlogojpg.jpg" alt={yhuAccountUiCopy("YH Logo")} className="step1-logo" />
     <h1 id="yh-register-title" className="main-title step1-title">
       YOUNG HUSTLERS UNIVERSE
     </h1>
-    <p className="subtitle step1-subtitle">
-      Create your passport to access all divisions.
-    </p>
+    <p className="subtitle step1-subtitle"><YHUText value={"Create your passport to access all divisions."} /></p>
   </div>
                 <div className="yh-react-form-grid">
                 <label className="form-group w-full">
-                  <span>
-                    Full Name
-                  </span>
+                  <span><YHUText value={"Full Name"} /></span>
 
                   <input
                     className="input-field"
                     value={
                       register.fullName
                     }
-                    placeholder="e.g. John Doe"
+                    placeholder={yhuUi("e.g. John Doe")}
                     autoComplete="name"
                     onChange={(
                       event,
@@ -2625,9 +2584,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                 </label>
 
                 <label className="form-group w-full">
-                  <span>
-                    Email Address
-                  </span>
+                  <span><YHUText value={"Email Address"} /></span>
 
                   <input
                     className="input-field"
@@ -2656,16 +2613,14 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                 </label>
 
                 <label className="form-group w-full yh-react-form-span">
-                  <span>
-                    Username
-                  </span>
+                  <span><YHUText value={"Username"} /></span>
 
                   <input
                     className="input-field"
                     value={
                       register.username
                     }
-                    placeholder="Choose a username"
+                    placeholder={yhuUi("Choose a username")}
                     autoComplete="username"
                     onChange={(
                       event,
@@ -2686,16 +2641,14 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                 </label>
 
                 <label className="form-group w-full">
-                  <span>
-                    City
-                  </span>
+                  <span><YHUText value={"City"} /></span>
 
                   <input
                     className="input-field"
                     value={
                       register.city
                     }
-                    placeholder="e.g. Málaga"
+                    placeholder={yhuUi("e.g. Málaga")}
                     autoComplete="address-level2"
                     onChange={(
                       event,
@@ -2716,16 +2669,14 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                 </label>
 
                 <label className="form-group w-full">
-                  <span>
-                    Country
-                  </span>
+                  <span><YHUText value={"Country"} /></span>
 
                   <input
                     className="input-field"
                     value={
                       register.country
                     }
-                    placeholder="e.g. Spain"
+                    placeholder={yhuUi("e.g. Spain")}
                     autoComplete="country-name"
                     onChange={(
                       event,
@@ -2746,9 +2697,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                 </label>
 
                 <label className="form-group w-full yh-react-form-span">
-                  <span>
-                    Profile Photo
-                  </span>
+                  <span><YHUText value={"Profile Photo"} /></span>
 
                   <div className="yh-react-avatar-picker">
                     {croppedAvatar && (
@@ -2756,7 +2705,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                         src={
                           croppedAvatar
                         }
-                        alt="Profile preview"
+                        alt={yhuUi("Profile preview")}
                       />
                     )}
 
@@ -2776,23 +2725,15 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                             croppedAvatar,
                           )
                         }
-                      >
-                        Adjust crop
-                      </button>
+                      ><YHUText value={"Adjust crop"} /></button>
                     )}
                   </div>
 
-                  <small>
-                    Required. JPG,
-                    PNG and WEBP
-                    accepted.
-                  </small>
+                  <small><YHUText value={"Required. JPG, PNG and WEBP accepted."} /></small>
                 </label>
 
                 <label className="form-group w-full">
-                  <span>
-                    Create Password
-                  </span>
+                  <span><YHUText value={"Create Password"} /></span>
 
                   <PasswordField
                   inputClassName="input-field yh-password-input"
@@ -2820,9 +2761,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                 </label>
 
                 <label className="form-group w-full">
-                  <span>
-                    Confirm Password
-                  </span>
+                  <span><YHUText value={"Confirm Password"} /></span>
 
                   <PasswordField
                   inputClassName="input-field yh-password-input"
@@ -2860,8 +2799,8 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
               >
                 {busy ===
                 'register'
-                  ? 'Creating Account...'
-                  : 'Create Account ➔'}
+                  ? yhuUi("Creating Account...")
+                  : yhuUi("Create Account ➔")}
               </button>
             </form>
           </div>
@@ -2878,7 +2817,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
           }
           role="dialog"
           aria-modal="true"
-          aria-label="Account access"
+          aria-label={yhuUi("Account access")}
         >
           <div
             className={
@@ -2891,7 +2830,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
               <button
                 type="button"
                 className="yh-account-verify-close"
-                aria-label="Back to login"
+                aria-label={yhuUi("Back to login")}
                 onClick={() => switchMode('login', { scroll: false })}
               >
                 ×
@@ -2908,7 +2847,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
               <div className="yh-account-verify-head text-center">
       <img
         src="/images/newlogojpg.jpg"
-        alt="YH Logo"
+        alt={yhuAccountUiCopy("YH Logo")}
         className="yh-account-verify-logo"
       />
       <h1
@@ -2917,15 +2856,11 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
       >
         YOUNG HUSTLERS UNIVERSE
       </h1>
-      <p className="subtitle step1-subtitle">
-        Enter the verification code sent to your email.
-      </p>
+      <p className="subtitle step1-subtitle"><YHUText value={"Enter the verification code sent to your email."} /></p>
     </div>
 
     <label className="form-group w-full">
-                <span>
-                  Verification Code
-                </span>
+                <span><YHUText value={"Verification Code"} /></span>
 
                 <input
                   id="otp-input" className="input-field yh-account-verify-input"
@@ -2975,12 +2910,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
 
               {otpSeconds <=
                 0 && (
-                <p className="yh-otp-expiry-message">
-                  This code has
-                  expired. Please
-                  request a new
-                  code.
-                </p>
+                <p className="yh-otp-expiry-message"><YHUText value={"This code has expired. Please request a new code."} /></p>
               )}
 
               <button
@@ -2995,8 +2925,8 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
               >
                 {busy ===
                 'verify'
-                  ? 'Verifying...'
-                  : 'Verify & Enter Universe ➔'}
+                  ? yhuUi("Verifying...")
+                  : yhuUi("Verify & Enter Universe ➔")}
               </button>
 
               <button
@@ -3009,8 +2939,8 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
               >
                 {busy ===
                 'resend'
-                  ? 'Sending...'
-                  : otpSeconds > 0 ? ('Resend in ' + formattedOtpTime) : 'Resend Code'}
+                  ? yhuUi("Sending...")
+                  : otpSeconds > 0 ? ('Resend in ' + formattedOtpTime) : yhuUi("Resend Code")}
               </button>
             </form>
           )}
@@ -3021,27 +2951,22 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
               onSubmit={
                 submitForgot
               }
+              onInvalid={event => {
+                event.preventDefault()
+                event.target.focus()
+                showToast("Please enter a valid email address.", "error")
+              }}
             >
               <div className="yh-react-auth-head">
                 <div>
-                  <h3>
-                    Reset Password
-                  </h3>
+                  <h3><YHUText value={"Reset Password"} /></h3>
 
-                  <p>
-                    Enter your
-                    registered
-                    email to
-                    receive a
-                    recovery code.
-                  </p>
+                  <p><YHUText value={"Enter your registered email to receive a recovery code."} /></p>
                 </div>
               </div>
 
               <label>
-                <span>
-                  Email Address
-                </span>
+                <span><YHUText value={"Email Address"} /></span>
 
                 <input
                   type="email"
@@ -3071,22 +2996,15 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
               >
                 {busy ===
                 'forgot'
-                  ? 'Sending...'
-                  : 'Send Recovery Code'}
+                  ? yhuUi("Sending...")
+                  : yhuUi("Send Recovery Code")}
               </button>
 
               <button
                 type="button"
                 className="yh-react-btn-secondary yh-react-btn-full"
-                onClick={() =>
-                  setMode(
-                    'login',
-                  )
-                }
-              >
-                Cancel & Back to
-                Login
-              </button>
+                onClick={returnFromPasswordRecovery}
+              ><YHUText value={"Cancel & Back to Login"} /></button>
             </form>
           )}
 
@@ -3099,23 +3017,14 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
             >
               <div className="yh-react-auth-head">
                 <div>
-                  <h3>
-                    Verify Reset Code
-                  </h3>
+                  <h3><YHUText value={"Verify Reset Code"} /></h3>
 
-                  <p>
-                    Enter the
-                    recovery code
-                    sent to your
-                    email.
-                  </p>
+                  <p><YHUText value={"Enter the recovery code sent to your email."} /></p>
                 </div>
               </div>
 
               <label>
-                <span>
-                  Recovery Code
-                </span>
+                <span><YHUText value={"Recovery Code"} /></span>
 
                 <input
                   className="yh-react-otp-input"
@@ -3155,21 +3064,15 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
               >
                 {busy ===
                 'forgot-verify'
-                  ? 'Verifying...'
-                  : 'Verify Code'}
+                  ? yhuUi("Verifying...")
+                  : yhuUi("Verify Code")}
               </button>
 
               <button
                 type="button"
                 className="yh-react-btn-secondary yh-react-btn-full"
-                onClick={() =>
-                  setMode(
-                    'login',
-                  )
-                }
-              >
-                Cancel Request
-              </button>
+                onClick={returnFromPasswordRecovery}
+              ><YHUText value={"Cancel Request"} /></button>
             </form>
           )}
 
@@ -3182,22 +3085,14 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
             >
               <div className="yh-react-auth-head">
                 <div>
-                  <h3>
-                    Create New
-                    Password
-                  </h3>
+                  <h3><YHUText value={"Create New Password"} /></h3>
 
-                  <p>
-                    Choose your
-                    new password.
-                  </p>
+                  <p><YHUText value={"Choose your new password."} /></p>
                 </div>
               </div>
 
               <label>
-                <span>
-                  New Password
-                </span>
+                <span><YHUText value={"New Password"} /></span>
 
                 <PasswordField
                   value={
@@ -3224,9 +3119,7 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
               </label>
 
               <label>
-                <span>
-                  Confirm Password
-                </span>
+                <span><YHUText value={"Confirm Password"} /></span>
 
                 <PasswordField
                   value={
@@ -3262,8 +3155,8 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
               >
                 {busy ===
                 'reset'
-                  ? 'Saving...'
-                  : 'Save New Password ➔'}
+                  ? yhuUi("Saving...")
+                  : yhuUi("Save New Password ➔")}
               </button>
             </form>
           )}
@@ -3276,27 +3169,15 @@ export default function LandingAuthPage({ initialMode = 'login' }) {
                 alt=""
               />
 
-              <h3>
-                Password Updated
-              </h3>
+              <h3><YHUText value={"Password Updated"} /></h3>
 
-              <p>
-                Your password has
-                been changed. You
-                can now log in.
-              </p>
+              <p><YHUText value={"Your password has been changed. You can now log in."} /></p>
 
               <button
                 type="button"
                 className="yh-react-btn-primary yh-react-btn-full"
-                onClick={() =>
-                  setMode(
-                    'login',
-                  )
-                }
-              >
-                Return to Login
-              </button>
+                onClick={returnFromPasswordRecovery}
+              ><YHUText value={"Return to Login"} /></button>
             </div>
           )}
           </div>

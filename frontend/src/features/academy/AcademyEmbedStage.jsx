@@ -1,3 +1,9 @@
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import { useWebLanguage } from '../../app/webLanguage'
+import { roadmapDurationLabel } from './academyRoadmapDuration.js'
+
+import { roadmapNumber, roadmapPercent, roadmapRatio, roadmapTemplate } from './academyRoadmapCopy.js'
+
 const cleanText = (value, fallback = '') =>
   String(value ?? '').trim() || fallback
 
@@ -12,7 +18,7 @@ function InlineList({ items }) {
     ? <ul className="yhae-detail-list">
         {values.map((value, i) => <li key={i}>{value}</li>)}
       </ul>
-    : <p className="yhae-muted-copy">No details available yet.</p>
+    : <p className="yhae-muted-copy"><YHUText value={"No details available yet."} /></p>
 }
 
 function MissionCard({ mission, allowComplete, actions }) {
@@ -44,29 +50,29 @@ function MissionCard({ mission, allowComplete, actions }) {
     <p>{description}</p>
     <div className="yhae-card-meta">
       {estimatedMinutes > 0 && <span>{estimatedMinutes} min</span>}
-      {dueDate && <span>Due {dueDate}</span>}
+      {dueDate && <span><YHUText value={"Due "} />{dueDate}</span>}
     </div>
     {allowComplete && id && !completed &&
       <button type="button" className="yhae-inline-action"
-        onClick={() => actions.completeMission(id)}>
-        Mark Complete
-      </button>}
+        onClick={() => actions.completeMission(id)}><YHUText value={"Mark Complete"} /></button>}
   </article>
 }
 
 function Intake({ actions, busy }) {
+  const uiCopy = useUiCopy()
+  const { code } = useWebLanguage()
   return <>
     <section className="yhae-hero yhae-roadmap-intake-hero">
       <div>
-        <div className="yhae-kicker">Roadmap Creation</div>
-        <h1>Create Your Roadmap</h1>
-        <h2>Build a personalized 28-day execution path.</h2>
-        <p>Answer these setup questions so YH Academy can shape your Roadmap around your current level, focus, time, blockers, and target outcome.</p>
+        <div className="yhae-kicker"><YHUText value={"Roadmap Creation"} /></div>
+        <h1><YHUText value={"Create Your Roadmap"} /></h1>
+        <h2><YHUText value={"Build a personalized 28-day execution path."} /></h2>
+        <p><YHUText value={"Answer these setup questions so YH Academy can shape your Roadmap around your current level, focus, time, blockers, and target outcome."} /></p>
       </div>
       <aside>
         <img src="/images/newlogojpg.jpg" alt=""/>
-        <strong>One-Time Setup</strong>
-        <span>After this, your Roadmap workspace becomes personalized.</span>
+        <strong><YHUText value={"One-Time Setup"} /></strong>
+        <span><YHUText value={"After this, your Roadmap workspace becomes personalized."} /></span>
       </aside>
     </section>
     <form className="yhae-roadmap-form" id="yhaeRoadmapIntakeForm"
@@ -74,119 +80,119 @@ function Intake({ actions, busy }) {
       <section className="yhae-panel">
         <div className="yhae-section-head">
           <div>
-            <div className="yhae-kicker">Step 1</div>
-            <h2>Focus and Target</h2>
+            <div className="yhae-kicker"><YHUText value={"Step 1"} /></div>
+            <h2><YHUText value={"Focus and Target"} /></h2>
           </div>
         </div>
         <div className="yhae-form-grid">
-          <label><span>Main focus area</span>
+          <label><span><YHUText value={"Main focus area"} /></span>
             <select id="roadmap-focus-area" required defaultValue="">
-              <option value="">Select your focus</option>
-              <option value="self_mastery">Self Mastery</option>
-              <option value="business">Business / Money</option>
-              <option value="content">Content / Influence</option>
-              <option value="skill">Skill Building</option>
-              <option value="career">Career / Work</option>
-              <option value="fitness">Fitness / Discipline</option>
+              <option value="">{uiCopy("Select your focus")}</option>
+              <option value="self_mastery">{uiCopy("Self Mastery")}</option>
+              <option value="business">{uiCopy("Business / Money")}</option>
+              <option value="content">{uiCopy("Content / Influence")}</option>
+              <option value="skill">{uiCopy("Skill Building")}</option>
+              <option value="career">{uiCopy("Career / Work")}</option>
+              <option value="fitness">{uiCopy("Fitness / Discipline")}</option>
             </select>
           </label>
-          <label><span>Current level</span>
+          <label><span><YHUText value={"Current level"} /></span>
             <select id="roadmap-current-level" required defaultValue="">
-              <option value="">Select your level</option>
-              <option value="beginner">Beginner — I need structure</option>
-              <option value="intermediate">Intermediate — I need consistency</option>
-              <option value="advanced">Advanced — I need execution pressure</option>
+              <option value="">{uiCopy("Select your level")}</option>
+              <option value="beginner">{uiCopy("Beginner — I need structure")}</option>
+              <option value="intermediate">{uiCopy("Intermediate — I need consistency")}</option>
+              <option value="advanced">{uiCopy("Advanced — I need execution pressure")}</option>
             </select>
           </label>
           <label className="yhae-form-wide">
-            <span>What do you want to achieve in 30 days?</span>
+            <span><YHUText value={"What do you want to achieve in 30 days?"} /></span>
             <textarea id="roadmap-target-30" rows="3" required
-              placeholder="Example: build discipline, launch an offer, finish a project, become consistent..."/>
+              placeholder={uiCopy("Example: build discipline, launch an offer, finish a project, become consistent...")}/>
           </label>
         </div>
       </section>
       <section className="yhae-panel">
-        <div className="yhae-kicker">Step 2</div>
-        <h2>Time, Energy, and Blockers</h2>
+        <div className="yhae-kicker"><YHUText value={"Step 2"} /></div>
+        <h2><YHUText value={"Time, Energy, and Blockers"} /></h2>
         <div className="yhae-form-grid">
-          <label><span>Daily available time</span>
+          <label><span><YHUText value={"Daily available time"} /></span>
             <select id="roadmap-daily-hours" required defaultValue="">
-              <option value="">Select time</option>
-              <option value="30 minutes">30 minutes</option>
-              <option value="1 hour">1 hour</option>
-              <option value="2 hours">2 hours</option>
-              <option value="3+ hours">3+ hours</option>
+              <option value="">{uiCopy("Select time")}</option>
+              <option value="30 minutes">{roadmapDurationLabel(code, "30 minutes", "30 minutes")}</option>
+              <option value="1 hour">{roadmapDurationLabel(code, "1 hour", "1 hour")}</option>
+              <option value="2 hours">{roadmapDurationLabel(code, "2 hours", "2 hours")}</option>
+              <option value="3+ hours">{roadmapDurationLabel(code, "3+ hours", "3+ hours")}</option>
             </select>
           </label>
-          <label><span>Weekly available time</span>
+          <label><span><YHUText value={"Weekly available time"} /></span>
             <select id="roadmap-weekly-hours" defaultValue="">
-              <option value="">Select weekly time</option>
-              <option value="3-5 hours">3–5 hours</option>
-              <option value="6-10 hours">6–10 hours</option>
-              <option value="11-20 hours">11–20 hours</option>
-              <option value="20+ hours">20+ hours</option>
+              <option value="">{uiCopy("Select weekly time")}</option>
+              <option value="3-5 hours">{roadmapDurationLabel(code, "3-5 hours", "3\u20135 hours")}</option>
+              <option value="6-10 hours">{roadmapDurationLabel(code, "6-10 hours", "6\u201310 hours")}</option>
+              <option value="11-20 hours">{roadmapDurationLabel(code, "11-20 hours", "11\u201320 hours")}</option>
+              <option value="20+ hours">{roadmapDurationLabel(code, "20+ hours", "20+ hours")}</option>
             </select>
           </label>
-          <label><span>Average sleep</span>
+          <label><span><YHUText value={"Average sleep"} /></span>
             <select id="roadmap-sleep-hours" defaultValue="">
-              <option value="">Select sleep</option>
-              <option value="less than 5 hours">Less than 5 hours</option>
-              <option value="5-6 hours">5–6 hours</option>
-              <option value="7-8 hours">7–8 hours</option>
-              <option value="8+ hours">8+ hours</option>
+              <option value="">{uiCopy("Select sleep")}</option>
+              <option value="less than 5 hours">{roadmapDurationLabel(code, "less than 5 hours", "Less than 5 hours")}</option>
+              <option value="5-6 hours">{roadmapDurationLabel(code, "5-6 hours", "5\u20136 hours")}</option>
+              <option value="7-8 hours">{roadmapDurationLabel(code, "7-8 hours", "7\u20138 hours")}</option>
+              <option value="8+ hours">{roadmapDurationLabel(code, "8+ hours", "8+ hours")}</option>
             </select>
           </label>
-          <label><span>Energy level</span>
+          <label><span><YHUText value={"Energy level"} /></span>
             <select id="roadmap-energy-level" defaultValue="">
-              <option value="">Select energy</option>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
+              <option value="">{uiCopy("Select energy")}</option>
+              <option value="low">{uiCopy("Low")}</option>
+              <option value="medium">{uiCopy("Medium")}</option>
+              <option value="high">{uiCopy("High")}</option>
             </select>
           </label>
-          <label><span>Stress level</span>
+          <label><span><YHUText value={"Stress level"} /></span>
             <select id="roadmap-stress-level" defaultValue="">
-              <option value="">Select stress</option>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
+              <option value="">{uiCopy("Select stress")}</option>
+              <option value="low">{uiCopy("Low")}</option>
+              <option value="medium">{uiCopy("Medium")}</option>
+              <option value="high">{uiCopy("High")}</option>
             </select>
           </label>
-          <label><span>Coach tone</span>
+          <label><span><YHUText value={"Coach tone"} /></span>
             <select id="roadmap-coach-tone" defaultValue="balanced">
-              <option value="balanced">Balanced</option>
-              <option value="strict">Strict</option>
-              <option value="supportive">Supportive</option>
-              <option value="direct">Direct</option>
+              <option value="balanced">{uiCopy("Balanced")}</option>
+              <option value="strict">{uiCopy("Strict")}</option>
+              <option value="supportive">{uiCopy("Supportive")}</option>
+              <option value="direct">{uiCopy("Direct")}</option>
             </select>
           </label>
           <label className="yhae-form-wide">
-            <span>Biggest blocker right now</span>
+            <span><YHUText value={"Biggest blocker right now"} /></span>
             <textarea id="roadmap-blocker-text" rows="3" required
-              placeholder="Example: procrastination, no direction, lack of discipline, too many ideas..."/>
+              placeholder={uiCopy("Example: procrastination, no direction, lack of discipline, too many ideas...")}/>
           </label>
-          <label><span>Bad habit to reduce</span>
+          <label><span><YHUText value={"Bad habit to reduce"} /></span>
             <input id="roadmap-bad-habit" type="text"
-              placeholder="Example: scrolling, sleeping late..."/>
+              placeholder={uiCopy("Example: scrolling, sleeping late...")}/>
           </label>
-          <label><span>First quick win</span>
+          <label><span><YHUText value={"First quick win"} /></span>
             <input id="roadmap-first-win" type="text"
-              placeholder="Example: finish first task today..."/>
+              placeholder={uiCopy("Example: finish first task today...")}/>
           </label>
         </div>
       </section>
       <section className="yhae-panel yhae-roadmap-submit-panel">
         <div>
-          <div className="yhae-kicker">Final Step</div>
-          <h2>Generate your personalized Roadmap</h2>
-          <p>This will submit your setup profile and create your Roadmap access state using the existing Academy backend flow.</p>
+          <div className="yhae-kicker"><YHUText value={"Final Step"} /></div>
+          <h2><YHUText value={"Generate your personalized Roadmap"} /></h2>
+          <p><YHUText value={"This will submit your setup profile and create your Roadmap access state using the existing Academy backend flow."} /></p>
         </div>
         <div className="yhae-form-actions">
           <button type="button" className="yhae-small-btn"
-            onClick={actions.refreshRoadmap}>Refresh Status</button>
+            onClick={actions.refreshRoadmap}><YHUText value={"Refresh Status"} /></button>
           <button type="submit" className="yhae-primary-action"
             id="btn-submit-roadmap-intake" disabled={busy}>
-            {busy ? 'Creating Roadmap...' : 'Build My Roadmap ➔'}
+            {busy ? uiCopy("Creating Roadmap...") : <>{uiCopy("Build My Roadmap")}{" \u2794"}</>}
           </button>
         </div>
       </section>
@@ -197,47 +203,51 @@ function Intake({ actions, busy }) {
 function Roadmap({ view, actions }) {
   const {home, completionRate, completed, total, todayDone, todayTotal,
     streakDays, recentCheckins, missions, roadmapTitle, roadmapOutcome} = view
+  const uiCopy = useUiCopy()
+  const { code } = useWebLanguage()
+  const percent = roadmapPercent(code, completionRate)
+  const todayRatio = roadmapRatio(code, todayDone, todayTotal)
   return <>
     <section className="yhae-hero yhae-real-hero">
       <div>
-        <div className="yhae-kicker">Academy Roadmap</div>
-        <h1>Roadmap</h1>
+        <div className="yhae-kicker"><YHUText value={"Academy Roadmap"} /></div>
+        <h1><YHUText value={"Roadmap"} /></h1>
         <h2>{roadmapTitle}</h2>
         <p>{roadmapOutcome}</p>
       </div>
       <aside>
         <img src="/images/newlogojpg.jpg" alt=""/>
-        <strong>{home.emptyRoadmap ? 'Setup Pending' : 'Active Roadmap'}</strong>
+        <strong>{uiCopy(home.emptyRoadmap ? "Setup Pending" : "Active Roadmap")}</strong>
         <span>{home.emptyRoadmap
-          ? 'Your roadmap shell is ready.'
-          : `${completionRate}% complete`}</span>
+          ? uiCopy('Your roadmap shell is ready.')
+          : roadmapTemplate(uiCopy('{percent} complete'), { percent })}</span>
       </aside>
     </section>
     {(home.emptyRoadmap || home.roadmapPending) &&
       <section className="yhae-panel yhae-warning-panel">
-        <div className="yhae-kicker">Roadmap Status</div>
-        <h2>Roadmap setup is unlocked.</h2>
-        <p>{home.message || 'Your first active roadmap is still being prepared.'}</p>
+        <div className="yhae-kicker"><YHUText value={"Roadmap Status"} /></div>
+        <h2><YHUText value={"Roadmap setup is unlocked."} /></h2>
+        <p>{home.message || uiCopy("Your first active roadmap is still being prepared.")}</p>
       </section>}
     <section className="yhae-metric-grid">
       {[
-        ['Overall Progress', `${completionRate}%`, `${completed}/${total} roadmap steps completed`],
-        ['Today', `${todayDone}/${todayTotal}`, 'Roadmap steps completed today'],
-        ['Streak', `${streakDays}`, 'Current execution streak'],
-        ['Check-ins', `${recentCheckins.length}`, 'Recent accountability logs']
+        ['Overall Progress', percent, roadmapTemplate(uiCopy('{done}/{total} roadmap steps completed'), { done: roadmapNumber(code, completed), total: roadmapNumber(code, total) })],
+        ['Today', todayRatio, uiCopy('Roadmap steps completed today')],
+        ['Streak', roadmapNumber(code, streakDays), uiCopy('Current execution streak')],
+        ['Check-ins', roadmapNumber(code, recentCheckins.length), uiCopy('Recent accountability logs')]
       ].map(([label, value, detail]) =>
         <article key={label} className="yhae-metric-card">
-          <span>{label}</span><strong>{value}</strong><p>{detail}</p>
+          <span>{uiCopy(label)}</span><strong>{value}</strong><p>{detail}</p>
         </article>)}
     </section>
     <section className="yhae-panel">
       <div className="yhae-section-head">
         <div>
-          <div className="yhae-kicker">Today’s Execution</div>
-          <h2>Roadmap Steps</h2>
+          <div className="yhae-kicker"><YHUText value={"Today’s Execution"} /></div>
+          <h2><YHUText value={"Roadmap Steps"} /></h2>
         </div>
         <button type="button" className="yhae-small-btn"
-          onClick={actions.refreshRoadmap}>Refresh</button>
+          onClick={actions.refreshRoadmap}><YHUText value={"Refresh"} /></button>
       </div>
       {missions.length
         ? <div className="yhae-real-grid">
@@ -246,19 +256,19 @@ function Roadmap({ view, actions }) {
                 mission={mission} allowComplete actions={actions}/>)}
           </div>
         : <div className="yhae-empty-state">
-            <strong>No Roadmap steps yet.</strong>
-            <p>Your Roadmap shell exists, but no personalized steps were returned yet. Rebuild the workspace to generate the execution steps.</p>
+            <strong><YHUText value={"No Roadmap steps yet."} /></strong>
+            <p><YHUText value={"Your Roadmap shell exists, but no personalized steps were returned yet. Rebuild the workspace to generate the execution steps."} /></p>
             <div className="yhae-form-actions">
               <button type="button" className="yhae-small-btn"
                 onClick={actions.rebuildRoadmapWorkspace}>
-                Rebuild Roadmap
+                <YHUText value={"Rebuild Roadmap"} />
               </button>
             </div>
           </div>}
     </section>
     <section className="yhae-panel">
-      <div className="yhae-kicker">Recent Check-ins</div>
-      <h2>Accountability Signals</h2>
+      <div className="yhae-kicker"><YHUText value={"Recent Check-ins"} /></div>
+      <h2><YHUText value={"Accountability Signals"} /></h2>
       {recentCheckins.length
         ? <div className="yhae-checkin-list">
             {recentCheckins.map((checkin, index) =>
@@ -271,8 +281,8 @@ function Roadmap({ view, actions }) {
               </article>)}
           </div>
         : <div className="yhae-empty-state">
-            <strong>No check-ins yet.</strong>
-            <p>Once check-ins are submitted, they will show here as accountability history.</p>
+            <strong><YHUText value={"No check-ins yet."} /></strong>
+            <p><YHUText value={"Once check-ins are submitted, they will show here as accountability history."} /></p>
           </div>}
     </section>
   </>
@@ -282,12 +292,12 @@ function Missions({ view, actions }) {
   return <section className="yhae-panel yhae-missions-only-panel">
     <div className="yhae-section-head yhae-missions-main-head">
       <div>
-        <div className="yhae-kicker">Mission Playbooks</div>
-        <h2>Core Mission Tracks</h2>
+        <div className="yhae-kicker"><YHUText value={"Mission Playbooks"} /></div>
+        <h2><YHUText value={"Core Mission Tracks"} /></h2>
         <p>Choose one mission track to view the full guide, tools, proof requirements, tracking fields, and payout logic.</p>
       </div>
       <button type="button" className="yhae-small-btn"
-        onClick={actions.refreshMissions}>Refresh</button>
+        onClick={actions.refreshMissions}><YHUText value={"Refresh"} /></button>
     </div>
     <div className="yhae-playbook-grid yhae-core-mission-grid">
       {view.playbooks.map(playbook => {
@@ -318,11 +328,11 @@ function Missions({ view, actions }) {
                 <div className="yhae-kicker">Full Mission Concept</div>
                 <p>{playbook.description || playbook.summary || ''}</p>
               </section>
-              <section><div className="yhae-kicker">Tools Needed</div>
+              <section><div className="yhae-kicker"><YHUText value={"Tools Needed"} /></div>
                 <InlineList items={playbook.tools}/></section>
               <section><div className="yhae-kicker">Tracking Fields</div>
                 <InlineList items={playbook.trackingFields}/></section>
-              <section><div className="yhae-kicker">Proof Required</div>
+              <section><div className="yhae-kicker"><YHUText value={"Proof Required"} /></div>
                 <InlineList items={playbook.proofRequired}/></section>
               <section><div className="yhae-kicker">Reward / Payout Logic</div>
                 <InlineList items={playbook.rewards}/></section>
@@ -340,7 +350,7 @@ export default function AcademyEmbedStage({ view, actions, busy }) {
     case 'expired':
       return <section className="yhae-panel yhae-locked">
         <div className="yhae-kicker">Session Expired</div>
-        <h1>Please sign in again.</h1>
+        <h1><YHUText value={"Please sign in again."} /></h1>
         <p>Your current Gate Pass is expired, so the Academy cannot load or build your Roadmap yet.</p>
         <div className="yhae-form-actions">
           <button type="button" className="yhae-small-btn"
@@ -416,10 +426,41 @@ export default function AcademyEmbedStage({ view, actions, busy }) {
     case 'error':
       return <section className="yhae-panel yhae-locked">
         <div className="yhae-kicker">Academy Embed Error</div>
-        <h1>Unable to load section.</h1>
+        <h1><YHUText value={"Unable to load section."} /></h1>
         <p>{view.message}</p>
       </section>
     default:
       return null
   }
+}
+
+function RoadmapGenerating({view, actions}) {
+  const uiCopy = useUiCopy()
+  const { code } = useWebLanguage()
+  return <>
+    <section className="yhae-hero yhae-roadmap-ai-pending">
+      <div>
+        <div className="yhae-kicker"><YHUText value={"Roadmap Builder"} /></div>
+        <h1><YHUText value={"Your Roadmap is being built"} /></h1>
+        <h2><YHUText value={"Your setup has been submitted."} /></h2>
+        <p>{view.message}</p>
+      </div>
+      <aside>
+        <img src="/images/newlogojpg.jpg" alt=""/>
+        <strong><YHUText value={"Generating"} /></strong>
+        <span>{roadmapTemplate(uiCopy("Attempt {number}"), { number: roadmapNumber(code, view.attempt) })}</span>
+      </aside>
+    </section>
+    <section className="yhae-panel yhae-ai-status-panel">
+      <div className="yhae-kicker"><YHUText value={"Roadmap Generation Status"} /></div>
+      <h2><YHUText value={"Personalized Roadmap in progress"} /></h2>
+      <p><YHUText value={"The Academy planner is transforming your answers into a 28-day execution path. Keep this page open, or refresh status after a few seconds."} /></p>
+      <div className="yhae-form-actions">
+        <button type="button" className="yhae-small-btn"
+          onClick={actions.refreshRoadmap}><YHUText value={"Refresh Status"} /></button>
+        <button type="button" className="yhae-small-btn yhae-ghost-action"
+          onClick={actions.resetRoadmapIntake}><YHUText value={"Restart Form"} /></button>
+      </div>
+    </section>
+  </>
 }

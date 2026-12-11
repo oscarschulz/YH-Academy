@@ -17,9 +17,9 @@
 .yh-plaza-opportunity-composer {
   margin-top: 18px;
   padding: 20px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  border: 1px solid transparent;
   border-radius: 20px;
-  background: rgba(15, 23, 42, 0.42);
+  background: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
 }
 
 .yh-plaza-opportunity-form-grid {
@@ -53,7 +53,7 @@
   flex-wrap: wrap;
 }
 
-.yh-plaza-opportunity-form-actions > button.btn-primary {
+.yh-plaza-opportunity-form-actions > button.yh-plaza-button--primary {
 width: fit-content;
 min-width: 170px;
 max-width: 100%;
@@ -62,7 +62,7 @@ padding: 11px 18px;
 }
 
 .yh-plaza-opportunity-form-actions small {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-plaza-opportunity-summary {
@@ -76,9 +76,9 @@ padding: 11px 18px;
   display: grid;
   gap: 5px;
   padding: 18px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 16px;
-  background: rgba(15, 23, 42, 0.42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-plaza-opportunity-summary strong {
@@ -86,7 +86,7 @@ padding: 11px 18px;
 }
 
 .yh-plaza-opportunity-summary small {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-plaza-opportunity-filters {
@@ -109,10 +109,10 @@ padding: 11px 18px;
 .yh-plaza-opportunity-filters button {
   flex: 0 0 auto;
   padding: 12px 14px;
-  border: 1px solid rgba(148,163,184,.20);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 15px;
-  background: rgba(15,23,42,.55);
-  color: #dce9f8;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -130,9 +130,9 @@ padding: 11px 18px;
 }
 
 .yh-plaza-opportunity-filters button.is-active {
-  border-color: rgba(56,189,248,.62);
-  background: rgba(14,165,233,.18);
-  color: #fff;
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-hover);
+  color: var(--yhu-web-text);
 }
 
 .yh-plaza-opportunity-filters b {
@@ -143,14 +143,14 @@ min-width: 27px;
 min-height: 25px;
 padding: 3px 6px;
 border-radius: 8px;
-background: rgba(56,189,248,.13);
-color: #67e8f9;
+background: var(--yhu-web-surface);
+color: var(--yhu-web-text);
 font-size: 0.75rem;
 font-weight: 700;
 }
 
 .yh-plaza-opportunity-filters button:hover, .yh-plaza-opportunity-filters button:focus-visible {
-border-color: rgba(103,232,249,.52);
+border-color: var(--yhu-web-edge);
 outline-offset: 2px;
 }
 
@@ -172,9 +172,9 @@ box-sizing: border-box;
 
 .yh-plaza-opportunity-card-react {
   padding: 20px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 20px;
-  background: rgba(15, 23, 42, 0.42);
+  background: var(--yhu-web-surface);
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -193,7 +193,7 @@ box-sizing: border-box;
 .yh-plaza-opportunity-card-top span {
   padding: 6px 9px;
   border-radius: 999px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border: 1px solid var(--yhu-web-edge);
   font-size: 0.75rem;
 }
 
@@ -203,7 +203,7 @@ box-sizing: border-box;
 
 .yh-plaza-opportunity-card-react > p {
   margin: 0;
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   line-height: 1.55;
   white-space: pre-wrap;
 }
@@ -220,7 +220,7 @@ box-sizing: border-box;
   gap: 4px;
   padding: 11px;
   border-radius: 14px;
-  background: rgba(148, 163, 184, 0.06);
+  background: var(--yhu-web-surface);
   min-width: 0;
 }
 
@@ -231,7 +231,7 @@ min-width: 0;
 
 .yh-plaza-opportunity-facts small,
 .yh-plaza-opportunity-modal-block small {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-plaza-opportunity-requirement,
@@ -241,7 +241,7 @@ min-width: 0;
   margin-top: 14px;
   padding: 13px;
   border-radius: 14px;
-  background: rgba(148, 163, 184, 0.06);
+  background: var(--yhu-web-surface);
 }
 
 .yh-plaza-opportunity-requirement {
@@ -296,10 +296,10 @@ justify-content: center;
   padding: clamp(20px, 3vw, 30px);
   box-sizing: border-box;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid rgba(103, 232, 249, 0.24);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 20px;
-  background: rgba(9, 20, 40, 0.98);
-  box-shadow: 0 25px 80px rgba(0,0,0,.44);
+  background: var(--yhu-web-surface);
+  box-shadow: var(--yhu-web-shadow);
   scrollbar-width: none;
 }
 
@@ -308,7 +308,7 @@ display: grid;
 place-items: center;
 padding: 24px;
 overflow: auto;
-background-color: rgba(1, 8, 22, .78);
+background-color: var(--yhu-web-overlay);
 }
 
 .yh-plaza-opportunity-modal > .yh-plaza-react-kicker, .yh-plaza-opportunity-modal > h2, .yh-plaza-opportunity-modal > p, .yh-plaza-opportunity-modal > .yh-plaza-opportunity-facts, .yh-plaza-opportunity-modal > .roadmap-mission-actions {
@@ -335,7 +335,7 @@ white-space: normal;
 .yh-plaza-opportunity-modal p {
   margin: 0;
   line-height: 1.55;
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-plaza-opportunity-modal-block {
@@ -348,7 +348,7 @@ white-space: normal;
 
 .yh-plaza-opportunity-warning {
   font-size: 0.82rem;
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 }
 

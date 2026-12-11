@@ -7,7 +7,6 @@ function bootControllers() {
         const output = document.getElementById('output');
         const responseSummary = document.getElementById('response-summary');
         const responseStatusPill = document.getElementById('response-status-pill');
-        const responseSummaryMeta = document.getElementById('response-summary-meta');
         const sourcesList = document.getElementById('sources-list');
         const jobsList = document.getElementById('jobs-list');
         const packsList = document.getElementById('packs-list');
@@ -299,6 +298,17 @@ function bootControllers() {
                     ${redFlags.map(item => `<li>${escapeHtml(item)}</li>`).join('') || '<li>None</li>'}
                 </ul>
             `;
+        }
+
+        function readOverlayPayload() {
+            return {
+                isActive: overlayActiveInput.checked === true,
+                note: String(overlayNoteInput.value || '').trim(),
+                rules: splitInputList(overlayRulesInput.value),
+                redFlags: splitInputList(overlayRedflagsInput.value),
+                focusThemes: splitInputList(overlayFocusThemesInput.value),
+                tags: splitInputList(overlayTagsInput.value)
+            };
         }
 
         function fillOverlayForm(overlay = {}) {
@@ -1228,7 +1238,6 @@ const disposeMentorManager = (function bootMentorKnowledgePackManager() {
     let discoveredSourceLinks = [];
     let batchHistoryCache = [];
     let activeBatchDetailsId = '';
-    let activeSourceDetailId = '';
     let batchHistorySearchTerm = '';
     let batchHistoryFilterValue = 'all';
     let batchHistoryAutoRefreshEnabled = false;
@@ -1571,7 +1580,7 @@ const disposeMentorManager = (function bootMentorKnowledgePackManager() {
             try {
                 if (typeof loadLibrary === 'function') await loadLibrary();
                 if (typeof loadPacks === 'function') await loadPacks();
-            } catch (_) {}
+            } catch { /* Preserve existing non-throwing fallback behavior. */ }
         } catch (error) {
             setStatus(error.message || 'Failed to delete mentor pack.', 'error');
         }
@@ -1821,7 +1830,7 @@ const disposeMentorManager = (function bootMentorKnowledgePackManager() {
                 if (!urls.includes(normalized)) {
                     urls.push(normalized);
                 }
-            } catch (_) {}
+            } catch { /* Preserve existing non-throwing fallback behavior. */ }
 
             if (urls.length >= 100) break;
         }
@@ -1901,7 +1910,7 @@ const disposeMentorManager = (function bootMentorKnowledgePackManager() {
                 if (typeof loadSources === 'function') await loadSources();
                 if (typeof loadJobs === 'function') await loadJobs();
                 await loadBatchHistory();
-            } catch (_) {}
+            } catch { /* Preserve existing non-throwing fallback behavior. */ }
         } catch (error) {
             setBatchStatus(error.message || 'Failed to create batch sources.', 'error');
             setOutput({
@@ -2032,7 +2041,7 @@ const disposeMentorManager = (function bootMentorKnowledgePackManager() {
                 minute: '2-digit',
                 second: '2-digit'
             });
-        } catch (_) {
+        } catch {
             return new Date().toISOString();
         }
     }
@@ -2441,7 +2450,6 @@ const disposeMentorManager = (function bootMentorKnowledgePackManager() {
         if (drawer) drawer.hidden = true;
         if (backdrop) backdrop.hidden = true;
 
-        activeSourceDetailId = '';
         document.body.classList.remove('source-details-open');
     }
 
@@ -2576,7 +2584,6 @@ const disposeMentorManager = (function bootMentorKnowledgePackManager() {
         const sourceStatus = source.status || 'unknown';
         const issue = source.lastError || source.rejectionReason || '';
 
-        activeSourceDetailId = source.id || '';
 
         if (titleEl) titleEl.textContent = sourceTitle;
 
@@ -2921,7 +2928,7 @@ const disposeMentorManager = (function bootMentorKnowledgePackManager() {
 
         try {
             localStorage.setItem(NURTURE_ACTIVE_TAB_KEY, activeKey);
-        } catch (_) {}
+        } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
         if (activeKey === 'processing') {
             try {
@@ -2930,7 +2937,7 @@ const disposeMentorManager = (function bootMentorKnowledgePackManager() {
                 if (typeof loadPacks === 'function') loadPacks();
                 if (typeof loadLibrary === 'function') loadLibrary();
                 loadBatchHistory();
-            } catch (_) {}
+            } catch { /* Preserve existing non-throwing fallback behavior. */ }
         }
 
         syncBatchHistoryAutoRefresh();
@@ -2954,7 +2961,7 @@ const disposeMentorManager = (function bootMentorKnowledgePackManager() {
 
         try {
             savedTab = localStorage.getItem(NURTURE_ACTIVE_TAB_KEY) || 'intake';
-        } catch (_) {}
+        } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
         const hashTab = String(window.location.hash || '').replace('#', '').trim();
         setActiveNurtureTab(hashTab || savedTab || 'intake');
@@ -3062,7 +3069,7 @@ const disposeMentorManager = (function bootMentorKnowledgePackManager() {
                 if (typeof loadLibrary === 'function') await loadLibrary();
                 if (typeof loadPacks === 'function') await loadPacks();
                 await loadMentorPacks();
-            } catch (_) {}
+            } catch { /* Preserve existing non-throwing fallback behavior. */ }
         } catch (error) {
             setStatus(error.message || 'Failed to save mentor knowledge pack.', 'error');
             setOutput({

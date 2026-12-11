@@ -1,3 +1,5 @@
+import { clearClientAuthState } from '../../services/api/apiClient'
+
 export const SUBSCRIPTIONS_ENDPOINT =
   '/api/payments/subscriptions'
 
@@ -229,6 +231,7 @@ export function statusLabel(item = {}) {
     return 'Active'
   }
 
+  if (status === 'verification_required') return 'Payment Verification Required'
   if (
     status ===
     'pending_payment'
@@ -434,12 +437,4 @@ export function providerConfigured(
   )
 }
 
-export function clearClientAuth() {
-  try {
-    localStorage.clear()
-  } catch {}
-
-  try {
-    sessionStorage.clear()
-  } catch {}
-}
+export const clearClientAuth = clearClientAuthState

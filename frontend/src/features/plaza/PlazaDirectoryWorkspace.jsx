@@ -1,9 +1,13 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText } from "../../app/YHUText.jsx"
+import UniverseLoading from '../../app/UniverseLoading'
 import {
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import {
@@ -105,7 +109,7 @@ function writeLocalArray(
         value,
       ),
     )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 }
 
 function syncDirectoryConversation(
@@ -635,6 +639,8 @@ export default function PlazaDirectoryWorkspace({
   onToast,
   onWorkspaceOpen,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const requestIdRef =
     useRef('')
 
@@ -956,7 +962,7 @@ export default function PlazaDirectoryWorkspace({
     )
 
   useEffect(() => {
-    void loadDirectory()
+    startTransition(() => { void loadDirectory() })
   }, [loadDirectory])
 
   const regions =
@@ -1325,7 +1331,7 @@ export default function PlazaDirectoryWorkspace({
             'yh_plaza_open_conversation_id',
             conversationId,
           )
-        } catch {}
+        } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 
         setProfile(null)
         setProfileFallback(
@@ -1524,9 +1530,7 @@ export default function PlazaDirectoryWorkspace({
                 Plazas / Directory
               </span>
 
-              <h1>
-                Plaza Directory
-              </h1>
+              <h1><YHUText value={"Plaza Directory"} /></h1>
 
               <p>
                 Find trusted
@@ -1540,7 +1544,7 @@ export default function PlazaDirectoryWorkspace({
 
             <button
               type="button"
-              className="btn-secondary"
+              className="yh-plaza-button--secondary"
               disabled={
                 refreshing
               }
@@ -1552,8 +1556,8 @@ export default function PlazaDirectoryWorkspace({
               }
             >
               {refreshing
-                ? 'Refreshing...'
-                : 'Refresh'}
+                ? yhuReviewedCopy("Refreshing...")
+                : yhuReviewedCopy("Refresh")}
             </button>
           </header>
 
@@ -1565,12 +1569,10 @@ export default function PlazaDirectoryWorkspace({
           >
             <div className="yh-plaza-directory-form-grid">
               <label>
-                <span>
-                  Division
-                </span>
+                <span><YHUText value={"Division"} /></span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.division
                   }
@@ -1608,7 +1610,7 @@ export default function PlazaDirectoryWorkspace({
                 </span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.trust
                   }
@@ -1637,12 +1639,10 @@ export default function PlazaDirectoryWorkspace({
               </label>
 
               <label>
-                <span>
-                  Region
-                </span>
+                <span><YHUText value={"Region"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.region
                   }
@@ -1660,12 +1660,10 @@ export default function PlazaDirectoryWorkspace({
               </label>
 
               <label>
-                <span>
-                  Availability
-                </span>
+                <span><YHUText value={"Availability"} /></span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.availability
                   }
@@ -1707,7 +1705,7 @@ export default function PlazaDirectoryWorkspace({
                 </span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.workMode
                   }
@@ -1744,12 +1742,10 @@ export default function PlazaDirectoryWorkspace({
               </label>
 
               <label>
-                <span>
-                  Marketplace Mode
-                </span>
+                <span><YHUText value={"Marketplace Mode"} /></span>
 
                 <select
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   value={
                     form.marketplaceMode
                   }
@@ -1774,12 +1770,10 @@ export default function PlazaDirectoryWorkspace({
               </label>
 
               <label className="is-wide">
-                <span>
-                  Role
-                </span>
+                <span><YHUText value={"Role"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   required
                   maxLength={120}
                   value={
@@ -1804,7 +1798,7 @@ export default function PlazaDirectoryWorkspace({
                 </span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={180}
                   value={
                     form.tags
@@ -1823,12 +1817,10 @@ export default function PlazaDirectoryWorkspace({
               </label>
 
               <label className="is-wide">
-                <span>
-                  Looking For
-                </span>
+                <span><YHUText value={"Looking For"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={240}
                   value={
                     form.lookingFor
@@ -1847,12 +1839,10 @@ export default function PlazaDirectoryWorkspace({
               </label>
 
               <label className="is-wide">
-                <span>
-                  Can Offer
-                </span>
+                <span><YHUText value={"Can Offer"} /></span>
 
                 <input
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   maxLength={240}
                   value={
                     form.canOffer
@@ -1871,12 +1861,10 @@ export default function PlazaDirectoryWorkspace({
               </label>
 
               <label className="is-wide">
-                <span>
-                  Focus
-                </span>
+                <span><YHUText value={"Focus"} /></span>
 
                 <textarea
-                  className="input-field"
+                  className="yh-plaza-field-control"
                   required
                   rows="4"
                   maxLength={500}
@@ -1907,13 +1895,13 @@ export default function PlazaDirectoryWorkspace({
 
               <button
                 type="submit"
-                className="btn-primary"
+                className="yh-plaza-button--primary"
                 disabled={
                   saving
                 }
               >
                 {saving
-                  ? 'Saving...'
+                  ? yhuReviewedCopy("Saving...")
                   : 'Save Directory Profile'}
               </button>
             </div>
@@ -1921,12 +1909,10 @@ export default function PlazaDirectoryWorkspace({
 
           <div className="yh-plaza-directory-filters">
             <label>
-              <span>
-                Region
-              </span>
+              <span><YHUText value={"Region"} /></span>
 
               <select
-                className="input-field"
+                className="yh-plaza-field-control"
                 value={
                   regionFilter
                 }
@@ -1969,12 +1955,10 @@ export default function PlazaDirectoryWorkspace({
             </label>
 
             <label>
-              <span>
-                Division
-              </span>
+              <span><YHUText value={"Division"} /></span>
 
               <select
-                className="input-field"
+                className="yh-plaza-field-control"
                 value={
                   divisionFilter
                 }
@@ -2023,7 +2007,7 @@ export default function PlazaDirectoryWorkspace({
               </span>
 
               <select
-                className="input-field"
+                className="yh-plaza-field-control"
                 value={
                   trustFilter
                 }
@@ -2064,10 +2048,7 @@ export default function PlazaDirectoryWorkspace({
           </div>
 
           {loading && (
-            <div className="yh-plaza-react-state">
-              Loading Plaza
-              directory...
-            </div>
+            <UniverseLoading title="Loading Plaza directory..." inline />
           )}
 
           {error &&
@@ -2151,7 +2132,7 @@ export default function PlazaDirectoryWorkspace({
 
                   <p>
                     {item.focus ||
-                      'No directory focus added yet.'}
+                      <YHUText value={"No directory focus added yet."} />}
                   </p>
 
                   {(item.availability ||
@@ -2177,9 +2158,7 @@ export default function PlazaDirectoryWorkspace({
 
                       {item.marketplaceMode ===
                         'yes' && (
-                        <span>
-                          Marketplace
-                        </span>
+                        <span><YHUText value={"Marketplace"} /></span>
                       )}
                     </div>
                   )}
@@ -2205,9 +2184,7 @@ export default function PlazaDirectoryWorkspace({
                     .length >
                     0 && (
                     <div className="yh-plaza-directory-signal">
-                      <small>
-                        Looking For
-                      </small>
+                      <small><YHUText value={"Looking For"} /></small>
 
                       <div>
                         {item.lookingFor.map(
@@ -2233,9 +2210,7 @@ export default function PlazaDirectoryWorkspace({
                     .length >
                     0 && (
                     <div className="yh-plaza-directory-signal">
-                      <small>
-                        Can Offer
-                      </small>
+                      <small><YHUText value={"Can Offer"} /></small>
 
                       <div>
                         {item.canOffer.map(
@@ -2260,19 +2235,17 @@ export default function PlazaDirectoryWorkspace({
                   <div className="yh-plaza-directory-actions">
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="yh-plaza-button--secondary"
                       onClick={() =>
                         void openProfile(
                           item,
                         )
                       }
-                    >
-                      View Profile
-                    </button>
+                    ><YHUText value={"View Profile"} /></button>
 
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="yh-plaza-button--secondary"
                       disabled={
                         messageBusy ===
                         item.id
@@ -2291,7 +2264,7 @@ export default function PlazaDirectoryWorkspace({
 
                     <button
                       type="button"
-                      className="btn-primary"
+                      className="yh-plaza-button--primary"
                       onClick={() =>
                         openRequest(
                           item,
@@ -2313,7 +2286,7 @@ export default function PlazaDirectoryWorkspace({
               <div className="yh-plaza-feed-react-load-more">
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="yh-plaza-button--secondary"
                   disabled={
                     loadingMore
                   }
@@ -2328,7 +2301,7 @@ export default function PlazaDirectoryWorkspace({
                   }
                 >
                   {loadingMore
-                    ? 'Loading...'
+                    ? yhuReviewedCopy("Loading...")
                     : 'Load More'}
                 </button>
               </div>
@@ -2359,11 +2332,7 @@ export default function PlazaDirectoryWorkspace({
         >
           <div className="modal-content yh-plaza-directory-profile-modal">
             {profileLoading ? (
-              <div className="yh-plaza-react-state">
-                Loading unified
-                YH Universe
-                profile...
-              </div>
+              <UniverseLoading title="Loading unified YH Universe profile..." inline />
             ) : (
               <>
                 <div className="yh-plaza-directory-profile-cover">
@@ -2421,7 +2390,7 @@ export default function PlazaDirectoryWorkspace({
                   {profile?.bio ||
                     profileFallback
                       ?.focus ||
-                    'No profile bio added yet.'}
+                    <YHUText value={"No profile bio added yet."} />}
                 </p>
 
                 <div className="yh-plaza-directory-chips">
@@ -2451,9 +2420,7 @@ export default function PlazaDirectoryWorkspace({
                 ).length >
                   0 && (
                   <div className="yh-plaza-directory-signal">
-                    <small>
-                      Looking For
-                    </small>
+                    <small><YHUText value={"Looking For"} /></small>
 
                     <div>
                       {safeArray(
@@ -2482,9 +2449,7 @@ export default function PlazaDirectoryWorkspace({
                 ).length >
                   0 && (
                   <div className="yh-plaza-directory-signal">
-                    <small>
-                      Can Offer
-                    </small>
+                    <small><YHUText value={"Can Offer"} /></small>
 
                     <div>
                       {safeArray(
@@ -2513,7 +2478,7 @@ export default function PlazaDirectoryWorkspace({
                     <>
                       <button
                         type="button"
-                        className="btn-secondary"
+                        className="yh-plaza-button--secondary"
                         disabled={
                           messageBusy ===
                           profileFallback.id
@@ -2532,7 +2497,7 @@ export default function PlazaDirectoryWorkspace({
 
                       <button
                         type="button"
-                        className="btn-primary"
+                        className="yh-plaza-button--primary"
                         onClick={() => {
                           setProfile(
                             null,
@@ -2552,16 +2517,14 @@ export default function PlazaDirectoryWorkspace({
 
                   <button
                     type="button"
-                    className="btn-secondary"
+                    className="yh-plaza-button--secondary"
                     onClick={() => {
                       setProfile(null)
                       setProfileFallback(
                         null,
                       )
                     }}
-                  >
-                    Close
-                  </button>
+                  ><YHUText value={"Close"} /></button>
                 </div>
               </>
             )}
@@ -2581,9 +2544,7 @@ export default function PlazaDirectoryWorkspace({
               submitRequest
             }
           >
-            <span className="yh-plaza-react-kicker">
-              Plaza Request
-            </span>
+            <span className="yh-plaza-react-kicker"><YHUText value={"Plaza Request"} /></span>
 
             <h2>
               {directoryActionLabel(
@@ -2592,9 +2553,7 @@ export default function PlazaDirectoryWorkspace({
             </h2>
 
             <div className="yh-plaza-directory-request-summary">
-              <small>
-                Target
-              </small>
+              <small><YHUText value={"Target"} /></small>
 
               <strong>
                 {
@@ -2614,12 +2573,10 @@ export default function PlazaDirectoryWorkspace({
             </div>
 
             <label>
-              <span>
-                Your name
-              </span>
+              <span><YHUText value={"Your name"} /></span>
 
               <input
-                className="input-field"
+                className="yh-plaza-field-control"
                 required
                 value={
                   requestForm.name
@@ -2646,7 +2603,7 @@ export default function PlazaDirectoryWorkspace({
               </span>
 
               <textarea
-                className="input-field"
+                className="yh-plaza-field-control"
                 required
                 rows="5"
                 value={
@@ -2671,7 +2628,7 @@ export default function PlazaDirectoryWorkspace({
             <div className="roadmap-mission-actions">
               <button
                 type="button"
-                className="btn-secondary"
+                className="yh-plaza-button--secondary"
                 disabled={
                   requestBusy
                 }
@@ -2683,19 +2640,17 @@ export default function PlazaDirectoryWorkspace({
                   requestIdRef.current =
                     ''
                 }}
-              >
-                Cancel
-              </button>
+              ><YHUText value={"Cancel"} /></button>
 
               <button
                 type="submit"
-                className="btn-primary"
+                className="yh-plaza-button--primary"
                 disabled={
                   requestBusy
                 }
               >
                 {requestBusy
-                  ? 'Submitting...'
+                  ? yhuReviewedCopy("Submitting...")
                   : directoryActionLabel(
                       requestMember,
                     )}

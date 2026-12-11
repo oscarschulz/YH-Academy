@@ -378,22 +378,16 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .mobile-notif-under-name .not
         padding: 0 14px;
 
         border:
-            1px solid
-            rgba(103, 232, 249, 0.24);
+            1px solid var(--yhu-web-edge);
 
         border-radius: 14px;
 
         outline: none;
 
         background:
-            rgba(
-                7,
-                16,
-                31,
-                0.9
-            );
+            var(--yhu-web-surface);
 
-        color: #f8fbff;
+        color: var(--yhu-web-text);
         font-size: 16px;
         line-height: 1;
 
@@ -409,21 +403,10 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .mobile-notif-under-name .not
     body[data-yh-view="hub"][data-yh-page="dashboard"]
         .yh-mobile-dashboard-search-input:focus {
         border-color:
-            rgba(
-                56,
-                189,
-                248,
-                0.72
-            );
+            var(--yhu-web-text);
 
         box-shadow:
-            0 0 0 3px
-            rgba(
-                56,
-                189,
-                248,
-                0.1
-            );
+            none;
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"]
@@ -457,7 +440,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .mobile-notif-under-name .not
                 0.16
             );
 
-        color: #dff7ff;
+        color: var(--yhu-web-text);
 
         font-size: 0.76rem;
         font-weight: 800;
@@ -1357,8 +1340,8 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
         border: 1px solid rgba(223, 247, 255, 0.14);
         border-radius: 999px;
         background: rgba(15, 47, 122, 0.26);
-        color: rgba(220, 232, 247, 0.78);
-        font-family: var(--yh-font-subheader, "Orbitron", sans-serif);
+        color: var(--yhu-web-text);
+        font-family: var(--yhu-web-body-font);
         font-size: 0.66rem;
         font-weight: 800;
         letter-spacing: 0.08em;
@@ -1376,7 +1359,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
         background:
             radial-gradient(circle at 18% 0%, rgba(103, 232, 249, 0.2), transparent 44%),
             linear-gradient(180deg, rgba(37, 99, 235, 0.64), rgba(6, 30, 64, 0.48));
-        color: #f8fbff;
+        color: var(--yhu-web-text);
         box-shadow: 0 0 22px rgba(56, 189, 248, 0.14);
     }
 
@@ -1727,7 +1710,6 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card {
         gap: 10px;
         scroll-snap-align: start;
         scroll-snap-stop: always;
-        border-color: rgba(91, 174, 235, 0.22);
         border-radius: 16px;
         clip-path: none;
         background:
@@ -1859,8 +1841,8 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-mobile-command-rank-row small,
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-mobile-command-next small,
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-mobile-command-metric small {
-        color: #7dd3fc;
-        font-family: "Orbitron", "Rajdhani", sans-serif;
+        color: var(--yhu-web-muted);
+        font-family: var(--yhu-web-body-font);
         font-size: 0.56rem;
         font-weight: 700;
         line-height: 1.15;
@@ -1870,8 +1852,8 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
 
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-mobile-command-rank-row strong {
         min-width: 0;
-        color: #f8fbff;
-        font-family: "Rajdhani", "Poppins", sans-serif;
+        color: var(--yhu-web-text);
+        font-family: var(--yhu-web-body-font);
         font-size: 1.08rem;
         line-height: 1;
         white-space: nowrap;
@@ -1889,12 +1871,12 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
         align-items: baseline;
         justify-content: flex-end;
         gap: 3px;
-        color: #ffffff;
+        color: var(--yhu-web-text);
         font-size: 1.32rem;
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-mobile-command-total strong span {
-        color: #94a3b8;
+        color: var(--yhu-web-text);
         font-size: 0.64rem;
         font-weight: 700;
     }
@@ -1909,13 +1891,13 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        color: #94a3b8;
+        color: var(--yhu-web-text);
         font-size: 0.66rem;
         line-height: 1;
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-mobile-command-progress > div:first-child strong {
-        color: #f8fbff;
+        color: var(--yhu-web-text);
         font-size: 0.72rem;
     }
 
@@ -1951,8 +1933,8 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
 
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-mobile-command-metric strong {
         min-width: 0;
-        color: #ffffff;
-        font-family: "Rajdhani", "Poppins", sans-serif;
+        color: var(--yhu-web-text);
+        font-family: var(--yhu-web-body-font);
         font-size: 0.94rem;
         line-height: 1;
         white-space: nowrap;
@@ -1962,7 +1944,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
 
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-mobile-command-metric em {
         min-width: 0;
-        color: #94a3b8;
+        color: var(--yhu-web-text);
         font-size: 0.57rem;
         font-style: normal;
         line-height: 1.1;
@@ -1981,7 +1963,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
 
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-mobile-command-next strong {
         min-width: 0;
-        color: #f8fbff;
+        color: var(--yhu-web-text);
         font-size: 0.75rem;
         line-height: 1.22;
         display: -webkit-box;
@@ -1998,7 +1980,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
         padding: 8px 12px;
         border: 1px solid rgba(103, 232, 249, 0.34);
         border-radius: 11px;
-        color: #e8fbff;
+        color: var(--yhu-web-text);
         background:
             linear-gradient(
                 180deg,
@@ -2008,7 +1990,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
         box-shadow:
             inset 0 1px 0 rgba(255, 255, 255, 0.07),
             0 10px 22px rgba(0, 0, 0, 0.24);
-        font-family: "Orbitron", "Rajdhani", sans-serif;
+        font-family: var(--yhu-web-body-font);
         font-size: 0.66rem;
         font-weight: 700;
         letter-spacing: 0.05em;
@@ -2122,8 +2104,8 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-position {
         width: 100%;
         display: block;
-        color: #aebbd1;
-        font-family: "Orbitron", "Rajdhani", sans-serif;
+        color: var(--yhu-web-text);
+        font-family: var(--yhu-web-body-font);
         font-size: 0.6rem;
         font-weight: 700;
         line-height: 1;
@@ -2204,17 +2186,14 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
 
         padding: 14px;
 
-        border: 1px solid rgba(103, 232, 249, 0.18);
+        border: 1px solid transparent;
         border-radius: 24px;
 
         background:
-            radial-gradient(circle at 0% 0%, rgba(103, 232, 249, 0.12), transparent 42%),
-            radial-gradient(circle at 100% 0%, rgba(14, 165, 233, 0.08), transparent 38%),
-            linear-gradient(180deg, rgba(8, 14, 25, 0.72), rgba(3, 6, 14, 0.78));
+            linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
 
         box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.035),
-            0 18px 34px rgba(0, 0, 0, 0.16);
+            var(--yhu-web-shadow);
 
         backdrop-filter: blur(2px) saturate(1.04);
         -webkit-backdrop-filter: blur(2px) saturate(1.04);
@@ -2239,13 +2218,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
         border-radius: 999px;
 
         background:
-            linear-gradient(
-                90deg,
-                transparent,
-                rgba(103, 232, 249, 0.56),
-                rgba(14, 165, 233, 0.32),
-                transparent
-            );
+            var(--yhu-web-gold-edge);
 
         pointer-events: none;
     }
@@ -2255,14 +2228,14 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
         padding-bottom: 14px;
         margin-bottom: 14px;
 
-        border-bottom: 1px solid rgba(103, 232, 249, 0.16);
+        border-bottom: 1px solid var(--yhu-web-edge);
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-resources-inline-view .yh-resources-menu-kicker,
     body[data-yh-view="hub"][data-yh-page="dashboard"] #yh-resources-inline-view .yh-resources-menu-kicker {
-        color: #d3b270;
+        color: var(--yhu-web-text);
 
-        font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+        font-family: var(--yhu-web-body-font);
         font-size: 0.68rem;
         font-weight: 800;
         letter-spacing: 0.14em;
@@ -2276,17 +2249,16 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
 
         margin: 8px 0 0;
 
-        color: #ffffff;
+        color: var(--yhu-web-text);
 
-        font-family: "Rajdhani", "Poppins", system-ui, sans-serif;
+        font-family: var(--yhu-web-title-font);
         font-size: clamp(1.56rem, 7.4vw, 2.08rem);
         font-weight: 800;
         letter-spacing: -0.035em;
         line-height: 0.98;
 
         text-shadow:
-            0 1px 10px rgba(0, 0, 0, 0.38),
-            0 0 18px rgba(103, 232, 249, 0.10);
+            none;
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-resources-inline-view .yh-resources-menu-list,
@@ -2307,17 +2279,14 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
 
         padding: 12px 16px;
 
-        border: 1px solid rgba(103, 232, 249, 0.18);
+        border: 1px solid var(--yhu-web-edge);
         border-radius: 22px;
 
         background:
-            radial-gradient(circle at 0% 0%, rgba(103, 232, 249, 0.12), transparent 42%),
-            radial-gradient(circle at 100% 0%, rgba(14, 165, 233, 0.08), transparent 38%),
-            linear-gradient(180deg, rgba(10, 16, 28, 0.88), rgba(4, 7, 15, 0.92));
+            var(--yhu-web-surface);
 
         box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.035),
-            0 14px 28px rgba(0, 0, 0, 0.16);
+            var(--yhu-web-shadow);
 
         clip-path: none;
         -webkit-clip-path: none;
@@ -2354,13 +2323,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
         border-radius: 999px;
 
         background:
-            linear-gradient(
-                90deg,
-                transparent,
-                rgba(103, 232, 249, 0.46),
-                rgba(14, 165, 233, 0.26),
-                transparent
-            );
+            var(--yhu-web-gold-edge);
 
         pointer-events: none;
     }
@@ -2374,14 +2337,14 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
         display: grid;
         place-items: center;
 
-        border: 1px solid rgba(103, 232, 249, 0.20);
+        border: 1px solid var(--yhu-web-edge);
         border-radius: 14px;
 
         background:
-            linear-gradient(180deg, rgba(16, 25, 42, 0.82), rgba(5, 8, 16, 0.88));
+            var(--yhu-web-surface);
 
         box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            var(--yhu-web-shadow);
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-resources-inline-view .yh-resource-mini-icon img,
@@ -2395,9 +2358,9 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
     body[data-yh-view="hub"][data-yh-page="dashboard"] #yh-resources-inline-view .yh-resource-mini-card-title,
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-resources-inline-view .yh-resource-mini-label,
     body[data-yh-view="hub"][data-yh-page="dashboard"] #yh-resources-inline-view .yh-resource-mini-label {
-        color: #d3b270;
+        color: var(--yhu-web-text);
 
-        font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+        font-family: var(--yhu-web-body-font);
         font-size: 0.72rem;
         font-weight: 800;
         letter-spacing: 0.12em;
@@ -2409,9 +2372,9 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
     body[data-yh-view="hub"][data-yh-page="dashboard"] #yh-resources-inline-view .yh-resource-mini-card strong,
     body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-resources-inline-view .yh-resource-mini-name,
     body[data-yh-view="hub"][data-yh-page="dashboard"] #yh-resources-inline-view .yh-resource-mini-name {
-        color: #ffffff;
+        color: var(--yhu-web-text);
 
-        font-family: "Rajdhani", "Poppins", system-ui, sans-serif;
+        font-family: var(--yhu-web-body-font);
         font-size: 1.05rem;
         font-weight: 800;
         letter-spacing: -0.015em;
@@ -2424,7 +2387,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
     body[data-yh-view="hub"][data-yh-page="dashboard"] #yh-resources-inline-view .yh-resource-mini-desc {
         margin: 7px 0 0;
 
-        color: rgba(203, 213, 225, 0.76);
+        color: var(--yhu-web-muted);
 
         font-size: 0.86rem;
         line-height: 1.42;
@@ -2443,12 +2406,12 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
 
         padding: 4px 9px;
 
-        border: 1px solid rgba(103, 232, 249, 0.28);
+        border: 1px solid var(--yhu-web-edge);
         border-radius: 999px;
 
-        background: rgba(9, 16, 29, 0.62);
+        background: var(--yhu-web-surface);
 
-        color: #67e8f9;
+        color: var(--yhu-web-text);
 
         font-size: 0.68rem;
         font-weight: 800;
@@ -2867,13 +2830,13 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-game-division-card[data-y
 @layer yhu-foundation {
 
 body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wallet"] {
-    --yh-wallet-v201-bg: rgba(4, 10, 24, 0.84);
+    --yh-wallet-v201-bg: var(--yhu-web-canvas);
     --yh-wallet-v201-card: rgba(8, 18, 39, 0.84);
     --yh-wallet-v201-border: rgba(103, 232, 249, 0.20);
     --yh-wallet-v201-border-hot: rgba(103, 232, 249, 0.46);
     --yh-wallet-v201-cyan: #67e8f9;
     --yh-wallet-v201-gold: #d3b270;
-    --yh-wallet-v201-muted: rgba(203, 213, 225, 0.78);
+    --yh-wallet-v201-muted: var(--yhu-web-muted);
 }
 }
 
@@ -2895,11 +2858,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wa
     border-radius: 0;
 
     background:
-        radial-gradient(circle at 50% -8%, rgba(56, 189, 248, 0.14), transparent 34%),
-        radial-gradient(circle at 100% 12%, rgba(211, 178, 112, 0.10), transparent 34%),
-        linear-gradient(180deg, rgba(2, 6, 23, 0.18), rgba(2, 6, 23, 0.04)),
-        url("/images/yhu-premium-bg.png?v=20260531-bg-09") center center / cover no-repeat,
-        #020617;
+        var(--yhu-web-surface);
 
     box-shadow: none;
 
@@ -2929,13 +2888,10 @@ body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wa
     border-radius: 24px;
 
     background:
-        radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.12), transparent 42%),
-        radial-gradient(circle at 100% 0%, rgba(211, 178, 112, 0.10), transparent 38%),
-        linear-gradient(180deg, rgba(9, 19, 39, 0.88), rgba(4, 8, 20, 0.90));
+        var(--yhu-web-surface);
 
     box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.035),
-        0 18px 34px rgba(0, 0, 0, 0.18);
+        none;
 
     clip-path: none;
     -webkit-clip-path: none;
@@ -2965,13 +2921,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wa
     border-radius: 999px;
 
     background:
-        linear-gradient(
-            90deg,
-            transparent,
-            rgba(103, 232, 249, 0.56),
-            rgba(211, 178, 112, 0.38),
-            transparent
-        );
+        var(--yhu-web-gold-edge);
 
     pointer-events: none;
 }
@@ -2991,16 +2941,14 @@ body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wa
     padding: 8px;
     margin-bottom: 16px;
 
-    border: 1px solid rgba(103, 232, 249, 0.18);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 24px;
 
     background:
-        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), transparent 54%),
-        rgba(3, 8, 22, 0.72);
+        var(--yhu-web-surface);
 
     box-shadow:
-        0 16px 40px rgba(0, 0, 0, 0.22),
-        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        none;
 
     clip-path: none;
     -webkit-clip-path: none;
@@ -3013,7 +2961,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wa
 
     border-radius: 999px;
 
-    color: rgba(226, 238, 255, 0.78);
+    color: var(--yhu-web-text);
 
     clip-path: none;
     -webkit-clip-path: none;
@@ -3022,16 +2970,15 @@ body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wa
 body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wallet"]
 #yh-wallet-modal
 .yh-wallet-inline-tab.is-active {
-    border-color: rgba(103, 232, 249, 0.52);
+    border-color: var(--yhu-web-edge);
 
-    color: #ffffff;
+    color: var(--yhu-web-text);
 
     background:
-        linear-gradient(135deg, rgba(37, 99, 235, 0.92), rgba(14, 165, 233, 0.78));
+        var(--yhu-web-hover);
 
     box-shadow:
-        0 14px 28px rgba(37, 99, 235, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.10);
+        none;
 }
 }
 
@@ -3062,17 +3009,13 @@ body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wa
 body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wallet"]
 #yh-wallet-modal
 .yh-wallet-stat-card.is-primary {
-    border-color: rgba(103, 232, 249, 0.38);
+    border-color: var(--yhu-web-edge);
 
     background:
-        radial-gradient(circle at 16% 0%, rgba(103, 232, 249, 0.20), transparent 42%),
-        radial-gradient(circle at 100% 0%, rgba(37, 99, 235, 0.16), transparent 38%),
-        linear-gradient(145deg, rgba(8, 25, 55, 0.94), rgba(4, 8, 20, 0.92));
+        var(--yhu-web-surface);
 
     box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.05),
-        0 18px 38px rgba(0, 0, 0, 0.22),
-        0 0 28px rgba(56, 189, 248, 0.10);
+        none;
 }
 
 body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wallet"]
@@ -3084,7 +3027,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wa
 ) {
     color: var(--yh-wallet-v201-gold);
 
-    font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+    font-family: var(--yhu-web-body-font);
     font-size: 0.72rem;
     font-weight: 800;
     letter-spacing: 0.13em;
@@ -3099,17 +3042,16 @@ body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wa
 
     margin: 0;
 
-    color: #ffffff;
+    color: var(--yhu-web-text);
 
-    font-family: "Rajdhani", "Poppins", system-ui, sans-serif;
+    font-family: var(--yhu-web-body-font);
     font-size: clamp(2rem, 3vw, 2.55rem);
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1;
 
     text-shadow:
-        0 1px 10px rgba(0, 0, 0, 0.34),
-        0 0 18px rgba(103, 232, 249, 0.16);
+        none;
 }
 
 body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wallet"]
@@ -3146,9 +3088,9 @@ body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wa
 body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wallet"]
 #yh-wallet-modal
 .yh-wallet-panel-head h3 {
-    color: #ffffff;
+    color: var(--yhu-web-text);
 
-    font-family: "Rajdhani", "Poppins", system-ui, sans-serif;
+    font-family: var(--yhu-web-title-font);
     font-size: 1.24rem;
     font-weight: 800;
     letter-spacing: -0.02em;
@@ -3185,7 +3127,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wa
 .yh-wallet-division-card span {
     color: var(--yh-wallet-v201-cyan);
 
-    font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+    font-family: var(--yhu-web-body-font);
     font-size: 0.68rem;
     font-weight: 800;
     letter-spacing: 0.11em;
@@ -3195,9 +3137,9 @@ body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wa
 body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wallet"]
 #yh-wallet-modal
 .yh-wallet-division-card strong {
-    color: #ffffff;
+    color: var(--yhu-web-text);
 
-    font-family: "Rajdhani", "Poppins", system-ui, sans-serif;
+    font-family: var(--yhu-web-body-font);
     font-size: 1.22rem;
     font-weight: 800;
 }
@@ -3208,8 +3150,8 @@ body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wa
 body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wallet"]
 #yh-wallet-modal
 :is(
-    .btn-primary,
-    .btn-secondary,
+    .yhu-member-primary,
+    .yhu-member-secondary,
     .yh-wallet-submit,
     .yh-wallet-refresh
 ) {
@@ -3473,7 +3415,7 @@ gap: 20px;
 @media (max-width: 768px) {
     @layer yhu-foundation {
     body[data-yh-view="hub"][data-yh-page="dashboard"] {
-        --yh-command-inner-bg: rgba(5, 7, 12, 0.94);
+        --yh-command-inner-bg: var(--yhu-web-canvas);
         --yh-command-inner-card: rgba(8, 20, 41, 0.92);
         --yh-command-inner-card-soft: rgba(10, 22, 46, 0.78);
         --yh-command-inner-border: rgba(103, 232, 249, 0.26);
@@ -3481,8 +3423,8 @@ gap: 20px;
         --yh-command-inner-primary: #d3b270;
         --yh-command-inner-primary-hot: #67e8f9;
         --yh-command-inner-accent: #0ea5e9;
-        --yh-command-inner-text: #ffffff;
-        --yh-command-inner-muted: rgba(203, 213, 225, 0.76);
+        --yh-command-inner-text: var(--yhu-web-text);
+        --yh-command-inner-muted: var(--yhu-web-muted);
     }
 }
 
@@ -3571,29 +3513,19 @@ gap: 20px;
         .yh-wallet-division-card
     )::before {
         background:
-            linear-gradient(
-                90deg,
-                transparent,
-                rgba(103, 232, 249, 0.60),
-                rgba(14, 165, 233, 0.28),
-                transparent
-            );
+            var(--yhu-web-gold-edge);
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wallet"]
     #yh-wallet-modal
     .yh-wallet-stat-card.is-primary {
-        border-color: rgba(103, 232, 249, 0.46);
+        border-color: var(--yhu-web-edge);
 
         background:
-            radial-gradient(circle at 16% 0%, rgba(103, 232, 249, 0.20), transparent 42%),
-            radial-gradient(circle at 100% 0%, rgba(14, 165, 233, 0.09), transparent 38%),
-            linear-gradient(145deg, rgba(18, 18, 24, 0.96), rgba(5, 7, 12, 0.94));
+            var(--yhu-web-surface);
 
         box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.05),
-            0 18px 38px rgba(0, 0, 0, 0.24),
-            0 0 28px rgba(103, 232, 249, 0.08);
+            none;
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"]
@@ -3616,7 +3548,7 @@ gap: 20px;
         [class*="label"],
         label
     ) {
-        color: #d3b270;
+        color: var(--yhu-web-text);
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"]
@@ -3637,11 +3569,10 @@ gap: 20px;
         .card-title,
         .workspace-title
     ) {
-        color: #ffffff;
+        color: var(--yhu-web-text);
 
         text-shadow:
-            0 1px 10px rgba(0, 0, 0, 0.38),
-            0 0 18px rgba(103, 232, 249, 0.10);
+            none;
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"]
@@ -3661,17 +3592,15 @@ gap: 20px;
         [class*="copy"],
         [class*="meta"]
     ) {
-        color: rgba(203, 213, 225, 0.76);
+        color: var(--yhu-web-muted);
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"]
     .yh-resources-menu-panel {
-        border-color: rgba(103, 232, 249, 0.26);
+        border-color: var(--yhu-web-edge);
 
         background:
-            radial-gradient(circle at 0% 0%, rgba(103, 232, 249, 0.14), transparent 42%),
-            radial-gradient(circle at 100% 0%, rgba(14, 165, 233, 0.08), transparent 38%),
-            linear-gradient(180deg, rgba(8, 20, 41, 0.96), rgba(5, 7, 12, 0.98));
+            var(--yhu-web-surface);
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"]
@@ -3684,21 +3613,20 @@ gap: 20px;
         .yh-resources-menu-panel
     )
     :is(
-        .btn-primary,
+        .yhu-member-primary,
         .yh-wallet-submit,
         .yh-wallet-refresh,
         button[type="submit"]
     ) {
-        border-color: rgba(103, 232, 249, 0.50);
+        border-color: transparent;
 
         background:
-            linear-gradient(135deg, rgba(37, 99, 235, 0.96), rgba(14, 165, 233, 0.86));
+            linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
 
-        color: #ffffff;
+        color: var(--yhu-web-text);
 
         box-shadow:
-            0 14px 30px rgba(37, 99, 235, 0.18),
-            inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            var(--yhu-web-shadow);
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"]
@@ -3711,15 +3639,15 @@ gap: 20px;
         .yh-resources-menu-panel
     )
     :is(
-        .btn-secondary,
+        .yhu-member-secondary,
         button:not([type="submit"])
     ) {
-        border-color: rgba(103, 232, 249, 0.24);
+        border-color: var(--yhu-web-edge);
 
         background:
-            linear-gradient(180deg, rgba(28, 25, 19, 0.78), rgba(7, 8, 12, 0.86));
+            var(--yhu-web-surface);
 
-        color: rgba(226, 238, 255, 0.92);
+        color: var(--yhu-web-muted);
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"]
@@ -3735,14 +3663,14 @@ gap: 20px;
         input,
         select,
         textarea,
-        .input-field
+        .yhu-member-field
     ) {
-        border-color: rgba(103, 232, 249, 0.22);
+        border-color: var(--yhu-web-edge);
 
         background:
-            linear-gradient(180deg, rgba(5, 14, 30, 0.86), rgba(6, 7, 10, 0.88));
+            var(--yhu-web-canvas);
 
-        color: #ffffff;
+        color: var(--yhu-web-text);
     }
 }
 
@@ -3776,32 +3704,16 @@ gap: 20px;
     .yh-dashboard-dm-layout {
         border:
             1px solid
-            rgba(56, 189, 248, 0.20);
+            var(--yhu-web-edge);
 
         border-radius:
             24px;
 
         background:
-            radial-gradient(
-                circle at 16% 100%,
-                rgba(56, 189, 248, 0.15),
-                transparent 36%
-            ),
-            radial-gradient(
-                circle at 82% 18%,
-                rgba(59, 130, 246, 0.12),
-                transparent 34%
-            ),
-            rgba(
-                2,
-                8,
-                23,
-                0.80
-            );
+            var(--yhu-web-surface);
 
         box-shadow:
-            0 26px 80px rgba(0, 0, 0, 0.38),
-            inset 0 1px 0 rgba(255, 255, 255, 0.045);
+            none;
 
         backdrop-filter:
             blur(3px)
@@ -3830,21 +3742,16 @@ gap: 20px;
     .yh-dashboard-dm-head {
         border:
             1px solid
-            rgba(56, 189, 248, 0.20);
+            transparent;
 
         border-radius:
             24px;
 
         background:
-            linear-gradient(
-                180deg,
-                rgba(7, 20, 39, 0.94),
-                rgba(2, 8, 23, 0.90)
-            );
+            linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
 
         box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.045),
-            0 18px 34px rgba(0, 0, 0, 0.18);
+            none;
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
@@ -3864,98 +3771,79 @@ gap: 20px;
 
         border:
             1px solid
-            rgba(56, 189, 248, 0.18);
+            var(--yhu-web-edge);
 
         border-radius:
             24px;
 
         background:
-            radial-gradient(
-                circle at 50% 100%,
-                rgba(56, 189, 248, 0.14),
-                transparent 42%
-            ),
-            linear-gradient(
-                180deg,
-                rgba(4, 15, 33, 0.90),
-                rgba(2, 8, 23, 0.88)
-            );
+            var(--yhu-web-surface);
 
         box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.04),
-            0 18px 44px rgba(0, 0, 0, 0.22);
+            none;
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
     #yh-dashboard-messages-workspace
     .yh-dashboard-dm-inbox-head small {
         color:
-            #67e8f9;
+            var(--yhu-web-muted);
 
         text-shadow:
-            0 0 14px
-            rgba(103, 232, 249, 0.20);
+            none;
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
     #yh-dashboard-messages-workspace
     .yh-dashboard-dm-inbox-head strong {
         color:
-            #ffffff;
+            var(--yhu-web-text);
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
     #yh-dashboard-messages-workspace
     .yh-dashboard-dm-refresh-btn {
         border-color:
-            rgba(125, 211, 252, 0.22);
+            var(--yhu-web-edge);
 
         background:
-            rgba(8, 21, 43, 0.86);
+            var(--yhu-web-surface);
 
         color:
-            #dff7ff;
+            var(--yhu-web-text);
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
     #yh-dashboard-messages-workspace
     .yh-dashboard-dm-actions-row
-    .btn-primary {
+    .yhu-member-primary {
         border:
             1px solid
-            rgba(125, 211, 252, 0.42);
+            transparent;
 
         background:
-            linear-gradient(
-                135deg,
-                rgba(37, 99, 235, 0.95),
-                rgba(14, 165, 233, 0.88)
-            );
+            linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
 
         color:
-            #ffffff;
+            var(--yhu-web-text);
 
         box-shadow:
-            0 12px 28px rgba(14, 165, 233, 0.18);
+            none;
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
     #yh-dashboard-messages-workspace
     .yh-dashboard-dm-actions-row
-    .btn-secondary {
+    .yhu-member-secondary {
         border:
             1px solid
-            rgba(125, 211, 252, 0.24);
+            var(--yhu-web-edge);
 
         background:
-            linear-gradient(
-                180deg,
-                rgba(19, 47, 92, 0.92),
-                rgba(5, 18, 42, 0.95)
-            );
+            var(--yhu-web-surface);
 
         color:
-            #dcecff;
+            var(--yhu-web-text);
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
@@ -3963,16 +3851,16 @@ gap: 20px;
     .yh-dashboard-dm-filter-row {
         border:
             1px solid
-            rgba(125, 211, 252, 0.16);
+            var(--yhu-web-edge);
 
         background:
-            rgba(2, 8, 23, 0.54);
+            var(--yhu-web-surface);
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
     #yh-dashboard-messages-workspace
     .yh-dashboard-dm-filter-row
-    .btn-secondary {
+    .yhu-member-secondary {
         border-color:
             transparent;
 
@@ -3980,7 +3868,7 @@ gap: 20px;
             transparent;
 
         color:
-            rgba(203, 213, 225, 0.78);
+            var(--yhu-web-muted);
 
         box-shadow:
             none;
@@ -3989,19 +3877,18 @@ gap: 20px;
     body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
     #yh-dashboard-messages-workspace
     .yh-dashboard-dm-filter-row
-    .btn-secondary.is-active {
+    .yhu-member-secondary.is-active {
         border-color:
-            rgba(103, 232, 249, 0.38);
+            var(--yhu-web-edge);
 
         background:
-            rgba(14, 165, 233, 0.18);
+            var(--yhu-web-hover);
 
         color:
-            #ffffff;
+            var(--yhu-web-text);
 
         box-shadow:
-            inset 0 1px 0
-            rgba(255, 255, 255, 0.055);
+            none;
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
@@ -4009,44 +3896,39 @@ gap: 20px;
     .yh-dashboard-dm-search
     input {
         border-color:
-            rgba(56, 189, 248, 0.22);
+            var(--yhu-web-edge);
 
         background:
-            rgba(2, 8, 23, 0.90);
+            var(--yhu-web-surface);
 
         color:
-            #f8fbff;
+            var(--yhu-web-text);
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
     #yh-dashboard-messages-workspace
     .yh-dashboard-dm-room {
         border-color:
-            rgba(148, 163, 184, 0.15);
+            var(--yhu-web-edge);
 
         background:
-            linear-gradient(
-                180deg,
-                rgba(9, 20, 42, 0.82),
-                rgba(4, 11, 25, 0.90)
-            );
+            var(--yhu-web-surface);
 
         color:
-            #f8fbff;
+            var(--yhu-web-text);
 
         box-shadow:
-            inset 0 1px 0
-            rgba(255, 255, 255, 0.035);
+            none;
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
     #yh-dashboard-messages-workspace
     .yh-dashboard-dm-room.is-active {
         border-color:
-            rgba(56, 189, 248, 0.52);
+            var(--yhu-web-edge);
 
         background:
-            rgba(14, 165, 233, 0.14);
+            var(--yhu-web-hover);
     }
 
     body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
@@ -4056,22 +3938,16 @@ gap: 20px;
     #yh-dashboard-messages-workspace
     .yh-dashboard-dm-thread-avatar {
         border-color:
-            rgba(56, 189, 248, 0.32);
+            var(--yhu-web-edge);
 
         background:
-            radial-gradient(
-                circle at 35% 20%,
-                rgba(103, 232, 249, 0.22),
-                transparent 48%
-            ),
-            rgba(14, 165, 233, 0.14);
+            var(--yhu-web-surface);
 
         color:
-            #e0f7ff;
+            var(--yhu-web-text);
 
         box-shadow:
-            0 0 18px
-            rgba(14, 165, 233, 0.12);
+            none;
     }
 }
 }
@@ -4100,10 +3976,6 @@ gap: 20px;
         [class*="item"],
         [class*="stat"]
     ) {
-        background-image:
-            radial-gradient(circle at 0% 0%, rgba(103, 232, 249, 0.12), transparent 42%),
-            radial-gradient(circle at 100% 0%, rgba(14, 165, 233, 0.07), transparent 38%),
-            linear-gradient(180deg, rgba(8, 20, 41, 0.92), rgba(5, 7, 12, 0.94));
 
         background-size: auto;
         background-repeat: no-repeat;
@@ -4145,13 +4017,11 @@ gap: 20px;
     :is(
         input,
         button,
-        .btn-primary,
-        .btn-secondary,
+        .yhu-member-primary,
+        .yhu-member-secondary,
         [class*="code"],
         [class*="link"]
     ) {
-        background-image:
-            linear-gradient(180deg, rgba(5, 14, 30, 0.90), rgba(6, 7, 10, 0.92));
 
         background-size: auto;
         background-repeat: no-repeat;
@@ -4510,48 +4380,16 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 
     border:
         1px solid
-        rgba(
-            157,
-            183,
-            216,
-            0.18
-        );
+        var(--yhu-web-edge);
 
     border-radius:
         18px;
 
     background:
-        linear-gradient(
-            180deg,
-            rgba(
-                8,
-                14,
-                28,
-                0.98
-            ),
-            rgba(
-                4,
-                8,
-                18,
-                0.98
-            )
-        );
+        var(--yhu-web-surface);
 
     box-shadow:
-        inset 0 1px 0
-        rgba(
-            255,
-            255,
-            255,
-            0.035
-        ),
-        0 12px 24px
-        rgba(
-            0,
-            0,
-            0,
-            0.18
-        );
+        none;
 
     backdrop-filter:
         blur(14px);
@@ -4592,29 +4430,10 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 
     border:
         1px solid
-        rgba(
-            157,
-            183,
-            216,
-            0.24
-        );
+        transparent;
 
     background:
-        linear-gradient(
-            135deg,
-            rgba(
-                68,
-                94,
-                128,
-                0.96
-            ),
-            rgba(
-                107,
-                141,
-                182,
-                0.88
-            )
-        );
+        linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
 }
 
 body[data-yh-view="hub"][data-yh-page="dashboard"]
@@ -4910,35 +4729,16 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 
     border:
         1px solid
-        rgba(
-            56,
-            189,
-            248,
-            0.28
-        );
+        var(--yhu-web-edge);
 
     border-radius:
         10px;
 
     background:
-        linear-gradient(
-            180deg,
-            rgba(
-                18,
-                51,
-                96,
-                0.84
-            ),
-            rgba(
-                5,
-                20,
-                47,
-                0.96
-            )
-        );
+        var(--yhu-web-surface);
 
     color:
-        #dff7ff;
+        var(--yhu-web-text);
 
     font-size:
         0.82rem;
@@ -4961,20 +4761,10 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 #yh-dashboard-messages-workspace[data-yh-dm-thread-open="true"]
 .yh-dashboard-dm-more-toggle[aria-expanded="true"] {
     border-color:
-        rgba(
-            56,
-            189,
-            248,
-            0.58
-        );
+        var(--yhu-web-edge);
 
     background:
-        rgba(
-            14,
-            165,
-            233,
-            0.18
-        );
+        var(--yhu-web-hover);
 }
 }
 
@@ -5023,48 +4813,16 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 
     border:
         1px solid
-        rgba(
-            125,
-            211,
-            252,
-            0.24
-        );
+        var(--yhu-web-edge);
 
     border-radius:
         13px;
 
     background:
-        linear-gradient(
-            180deg,
-            rgba(
-                8,
-                24,
-                49,
-                0.99
-            ),
-            rgba(
-                3,
-                11,
-                27,
-                0.99
-            )
-        );
+        var(--yhu-web-surface);
 
     box-shadow:
-        0 20px 48px
-            rgba(
-                0,
-                0,
-                0,
-                0.56
-            ),
-        inset 0 1px 0
-            rgba(
-                255,
-                255,
-                255,
-                0.055
-            );
+        var(--yhu-web-shadow);
 
     backdrop-filter:
         blur(18px);
@@ -5114,12 +4872,7 @@ button {
         transparent;
 
     color:
-        rgba(
-            231,
-            243,
-            255,
-            0.94
-        );
+        var(--yhu-web-text);
 
     font-size:
         0.76rem;
@@ -5146,7 +4899,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 .yh-dashboard-dm-actions-menu
 button.is-danger {
     color:
-        #fda4af;
+        var(--yhu-web-danger);
 }
 
 
@@ -5288,32 +5041,13 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 
         border:
             1px solid
-            rgba(
-                157,
-                183,
-                216,
-                0.18
-            );
+            var(--yhu-web-edge);
 
         border-radius:
             14px;
 
         background:
-            linear-gradient(
-                180deg,
-                rgba(
-                    5,
-                    10,
-                    22,
-                    0.96
-                ),
-                rgba(
-                    3,
-                    7,
-                    16,
-                    0.96
-                )
-            );
+            var(--yhu-web-surface);
     }
 
 /*

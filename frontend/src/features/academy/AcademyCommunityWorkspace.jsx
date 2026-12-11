@@ -1,11 +1,15 @@
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import {
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  startTransition,
 } from 'react'
-import { apiFetch } from '../../services/api/apiClient'
+import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
+import PublishedPostCopy from '../plaza/PublishedPostCopy'
 
 function clean(value = '') {
   return String(value ?? '').trim()
@@ -62,27 +66,7 @@ function currentUserId() {
   }
 }
 
-function getStoredToken() {
-  try {
-    return (
-      sessionStorage.getItem(
-        'yh_token',
-      ) ||
-      localStorage.getItem(
-        'yh_token',
-      ) ||
-      sessionStorage.getItem(
-        'token',
-      ) ||
-      localStorage.getItem(
-        'token',
-      ) ||
-      ''
-    )
-  } catch {
-    return ''
-  }
-}
+const getStoredToken = getStoredAuthToken
 
 function authorId(item = {}) {
   return normalizeId(
@@ -413,7 +397,7 @@ function writeFeedLayerState(
           ),
       }),
     )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 }
 
 function getFeedCacheKey({
@@ -526,7 +510,7 @@ function writeFeedCache(
           safeArray(posts),
       }),
     )
-  } catch {}
+  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 }
 
 function mergeNiches(
@@ -752,6 +736,8 @@ function MemberCard({
   onFriend,
   onProfile,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const id =
     memberId(member)
 
@@ -826,9 +812,7 @@ function MemberCard({
           onClick={() =>
             onProfile(member)
           }
-        >
-          Visit Profile
-        </button>
+        ><YHUText value={"Visit Profile"} /></button>
 
         <button
           type="button"
@@ -887,9 +871,9 @@ function MemberCard({
           `friend:${id}`
             ? incomingRequest
               ? 'Accepting...'
-              : 'Sending...'
+              : yhuReviewedCopy("Sending...")
             : friend
-              ? 'Friends'
+              ? yhuReviewedCopy("Friends")
               : incomingRequest
                 ? 'Accept Request'
                 : outgoingRequest
@@ -911,6 +895,8 @@ function CommentNode({
   onDelete,
   onHide,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
   const [
     replyOpen,
     setReplyOpen,
@@ -997,9 +983,7 @@ function CommentNode({
                   false,
                 )
               }
-            >
-              Cancel
-            </button>
+            ><YHUText value={"Cancel"} /></button>
 
             <button
               type="button"
@@ -1025,8 +1009,8 @@ function CommentNode({
             >
               {busy ===
               `comment-edit:${id}`
-                ? 'Saving...'
-                : 'Save'}
+                ? yhuReviewedCopy("Saving...")
+                : yhuReviewedCopy("Save")}
             </button>
           </div>
         </div>
@@ -1042,9 +1026,7 @@ function CommentNode({
                 !current,
             )
           }
-        >
-          Reply
-        </button>
+        ><YHUText value={"Reply"} /></button>
 
         {isMine(comment) && (
           <>
@@ -1056,9 +1038,7 @@ function CommentNode({
                   true,
                 )
               }
-            >
-              Edit
-            </button>
+            ><YHUText value={"Edit"} /></button>
 
             <button
               type="button"
@@ -1077,7 +1057,7 @@ function CommentNode({
               {busy ===
               `comment-delete:${id}`
                 ? 'Deleting...'
-                : 'Delete'}
+                : yhuReviewedCopy("Delete")}
             </button>
           </>
         )}
@@ -1100,7 +1080,7 @@ function CommentNode({
             {busy ===
             `comment-hide:${id}`
               ? 'Hiding...'
-              : 'Hide'}
+              : yhuReviewedCopy("Hide")}
           </button>
         )}
       </div>
@@ -1181,6 +1161,10 @@ export default function AcademyCommunityWorkspace({
   onToast,
   onProfileOpen,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+
   const [
     layer,
     setLayer,
@@ -1670,13 +1654,14 @@ export default function AcademyCommunityWorkspace({
       [
         activeNicheKey,
         buildFeedUrl,
+        circleMode,
         layer,
         onToast,
       ],
     )
 
   useEffect(() => {
-    void loadNiches()
+    startTransition(() => { void loadNiches() })
   }, [loadNiches])
 
   useEffect(() => {
@@ -1705,13 +1690,10 @@ export default function AcademyCommunityWorkspace({
         activeNicheKey,
       })
 
-    setPosts(
-      cached.posts,
-    )
-
-    setNextCursor(
-      cached.nextCursor,
-    )
+    startTransition(() => {
+      setPosts(cached.posts)
+      setNextCursor(cached.nextCursor)
+    })
   }, [
     layer,
     circleMode,
@@ -1719,7 +1701,7 @@ export default function AcademyCommunityWorkspace({
   ])
 
   useEffect(() => {
-    void loadFeed()
+    startTransition(() => { void loadFeed() })
 
     return () => {
       feedRequestRef.current?.abort()
@@ -1738,8 +1720,6 @@ export default function AcademyCommunityWorkspace({
         normalized,
       )
     ) {
-      setMemberResults([])
-      setSearchBusy(false)
       return undefined
     }
 
@@ -3267,22 +3247,11 @@ export default function AcademyCommunityWorkspace({
         <div className="academy-feed-shell">
           <section className="academy-lead-missions-hero academy-community-hero">
             <div>
-              <div className="academy-profile-card-kicker">
-                The Academy
-              </div>
+              <div className="academy-profile-card-kicker"><YHUText value={"The Academy"} /></div>
 
-              <h2 className="academy-lead-missions-title">
-                Community
-              </h2>
+              <h2 className="academy-lead-missions-title"><YHUText value={"Community"} /></h2>
 
-              <p className="academy-lead-missions-copy">
-                Connect with
-                Academy members,
-                share progress,
-                learn inside your
-                niches, and build
-                your circle.
-              </p>
+              <p className="academy-lead-missions-copy"><YHUText value={"Connect with Academy members, share progress, learn inside your niches, and build your circle."} /></p>
             </div>
 
             <div className="academy-community-tabs">
@@ -3299,9 +3268,7 @@ export default function AcademyCommunityWorkspace({
                     'circle',
                   )
                 }
-              >
-                Circle
-              </button>
+              ><YHUText value={"Circle"} /></button>
 
               <button
                 type="button"
@@ -3316,9 +3283,7 @@ export default function AcademyCommunityWorkspace({
                     'global',
                   )
                 }
-              >
-                Global
-              </button>
+              ><YHUText value={"Global"} /></button>
 
               <button
                 type="button"
@@ -3336,9 +3301,7 @@ export default function AcademyCommunityWorkspace({
                     '',
                   )
                 }}
-              >
-                Niches
-              </button>
+              ><YHUText value={"Niches"} /></button>
             </div>
           </section>
 
@@ -3346,24 +3309,22 @@ export default function AcademyCommunityWorkspace({
             <input
               className="input-field"
               value={query}
-              onChange={(
-                event,
-              ) =>
-                setQuery(
-                  event.target
-                    .value,
-                )
-              }
-              placeholder="Search Academy members and posts..."
+              onChange={(event) => {
+                const next = event.target.value
+                setQuery(next)
+                const normalized = clean(next)
+                if (normalized.length < 2 || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+                  setMemberResults([])
+                  setSearchBusy(false)
+                }
+              }}
+              placeholder={memberUiCopy("Search Academy members and posts...")}
             />
           </div>
 
           {showSearchResults && (
             <section className="academy-search-results-panel">
-              <div className="academy-profile-card-kicker">
-                Community
-                Search
-              </div>
+              <div className="academy-profile-card-kicker"><YHUText value={"Community Search"} /></div>
 
               <h3>
                 Results for “
@@ -3371,10 +3332,7 @@ export default function AcademyCommunityWorkspace({
               </h3>
 
               {searchBusy && (
-                <div className="academy-profile-empty-state">
-                  Searching
-                  members...
-                </div>
+                <div className="academy-profile-empty-state"><YHUText value={"Searching members..."} /></div>
               )}
 
               {!searchBusy &&
@@ -3408,9 +3366,7 @@ export default function AcademyCommunityWorkspace({
               {localPostResults.length >
                 0 && (
                 <>
-                  <h4>
-                    Posts
-                  </h4>
+                  <h4><YHUText value={"Posts"} /></h4>
 
                   {localPostResults.map(
                     (post) => (
@@ -3442,10 +3398,7 @@ export default function AcademyCommunityWorkspace({
               {!searchBusy &&
                 !memberResults.length &&
                 !localPostResults.length && (
-                  <div className="academy-profile-empty-state">
-                    No community
-                    results found.
-                  </div>
+                  <div className="academy-profile-empty-state"><YHUText value={"No community results found."} /></div>
                 )}
             </section>
           )}
@@ -3498,21 +3451,11 @@ export default function AcademyCommunityWorkspace({
             !activeNicheKey && (
               <section className="academy-niche-dashboard">
                 <div>
-                  <div className="academy-profile-card-kicker">
-                    Academy
-                    Niches
-                  </div>
+                  <div className="academy-profile-card-kicker"><YHUText value={"Academy Niches"} /></div>
 
-                  <h3>
-                    Choose a
-                    Niche
-                  </h3>
+                  <h3 className="academy-niche-directory-title"><YHUText value={"Choose a Niche"} /></h3>
 
-                  <p>
-                    Pick a niche
-                    to load its
-                    feed.
-                  </p>
+                  <p><YHUText value={"Pick a niche to load its feed."} /></p>
                 </div>
 
                 <div className="academy-niche-grid">
@@ -3547,27 +3490,28 @@ export default function AcademyCommunityWorkspace({
                         >
                           <div className="academy-niche-card-main">
                             <strong>
-                              {clean(
+                              <YHUText value={clean(
                                 niche.label,
                               ) ||
-                                key}
+                                key} />
                             </strong>
 
                             <p>
-                              {clean(
+                              <YHUText value={clean(
                                 niche.description,
                               ) ||
-                                'Join this niche to personalize your Academy feed.'}
+                                'Join this niche to personalize your Academy feed.'} />
                             </p>
 
-                            <span className="academy-niche-card-status">
-                              {isDefault
-                                ? 'Default track'
-                                : joined
-                                  ? 'Joined'
-                                  : 'Available'}
-                            </span>
                           </div>
+
+                          <span className="academy-niche-card-status">
+                            <YHUText value={isDefault
+                              ? 'Default track'
+                              : joined
+                                ? 'Joined'
+                                : 'Available'} />
+                          </span>
 
                           <div className="academy-niche-card-actions">
                             {joined ? (
@@ -3580,9 +3524,7 @@ export default function AcademyCommunityWorkspace({
                                       key,
                                     )
                                   }}
-                                >
-                                  Open
-                                </button>
+                                ><YHUText value={"Open"} /></button>
 
                                 <button
                                   type="button"
@@ -3599,7 +3541,7 @@ export default function AcademyCommunityWorkspace({
                                 >
                                   {isDefault
                                     ? 'Default'
-                                    : 'Set Default'}
+                                    : yhuReviewedCopy("Set Default")}
                                 </button>
 
                                 <button
@@ -3638,7 +3580,7 @@ export default function AcademyCommunityWorkspace({
                                 {actionBusy ===
                                 `niche:${key}`
                                   ? 'Joining...'
-                                  : 'Join Niche'}
+                                  : yhuReviewedCopy("Join Niche")}
                               </button>
                             )}
                           </div>
@@ -3657,8 +3599,7 @@ export default function AcademyCommunityWorkspace({
           ) && (
             <>
               <section className="academy-feed-composer-card">
-                <div className="academy-profile-card-kicker">
-                  Posting to{' '}
+                <div className="academy-profile-card-kicker"><YHUText value={"Posting to"} />{' '}
                   {
                     feedContext.label
                   }
@@ -3729,10 +3670,7 @@ export default function AcademyCommunityWorkspace({
                             null,
                           )
                         }
-                      >
-                        Remove
-                        Media
-                      </button>
+                      ><YHUText value={"Remove Media"} /></button>
                     </div>
                   )}
 
@@ -3808,10 +3746,7 @@ export default function AcademyCommunityWorkspace({
                 )}
 
               {loading && (
-                <div className="academy-profile-empty-state">
-                  Loading
-                  community...
-                </div>
+                <div className="academy-profile-empty-state"><YHUText value={"Loading community..."} /></div>
               )}
 
               {error &&
@@ -3824,12 +3759,7 @@ export default function AcademyCommunityWorkspace({
               {!loading &&
                 !error &&
                 !posts.length && (
-                  <div className="academy-profile-empty-state">
-                    No posts yet.
-                    Be the first
-                    to post in
-                    YHA.
-                  </div>
+                  <div className="academy-profile-empty-state"><YHUText value={"No posts yet. Be the first to post in YHA."} /></div>
                 )}
 
               <div className="academy-feed-list">
@@ -3917,9 +3847,7 @@ export default function AcademyCommunityWorkspace({
                                     '',
                                   )
                                 }}
-                              >
-                                Cancel
-                              </button>
+                              ><YHUText value={"Cancel"} /></button>
 
                               <button
                                 type="button"
@@ -3936,20 +3864,18 @@ export default function AcademyCommunityWorkspace({
                               >
                                 {actionBusy ===
                                 `edit:${id}`
-                                  ? 'Saving...'
-                                  : 'Save'}
+                                  ? yhuReviewedCopy("Saving...")
+                                  : yhuReviewedCopy("Save")}
                               </button>
                             </div>
                           </div>
                         ) : (
-                          getPostBody(
-                            post,
-                          ) && (
-                            <p className="academy-feed-card-body">
-                              {getPostBody(
-                                post,
-                              )}
-                            </p>
+                          getPostBody(post) && (
+                            post.feedScope === 'global' && post.audience === 'global' &&
+                            ['academy', 'global', 'public'].includes(post.visibility) && !post.share
+                              ? <PublishedPostCopy item={{ id, text: getPostBody(post) }} division="academy"
+                                  bodyClass="academy-feed-card-body" buttonClass="academy-feed-translate-button" />
+                              : <p className="academy-feed-card-body">{getPostBody(post)}</p>
                           )
                         )}
 
@@ -4059,9 +3985,7 @@ export default function AcademyCommunityWorkspace({
                                     ),
                                   )
                                 }}
-                              >
-                                Edit
-                              </button>
+                              ><YHUText value={"Edit"} /></button>
 
                               <button
                                 type="button"
@@ -4079,7 +4003,7 @@ export default function AcademyCommunityWorkspace({
                                 {actionBusy ===
                                 `delete:${id}`
                                   ? 'Deleting...'
-                                  : 'Delete'}
+                                  : yhuReviewedCopy("Delete")}
                               </button>
                             </>
                           )}
@@ -4103,7 +4027,7 @@ export default function AcademyCommunityWorkspace({
                               {actionBusy ===
                               `hide:${id}`
                                 ? 'Hiding...'
-                                : 'Hide'}
+                                : yhuReviewedCopy("Hide")}
                             </button>
                           )}
                         </div>
@@ -4114,18 +4038,11 @@ export default function AcademyCommunityWorkspace({
                           <section className="academy-feed-comments-wrap">
                             {actionBusy ===
                             `comments:${id}` ? (
-                              <div className="academy-feed-comments-loading">
-                                Loading
-                                comments...
-                              </div>
+                              <div className="academy-feed-comments-loading"><YHUText value={"Loading comments..."} /></div>
                             ) : (
                               <>
                                 {!comments.length && (
-                                  <div className="academy-feed-comments-empty">
-                                    No
-                                    comments
-                                    yet.
-                                  </div>
+                                  <div className="academy-feed-comments-empty"><YHUText value={"No comments yet."} /></div>
                                 )}
 
                                 {comments.map(
@@ -4255,7 +4172,7 @@ export default function AcademyCommunityWorkspace({
                     }
                   >
                     {loadingMore
-                      ? 'Loading...'
+                      ? yhuReviewedCopy("Loading...")
                       : 'Load More'}
                   </button>
                 </div>

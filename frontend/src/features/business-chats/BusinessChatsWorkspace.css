@@ -17,9 +17,9 @@
     padding: 12px 10px 20px;
   }
   .yh-business-chats-hero {
-    border: 1px solid rgba(148, 163, 184, .14);
+    border: 1px solid transparent;
     border-radius: 20px;
-    background: rgba(15, 23, 42, .42);
+    background: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
@@ -27,16 +27,16 @@
     padding: 14px 18px;
   }
   .yh-business-chats-card {
-    border: 1px solid rgba(148, 163, 184, .14);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 20px;
-    background: rgba(15, 23, 42, .42);
+    background: var(--yhu-web-surface);
     margin-top: 12px;
     padding: 14px;
   }
   .yh-business-chat-thread-list {
-    border: 1px solid rgba(148, 163, 184, .14);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 20px;
-    background: rgba(15, 23, 42, .42);
+    background: var(--yhu-web-surface);
     padding: 16px;
     display: flex;
     flex-direction: column;
@@ -48,9 +48,9 @@
     scrollbar-width: none;
   }
   .yh-business-chat-thread {
-    border: 1px solid rgba(148, 163, 184, .14);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 20px;
-    background: rgba(15, 23, 42, .42);
+    background: var(--yhu-web-surface);
     padding: 16px;
     display: flex;
     flex-direction: column;
@@ -59,9 +59,9 @@
     overflow: hidden;
   }
   .yh-business-chats-stats article {
-    border: 1px solid rgba(148, 163, 184, .14);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 20px;
-    background: rgba(15, 23, 42, .42);
+    background: var(--yhu-web-surface);
     display: grid;
     gap: 5px;
     padding: 10px 13px;
@@ -74,25 +74,25 @@
     margin: 7px 0;
   }
   .yh-business-chats-hero p {
-    color: var(--text-muted);
+    color: var(--yhu-web-muted);
     line-height: 1.55;
   }
   .yh-business-chat-member-main p {
-    color: var(--text-muted);
+    color: var(--yhu-web-muted);
     line-height: 1.55;
     margin: 4px 0 0;
   }
   .yh-business-chat-thread-head p {
-    color: var(--text-muted);
+    color: var(--yhu-web-muted);
     line-height: 1.55;
     margin: 0;
   }
   .yh-business-chat-messages p {
-    color: var(--text-muted);
+    color: var(--yhu-web-muted);
     line-height: 1.55;
   }
   .yh-business-chat-dialog p {
-    color: var(--text-muted);
+    color: var(--yhu-web-muted);
     line-height: 1.55;
     margin: 0;
   }
@@ -111,15 +111,15 @@
   .yh-business-chats-tabs button {
     flex: 0 0 auto;
     padding: 8px 12px;
-    border: 1px solid rgba(148, 163, 184, .14);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 999px;
-    background: rgba(148, 163, 184, .04);
+    background: var(--yhu-web-surface);
     color: inherit;
     cursor: pointer;
   }
   .yh-business-chats-tabs button.is-active {
-    border-color: rgba(14, 165, 233, .38);
-    background: rgba(14, 165, 233, .09);
+    border-color: var(--yhu-web-edge);
+    background: var(--yhu-web-hover);
   }
   .yh-business-chats-stats {
     display: grid;
@@ -131,7 +131,7 @@
     font-size: 1.45rem;
   }
   .yh-business-chats-stats small {
-    color: var(--text-muted);
+    color: var(--yhu-web-muted);
   }
   .yh-business-chats-card-head {
     display: flex;
@@ -139,7 +139,7 @@
     gap: 12px;
   }
   .yh-business-chats-card-head > span {
-    color: var(--text-muted);
+    color: var(--yhu-web-muted);
   }
   .yh-business-chats-search-form {
     display: grid;
@@ -181,12 +181,12 @@
     gap: 12px 16px;
     align-items: center;
     padding: 14px;
-    border: 1px solid rgba(148, 163, 184, .12);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 15px;
-    background: rgba(148, 163, 184, .04);
+    background: var(--yhu-web-surface);
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .yh-business-chat-member-grid > article > .btn-primary {
+  .yh-business-chat-member-grid > article > .yhu-member-primary {
   flex: 0 0 auto;
   width: max-content;
   min-width: 0;
@@ -211,7 +211,7 @@
     min-width: 0;
   }
   .yh-business-chat-member-main small {
-    color: var(--text-muted);
+    color: var(--yhu-web-muted);
   }
   .yh-business-chat-avatar {
     display: grid;
@@ -221,7 +221,7 @@
     height: 46px;
     overflow: hidden;
     border-radius: 50%;
-    background: rgba(14, 165, 233, .1);
+    background: var(--yhu-web-surface);
     font-weight: 800;
   }
   .yh-business-chat-avatar img {
@@ -244,18 +244,18 @@
     width: 100%;
     padding: 12px;
     text-align: left;
-    border: 1px solid rgba(148, 163, 184, .11);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 14px;
-    background: rgba(148, 163, 184, .035);
+    background: var(--yhu-web-surface);
     color: inherit;
     cursor: pointer;
   }
   .yh-business-chat-thread-item.is-active {
-    border-color: rgba(14, 165, 233, .35);
-    background: rgba(14, 165, 233, .07);
+    border-color: var(--yhu-web-edge);
+    background: var(--yhu-web-hover);
   }
   .yh-business-chat-thread-item.is-unread {
-    box-shadow: inset 3px 0 0 rgba(14, 165, 233, .65);
+    box-shadow: none;
   }
   .yh-business-chat-thread-item > div {
     display: flex;
@@ -265,15 +265,15 @@
   .yh-business-chat-thread-item > div > span {
     padding: 3px 6px;
     border-radius: 999px;
-    background: rgba(14, 165, 233, .1);
+    background: var(--yhu-web-surface);
     font-size: .68rem;
   }
   .yh-business-chat-thread-item small {
-    color: var(--text-muted);
+    color: var(--yhu-web-muted);
     font-style: normal;
   }
   .yh-business-chat-thread-item em {
-    color: var(--text-muted);
+    color: var(--yhu-web-muted);
     font-style: normal;
   }
   .yh-business-chat-thread-item p {
@@ -287,7 +287,7 @@
     justify-content: space-between;
     gap: 15px;
     padding-bottom: 13px;
-    border-bottom: 1px solid rgba(148, 163, 184, .1);
+    border-bottom: 1px solid var(--yhu-web-edge);
   }
   .yh-business-chat-thread-head h2 {
     margin: 0 0 5px;
@@ -301,9 +301,9 @@
   .yh-business-chat-lock-note {
     margin-top: 12px;
     padding: 11px;
-    border: 1px solid rgba(245, 158, 11, .18);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 12px;
-    background: rgba(245, 158, 11, .05);
+    background: var(--yhu-web-surface);
   }
   .yh-business-chat-messages {
     display: flex;
@@ -321,7 +321,7 @@
     max-width: min(82%, 620px);
     padding: 11px 13px;
     border-radius: 14px;
-    background: rgba(148, 163, 184, .06);
+    background: var(--yhu-web-surface);
   }
   .yh-business-chat-messages article.is-system {
     align-self: center;
@@ -332,7 +332,7 @@
     margin: 4px 0;
   }
   .yh-business-chat-messages article span {
-    color: var(--text-muted);
+    color: var(--yhu-web-muted);
     font-size: .72rem;
   }
   .yh-business-chat-reply {
@@ -342,7 +342,7 @@
     align-items: end;
     margin-top: auto;
     padding-top: 12px;
-    border-top: 1px solid rgba(148, 163, 184, .1);
+    border-top: 1px solid var(--yhu-web-edge);
   }
   .yh-business-chat-block-list {
     display: grid;
@@ -355,19 +355,19 @@
     gap: 12px;
     align-items: center;
     padding: 13px;
-    border: 1px solid rgba(148, 163, 184, .12);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 14px;
-    background: rgba(148, 163, 184, .04);
+    background: var(--yhu-web-surface);
   }
   .yh-business-chat-block-list article > div {
     display: grid;
     gap: 3px;
   }
   .yh-business-chat-block-list small {
-    color: var(--text-muted);
+    color: var(--yhu-web-muted);
   }
   .yh-business-chat-block-list span {
-    color: var(--text-muted);
+    color: var(--yhu-web-muted);
   }
   .yh-business-chat-dialog {
     display: grid;
@@ -391,12 +391,12 @@
     gap: 7px;
     margin-top: 14px;
     padding: 18px;
-    border: 1px solid rgba(148, 163, 184, .13);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 15px;
-    background: rgba(148, 163, 184, .04);
+    background: var(--yhu-web-surface);
   }
   .yh-business-chats-state.is-error {
-    border-color: rgba(239, 68, 68, .24);
+    border-color: var(--yhu-web-edge);
   }
   .yh-business-chats-react-workspace {
     display: flex;
@@ -507,7 +507,7 @@
     .yh-business-chats-hero .yh-business-chats-refresh {
       align-self: flex-end;
     }
-    .yh-business-chat-member-grid > article > .btn-primary {
+    .yh-business-chat-member-grid > article > .yhu-member-primary {
       justify-self: start;
     }
   }

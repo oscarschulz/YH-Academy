@@ -20,9 +20,9 @@
   align-items: flex-start;
   gap: 20px;
   padding: 20px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 20px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-connect-hero h1 {
@@ -33,7 +33,7 @@
 .yh-federation-connect-request-head p,
 .yh-federation-connect-card > p,
 .yh-federation-connect-request-list article > p {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
   line-height: 1.55;
 }
 
@@ -62,17 +62,19 @@
   display: grid;
   gap: 5px;
   padding: 16px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 16px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
+  min-width: 0;
 }
 
 .yh-federation-connect-summary strong {
   font-size: 1.5rem;
+  overflow-wrap: anywhere;
 }
 
 .yh-federation-connect-summary small {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-connect-filter-bar {
@@ -103,9 +105,9 @@
 
 .yh-federation-connect-card {
   padding: 18px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-connect-card-head,
@@ -129,7 +131,7 @@
   align-self: flex-start;
   padding: 5px 9px;
   border-radius: 999px;
-  background: rgba(14, 165, 233, .08);
+  background: var(--yhu-web-surface);
   font-size: .72rem;
 }
 
@@ -142,7 +144,7 @@
 
 .yh-federation-connect-meta span {
   padding: 5px 9px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 999px;
   font-size: .72rem;
 }
@@ -153,16 +155,16 @@
 }
 
 .yh-federation-connect-card-foot small {
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-connect-request-form,
 .yh-federation-connect-requests-section {
   margin-top: 22px;
   padding: 20px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 20px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-connect-request-head {
@@ -195,7 +197,7 @@
 
 .yh-federation-connect-form-actions small {
   max-width: 650px;
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-connect-request-list {
@@ -206,15 +208,15 @@
 
 .yh-federation-connect-request-list article {
   padding: 15px;
-  border: 1px solid rgba(148, 163, 184, .12);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 15px;
-  background: rgba(148, 163, 184, .04);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-connect-request-list article > small {
   display: block;
   margin-top: 11px;
-  color: var(--text-muted);
+  color: var(--yhu-web-muted);
 }
 
 .yh-federation-connect-state {
@@ -222,13 +224,13 @@
   gap: 8px;
   margin-top: 18px;
   padding: 20px;
-  border: 1px solid rgba(148, 163, 184, .14);
+  border: 1px solid var(--yhu-web-edge);
   border-radius: 18px;
-  background: rgba(15, 23, 42, .42);
+  background: var(--yhu-web-surface);
 }
 
 .yh-federation-connect-state.is-error {
-  border-color: rgba(239, 68, 68, .24);
+  border-color: var(--yhu-web-edge);
 }
 }
 
@@ -258,7 +260,7 @@
   }
 
   .yh-federation-connect-summary {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .yh-federation-connect-form-grid {

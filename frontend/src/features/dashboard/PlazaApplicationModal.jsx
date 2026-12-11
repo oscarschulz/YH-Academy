@@ -1,3 +1,6 @@
+import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
+import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
+import { YHUText } from "../../app/YHUText.jsx"
 import {
   useEffect,
   useMemo,
@@ -850,6 +853,8 @@ export default function PlazaApplicationModal({
   onSubmitted,
   onToast,
 }) {
+  const yhuAccountUiCopy = useYhuAccountLabels()
+
   const [form, setForm] = useState(
     createInitialForm,
   )
@@ -1559,10 +1564,7 @@ export default function PlazaApplicationModal({
           data-dashboard-plaza-step="submit"
         >
           <p className="subtitle">
-            Review your answers mentally.
-            Once submitted, your Plaza
-            access remains locked until
-            admin approval.
+            <YHUStaticCopy value={"Review your answers mentally.\n            Once submitted, your Plaza\n            access remains locked until\n            admin approval."} />
           </p>
 
           <div className="yh-federation-form-actions yh-dashboard-plaza-step-actions">
@@ -1570,16 +1572,14 @@ export default function PlazaApplicationModal({
               type="button"
               className="btn-secondary yh-dashboard-plaza-back"
               onClick={back}
-            >
-              ← Back
-            </button>
+            ><YHUText value={"← Back"} /></button>
 
             <button
               type="submit"
               className="btn-primary"
               id="btn-submit-plaza-application"
             >
-              Submit Plaza Application ➔
+              <YHUStaticCopy value={"Submit Plaza Application ➔"} />
             </button>
           </div>
         </div>
@@ -1770,18 +1770,14 @@ export default function PlazaApplicationModal({
               type="button"
               className="btn-secondary yh-dashboard-plaza-back"
               onClick={back}
-            >
-              ← Back
-            </button>
+            ><YHUText value={"← Back"} /></button>
           )}
 
           <button
             type="button"
             className="btn-primary yh-dashboard-plaza-next"
             onClick={next}
-          >
-            Continue ➔
-          </button>
+          ><YHUText value={"Continue ➔"} /></button>
         </div>
       </div>
     )
@@ -1831,16 +1827,9 @@ export default function PlazaApplicationModal({
               aria-hidden="true"
             />
 
-            <strong className="yh-division-application-submit-title">
-              Submitting your
-              application for review.
-            </strong>
+            <strong className="yh-division-application-submit-title"><YHUText value={"Submitting your application for review."} /></strong>
 
-            <p className="yh-division-application-submit-copy">
-              Please wait while your
-              application is securely sent
-              for admin review.
-            </p>
+            <p className="yh-division-application-submit-copy"><YHUText value={"Please wait while your application is securely sent for admin review."} /></p>
           </div>
         ) : submittedSnapshot ? (
           <div
@@ -1851,14 +1840,14 @@ export default function PlazaApplicationModal({
             <button
               type="button"
               className="yh-federation-apply-close yh-dashboard-division-submitted-x"
-              aria-label="Close Plazas application confirmation"
+              aria-label={yhuAccountUiCopy("Close Plazas application confirmation")}
               onClick={close}
             >
               ✖
             </button>
 
             <div className="yh-dashboard-plaza-submitted-kicker">
-              Plazas Application
+              <YHUStaticCopy value={"Plazas Application"} />
             </div>
 
             <div
@@ -1875,21 +1864,19 @@ export default function PlazaApplicationModal({
                 submittedSnapshot
                   .applicationStatus,
               ) === 'approved'
-                ? 'Plazas Access Approved'
-                : 'Application Submitted for Review'}
+                ? <YHUStaticCopy value={"Plazas Access Approved"} />
+                : <YHUStaticCopy value={"Application Submitted for Review"} />}
             </h2>
 
             <p className="yh-dashboard-plaza-submitted-lead">
               {submittedSnapshot
                 .canEnterPlaza === true
-                ? 'Your Plazas application has been approved and your access is now active.'
-                : 'Your Plazas application has been received successfully and is now pending admin review.'}
+                ? <YHUStaticCopy value={"Your Plazas application has been approved and your access is now active."} />
+                : <YHUStaticCopy value={"Your Plazas application has been received successfully and is now pending admin review."} />}
             </p>
 
             <div className="yh-dashboard-plaza-submitted-status">
-              <span>
-                Application Status
-              </span>
+              <span><YHUText value={"Application Status"} /></span>
 
               <strong>
                 {formatStatus(
@@ -1903,17 +1890,15 @@ export default function PlazaApplicationModal({
             <p className="yh-dashboard-plaza-submitted-copy">
               {submittedSnapshot
                 .canEnterPlaza === true
-                ? 'You can now close this confirmation and enter the Plazas from your Dashboard.'
-                : 'Your Plazas access will remain locked until an admin reviews and approves your application. You will receive an update once the review is complete.'}
+                ? <YHUStaticCopy value={"You can now close this confirmation and enter the Plazas from your Dashboard."} />
+                : <YHUStaticCopy value={"Your Plazas access will remain locked until an admin reviews and approves your application. You will receive an update once the review is complete."} />}
             </p>
 
             <button
               type="button"
               className="btn-primary yh-dashboard-plaza-submitted-close yh-dashboard-division-submitted-close"
               onClick={close}
-            >
-              Close ➔
-            </button>
+            ><YHUText value={"Close ➔"} /></button>
           </div>
         ) : (
           <>
@@ -1921,7 +1906,7 @@ export default function PlazaApplicationModal({
               id="btn-close-plaza-apply"
               type="button"
               className="yh-federation-apply-close"
-              aria-label="Close Plazas application"
+              aria-label={yhuAccountUiCopy("Close Plazas application")}
               onClick={close}
             >
               ✖
@@ -1970,7 +1955,7 @@ export default function PlazaApplicationModal({
                 <div className="yh-dashboard-plaza-progress-copy">
                   <span id="dashboardPlazaProgressText">
                     {step === 'submit'
-                      ? 'Ready to submit'
+                      ? <YHUStaticCopy value={"Ready to submit"} />
                       : `Question ${
                           questionIndex + 1
                         } of ${

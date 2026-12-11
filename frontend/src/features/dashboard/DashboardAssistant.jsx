@@ -1,3 +1,7 @@
+import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
+import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { useWebLanguage } from "../../app/webLanguage"
+import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import {
   useEffect,
   useMemo,
@@ -137,6 +141,11 @@ function messageText(item = {}) {
 export default function DashboardAssistant({
   onToast,
 }) {
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  const memberUiCopy = useUiCopy()
+  const { code: replyLocale } = useWebLanguage()
+
   const [open, setOpen] =
     useState(false)
 
@@ -301,6 +310,7 @@ export default function DashboardAssistant({
                 JSON.stringify({
                   conversationId:
                     CONVERSATION_ID,
+                  replyLocale,
 
                   message:
                     ticketMessage,
@@ -381,13 +391,13 @@ export default function DashboardAssistant({
         onClick={() =>
           setOpen(true)
         }
-        aria-label="Open YH Dashboard Assistant"
+        aria-label={memberUiCopy("Open YH Dashboard Assistant")}
       >
         <img
           src="/assets/yh-ai-robot-avatar.png?v=20260529-ai-robot-avatar-v1"
           alt=""
         />
-        <span>Support</span>
+        <span><YHUText value={"Support"} /></span>
       </button>
 
       {open && (
@@ -407,7 +417,7 @@ export default function DashboardAssistant({
             className="yh-dashboard-assistant-panel"
             role="dialog"
             aria-modal="true"
-            aria-label="YH Dashboard Assistant"
+            aria-label={memberUiCopy("YH Dashboard Assistant")}
           >
             <header className="yh-dashboard-assistant-header">
               <div className="yh-dashboard-assistant-heading">
@@ -417,17 +427,11 @@ export default function DashboardAssistant({
                 />
 
                 <div>
-                  <small>
-                    Support Ticket
-                  </small>
+                  <small><YHUText value={"Support Ticket"} /></small>
 
-                  <h2>
-                    YH Dashboard Assistant
-                  </h2>
+                  <h2><YHUText value={"YH Dashboard Assistant"} /></h2>
 
-                  <p>
-                    Choose a category and explain the issue.
-                  </p>
+                  <p><YHUText value={"Choose a category and explain the issue."} /></p>
                 </div>
               </div>
 
@@ -437,16 +441,14 @@ export default function DashboardAssistant({
                 onClick={() =>
                   setOpen(false)
                 }
-                aria-label="Close assistant"
+                aria-label={memberUiCopy("Close assistant")}
               >
                 ×
               </button>
             </header>
 
             <div className="yh-dashboard-assistant-intake">
-              <label htmlFor="yh-dashboard-assistant-category">
-                What is your issue?
-              </label>
+              <label htmlFor="yh-dashboard-assistant-category"><YHUText value={"What is your issue?"} /></label>
 
               <select
                 id="yh-dashboard-assistant-category"
@@ -480,9 +482,7 @@ export default function DashboardAssistant({
             >
               {loading &&
               !messages.length ? (
-                <div className="yh-dashboard-assistant-empty">
-                  Loading assistant...
-                </div>
+                <div className="yh-dashboard-assistant-empty"><YHUText value={"Loading assistant..."} /></div>
               ) : (
                 messages.map(
                   (item, index) => {
@@ -505,7 +505,7 @@ export default function DashboardAssistant({
                         <strong>
                           {role ===
                           'user'
-                            ? 'You'
+                            ? <YHUStaticCopy value={"You"} />
                             : 'YH Assistant'}
                         </strong>
 
@@ -562,8 +562,8 @@ export default function DashboardAssistant({
                 }
               >
                 {sending
-                  ? 'Sending...'
-                  : 'Send'}
+                  ? yhuReviewedCopy("Sending...")
+                  : yhuReviewedCopy("Send")}
               </button>
             </form>
           </section>
