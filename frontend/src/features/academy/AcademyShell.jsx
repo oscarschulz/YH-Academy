@@ -255,15 +255,6 @@ export function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
     previousFocus.current = document.activeElement
     document.body.classList.add('academy-ai-coach-rect-open')
 
-    const bottom = document.getElementById('academy-mobile-bottom-nav')
-    const previousDisplay = bottom?.style.getPropertyValue('display') || ''
-    const previousPriority = bottom?.style.getPropertyPriority('display') || ''
-
-    if (bottom) {
-      bottom.setAttribute('data-academy-ai-coach-nav-lock', '1')
-      bottom.style.setProperty('display', 'none')
-    }
-
     const escape = event => {
       if (event.key === 'Escape' && !busyRef.current) onClose()
     }
@@ -273,16 +264,6 @@ export function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
 
     return () => {
       document.body.classList.remove('academy-ai-coach-rect-open')
-      bottom?.removeAttribute('data-academy-ai-coach-nav-lock')
-
-      if (bottom) {
-        if (previousDisplay) {
-          bottom.style.setProperty('display', previousDisplay, previousPriority)
-        } else {
-          bottom.style.removeProperty('display')
-        }
-      }
-
       document.removeEventListener('keydown', escape)
       window.clearTimeout(focusId)
       previousFocus.current?.focus?.()

@@ -3312,3 +3312,46 @@ body[data-yh-view="academy"] .yhu-academy-assistant-launcher > img {
   flex: 0 0 26px;
   object-fit: contain;
 }
+
+/* The current Academy page stays visible behind the coach drawer. */
+#academy-ai-coach-rect-modal.is-open {
+  background: rgb(0 0 0 / .24);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-yhu-appearance="bright"] #academy-ai-coach-rect-modal.is-open {
+  background: rgb(0 0 0 / .16);
+}
+
+:root[data-yhu-appearance="bright"] #academy-ai-coach-rect-modal
+  :is(.academy-ai-coach-rect-quick-trigger, .academy-ai-coach-rect-quick-panel) {
+  background: #fff;
+  border: 1px solid #fff !important;
+  color: var(--yhu-web-text);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .2), 0 6px 16px rgb(0 0 0 / .10);
+}
+
+:root[data-yhu-appearance="bright"] #academy-ai-coach-rect-modal
+  .academy-ai-coach-rect-quick-trigger:hover {
+  background: #f8f8f8;
+}
+
+/* Avoid a full-height drawer hiding the whole page on phones. */
+@media (max-width: 768px) {
+  #academy-ai-coach-rect-modal.is-open {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+  }
+
+  #academy-ai-coach-rect-modal.is-open > .academy-ai-coach-rect-card {
+    width: min(100%, 430px);
+    min-height: 0;
+    max-height: 86vh;
+    height: 86vh;
+    max-height: 86dvh;
+    height: 86dvh;
+    border-radius: 20px;
+  }
+}
