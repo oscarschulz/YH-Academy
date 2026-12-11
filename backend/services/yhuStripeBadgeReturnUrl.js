@@ -6,7 +6,7 @@ const knownOriginListEntry = /^https:?\/\/(?:www\.)?younghustlersuniverse\.com\/
 const loopback = /^(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?$/i;
 
 function invalidOrigin() {
-    return Object.assign(new Error('The public Stripe badge return URL is not configured correctly.'), { statusCode: 503 });
+    return Object.assign(new Error('The public Stripe checkout return URL is not configured correctly.'), { statusCode: 503 });
 }
 
 function parseOrigin(value, production) {
@@ -18,7 +18,7 @@ function parseOrigin(value, production) {
     return parsed;
 }
 
-function resolveStripeBadgeOrigin(env, req) {
+function resolveStripeCheckoutOrigin(env, req) {
     const production = env.NODE_ENV === 'production';
     const configured = [env.PUBLIC_BASE_URL, env.APP_BASE_URL, env.BASE_URL]
         .map(value => String(value || '').trim()).find(Boolean);
@@ -46,7 +46,7 @@ function resolveStripeBadgeOrigin(env, req) {
     throw invalidOrigin();
 }
 
-function buildStripeBadgeReturnUrl(origin, requestedPath, params) {
+function buildStripeCheckoutReturnUrl(origin, requestedPath, params) {
     const path = typeof requestedPath === 'string' ? requestedPath.trim() : '';
     let target = new URL('/dashboard', origin);
     if (path.startsWith('/') && !path.startsWith('//') && !/[\u0000-\u0020\u007f\\]/.test(path)) {
@@ -56,7 +56,11 @@ function buildStripeBadgeReturnUrl(origin, requestedPath, params) {
         } catch { /* Use the dashboard instead of an invalid path. */ }
     }
     for (const [key, value] of Object.entries(params)) target.searchParams.set(key, String(value));
-    return target.toString();
+    const url = target.toString();
+    // Stripe substitutes this exact literal after checkout.
+    return params.session_id === '{CHECKOUT_SESSION_ID}'
+        ? url.replace(/([?&]session_id=)%7BCHECKOUT_SESSION_ID%7D(?=&|#|$)/, '$1{CHECKOUT_SESSION_ID}')
+        : url;
 }
 
-module.exports = { buildStripeBadgeReturnUrl, resolveStripeBadgeOrigin };
+module.exports = { buildStripeCheckoutReturnUrl, resolveStripeCheckoutOrigin };

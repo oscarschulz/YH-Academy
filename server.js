@@ -12,6 +12,7 @@ const jwt = require('jsonwebtoken');
 const publicLandingEventsRepo = require('./backend/repositories/publicLandingEventsRepo');
 const realtimeSupabaseRepo = require('./backend/repositories/realtimeSupabaseRepo');
 const paymentLedgerRepo = require('./backend/repositories/paymentLedgerRepo');
+const { buildStripeCheckoutReturnUrl, resolveStripeCheckoutOrigin } = require('./backend/services/yhuStripeBadgeReturnUrl');
 const verifiedBadgeSupabaseRepo = require('./backend/repositories/verifiedBadgeSupabaseRepo');
 const academyFirestoreRepo = require('./backend/repositories/academyFirestoreRepo');
 const academyCommunityRepo = require('./backend/repositories/academyCommunityFirestoreRepo');
@@ -12473,6 +12474,7 @@ app.post('/api/federation/connect/requests/:requestId/checkout-session', require
             });
         }
 
+        const returnOrigin = resolveStripeCheckoutOrigin(process.env, req);
         const payment = await paymentLedgerRepo.upsertPaymentRecord({
             id: sanitizeText(request.paymentLedgerId),
             sourceDivision: 'federation',
@@ -12505,7 +12507,6 @@ app.post('/api/federation/connect/requests/:requestId/checkout-session', require
         });
 
         const stripe = getStripeClient();
-        const baseUrl = resolvePublicBaseUrl(req);
         const title = sanitizeText(request.opportunityTitle || 'Federation lead purchase').slice(0, 120);
         const requesterEmail = sanitizeText(request.requesterEmail || req.user?.email).toLowerCase();
 
@@ -12526,8 +12527,12 @@ app.post('/api/federation/connect/requests/:requestId/checkout-session', require
                     quantity: 1
                 }
             ],
-            success_url: `${baseUrl}/federation/requests?checkout=success&request=${encodeURIComponent(requestId)}&session_id={CHECKOUT_SESSION_ID}`,
-            cancel_url: `${baseUrl}/federation/requests?checkout=cancelled&request=${encodeURIComponent(requestId)}`,
+            success_url: buildStripeCheckoutReturnUrl(returnOrigin, '/federation/requests', {
+                checkout: 'success', request: requestId, session_id: '{CHECKOUT_SESSION_ID}'
+            }),
+            cancel_url: buildStripeCheckoutReturnUrl(returnOrigin, '/federation/requests', {
+                checkout: 'cancelled', request: requestId
+            }),
             metadata: {
                 kind: 'federation_lead_purchase',
                 requestId,
