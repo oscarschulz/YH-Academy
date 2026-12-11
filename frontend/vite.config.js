@@ -34,6 +34,8 @@ const LEGACY_REFERENCE_ARTIFACTS = [
 ]
 
 function stripLegacyReferenceArtifacts() {
+  let resolvedConfig
+
   return {
     name:
       'yhu-strip-legacy-reference-artifacts',
@@ -41,8 +43,16 @@ function stripLegacyReferenceArtifacts() {
     apply:
       'build',
 
-    async closeBundle() {
+    configResolved(config) {
+      resolvedConfig = config
+    },
+
+    async closeBundle(error) {
+      if (error || resolvedConfig.build.write === false) return
+
       const {
+        cp,
+        lstat,
         rm,
       } =
         await import(
@@ -51,16 +61,36 @@ function stripLegacyReferenceArtifacts() {
 
       const {
         resolve,
+        relative,
       } =
         await import(
           'node:path'
         )
 
-      const distDir =
-        resolve(
-          process.cwd(),
-          'dist',
-        )
+      const distDir = resolve(resolvedConfig.root, resolvedConfig.build.outDir)
+      const publicDir = resolvedConfig.publicDir
+
+      if (distDir !== resolve(resolvedConfig.root, 'dist') ||
+          (await lstat(distDir)).isSymbolicLink()) {
+        throw new Error('[YHU Vite] Refusing to package assets outside the standard generated dist directory.')
+      }
+
+      // Runtime uploads stay on the backend; only static public assets ship.
+      if (publicDir) {
+        await cp(publicDir, distDir, {
+          recursive: true,
+          force: false,
+          filter: (source) => relative(publicDir, source).toLowerCase() !== 'uploads',
+        })
+      }
+
+      // Fail closed if an old or separately copied upload directory remains.
+      try {
+        await lstat(resolve(distDir, 'uploads'))
+        throw new Error('[YHU Vite] Uploads found in dist. Rebuild into a clean output directory.')
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error
+      }
 
       for (
         const relativePath
@@ -95,6 +125,7 @@ export default defineConfig({
   // Temporary migration bridge:
   // reuse the existing YHU public assets directly.
   publicDir: './web-public',
+  build: { copyPublicDir: false },
 
   server: {
     port: 5173,

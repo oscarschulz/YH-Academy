@@ -561,7 +561,7 @@ struct YHUDivisionApplicationView: View {
 
                 if !errorText.isEmpty {
                     Text(errorText)
-                        .foregroundColor(.orange)
+                        .foregroundColor(YHUTheme.warning)
 
                     if !ready && !submitted {
                         Button("Recheck Status") {

@@ -121,7 +121,7 @@ struct YHURegistrationView: View {
                     if let errorMessage {
                         Text(errorMessage)
                             .font(.footnote)
-                            .foregroundColor(.red)
+                            .foregroundColor(YHUTheme.error)
                             .accessibilityIdentifier(
                                 "yhuRegistrationError"
                             )

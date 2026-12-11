@@ -69,13 +69,13 @@ struct YHUAppleBadgeView: View {
                             "Apple purchase setup required: the public RevenueCat SDK key has not been configured."
                         )
                         .font(.footnote)
-                        .foregroundColor(.orange)
+                        .foregroundColor(YHUTheme.warning)
                     }
 
                     if !errorText.isEmpty {
                         Text(errorText)
                             .font(.footnote)
-                            .foregroundColor(.orange)
+                            .foregroundColor(YHUTheme.warning)
                     }
 
                     Text("CHOOSE BILLING OPTION")
