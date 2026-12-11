@@ -326,7 +326,7 @@ export default function DashboardHeader({
           className="yhu-nav-link"
           onClick={handleDashboardClick}
         >
-          <span lang={code} dir={dir}>{t("dashboard")}</span>
+          <span lang={code} dir={dir}>{code === 'en' ? 'Dashboard' : t("dashboard")}</span>
         </button>
 
         {nav.map(([division, label]) => (
@@ -348,7 +348,7 @@ export default function DashboardHeader({
           className="yhu-nav-link"
           onClick={() => navigate('/messages')}
         >
-          <span lang={code} dir={dir}>{t("messages")}</span>
+          <span lang={code} dir={dir}>{code === 'en' ? 'Messages' : t("messages")}</span>
           {messagesUnread > 0 && <span className="yh-direct-message-nav-badge" data-yh-direct-message-badge aria-label={messagesUnread + ' unread messages'}>{messagesUnread > 99 ? '99+' : messagesUnread}</span>}
         </button>
 
@@ -384,7 +384,7 @@ export default function DashboardHeader({
             navigate('/settings')
           }}
         >
-          <span lang={code} dir={dir}>{t("account")}</span>
+          <span lang={code} dir={dir}>{code === 'en' ? 'Account' : t("account")}</span>
         </button>
       </div>
     </nav>
