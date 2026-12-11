@@ -18,6 +18,11 @@
   border: 1px solid var(--yhu-action-edge-bright) !important;
 }
 
+/* The Universe masthead is branding with a navigation action, not a boxed control. */
+:root[data-yhu-appearance="bright"] body .yhu-global-nav > .yhu-nav-brand {
+  border: 0 !important;
+}
+
 :root[data-yhu-appearance="bright"] body :is(
   button, [role="button"], [role="tab"], input:is([type="button"], [type="submit"], [type="reset"]),
   a:is(.btn, .btn-primary, .btn-secondary, .yh-react-btn-primary, .yh-react-btn-secondary,

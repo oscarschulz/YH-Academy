@@ -301,11 +301,11 @@ export default function DashboardHeader({
     >
       <button
         type="button"
-        className="yhu-nav-brand"
+        className="nav-brand yhu-nav-brand"
         onClick={handleDashboardClick}
       >
         <img src="/images/newlogojpg.jpg" alt="" />
-        <strong>YH Universe</strong>
+        <span>UNIVERSE</span>
       </button>
 
       <button

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import './DashboardProfileAvatar.css'
+import { isReuploadedDashboardBrand } from './dashboardProfileAvatar.js'
 
 function ProfilePhoto({ source, advance }) {
   const [loaded, setLoaded] = useState(false)
@@ -7,9 +8,13 @@ function ProfilePhoto({ source, advance }) {
     src={source}
     alt=""
     className={loaded ? 'is-loaded' : ''}
-    onLoad={(event) => {
-      if (event.currentTarget.naturalWidth > 0) setLoaded(true)
-      else advance()
+    onLoad={async (event) => {
+      const image = event.currentTarget
+      if (!image.naturalWidth || await isReuploadedDashboardBrand(image)) {
+        if (image.isConnected) advance()
+        return
+      }
+      if (image.isConnected) setLoaded(true)
     }}
     onError={advance}
   />
