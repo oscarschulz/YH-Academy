@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { normalizeFeedPostIds } = require('../services/academyFeedCountEvents');
 const { yhuSupabaseAdmin } = require('../../config/supabaseAdmin');
 
 const academyMemberProfileSupabaseRepo =
@@ -2428,6 +2429,71 @@ async function loadPostEngagementBatchV2(
 }
 /* END PATCH: Academy Community feed visibility and batching v2 */
 
+const FEED_ENGAGEMENT_FIELDS = 'post_id,author_id,is_deleted,hidden_for_user_ids,feed_scope,niche_key,audience';
+
+async function visibleEngagementRows(rows, viewerId, context) {
+    const results = await Promise.all(rows.map(async row => {
+        if (mapArray(row.hidden_for_user_ids).includes(viewerId)) return null;
+        try {
+            await assertCommunityPostVisibleToViewerV4(row, viewerId, context);
+            return row;
+        } catch (error) {
+            if (error?.statusCode === 404 || error?.status === 404) return null;
+            throw error;
+        }
+    }));
+    return results.filter(Boolean);
+}
+
+async function loadFeedEngagementVisibility(viewerId, requestedIds) {
+    if (!viewerId || !requestedIds.length) return { rows: [], context: {} };
+    const [relationships, blockedUserIds, joinedNicheKeys, result] = await Promise.all([
+        loadViewerRelationshipSetsV2(viewerId),
+        getCommunityBlockedUserIdSetV3(viewerId),
+        getCommunityMemberNicheKeySetV2(viewerId),
+        yhuSupabaseAdmin.from('yhu_academy_feed_posts').select(FEED_ENGAGEMENT_FIELDS).in('post_id', requestedIds)
+    ]);
+    if (result.error) throw new Error('Feed engagement visibility lookup failed.');
+    const context = { relationships, blockedUserIds, joinedNicheKeys };
+    const wanted = new Set(requestedIds);
+    const rows = await visibleEngagementRows(
+        (Array.isArray(result.data) ? result.data : []).filter(row => wanted.has(row.post_id)), viewerId, context);
+    return { rows, context };
+}
+
+async function getFeedEngagementWatchIds(viewerId, requested) {
+    const { rows } = await loadFeedEngagementVisibility(normalizeUserId(viewerId), normalizeFeedPostIds(requested, 200));
+    return rows.map(row => row.post_id);
+}
+
+async function getFeedEngagementCounts(viewer, requested) {
+    const viewerId = normalizeUserId(viewer);
+    const { rows, context } = await loadFeedEngagementVisibility(viewerId, normalizeFeedPostIds(requested));
+    const ids = rows.map(row => row.post_id);
+    if (!ids.length) return [];
+
+    const [engagement, shares] = await Promise.all([
+        loadPostEngagementBatchV2(ids, viewerId, context.blockedUserIds),
+        listCommunityRowsPagedV2(
+            () => yhuSupabaseAdmin.from('yhu_academy_feed_posts')
+                .select(FEED_ENGAGEMENT_FIELDS + ',source_id:share->>sourcePostId')
+                .in('share->>sourcePostId', ids).eq('is_deleted', false).order('post_id'),
+            { label: 'Feed share counts' }
+        )
+    ]);
+    const shareCounts = new Map(ids.map(id => [id, 0]));
+    for (const share of await visibleEngagementRows(shares, viewerId, context)) {
+        if (shareCounts.has(share.source_id)) shareCounts.set(share.source_id, shareCounts.get(share.source_id) + 1);
+    }
+    return ids.map(id => ({
+        postId: id,
+        likeCount: engagement.likeCountByPost.get(id) || 0,
+        commentCount: engagement.commentCountByPost.get(id) || 0,
+        shareCount: shareCounts.get(id),
+        likedByMe: engagement.likedPostIds.has(id)
+    }));
+}
+
 async function listFeed({
     viewerId,
     limit = 25,
@@ -3429,7 +3495,8 @@ async function deletePost({ viewerId, postId }) {
 
     return {
         id: normalizedPostId,
-        deleted: true
+        deleted: true,
+        sourcePostId: sanitizeText(row.share?.sourcePostId)
     };
 }
 
@@ -5688,6 +5755,8 @@ module.exports = {
     setDefaultCommunityNiche,
     leaveCommunityNiche,
     listFeed,
+    getFeedEngagementCounts,
+    getFeedEngagementWatchIds,
     createPost,
     updatePost,
     hidePostForViewer,

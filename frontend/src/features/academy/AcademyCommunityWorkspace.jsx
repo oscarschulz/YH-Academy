@@ -11,6 +11,8 @@ import {
 import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
 import PublishedPostCopy from '../plaza/PublishedPostCopy'
 import MemberAvatar from '../../app/MemberAvatar.jsx'
+import useAcademyFeedCounts from './useAcademyFeedCounts.js'
+import { feedPostIdsKey } from './academyFeedCounts.js'
 import { feedAuthorRole, feedPostDisplayBody } from './academyFeedAuthor.js'
 
 function clean(value = '') {
@@ -1692,6 +1694,8 @@ export default function AcademyCommunityWorkspace({
     circleMode,
     activeNicheKey,
   ])
+
+  useAcademyFeedCounts(feedPostIdsKey(posts, layer !== 'niches' || !!activeNicheKey), actionBusy, setPosts)
 
   useEffect(() => {
     startTransition(() => { void loadFeed() })
@@ -3952,7 +3956,7 @@ export default function AcademyCommunityWorkspace({
                             {actionBusy ===
                             `share:${id}`
                               ? 'Sharing...'
-                              : 'Share'}
+                              : 'Share (' + Math.max(0, Number(post.shareCount ?? post.share_count) || 0) + ')'}
                           </button>
 
                           {isMine(

@@ -288,6 +288,7 @@ router.delete(
 // 🎓 YHA COMMUNITY FEED ROUTES
 // ==========================================
 router.get('/academy/feed', auth, academyCommunityControllers.getFeed);
+router.get('/academy/feed/counts', auth, academyCommunityControllers.getFeedCounts);
 router.post('/academy/feed/posts', auth, academyCommunityControllers.createPost);
 router.patch('/academy/feed/posts/:id', auth, academyCommunityControllers.updatePost);
 router.delete('/academy/feed/posts/:id', auth, academyCommunityControllers.deletePost);

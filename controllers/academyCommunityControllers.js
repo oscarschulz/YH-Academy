@@ -210,6 +210,23 @@ exports.getFeed = async (req, res) => {
         );
     }
 };
+exports.getFeedCounts = async (req, res) => {
+    try {
+        const viewer = getViewerFromRequest(req);
+        if (!viewer.id) return res.status(401).json({ success: false, message: 'Missing authenticated user.' });
+        const counts = await academyCommunityRepo.getFeedEngagementCounts(viewer.id, req.query?.postIds);
+        res.set('Cache-Control', 'private, no-store');
+        return res.json({ success: true, counts });
+    } catch (error) {
+        return sendError(res, error, 'Unable to refresh Academy post counts.');
+    }
+};
+
+function wakeAcademyFeedCounts(req, postId) {
+    try { req.app?.locals?.wakeAcademyFeedCounts?.(postId); }
+    catch { /* A delivery failure never rolls back a successful interaction. */ }
+}
+
 exports.createPost = async (req, res) => {
     try {
         const viewer =
@@ -325,6 +342,8 @@ exports.createPost = async (req, res) => {
                             }
                             : null
                 });
+
+        if (post?.share?.sourcePostId) wakeAcademyFeedCounts(req, post.share.sourcePostId);
 
         try {
             await publicLandingEventsRepo
@@ -586,10 +605,11 @@ exports.deletePost = async (req, res) => {
 
         const postId = sanitizeText(req.params?.id);
 
-        const result = await academyCommunityRepo.deletePost({
+        const { sourcePostId, ...result } = await academyCommunityRepo.deletePost({
             viewerId: viewer.id,
             postId
         });
+        if (sourcePostId) wakeAcademyFeedCounts(req, sourcePostId);
 
         return res.json({
             success: true,
@@ -648,6 +668,7 @@ exports.toggleLike = async (req, res) => {
                 liked:
                     desiredLikedState
             });
+        wakeAcademyFeedCounts(req, postId);
 
         const postOwnerId =
             sanitizeText(
@@ -814,6 +835,7 @@ exports.createComment = async (req, res) => {
                     parentCommentId
                 });
 
+        wakeAcademyFeedCounts(req, postId);
         const comment =
             commentResult?.comment ||
             commentResult;
@@ -1080,6 +1102,7 @@ exports.deleteComment = async (req, res) => {
             postId,
             commentId
         });
+        wakeAcademyFeedCounts(req, postId);
 
         return res.json({
             success: true,

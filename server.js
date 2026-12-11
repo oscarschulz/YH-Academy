@@ -18,6 +18,7 @@ const { verifyStripeMonthlyBadgeCheckout } = require('./backend/services/yhuStri
 const verifiedBadgeSupabaseRepo = require('./backend/repositories/verifiedBadgeSupabaseRepo');
 const academyFirestoreRepo = require('./backend/repositories/academyFirestoreRepo');
 const academyCommunityRepo = require('./backend/repositories/academyCommunityFirestoreRepo');
+const { attachFeedCountWatch, signalFeedCountChange } = require('./backend/services/academyFeedCountEvents');
 const yhuSupabaseMirrorRepo = require('./backend/repositories/yhuSupabaseMirrorRepo');
 const yhuUsersSupabaseRepo = require('./backend/repositories/yhuUsersSupabaseRepo');
 const federationConnectSupabaseRepo = require('./backend/repositories/federationConnectSupabaseRepo');
@@ -4737,6 +4738,8 @@ io.use(async (socket, next) => {
     next();
 });
 
+app.locals.wakeAcademyFeedCounts = postId => signalFeedCountChange(io, postId);
+
 io.on('connection', (socket) => {
     if (socket.data.yhMaintenanceCheckFailed) {
         socket.disconnect(true);
@@ -4771,6 +4774,7 @@ io.on('connection', (socket) => {
     socket.join(getBusinessChatUserRoom(socket.user.id));
     socket.join(getAcademyMessagesUserRoomV2(socket.user.id));
     socket.join(getRealtimeNotificationUserRoomV2(socket.user.id));
+    attachFeedCountWatch(socket, academyCommunityRepo.getFeedEngagementWatchIds);
 
     socket.on('joinBusinessChat', async (payload = {}, ack) => {
         try {
