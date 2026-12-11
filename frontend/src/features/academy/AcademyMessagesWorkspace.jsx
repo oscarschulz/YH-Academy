@@ -6,6 +6,8 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -193,6 +195,15 @@ export default function AcademyMessagesWorkspace({
     newMessageOpen,
     setNewMessageOpen,
   ] = useState(false)
+  const newRoomDialog = useRef(null)
+  const newRoomTitleId = useId()
+
+  useLayoutEffect(() => {
+    if (!newMessageOpen) return
+    const dialog = newRoomDialog.current
+    if (!dialog.open) dialog.showModal()
+    return () => { if (dialog.open) dialog.close() }
+  }, [newMessageOpen])
 
   const [
     memberQuery,
@@ -2515,39 +2526,36 @@ export default function AcademyMessagesWorkspace({
       </div>
 
       {newMessageOpen && (
-        <div
-          className="modal-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-label="New Academy Conversation"
-          onMouseDown={(
-            event,
-          ) => {
-            if (
-              event.target ===
-                event.currentTarget &&
-              !createRoomBusy
-            ) {
-              setNewMessageOpen(
-                false,
-              )
-            }
+        <dialog
+          ref={newRoomDialog}
+          className="academy-messages-new-room-modal"
+          aria-labelledby={newRoomTitleId}
+          onCancel={event => {
+            event.preventDefault()
+            if (!createRoomBusy) setNewMessageOpen(false)
+          }}
+          onClick={event => {
+            if (event.target !== event.currentTarget || createRoomBusy) return
+            const rect = event.currentTarget.getBoundingClientRect()
+            if (event.clientX < rect.left || event.clientX > rect.right ||
+                event.clientY < rect.top || event.clientY > rect.bottom) setNewMessageOpen(false)
           }}
         >
-          <div className="modal-content academy-messages-new-room-modal">
+          <div className="academy-messages-new-room-body">
             <div className="academy-profile-card-kicker">
               Academy
               Messages
             </div>
 
-            <h2><YHUText value={"New Conversation"} /></h2>
+            <h2 id={newRoomTitleId}><YHUText value={"New Conversation"} /></h2>
 
             <input
               className="input-field"
               value={
                 memberQuery
               }
-              placeholder="Search Academy members..."
+              aria-label={memberUiCopy("Search Academy members")}
+              placeholder={memberUiCopy("Search Academy members...")}
               onChange={(event) => {
                 const next = event.target.value
                 setMemberQuery(next)
@@ -2559,15 +2567,10 @@ export default function AcademyMessagesWorkspace({
               }}
             />
 
-            <div className="academy-messages-member-picker">
-              {memberSearchBusy && (
-                <div className="academy-profile-empty-state">
-                  Searching...
-                </div>
-              )}
-
-              {!memberSearchBusy &&
-                memberResults.map(
+            {memberSearchBusy && <div role="status"><YHUText value="Searching..." /></div>}
+            {!memberSearchBusy && memberResults.length > 0 && (
+              <ul className="academy-messages-member-picker">
+                {memberResults.map(
                   (member) => {
                     const id =
                       clean(
@@ -2581,54 +2584,31 @@ export default function AcademyMessagesWorkspace({
                         id,
                       )
 
-                    return (
-                      <button
-                        type="button"
-                        key={id}
-                        className={`academy-member-card ${
-                          selected
-                            ? 'is-selected'
-                            : ''
-                        }`}
-                        onClick={() =>
-                          setSelectedMemberIds(
-                            (current) =>
-                              selected
-                                ? current.filter(
-                                    (
-                                      value,
-                                    ) =>
-                                      value !==
-                                      id,
-                                  )
-                                : [
-                                    ...current,
-                                    id,
-                                  ],
-                          )
-                        }
-                      >
-                        <strong>
-                          {clean(
-                            member.display_name ||
-                              member.displayName ||
-                              member.fullName ||
-                              member.full_name ||
-                              member.username ||
-                              'Academy Member',
-                          )}
-                        </strong>
+                    if (!id) return null
+                    const name = clean(member.display_name || member.displayName ||
+                      member.fullName || member.full_name || member.username || 'Academy Member')
 
-                        <span>
-                          {selected
-                            ? 'Selected'
-                            : 'Select'}
-                        </span>
-                      </button>
+                    return (
+                      <li key={id} className="academy-messages-member-result">
+                        <strong dir="auto">{name}</strong>
+                        <button
+                          type="button"
+                          className="academy-ui-button academy-ui-button--secondary academy-messages-member-select"
+                          aria-label={memberUiCopy("Select") + ' ' + name}
+                          aria-pressed={selected}
+                          disabled={createRoomBusy}
+                          onClick={() => setSelectedMemberIds(current => current.includes(id)
+                            ? current.filter(value => value !== id)
+                            : [...current, id])}
+                        >
+                          <YHUText value={selected ? 'Selected' : 'Select'} />
+                        </button>
+                      </li>
                     )
                   },
                 )}
-            </div>
+              </ul>
+            )}
 
             {selectedMemberIds.length >=
               2 && (
@@ -2649,7 +2629,7 @@ export default function AcademyMessagesWorkspace({
               />
             )}
 
-            <div className="roadmap-mission-actions">
+            <div className="academy-messages-new-room-actions">
               <button
                 type="button"
                 className="academy-ui-button academy-ui-button--secondary"
@@ -2704,7 +2684,7 @@ export default function AcademyMessagesWorkspace({
               )}
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </section>
   )

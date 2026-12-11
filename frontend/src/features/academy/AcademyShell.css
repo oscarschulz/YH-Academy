@@ -1484,14 +1484,6 @@ text-align: left;
   gap: 9px;
 }
 
-.yhu-academy-p1 .academy-messages-new-room-modal {
-  width: min(92vw,640px);
-  max-height: min(88dvh,760px);
-  overflow-y: auto;
-  border: 1px solid rgba(123,177,227,.27);
-  border-radius: 19px;
-  background: var(--yhu-web-surface);
-}
 }
 
 /* MOBILE PRESENTATION */
@@ -3409,4 +3401,79 @@ body[data-yh-view="academy"] .yhu-academy-assistant-launcher > img {
 .academy-message-action-menu > button:focus-visible {
   outline: 2px solid var(--yhu-web-link);
   outline-offset: -2px;
+}
+
+/* New Conversation only: native top layer keeps the blur from being clipped. */
+.academy-messages-new-room-modal {
+  box-sizing: border-box;
+  width: min(calc(100% - 28px), 620px);
+  max-height: min(88dvh, 760px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: 18px;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
+  box-shadow: var(--yhu-web-shadow);
+}
+
+.academy-messages-new-room-modal::backdrop {
+  background: transparent;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.academy-messages-new-room-body {
+  display: grid;
+  gap: 12px;
+  padding: clamp(16px, 3vw, 24px);
+}
+
+.academy-messages-new-room-body h2 { margin: 0; }
+.academy-messages-new-room-body > input { box-sizing: border-box; width: 100%; min-width: 0; }
+
+.academy-messages-member-picker {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.academy-messages-member-result {
+  direction: ltr;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 9px 7px 12px;
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: 10px;
+  background: var(--yhu-web-canvas);
+}
+
+.academy-messages-member-result > strong { min-width: 0; overflow-wrap: anywhere; }
+.academy-messages-member-result > .academy-messages-member-select {
+  justify-self: end;
+  width: auto;
+  min-width: min(80px, 24vw);
+  max-width: 30vw;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 10px;
+  font-size: .82rem;
+  white-space: normal;
+}
+
+.academy-messages-member-select[aria-pressed="true"] {
+  background: var(--yhu-web-hover);
+}
+
+.academy-messages-new-room-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
