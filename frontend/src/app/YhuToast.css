@@ -1,13 +1,21 @@
 .yhu-toast-layer {
+  --yhu-toast-bottom-gap: clamp(32px, 7dvh, 72px);
   position: fixed;
   inset: 0;
   z-index: 2147483600;
   display: grid;
-  place-items: center;
+  align-items: end;
+  justify-items: center;
   box-sizing: border-box;
   padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    calc(var(--yhu-toast-bottom-gap) + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left));
   pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .yhu-toast-layer {
+    --yhu-toast-bottom-gap: 76px;
+  }
 }
 
 .yhu-toast-announcer {
