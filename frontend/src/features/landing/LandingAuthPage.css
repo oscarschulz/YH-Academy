@@ -1102,3 +1102,6 @@ body[data-yh-page="landing-react"]:has(.yh-l09-auth-screen) {
 .yh-register-form input[aria-invalid="true"] + .yh-registration-note {
   font-weight: 650;
 }
+.yh-react-password-shell > button .yh-react-password-icon {
+  display: block;
+}

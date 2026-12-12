@@ -209,9 +209,21 @@ function PasswordField({
           )
         }
       >
-        {visible
-          ? yhuUi("Hide")
-          : yhuUi("Show")}
+        <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24"
+          fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
+          className="yh-react-password-icon"
+        >
+          {visible ? (
+            <>
+              <path d="M3 3l18 18M10.5 10.5a2.1 2.1 0 0 0 3 3M9.8 5.3A10 10 0 0 1 12 5c5 0 9 4.7 10 7a12.4 12.4 0 0 1-2.5 3.4M6.2 6.2A15.5 15.5 0 0 0 2 12c1 2.3 5 7 10 7a10.8 10.8 0 0 0 4.2-.9" />
+            </>
+          ) : (
+            <>
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </>
+          )}
+        </svg>
       </button>
     </div>
   )
