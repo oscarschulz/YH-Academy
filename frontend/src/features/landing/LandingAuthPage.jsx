@@ -2286,7 +2286,6 @@ export default function LandingAuthPage({
             <div className="yh-l09-container">
               <div className="yh-l09-kicker"><YHUText value={"PUBLIC UNIVERSE ACTIVITY"} /></div>
               <h2><YHUText value={"Latest verified activity"} /></h2>
-              <p><YHUText value={"Updates from the YHU public activity service."} /></p>
 
               {feed.filter(
                 item => !String(item.id || '').startsWith(
