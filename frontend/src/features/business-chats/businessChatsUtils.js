@@ -721,7 +721,7 @@ const ORIGINAL_BUSINESS_CHAT_SEEN_KEY =
 
 
 /* YHU_BUSINESS_CHAT_AUTH_ID_FALLBACK_PARITY */
-function getBusinessChatOwnerId() {
+export function getBusinessChatOwnerId() {
   // Browser cache partition only; never server authorization.
   let token = ''
 

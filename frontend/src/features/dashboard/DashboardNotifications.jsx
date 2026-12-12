@@ -12,6 +12,9 @@ import { loadMessagesInbox } from '../messages/messagesUtils.js'
 import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
 import { getCachedDivisionAccessState } from './dashboardAccess'
 import {
+  businessNotificationEvent,
+  loadBusinessNotificationReceipts,
+  saveBusinessNotificationReceipts,
   mergeNotificationSnapshots,
   notificationVersionKey,
   persistNotificationBatch,
@@ -22,10 +25,10 @@ import {
   readCache,
   /* YHU_BUSINESS_CHAT_SEPARATE_SEEN_KEYS_PARITY */
   readInlineLastSeen,
-  writeInlineLastSeen,
+  getBusinessChatOwnerId,
+  conversationKey,
   writeCache,
   dedupeConversations,
-  conversationUpdatedAt,
 } from '../business-chats/businessChatsUtils.js'
 
 function clean(value = '') {
@@ -226,27 +229,26 @@ function cachedBusinessChatNotifications(conversations = []) {
 
   return dedupeConversations(conversations).map(conversation => {
     const id = clean(conversation?.id)
-    const updated = conversationUpdatedAt(conversation)
-
-    const latest = Array.isArray(conversation?.messages)
-      ? conversation.messages[conversation.messages.length - 1]
-      : null
+    const activity = businessNotificationEvent(conversation)
+    if (!activity) return null
+    const latest = activity.message
 
     const title = clean(conversation?.title) || 'Plaza business conversation'
     const message = clean(latest?.text || conversation?.businessPurpose)
 
     return normalizeNotification({
-      id: 'business-chat-' + id,
+      id: 'business-chat-' + (conversationKey(conversation) || id),
       source: 'business-chat',
       title: 'Business Chat Update',
       text: title + (message ? ': ' + message.slice(0, 120) : ''),
       avatarStr: '💬',
       target: 'business-chats',
       targetId: id,
-      createdAt: updated ? new Date(updated).toISOString() : '',
-      isRead: !updated || updated <= lastSeen,
+      createdAt: activity.createdAt,
+      businessEventVersion: activity.version,
+      isRead: Date.parse(activity.createdAt) <= lastSeen,
     }, 'business-chat')
-  }).filter(item => item.targetId)
+  }).filter(item => item?.targetId)
 }
 
 function timeLabel(value = '') {
@@ -571,6 +573,9 @@ function DashboardNotificationSession({
 
           const fetched = [...realtime, ...system, ...cachedBusinessChatNotifications(businessConversations)]
           const receipts = receiptsRef.current
+          for (const [key, readAt] of loadBusinessNotificationReceipts(window.localStorage, getBusinessChatOwnerId())) {
+            receipts.set(key, readAt)
+          }
           recordNotificationReceipts(receipts, fetched.filter(item => item.isRead), new Date().toISOString())
 
           const unavailable = new Set()
@@ -764,13 +769,11 @@ function DashboardNotificationSession({
 
       try {
         if (notification.notificationAuthority === 'business-chat') {
-          // Only acknowledge the displayed conversation version, not a later message.
-          const readAt = writeInlineLastSeen(Date.parse(notification.createdAt) || Date.now())
-          setNotifications(current => current.map(item =>
-            item.notificationAuthority === 'business-chat' && Date.parse(item.createdAt) <= readAt
-              ? { ...item, isRead: true, readAt: new Date(readAt).toISOString() }
-              : item,
-          ))
+          // Mark only the displayed event, not other conversations or newer replies.
+          const readAt = new Date().toISOString()
+          saveBusinessNotificationReceipts(window.localStorage, getBusinessChatOwnerId(), [notification], readAt)
+          recordNotificationReceipts(receiptsRef.current, [notification], readAt)
+          setNotifications(current => mergeNotificationSnapshots(current, receiptsRef.current))
 
           return true
         }
@@ -830,8 +833,7 @@ function DashboardNotificationSession({
     const readAt = new Date().toISOString()
     try {
       if (chatUpdates.length) {
-        const latest = Math.max(...chatUpdates.map(item => Date.parse(item.createdAt) || 0))
-        if (latest) writeInlineLastSeen(latest)
+        saveBusinessNotificationReceipts(window.localStorage, getBusinessChatOwnerId(), chatUpdates, readAt)
         recordNotificationReceipts(receiptsRef.current, chatUpdates, readAt)
         setNotifications(current => mergeNotificationSnapshots(current, receiptsRef.current))
       }

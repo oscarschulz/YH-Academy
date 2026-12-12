@@ -4,6 +4,9 @@ import test from 'node:test'
 import vm from 'node:vm'
 import { readFileSync } from 'node:fs'
 import {
+  businessNotificationEvent,
+  loadBusinessNotificationReceipts,
+  saveBusinessNotificationReceipts,
   mergeNotificationSnapshots,
   notificationVersionKey,
   persistNotificationBatch,
@@ -222,4 +225,26 @@ test('actual realtime read-all route limits writes and acknowledgements to activ
   assert.equal(legacy.statusCode, 200)
   assert.equal(JSON.stringify(legacy.body.readNotificationIds), JSON.stringify(['known']))
   assert.deepEqual(calls.slice(2), [['legacy-list', 'current'], ['mark', 'current', 'known']])
+})
+
+test('metadata-only updates do not change the Business Chat bell event', () => {
+  const message = { id: 'reply-123', createdAt: old.createdAt }
+  const chat = { createdAt: old.createdAt, updatedAt: old.createdAt, messages: [message] }
+  const first = businessNotificationEvent(chat)
+  assert.deepEqual(businessNotificationEvent({ ...chat, updatedAt: fresh.createdAt }), first)
+  assert.notEqual(businessNotificationEvent({ ...chat, messages: [message, { id: 'reply-456', createdAt: fresh.createdAt }] }).version, first.version)
+  assert.equal(businessNotificationEvent({ createdAt: old.createdAt, updatedAt: fresh.createdAt }).createdAt, new Date(old.createdAt).toISOString())
+})
+
+test('exact Business Chat receipt survives reload without hiding later replies or other accounts', () => {
+  const data = new Map()
+  const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value) }
+  const prev = { ...old, notificationAuthority: 'business-chat', id: 'thread', businessEventVersion: 'msg-1' }
+  saveBusinessNotificationReceipts(storage, 'member-a', [prev, old], readAt)
+  const restored = loadBusinessNotificationReceipts(storage, 'member-a')
+  assert.equal(mergeNotificationSnapshots([prev], restored)[0].isRead, true)
+  assert.equal(mergeNotificationSnapshots([{ ...prev, businessEventVersion: 'msg-2' }], restored)[0].isRead, false)
+  assert.equal(mergeNotificationSnapshots([{ ...prev, id: 'another' }], restored)[0].isRead, false)
+  assert.equal(mergeNotificationSnapshots([old], restored)[0].isRead, false)
+  assert.equal(mergeNotificationSnapshots([prev], loadBusinessNotificationReceipts(storage, 'member-b'))[0].isRead, false)
 })

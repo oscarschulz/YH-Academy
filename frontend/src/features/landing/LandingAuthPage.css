@@ -1076,3 +1076,8 @@ body[data-yh-page="landing-react"]:has(.yh-l09-auth-screen) .yh-l09 {
   line-height:1.4;
 }
 }
+
+/* Landing text actions stay unboxed; the shared keyboard focus outline still applies. */
+:root[data-yhu-appearance="bright"] #yh-l09-page button.yh-l09-text-action {
+  border: 0 !important;
+}

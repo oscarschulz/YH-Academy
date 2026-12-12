@@ -2,7 +2,7 @@
 export function notificationVersionKey(item) {
   const authority = item.notificationAuthority || 'realtime'
   // Business chat reuses a conversation ID for each new message.
-  return JSON.stringify([authority, item.id, authority === 'business-chat' ? item.createdAt : ''])
+  return JSON.stringify([authority, item.id, authority === 'business-chat' ? (item.businessEventVersion || item.createdAt) : ''])
 }
 
 export function recordNotificationReceipts(receipts, items, readAt, limit = 600) {
@@ -56,4 +56,44 @@ export async function persistNotificationBatch(items, request) {
       return { items: [], error }
     }
   }))
+}
+
+const BUSINESS_RECEIPT_PREFIX = 'yh_dashboard_business_receipts_v1:'
+
+export function businessNotificationEvent(conversation = {}) {
+  const time = value => {
+    const at = typeof value === 'number' ? value : Date.parse(value || '')
+    return Number.isFinite(at) ? at : 0
+  }
+  let latest = null
+  for (const message of Array.isArray(conversation.messages) ? conversation.messages : []) {
+    const at = time(message.createdAt)
+    if (!at) continue
+    const id = String(message.id || '')
+    if (!latest || at > latest.at || (at === latest.at && id > latest.id)) latest = { at, id, message }
+  }
+  // Sending email and syncing moderation both touch updatedAt, but neither is a new message.
+  const at = latest?.at || time(conversation.createdAt)
+  if (!at) return null
+  return { createdAt: new Date(at).toISOString(), version: JSON.stringify([at, latest?.id || '']), message: latest?.message || null }
+}
+
+export function loadBusinessNotificationReceipts(storage, ownerId) {
+  if (!ownerId) return new Map()
+  try {
+    const value = JSON.parse(storage.getItem(BUSINESS_RECEIPT_PREFIX + ownerId) || '[]')
+    if (!Array.isArray(value)) return new Map()
+    return new Map(value.slice(-600).filter(entry => Array.isArray(entry) && entry.length === 2
+      && typeof entry[0] === 'string' && typeof entry[1] === 'string' && Number.isFinite(Date.parse(entry[1]))))
+  } catch { return new Map() }
+}
+
+export function saveBusinessNotificationReceipts(storage, ownerId, items, readAt) {
+  const receipts = loadBusinessNotificationReceipts(storage, ownerId)
+  recordNotificationReceipts(receipts, items.filter(item => item.notificationAuthority === 'business-chat'), readAt)
+  if (ownerId) {
+    try { storage.setItem(BUSINESS_RECEIPT_PREFIX + ownerId, JSON.stringify([...receipts])) }
+    catch { /* The current page still retains its exact receipts. */ }
+  }
+  return receipts
 }

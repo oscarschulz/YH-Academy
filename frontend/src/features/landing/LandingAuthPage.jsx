@@ -2109,7 +2109,7 @@ export default function LandingAuthPage({
             <nav className="yh-l09-nav-links">
               <a href="#mobile"><span lang={code} dir={dir}>{code === "en" ? "Mobile" : t("mobile")}</span></a>
               <a href="#divisions"><span lang={code} dir={dir}>{code === "en" ? "Divisions" : t("divisions")}</span></a>
-              <button type="button" onClick={enterTerminal}>
+              <button type="button" className="yh-l09-text-action" onClick={enterTerminal}>
                 <span lang={code} dir={dir}>{code === "en" ? "Terminal" : t("terminal")}</span>
               </button>
               <button
@@ -2392,7 +2392,7 @@ export default function LandingAuthPage({
           {mode === 'login' && (
           <div className="yh-l09-auth-center" ref={authRef}>
             <button
-              className="yh-l09-back"
+              className="yh-l09-back yh-l09-text-action"
               type="button"
               onClick={() => {
                 if (window.location.pathname === '/') {
@@ -2479,6 +2479,7 @@ export default function LandingAuthPage({
                 <div className="yh-l09-forgot-row">
                   <button
                     type="button"
+                    className="yh-l09-text-action"
                     onClick={openPasswordRecovery}
                   ><YHUText value={"Forgot password?"} /></button>
                 </div>
@@ -2495,6 +2496,7 @@ export default function LandingAuthPage({
               <p className="yh-l09-login-footer"><YHUText value={"No account yet?"} />{' '}
                 <button
                   type="button"
+                  className="yh-l09-text-action"
                   onClick={() =>
                     navigateAerospace('register')
                   }
