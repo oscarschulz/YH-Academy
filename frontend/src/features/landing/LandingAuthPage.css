@@ -1113,3 +1113,18 @@ body > .step-container.yh-password-recovery-overlay {
 .yh-react-password-shell > button .yh-react-password-icon {
   display: block;
 }
+
+/* Keep mobile landing controls together without moving the desktop toggle. */
+@media (max-width: 650px) {
+  .yh-l09-home .yh-l09-nav {
+    gap: 8px;
+  }
+
+  .yh-l09-home .yh-l09-nav > .yhu-appearance-toggle--header {
+    position: static;
+    inset: auto;
+    transform: none;
+    flex: none;
+    margin-inline-start: auto;
+  }
+}
