@@ -2627,7 +2627,7 @@ export default function LandingAuthPage({
                 </label>
 
                 <label className="form-group w-full">
-                  <span><YHUText value={"Email Address"} /></span>
+                  <span id="yh-registration-email-label"><YHUText value={"Email Address"} /></span>
 
                   <input
                     className="input-field"
@@ -2638,6 +2638,7 @@ export default function LandingAuthPage({
                     placeholder="you@email.com"
                     autoComplete="email"
                     id="yh-registration-email"
+                    aria-labelledby="yh-registration-email-label"
                     aria-invalid={Boolean(emailIssue)}
                     aria-describedby="yh-registration-email-note"
                     onInput={() => setRegistrationConflict(current => current?.field === 'email' ? null : current)}
@@ -2663,7 +2664,7 @@ export default function LandingAuthPage({
                 </label>
 
                 <label className="form-group w-full yh-react-form-span">
-                  <span><YHUText value={"Username"} /></span>
+                  <span id="yh-registration-username-label"><YHUText value={"Username"} /></span>
 
                   <input
                     className="input-field"
@@ -2673,6 +2674,7 @@ export default function LandingAuthPage({
                     placeholder={yhuUi("Choose a username")}
                     autoComplete="username"
                     id="yh-registration-username"
+                    aria-labelledby="yh-registration-username-label"
                     aria-invalid={usernameInvalid}
                     aria-describedby="yh-registration-username-note"
                     maxLength={128}
@@ -2760,7 +2762,7 @@ export default function LandingAuthPage({
                 </label>
 
                 <label className="form-group w-full yh-react-form-span">
-                  <span><YHUText value={"Profile Photo"} /></span>
+                  <span id="yh-registration-photo-label"><YHUText value={"Profile Photo"} /></span>
 
                   <div className="yh-react-avatar-picker">
                     {croppedAvatar && (
@@ -2775,6 +2777,7 @@ export default function LandingAuthPage({
                     <input
                       type="file"
                       id="yh-registration-photo"
+                      aria-labelledby="yh-registration-photo-label"
                       accept="image/jpeg,image/png,image/webp"
                       aria-describedby="yh-registration-photo-note"
                       required={!croppedAvatar}
@@ -3033,7 +3036,7 @@ export default function LandingAuthPage({
               </div>
 
               <label>
-                <span><YHUText value={"Email Address"} /></span>
+                <span id="yh-registration-email-label"><YHUText value={"Email Address"} /></span>
 
                 <input
                   type="email"
