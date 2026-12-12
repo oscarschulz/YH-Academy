@@ -1021,12 +1021,14 @@ opacity: 1;
 
 @layer yhu-foundation {
 
-html:has(body[data-yh-page="landing-react"] .yh-l09-auth-screen) {
+html:has(body[data-yh-page="landing-react"] .yh-l09-auth-screen),
+html:has(body > .yh-password-recovery-overlay) {
   height:100%;
   overflow:hidden;
 }
 
-body[data-yh-page="landing-react"]:has(.yh-l09-auth-screen) {
+body[data-yh-page="landing-react"]:has(.yh-l09-auth-screen),
+body:has(> .yh-password-recovery-overlay) {
   height:100dvh;
   min-height:0;
   overflow:hidden;
@@ -1041,6 +1043,12 @@ body[data-yh-page="landing-react"]:has(.yh-l09-auth-screen) {
 
 .yh-l09 .yh-l09-auth-on-home {
   background: transparent;
+}
+
+body > .step-container.yh-password-recovery-overlay {
+  background: transparent;
+  height: 100dvh;
+  overscroll-behavior: contain;
 }
 
 #yh-l09-page:has(.yh-l09-auth-on-home) > .yh-l09-home {

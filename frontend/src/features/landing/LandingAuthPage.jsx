@@ -664,6 +664,7 @@ export default function LandingAuthPage({
   )
 
   const navigate = useNavigate()
+  const isPasswordRecovery = ['forgot', 'forgot-verify', 'reset', 'reset-done'].includes(mode)
 
   // YHU_L09_CLEANUP_L10
   // New React landing owns its layout.
@@ -2435,7 +2436,7 @@ export default function LandingAuthPage({
           </footer>
         </div>
       {!landingVisible && (
-        <div className={`yh-l09-auth-screen${mode === 'login' || mode === 'register' ? ' yh-l09-auth-on-home' : ''}`}
+        <div className={`yh-l09-auth-screen${mode === 'login' || mode === 'register' || isPasswordRecovery ? ' yh-l09-auth-on-home' : ''}`}
           data-yh-aero-phase={aeroFlight?.phase || 'idle'}
           data-yh-aero-direction={aeroFlight?.direction || 'outbound'}>
           <div className="yh-l09-auth-bg" aria-hidden="true" />
@@ -2893,6 +2894,7 @@ export default function LandingAuthPage({
           id={{"verify":"step-2","forgot":"step-3","forgot-verify":"step-4","reset":"step-5","reset-done":"step-6"}[mode]}
           className={
             'step-container fade-in' +
+            (isPasswordRecovery ? ' yh-password-recovery-overlay' : '') +
             (mode === 'verify' ? ' yh-account-verify-modal-panel' : '')
           }
           role="dialog"
