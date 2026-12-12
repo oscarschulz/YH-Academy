@@ -1210,6 +1210,49 @@ async function maybeCreateUniverseReferralCommissionForPayment(payment = {}, { s
     }
 }
 
+const REFERRAL_EXPOSURE_TABLE = 'yhu_stripe_referral_exposure';
+
+async function findStripeReferralSource(intentId) {
+    if (typeof intentId !== 'string' || !/^pi_[A-Za-z0-9_]+$/.test(intentId)) throw new Error('Invalid Stripe reference.');
+    const { data, error } = await yhuSupabaseAdmin.from(TABLE)
+        .select('id,source_document_id,amount,provider_payment_id,data')
+        .eq('record_type','payment').eq('provider','stripe').eq('status','paid').eq('currency','USD')
+        .or('provider_payment_id.eq.'+intentId+',data->metadata->>stripePaymentIntentId.eq.'+intentId)
+        .limit(2);
+    if (error || !Array.isArray(data)) throw new Error('Unable to resolve Stripe referral source.');
+    if (data.length > 1) throw new Error('Stripe referral source is ambiguous.');
+    const row = data[0];
+    if (!row) return null;
+    if (row.data?.metadata?.stripePaymentIntentId && row.data.metadata.stripePaymentIntentId !== intentId) {
+        throw new Error('Conflicting Stripe payment intent.');
+    }
+    const capturedMinor = Math.round(Number(row.amount)*100);
+    if (!Number.isSafeInteger(capturedMinor) || capturedMinor <= 0) throw new Error('Invalid Stripe source amount.');
+    return {rowId:row.id,sourcePaymentId:row.source_document_id,capturedMinor};
+}
+
+async function reserveStripeReferralRevision() {
+    const {data,error} = await yhuSupabaseAdmin.rpc('yhu_reserve_stripe_referral_revision');
+    if (error || !Number.isSafeInteger(Number(data)) || Number(data) <= 0) throw new Error('Unable to reserve Stripe snapshot revision.');
+    return Number(data);
+}
+
+async function writeStripeReferralExposure({paymentRowId,intentId,chargeId,revision,capturedMinor,earnedBasisMinor,availableBasisMinor}) {
+    const {data,error} = await yhuSupabaseAdmin.rpc('yhu_write_stripe_referral_exposure',{
+        p_payment:paymentRowId,p_intent:intentId,p_charge:chargeId,p_revision:revision,p_captured:capturedMinor,
+        p_earned_basis:earnedBasisMinor,p_available_basis:availableBasisMinor
+    });
+    if (error || typeof data !== 'boolean') throw new Error('Unable to write Stripe referral snapshot.');
+    return data;
+}
+
+function prorateReferralMinor(gross, basis, net) {
+    if (![gross,basis,net].every(Number.isSafeInteger) || gross < 0 || basis <= 0 || net < 0 || net > basis) {
+        throw new Error('Invalid Stripe referral snapshot.');
+    }
+    return Number((2n*BigInt(gross)*BigInt(net)+BigInt(basis))/(2n*BigInt(basis)));
+}
+
 async function listEarnedUniverseReferralCommissions(referrerUid) {
     const member = cleanText(referrerUid);
     if (!member) return [];
@@ -1232,22 +1275,90 @@ async function listEarnedUniverseReferralCommissions(referrerUid) {
     const payments = new Map();
     for (let i=0;i<ids.length;i+=80) {
         const {data,error} = await yhuSupabaseAdmin.from(TABLE)
-            .select('source_document_id,payer_uid,status,paid_at_source,currency')
+            .select('id,source_document_id,payer_uid,status,paid_at_source,currency')
             .eq('record_type','payment').in('source_document_id',ids.slice(i,i+80));
         if (error || !Array.isArray(data)) throw new Error('Referral source payments unavailable.');
         for (const pay of data) payments.set(pay.source_document_id,pay);
+    }
+    const adjustments = new Map();
+    const paymentIds = [...payments.values()].map(p=>p.id).filter(Boolean);
+    for (let i=0;i<paymentIds.length;i+=80) {
+        const {data,error} = await yhuSupabaseAdmin.from(REFERRAL_EXPOSURE_TABLE)
+            .select('payment_row_id,captured_minor,earned_basis_minor,available_basis_minor')
+            .in('payment_row_id',paymentIds.slice(i,i+80));
+        if (error || !Array.isArray(data)) throw new Error('Referral adjustments unavailable.');
+        for (const row of data) adjustments.set(row.payment_row_id,row);
     }
     return eligible.flatMap(row => {
         const pay = payments.get(row.source_payment_id);
         if (!pay || pay.status !== 'paid' || !pay.paid_at_source || pay.payer_uid !== row.referred_uid ||
             normalizeCurrency(pay.currency) !== normalizeCurrency(row.currency)) return [];
+        const state = adjustments.get(pay.id);
+        if (state && Number(state.earned_basis_minor) === 0) return [];
+        const gross = Math.round(toNumber(row.commission_amount,0)*100);
+        const earned = state ? prorateReferralMinor(gross,Number(state.captured_minor),Number(state.earned_basis_minor)) : gross;
+        const available = state ? prorateReferralMinor(gross,Number(state.captured_minor),Number(state.available_basis_minor)) : gross;
         return [{
             ...mapCommissionRecordFromData(rowData(row),row.source_document_id),
             id: row.source_document_id, referredUid: row.referred_uid, sourcePaymentId: row.source_payment_id,
-            commissionAmount: toNumber(row.commission_amount,0), currency: normalizeCurrency(row.currency),
+            commissionAmount: earned/100, amount: earned/100, heldAmount: (earned-available)/100, currency: normalizeCurrency(row.currency),
             earnedAt: pay.paid_at_source, status: row.status
         }];
     });
+}
+
+async function recordVerifiedStripeBadgeRenewal({ payment, proof }) {
+    const invoiceId = cleanText(proof.invoiceId);
+    if (!/^in_[A-Za-z0-9_]+$/.test(invoiceId) ||
+        !/^pi_[A-Za-z0-9_]+$/.test(cleanText(proof.paymentIntentId)) ||
+        !/^ch_[A-Za-z0-9_]+$/.test(cleanText(proof.chargeId)) ||
+        !/^sub_[A-Za-z0-9_]+$/.test(cleanText(proof.subscriptionId)) ||
+        !Number.isSafeInteger(proof.amountMinor) || proof.amountMinor <= 0 || proof.currency !== 'USD' ||
+        !toIso(proof.paidAt)) throw new Error('Invalid Stripe renewal proof.');
+    const parentRow = await getRow('payment',payment.id);
+    const parent = parentRow && mapPaymentRecordRow(parentRow);
+    if (!parent || parent.payerUid !== payment.payerUid || parent.sourceDivision !== payment.sourceDivision ||
+        !['academy','federation'].includes(parent.sourceDivision) || parent.provider !== 'stripe' ||
+        parent.sourceFeature !== 'verified_badge' || parent.status !== 'paid' || parent.metadata?.billingPlan !== 'monthly' ||
+        parent.currency !== 'USD' || Math.round(parent.amount*100)!==proof.amountMinor) {
+        throw new Error('Stripe renewal base payment is no longer matched.');
+    }
+    const {matchStripeBadgeRenewalSubscription} = require('../services/yhuStripeBadgeRenewal');
+    let badge = null;
+    if (!parent.metadata?.stripeSubscriptionId && !cleanText(parent.providerPaymentId).startsWith('sub_')) {
+        const badges = require('./verifiedBadgeSupabaseRepo');
+        const row = await badges.getVerifiedBadgeRecord(parent.payerUid,parent.sourceDivision);
+        badge = row ? badges.mapVerifiedBadgeRecord(row) : null;
+    }
+    if (!matchStripeBadgeRenewalSubscription(parent,proof.subscriptionId,badge)) {
+        throw new Error('Stripe renewal subscription binding is no longer matched.');
+    }
+    const id = 'stripe_badge_renewal_' + invoiceId;
+    const previousSource = await findStripeReferralSource(proof.paymentIntentId);
+    if (previousSource && previousSource.sourcePaymentId !== id) {
+        throw new Error('This Stripe payment intent already belongs to a different sale.');
+    }
+    const details = mapPaymentDataFromInput({
+        id,sourceDivision:parent.sourceDivision,sourceFeature:'verified_badge_renewal',sourceRecordId:invoiceId,
+        payerUid:parent.payerUid,payerEmail:parent.payerEmail,payerName:parent.payerName,
+        provider:'stripe',providerPaymentId:proof.paymentIntentId,status:'paid',
+        providerStatus:'invoice_payment_verified',paymentMethod:'card_bank_wallet',
+        amount:proof.amountMinor/100,currency:'USD',paidAt:proof.paidAt,createdAt:proof.paidAt,
+        metadata:{stripeInvoiceId:invoiceId,stripeSubscriptionId:proof.subscriptionId,stripeChargeId:proof.chargeId,
+            stripePaymentIntentId:proof.paymentIntentId,initialPaymentId:parent.id,billingPlan:'monthly'}
+    });
+    const row = await upsertLedgerRow('payment',id,details,{insertOnce:true});
+    const settled = mapPaymentRecordRow(row);
+    const meta = settled.metadata || {};
+    if (settled.id!==id || settled.payerUid!==parent.payerUid || settled.sourceDivision!==parent.sourceDivision ||
+        settled.sourceFeature!=='verified_badge_renewal' || settled.provider!=='stripe' ||
+        settled.providerPaymentId!==proof.paymentIntentId || settled.currency!=='USD' ||
+        Math.round(settled.amount*100)!==proof.amountMinor || meta.stripeChargeId!==proof.chargeId ||
+        meta.stripeSubscriptionId!==proof.subscriptionId || meta.stripeInvoiceId!==invoiceId || meta.initialPaymentId!==parent.id) {
+        throw new Error('Existing Stripe renewal has a different payment binding.');
+    }
+    if (settled.status==='paid') await maybeCreateUniverseReferralCommissionForPayment(settled,{strict:true});
+    return settled;
 }
 
 async function recordVerifiedStripeBadgeCheckoutPayment({ payment, proof }) {
@@ -1264,8 +1375,12 @@ async function recordVerifiedStripeBadgeCheckoutPayment({ payment, proof }) {
     }
 
     let settled = current;
-    if (current.status !== 'paid') {
-        const paidAt = toIso(proof.paidAt);
+    const existingIntent = current.metadata?.stripePaymentIntentId;
+    if (existingIntent && proof.paymentIntentId && existingIntent !== proof.paymentIntentId) {
+        throw Object.assign(new Error('The Stripe charge is no longer the current payment.'), { statusCode:409 });
+    }
+    if (current.status !== 'paid' || (proof.paymentIntentId && !existingIntent)) {
+        const paidAt = current.status === 'paid' ? toIso(current.paidAt) : toIso(proof.paidAt);
         if (!paidAt) throw new Error('Verified Stripe charge date missing.');
         const next = mapPaymentDataFromInput({
             id: current.id, status:'paid', paidAt, providerStatus:'checkout_verified',
@@ -1286,7 +1401,11 @@ async function recordVerifiedStripeBadgeCheckoutPayment({ payment, proof }) {
 
 module.exports = {
     listEarnedUniverseReferralCommissions,
+    findStripeReferralSource,
+    reserveStripeReferralRevision,
+    writeStripeReferralExposure,
     recordVerifiedStripeBadgeCheckoutPayment,
+    recordVerifiedStripeBadgeRenewal,
     upsertPaymentRecord,
     getPaymentRecordById,
     updatePaymentRecordStatus,

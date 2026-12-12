@@ -14,7 +14,8 @@ function fixture(){
  const referrer={email:'referrer@example.invalid',account_status:'active',data:{fullName:'Referrer'}};
  const users={getByUid:async(id)=>({buyer,referrer}[id]||null)};
  const firestore={collection:()=>({where:()=>({limit:()=>({get:async()=>({size:0,docs:[]})})})})};
- function query(){
+ const exposure=[];
+ function query(table){
    let predicates=[],action=null,limit=Infinity;
    const run=()=>{let matches;
      if(action?.kind==='upsert'){
@@ -23,12 +24,13 @@ function fixture(){
        if(existing)Object.assign(existing,data);else records.push(existing={id:records.length+1,...data});
        matches=[existing];
      }else{
-       matches=records.filter(x=>predicates.every(fn=>fn(x))).slice(0,limit);
+       matches=(table==='yhu_stripe_referral_exposure'?exposure:records).filter(x=>predicates.every(fn=>fn(x))).slice(0,limit);
        if(action?.kind==='update')matches.forEach(x=>Object.assign(x,action.row));
      }
      return {data:structuredClone(matches),error:null};
    };
    return {select(){return this},eq(k,v){predicates.push(x=>x[k]===v);return this},
+     or(expression){const id=expression.split(',')[0].split('.').at(-1);predicates.push(x=>x.provider_payment_id===id||x.data?.metadata?.stripePaymentIntentId===id);return this},
      gt(k,v){predicates.push(x=>x[k]>v);return this},in(k,v){predicates.push(x=>v.includes(x[k]));return this},
      limit(l){limit=l;return this},order(){return this},
      update(row){action={kind:'update',row};return this},upsert(row,opts){action={kind:'upsert',row,once:opts.ignoreDuplicates};return this},
@@ -39,15 +41,16 @@ function fixture(){
  const module={exports:{}};
  runInNewContext(source,{module,console,process:{env:{UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT:'2.81'}},require(id){
    if(id.includes('firebaseAdmin'))return {firestore};
-   if(id.includes('supabaseAdmin'))return {yhuSupabaseAdmin:{from:()=>query()}};
+   if(id.includes('supabaseAdmin'))return {yhuSupabaseAdmin:{from:table=>query(table)}};
    if(id.includes('yhuUsersSupabaseRepo'))return users;
    if(id === '../services/yhuReferralPolicy') return require('../backend/services/yhuReferralPolicy');
+   if(id === '../services/yhuStripeBadgeRenewal') return require('../backend/services/yhuStripeBadgeRenewal');
    return require(id);
  }});
  const options={payment:structuredClone(records[0].data),proof:{sessionId:'cs_live_Proof',paymentIntentId:'pi_paid',paidAt:'2026-12-11T14:07:38Z'}};
- return {repo:module.exports,records,options,buyer};
+ return {repo:module.exports,records,options,buyer,exposure};
 }
-test('verified checkout creates one 2.81% commission and replay does not duplicate it',async()=>{
+test('verified checkout creates one 28.12% commission and replay does not duplicate it',async()=>{
  const f=fixture();
  await f.repo.recordVerifiedStripeBadgeCheckoutPayment(f.options);
  await f.repo.recordVerifiedStripeBadgeCheckoutPayment(f.options);
@@ -65,4 +68,55 @@ test('wrong proof reference cannot settle and self-referrals are never credited'
  f.buyer.data.referredBy.referrerUid='buyer';
  await f.repo.recordVerifiedStripeBadgeCheckoutPayment(f.options);
  assert.equal(f.records.length,1);
+});
+
+
+test('the Referrals activity mirrors net Stripe commission and excludes fully refunded purchases',async()=>{
+ const f=fixture(); await f.repo.recordVerifiedStripeBadgeCheckoutPayment(f.options);
+ f.exposure.push({payment_row_id:1,captured_minor:2812,earned_basis_minor:1812,available_basis_minor:0});
+ const [row]=await f.repo.listEarnedUniverseReferralCommissions('referrer');
+ assert.equal(row.commissionAmount,5.10);
+ assert.equal(row.amount,5.10);
+ assert.equal(row.heldAmount,5.10);
+ f.exposure[0].earned_basis_minor=0;
+ assert.deepEqual(Array.from(await f.repo.listEarnedUniverseReferralCommissions('referrer')),[]);
+});
+test('an already-paid matching checkout saves its verified intent without changing the original paid timestamp',async()=>{
+ const f=fixture();
+ const paid='2026-12-11T12:00:00.000Z';
+ Object.assign(f.records[0],{status:'paid',paid_at_source:paid});
+ Object.assign(f.records[0].data,{status:'paid',paidAt:paid});
+ await f.repo.recordVerifiedStripeBadgeCheckoutPayment(f.options);
+ assert.equal(f.records[0].paid_at_source,paid);
+ assert.equal(f.records[0].data.metadata.stripePaymentIntentId,'pi_paid');
+ await assert.rejects(f.repo.recordVerifiedStripeBadgeCheckoutPayment({...f.options,proof:{...f.options.proof,paymentIntentId:'pi_wrong'}}),{statusCode:409});
+ });
+
+
+test('two renewal invoices earn distinct credits; replay keeps the original sale and its charge intact',async()=>{
+ const f=fixture();
+ Object.assign(f.records[0],{status:'paid',provider:'stripe',amount:28.12,paid_at_source:'2026-11-01T00:00:00.000Z'});
+ Object.assign(f.records[0].data,{status:'paid',paidAt:'2026-11-01T00:00:00.000Z',
+   metadata:{billingPlan:'monthly',stripeSubscriptionId:'sub_YHU',stripePaymentIntentId:'pi_original'}});
+ const parent=structuredClone(f.records[0].data);
+ const proof={invoiceId:'in_One',paymentIntentId:'pi_one',chargeId:'ch_one',subscriptionId:'sub_YHU',currency:'USD',
+   amountMinor:2812,paidAt:'2026-12-01T00:00:00.000Z'};
+ await f.repo.recordVerifiedStripeBadgeRenewal({payment:parent,proof});
+ await f.repo.recordVerifiedStripeBadgeRenewal({payment:parent,proof});
+ await f.repo.recordVerifiedStripeBadgeRenewal({payment:parent,proof:{...proof,invoiceId:'in_Two',paymentIntentId:'pi_two',chargeId:'ch_two'}});
+ await assert.rejects(f.repo.recordVerifiedStripeBadgeRenewal({payment:parent,proof:{...proof,paymentIntentId:'pi_wrong'}}),/different payment binding/);
+ await assert.rejects(f.repo.recordVerifiedStripeBadgeRenewal({payment:parent,proof:{...proof,invoiceId:'in_Reused'}}),/belongs to a different sale/);
+ await assert.rejects(f.repo.recordVerifiedStripeBadgeRenewal({payment:parent,proof:{...proof,invoiceId:'in_Initial',paymentIntentId:'pi_original'}}),/belongs to a different sale/);
+ assert.equal(f.records.filter(r=>r.record_type==='universe_referral_commission').length,2);
+ assert.equal(f.records[0].data.metadata.stripePaymentIntentId,'pi_original');
+ assert.equal(f.records[0].data.paidAt,parent.paidAt);
+ const rows=await f.repo.listEarnedUniverseReferralCommissions('referrer');
+ assert.equal(rows.length,2);
+ assert.equal(rows.reduce((a,r)=>a+r.commissionAmount,0),15.82);
+ assert.equal(new Set(rows.map(r=>r.referredUid)).size,1);
+ const firstRenewal=f.records.find(r=>r.source_document_id==='stripe_badge_renewal_in_One');
+ f.exposure.push({payment_row_id:firstRenewal.id,captured_minor:2812,earned_basis_minor:0,available_basis_minor:0});
+ const afterRefund=await f.repo.listEarnedUniverseReferralCommissions('referrer');
+ assert.equal(afterRefund.length,1);assert.equal(afterRefund[0].commissionAmount,7.91);
+ assert.equal(afterRefund[0].sourcePaymentId,'stripe_badge_renewal_in_Two');
 });

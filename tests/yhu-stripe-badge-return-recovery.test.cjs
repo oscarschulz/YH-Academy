@@ -28,18 +28,30 @@ const start = source.indexOf("app.post('/api/payments/badges/:division/sync-paid
 const end = source.indexOf("\napp.use('/api', apiRoutes);",start);
 function route(f) {
   let badge = { status:'pending_payment', paymentLedgerId:f.payment.id, provider:'stripe', providerPaymentId:f.session.id, billingPlan:f.billingPlan };
-  let stored = badge, writes = 0, handler;
-  runInNewContext(source.slice(start,end),{
-    app:{post(_url,_auth,h){handler=h}},requireApiUser(){},sanitizeText:s=>s||'',normalizeYHVerifiedBadgeDivision:s=>s,
-    normalizeYHBadgeBillingPlan:s=>s,isEntitlementActive,verifyStripeBadgeCheckout,getStripeClient:()=>f.stripe,process:{env:{NODE_ENV:'production'}},
-    paymentLedgerRepo:{getPaymentRecordById:async()=>f.payment,recordVerifiedStripeBadgeCheckoutPayment:async({proof})=>{assert.ok(proof.paidAt); f.accounted=true}},verifiedBadgeSupabaseRepo:{getVerifiedBadgeRecord:async()=>stored,mapVerifiedBadgeRecord:x=>x},
+  let stored = badge, writes = 0, handler, webhook, accountingCalls=0;
+  const signatureClient = require('stripe')('sk_test_no_network_fixture');
+  const context={
+    app:{post(url,_auth,h){if (url.includes('webhook')) webhook=h; else handler=h}}, requireApiUser(){},
+    express:{raw:()=>()=>{}},Buffer,console:{error(){}},sanitizeText:s=>s||'',normalizeYHVerifiedBadgeDivision:s=>s,
+    normalizeYHBadgeBillingPlan:s=>s,isEntitlementActive,verifyStripeBadgeCheckout,getStripeClient:()=>({...f.stripe,webhooks:signatureClient.webhooks}),process:{env:{NODE_ENV:'production',STRIPE_WEBHOOK_SECRET:'whsec_qa_fixture'}},
+    paymentLedgerRepo:{getPaymentRecordById:async()=>f.payment,recordVerifiedStripeBadgeCheckoutPayment:async({proof})=>{assert.ok(proof.paidAt); accountingCalls++; f.accounted=true}},verifiedBadgeSupabaseRepo:{getVerifiedBadgeRecord:async()=>stored,mapVerifiedBadgeRecord:x=>x},
     getYHVerifiedBadgePlan:()=>({}),buildActiveYHVerifiedBadgePayload:(_plan,p,ctx)=>({...ctx,active:true,status:'active',paymentLedgerId:p.id}),
     firestore:{collection:()=>({doc:()=>({})}),runTransaction:async fn=>fn({
       get:async()=>({exists:true,data:()=>({verificationBadges:{[f.division]:badge}})}),
       set:(_ref,props)=>{badge=props.verificationBadges[f.division];writes++}
     })},syncServerYhuUserToSupabase:async()=>{},syncYHVerifiedBadgeStatusToSupabase:async x=>{stored=x.badge}
-  });
-  return {get writes(){return writes}, async handle({userId=f.userId,sessionId}={}){
+  };
+  runInNewContext(source.slice(start,end),context);
+  const hookStart = source.indexOf("app.post('/api/stripe/webhook'");
+  const hookEnd = source.indexOf("\napp.post('/api/oxapay/webhook'",hookStart);
+  runInNewContext(source.slice(hookStart,hookEnd),context);
+  return {get writes(){return writes},get accountingCalls(){return accountingCalls},async event(type='checkout.session.completed'){
+    const payload=JSON.stringify({type,data:{object:f.session}});
+    const signature=signatureClient.webhooks.generateTestHeaderString({payload,secret:'whsec_qa_fixture'});
+    const res={statusCode:200,status(s){this.statusCode=s;return this},json(body){this.body=body;return this},send(){return this}};
+    await webhook({headers:{'stripe-signature':signature},body:Buffer.from(payload)},res);
+    return res;
+  }, async handle({userId=f.userId,sessionId}={}){
     const res={statusCode:200,set(){},status(s){this.statusCode=s;return this},sendStatus(s){return this.status(s)},json(body){this.body=body;return this}};
     await handler({user:{id:userId},params:{division:f.division},body:{payment:f.payment.id,...(sessionId?{sessionId}:{})}},res);
     return res;
@@ -91,4 +103,23 @@ test('only abandoned badge checkouts omit the status label', async () => {
     assert.equal(statusLabel({...item,status:'expired'}), 'Expired');
   }
   assert.equal(statusLabel({key:'other',status:'checkout_started'}),'Checkout Started');
+});
+
+
+test('signed YHF event verifies, activates and posts accounting without a browser return',async()=>{
+    const f=fixture('federation');
+    const harness=route(f);
+    assert.equal((await harness.event()).statusCode,200);
+    assert.equal(f.accounted,true);
+    assert.equal(harness.writes,1);
+    assert.equal((await harness.event('checkout.session.async_payment_succeeded')).statusCode,200);
+    assert.equal(harness.writes,1);
+    assert.equal(harness.accountingCalls,2); // production repository deduplicates by paid source ID
+});
+test('signed event with a refunded charge never activates or posts accounting',async()=>{
+    const f=fixture('federation');f.charge.amount_refunded=100;f.charge.refunded=true;
+    const harness=route(f);
+    assert.equal((await harness.event()).statusCode,500);
+    assert.equal(harness.writes,0);
+    assert.equal(harness.accountingCalls,0);
 });

@@ -15,6 +15,8 @@ const paymentLedgerRepo = require('./backend/repositories/paymentLedgerRepo');
 const { buildStripeCheckoutReturnUrl, resolveStripeCheckoutOrigin } = require('./backend/services/yhuStripeBadgeReturnUrl');
 const { hasEntitlementExpired, isEntitlementActive } = require('./backend/services/yhuSubscriptionAccess');
 const { verifyStripeBadgeCheckout } = require('./backend/services/yhuStripeBadgeRecovery');
+const { verifyStripeBadgeRenewal } = require('./backend/services/yhuStripeBadgeRenewal');
+const { supportsStripeReferralAdjustment, reconcileStripeReferralAdjustment } = require('./backend/services/yhuStripeReferralEvents');
 const verifiedBadgeSupabaseRepo = require('./backend/repositories/verifiedBadgeSupabaseRepo');
 const academyFirestoreRepo = require('./backend/repositories/academyFirestoreRepo');
 const academyCommunityRepo = require('./backend/repositories/academyCommunityFirestoreRepo');
@@ -889,7 +891,7 @@ async function syncYHVerifiedBadgePaymentStatus(payment = {}, status = 'pending'
     const payerUid = sanitizeText(payment.payerUid || payment.metadata?.userId || context.userId);
     if (!payerUid) return null;
 
-    const updatedPayment = await paymentLedgerRepo.upsertPaymentRecord({
+    const updatedPayment = context.preservePaymentLedger === true ? payment : await paymentLedgerRepo.upsertPaymentRecord({
         id: sanitizeText(payment.id || context.paymentLedgerId),
         sourceDivision: plan.division,
         sourceFeature: 'verified_badge',
@@ -6948,6 +6950,7 @@ async function resolveStripeInvoiceSubscriptionContext(invoice = {}) {
                 ? invoice.subscription_details
                 : {};
 
+    let lookupFailed = false;
     let subscription =
         invoice.subscription &&
         typeof invoice.subscription === 'object'
@@ -7000,6 +7003,7 @@ async function resolveStripeInvoiceSubscriptionContext(invoice = {}) {
                 }
             }
         } catch (error) {
+            lookupFailed = true;
             console.warn(
                 'Stripe invoice subscription lookup skipped:',
                 error?.message || error
@@ -7012,6 +7016,7 @@ async function resolveStripeInvoiceSubscriptionContext(invoice = {}) {
         getStripeExpandableId(subscription);
 
     return {
+        lookupFailed,
         subscription,
         subscriptionId,
         metadata,
@@ -7075,7 +7080,8 @@ async function syncStripeRecurringEntitlementFromMetadata({
     invoiceId = '',
     customerId = '',
     eventType = '',
-    cancelAtPeriodEnd = false
+    cancelAtPeriodEnd = false,
+    preservePaymentLedger = false
 } = {}) {
     const kind =
         sanitizeText(
@@ -7204,6 +7210,7 @@ async function syncStripeRecurringEntitlementFromMetadata({
             cleanEntitlementStatus,
             {
                 ...context,
+                preservePaymentLedger,
 
                 badgeDivision:
                     sanitizeText(
@@ -7259,10 +7266,11 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
         if (webhookSecret) {
             event = stripe.webhooks.constructEvent(req.body, signature, webhookSecret);
         } else {
-            if (process.env.NODE_ENV === 'production') {
+            if (process.env.NODE_ENV === 'production' || process.env.YHU_STRIPE_REFERRAL_EXPOSURE_ENABLED === '1' ||
+                process.env.YHU_STRIPE_BADGE_RENEWALS_ENABLED === '1') {
                 return res.status(500).json({
                     success: false,
-                    message: 'STRIPE_WEBHOOK_SECRET is required in production.'
+                    message: 'A Stripe webhook signing secret is required.'
                 });
             }
 
@@ -7274,58 +7282,41 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
     }
 
     try {
-        if (event.type === 'checkout.session.completed') {
+        if (process.env.YHU_STRIPE_REFERRAL_EXPOSURE_ENABLED === '1' && supportsStripeReferralAdjustment(event.type)) {
+            await reconcileStripeReferralAdjustment({
+                stripe: getStripeClient(), event, repository: paymentLedgerRepo,
+                live: process.env.NODE_ENV === 'production'
+            });
+            return res.json({ received:true });
+        }
+        if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
             const session = event.data?.object || {};
             const metadata = session.metadata || {};
 
             if (metadata.kind === 'verified_badge') {
-                const paymentLedgerId = sanitizeText(metadata.paymentLedgerId || session.client_reference_id);
-
-                if (paymentLedgerId && session.payment_status === 'paid') {
-                    const payment = await resolveYHVerifiedBadgePaymentFromWebhook(paymentLedgerId, '');
-                    const checkoutSubscription = getStripeExpandableId(session.subscription);
-                    let alreadyScheduled = false;
-                    if (payment && checkoutSubscription && payment.payerUid === sanitizeText(metadata.userId) &&
-                        payment.sourceDivision === normalizeYHVerifiedBadgeDivision(metadata.badgeDivision)) {
-                        const owner = await firestore.collection('users').doc(payment.payerUid).get();
-                        const badge = owner.exists ? owner.data()?.verificationBadges?.[payment.sourceDivision] : null;
-                        alreadyScheduled = badge?.cancelAtPeriodEnd === true &&
-                            badge?.providerSubscriptionId === checkoutSubscription &&
-                            badge?.paymentLedgerId === paymentLedgerId;
-                    }
-
-                    // A delayed checkout replay must not move a scheduled badge's paid-through date.
-                    if (payment && !alreadyScheduled) {
-                        await syncYHVerifiedBadgePaymentStatus(payment, 'paid', {
-                            provider: 'stripe',
-                            providerPaymentId: sanitizeText(session.subscription || session.payment_intent || session.id),
-                            providerSubscriptionId: sanitizeText(session.subscription || ''),
-                            providerStatus: sanitizeText(session.payment_status || 'paid'),
-                            paymentMethod: 'card_bank_wallet',
-                            paymentLedgerId,
-                            badgeDivision: sanitizeText(metadata.badgeDivision),
-                            userId: sanitizeText(metadata.userId),
-                            userEmail: sanitizeText(metadata.userEmail),
-                            verifiedBy: 'stripe-webhook',
-                            metadata: {
-                                stripeCheckoutSessionId: sanitizeText(session.id),
-                                stripeSubscriptionId: sanitizeText(session.subscription),
-                                stripePaymentIntentId: sanitizeText(session.payment_intent),
-                                stripeCustomerId: sanitizeText(session.customer),
-                                stripePaymentMode: sanitizeText(session.mode || 'payment')
-                            }
-                        });
-
-                        await createServerAdminBroadcastWithSupabaseSync({
-                            audience: sanitizeText(payment.payerName || payment.payerEmail || 'YH Member'),
-                            subject: 'Verified badge payment confirmed',
-                            message: `Stripe payment confirmed for ${sanitizeText(metadata.badgeCode || 'YH')} badge payment ${paymentLedgerId}.`,
-                            sentAt: new Date().toISOString(),
-                            createdBy: 'stripe-webhook'
-                        }).catch(() => null);
-                    }
+                if (session.payment_status !== 'paid') return res.json({ received: true });
+                const userId = sanitizeText(metadata.userId);
+                const division = sanitizeText(metadata.badgeDivision);
+                const paymentId = sanitizeText(metadata.paymentLedgerId);
+                const requestedSession = sanitizeText(session.id);
+                if (!userId || !['academy','federation'].includes(division) ||
+                    !/^[a-zA-Z0-9_-]{1,180}$/.test(paymentId) ||
+                    session.client_reference_id !== paymentId ||
+                    !/^cs_(test|live)_[A-Za-z0-9_]{1,200}$/.test(requestedSession)) {
+                    return res.status(400).json({ success:false, message:'Invalid badge checkout reference.' });
                 }
+
+                // The browser return is optional. A verified Stripe event uses the
+                // same current-checkout and entitlement checks as a signed-in return.
+                const result = await reconcileCurrentStripeBadgeCheckout({ userId, division, paymentId, requestedSession });
+                if (result.status !== 200) {
+                    // Do not acknowledge a paid checkout until the ledger/commission has
+                    // posted. Stripe can retry if records or dependencies are catching up.
+                    throw new Error('Paid badge reconciliation did not complete (HTTP ' + result.status + ').');
+                }
+                return res.json({ received: true });
             }
+            if (event.type === 'checkout.session.async_payment_succeeded') return res.json({ received: true });
 
             if (metadata.kind === 'academy_learn_from_access') {
                 const paymentLedgerId = sanitizeText(metadata.paymentLedgerId || session.client_reference_id);
@@ -7516,6 +7507,43 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
                     invoice
                 );
 
+            if (process.env.YHU_STRIPE_BADGE_RENEWALS_ENABLED === '1' &&
+                invoice.billing_reason === 'subscription_cycle' && subscriptionContext.lookupFailed) {
+                throw new Error('Stripe renewal subscription could not be resolved; retry required.');
+            }
+            const separateBadgeRenewals = process.env.YHU_STRIPE_BADGE_RENEWALS_ENABLED === '1' &&
+                subscriptionContext.metadata?.kind === 'verified_badge' &&
+                subscriptionContext.metadata?.billingPlan === 'monthly';
+            if (separateBadgeRenewals && event.type === 'invoice.paid') {
+                // Initial checkout has its own verified event. Never credit it
+                // again as a renewal, including out-of-order Stripe delivery.
+                if (invoice.billing_reason !== 'subscription_cycle') return res.json({received:true});
+                const live = process.env.NODE_ENV === 'production';
+                if (event.livemode !== live) throw new Error('Stripe renewal webhook mode mismatch.');
+                const metadata = subscriptionContext.metadata;
+                const payment = await paymentLedgerRepo.getPaymentRecordById(sanitizeText(metadata.paymentLedgerId));
+                const rawBadge = !payment.metadata?.stripeSubscriptionId && !sanitizeText(payment.providerPaymentId).startsWith('sub_')
+                    ? await verifiedBadgeSupabaseRepo.getVerifiedBadgeRecord(payment.payerUid,payment.sourceDivision)
+                    : null;
+                const proof = await verifyStripeBadgeRenewal({
+                    stripe:getStripeClient(),invoiceId:sanitizeText(invoice.id),
+                    subscriptionId:subscriptionContext.subscriptionId,
+                    payment,badge:rawBadge ? verifiedBadgeSupabaseRepo.mapVerifiedBadgeRecord(rawBadge) : null,
+                    invoiceOwner:sanitizeText(metadata.userId),
+                    division:sanitizeText(metadata.badgeDivision),live
+                });
+                await paymentLedgerRepo.recordVerifiedStripeBadgeRenewal({payment,proof});
+                if (proof.isCurrentPeriod) {
+                    await syncStripeRecurringEntitlementFromMetadata({
+                        metadata, entitlementStatus:'paid',subscriptionId:proof.subscriptionId,
+                        providerPaymentId:proof.subscriptionId,providerStatus:'renewal_verified',
+                        expiresAt:proof.expiresAt,invoiceId:proof.invoiceId,customerId:proof.customerId,
+                        eventType:event.type,preservePaymentLedger:true
+                    });
+                }
+                return res.json({received:true});
+            }
+
             const lifecycleStatus =
                 event.type === 'invoice.paid'
                     ? 'paid'
@@ -7552,7 +7580,8 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
                     subscriptionContext.customerId,
 
                 eventType:
-                    event.type
+                    event.type,
+                preservePaymentLedger:separateBadgeRenewals
             });
         }
 
@@ -7576,8 +7605,12 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
                         subscription
                     );
 
+            const preservePaymentLedger = process.env.YHU_STRIPE_BADGE_RENEWALS_ENABLED === '1' &&
+                metadata.kind === 'verified_badge' && metadata.billingPlan === 'monthly';
+            if (preservePaymentLedger && lifecycleStatus === 'paid') return res.json({received:true});
             if (lifecycleStatus) {
                 await syncStripeRecurringEntitlementFromMetadata({
+                    preservePaymentLedger,
                     metadata,
 
                     entitlementStatus:
@@ -15493,6 +15526,16 @@ app.post('/api/payments/badges/:division/sync-paid-stripe-checkout', requireApiU
             (requestedSession !== undefined && (typeof requestedSession !== 'string' ||
                 !/^cs_(test|live)_[A-Za-z0-9_]{1,200}$/.test(requestedSession)))) return res.sendStatus(400);
 
+        const result = await reconcileCurrentStripeBadgeCheckout({ userId, division, paymentId, requestedSession });
+        return result.body ? res.status(result.status).json(result.body) : res.sendStatus(result.status);
+    } catch (_) {
+        return res.status(503).json({ success: false, message: 'The badge could not be safely synced. Do not pay again.' });
+    }
+});
+
+async function reconcileCurrentStripeBadgeCheckout({ userId, division, paymentId, requestedSession }) {
+    const outcome = (status, body = null) => ({ status, body });
+    try {
         const read = () => Promise.all([
             paymentLedgerRepo.getPaymentRecordById(paymentId),
             verifiedBadgeSupabaseRepo.getVerifiedBadgeRecord(userId, division).then(row => row ? verifiedBadgeSupabaseRepo.mapVerifiedBadgeRecord(row) : null)
@@ -15500,10 +15543,10 @@ app.post('/api/payments/badges/:division/sync-paid-stripe-checkout', requireApiU
         const [payment, badge] = await read();
         if (!payment || payment.id !== paymentId || payment.payerUid !== userId ||
             payment.sourceDivision !== division || payment.sourceFeature !== 'verified_badge' ||
-            payment.provider !== 'stripe' || badge?.paymentLedgerId !== paymentId) return res.sendStatus(404);
+            payment.provider !== 'stripe' || badge?.paymentLedgerId !== paymentId) return outcome(404);
 
         const billingPlan = payment.metadata?.billingPlan || 'monthly';
-        if (!['monthly', 'one_time', 'lifetime'].includes(billingPlan)) return res.sendStatus(409);
+        if (!['monthly', 'one_time', 'lifetime'].includes(billingPlan)) return outcome(409);
         const matchesCheckoutEntitlement = (entitlement, proof) => {
             if (!isEntitlementActive(entitlement) || entitlement.provider !== 'stripe' ||
                 entitlement.paymentLedgerId !== paymentId ||
@@ -15529,10 +15572,10 @@ app.post('/api/payments/badges/:division/sync-paid-stripe-checkout', requireApiU
                 record.metadata?.stripePaymentIntentId === reference) return record.metadata?.stripeCheckoutSessionId;
             return '';
         };
-        if (isTerminalPayment(payment.status)) return res.sendStatus(409);
+        if (isTerminalPayment(payment.status)) return outcome(409);
         const sessionId = checkoutSessionFor(payment, badge);
         if (!sessionId || (requestedSession && requestedSession !== sessionId)) {
-            return res.status(409).json({ success: false, message: 'This checkout is no longer the current badge payment.' });
+            return outcome(409, { success: false, message: 'This checkout is no longer the current badge payment.' });
         }
         const verified = await verifyStripeBadgeCheckout({
             stripe: getStripeClient(), payment: { ...payment, providerPaymentId: sessionId }, userId, division, billingPlan,
@@ -15544,23 +15587,23 @@ app.post('/api/payments/badges/:division/sync-paid-stripe-checkout', requireApiU
             latestPayment.sourceDivision !== division || latestPayment.sourceFeature !== 'verified_badge' ||
             isTerminalPayment(latestPayment.status) || (latestPayment.metadata?.billingPlan || 'monthly') !== billingPlan ||
             latestBadge?.paymentLedgerId !== paymentId) {
-            return res.status(409).json({ success: false, message: 'This checkout is no longer the current badge payment.' });
+            return outcome(409, { success: false, message: 'This checkout is no longer the current badge payment.' });
         }
         const postVerifiedPayment = () => paymentLedgerRepo.recordVerifiedStripeBadgeCheckoutPayment({
             payment: latestPayment, proof: verified
         });
         if (matchesCheckoutEntitlement(latestBadge, verified)) {
             await postVerifiedPayment();
-            if (billingPlan === 'lifetime') return res.json({ success: true, active: true, expiresAt: '' });
+            if (billingPlan === 'lifetime') return outcome(200, { success: true, active: true, expiresAt: '' });
             // Never extend access past the period Stripe verified on this return.
             const savedExpiry = Date.parse(latestBadge.expiresAt);
             const expiresAt = Number.isFinite(savedExpiry)
                 ? new Date(Math.min(savedExpiry, Date.parse(verified.expiresAt))).toISOString()
                 : verified.expiresAt;
-            return res.json({ success: true, active: true, expiresAt });
+            return outcome(200, { success: true, active: true, expiresAt });
         }
         if (!['pending_payment', 'checkout_started'].includes(latestBadge.status)) {
-            return res.status(409).json({ success: false, message: 'This badge needs separate review before it can be synced.' });
+            return outcome(409, { success: false, message: 'This badge needs separate review before it can be synced.' });
         }
 
         const plan = getYHVerifiedBadgePlan(division);
@@ -15592,15 +15635,15 @@ app.post('/api/payments/badges/:division/sync-paid-stripe-checkout', requireApiU
         const savedRow = await verifiedBadgeSupabaseRepo.getVerifiedBadgeRecord(userId, division);
         const saved = savedRow ? verifiedBadgeSupabaseRepo.mapVerifiedBadgeRecord(savedRow) : null;
         if (!matchesCheckoutEntitlement(saved, verified) || !matchesExpiry(saved, verified)) {
-            return res.status(503).json({ success: false, message: 'Stripe is verified, but YHU has not finished syncing this badge.' });
+            return outcome(503, { success: false, message: 'Stripe is verified, but YHU has not finished syncing this badge.' });
         }
         await postVerifiedPayment();
-        return res.json({ success: true, active: true, expiresAt: verified.expiresAt });
+        return outcome(200, { success: true, active: true, expiresAt: verified.expiresAt });
     } catch (error) {
-        if (error?.statusCode === 409) return res.status(409).json({ success: false, message: error.message });
-        return res.status(503).json({ success: false, message: 'The badge could not be safely synced. Do not pay again.' });
+        if (error?.statusCode === 409) return outcome(409, { success: false, message: error.message });
+        return outcome(503, { success: false, message: 'The badge could not be safely synced. Do not pay again.' });
     }
-});
+}
 
 app.use('/api', apiRoutes);
 

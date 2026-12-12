@@ -80,6 +80,7 @@ export default function ReferralMoneyPanel() {
           <article className="yhu-wallet-stat-card"><span>Total Earned (USD)</span><strong>{usd(balance.earnedMinor)}</strong></article>
           <article className="yhu-wallet-stat-card is-primary"><span>Available to Withdraw</span><strong>{usd(balance.availableMinor)}</strong></article>
           <article className="yhu-wallet-stat-card"><span>Pending Withdrawals</span><strong>{usd(balance.reservedMinor)}</strong></article>
+          {Number(balance.heldMinor || 0) > 0 && <article className="yhu-wallet-stat-card"><span>Held for Payment Review</span><strong>{usd(balance.heldMinor)}</strong></article>}
           <article className="yhu-wallet-stat-card"><span>Paid Out</span><strong>{usd(balance.paidMinor)}</strong></article>
         </div>
         <h3>Request a referral withdrawal</h3>

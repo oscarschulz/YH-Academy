@@ -47,18 +47,25 @@ test('signed synthetic Stripe Checkout event enters the actual webhook without t
  const secret='whsec_local_fixture';
  const code=read('server.js'),start=code.indexOf("app.post('/api/stripe/webhook'"),end=code.indexOf('\napp.',start+10);
  let hook,settlements=0;
+ let failSettlement=false;
  vm.runInNewContext(code.slice(start,end),{app:{post(_url,_raw,fn){hook=fn}},express:{raw:()=>()=>{}},Buffer,console:{error(){},warn(){},log(){}},
    getStripeClient:()=>stripe,sanitizeText:v=>String(v??'').trim(),getStripeExpandableId:v=>typeof v==='string'?v:v?.id,
    process:{env:{NODE_ENV:'production',STRIPE_WEBHOOK_SECRET:secret}},
-   resolveYHVerifiedBadgePaymentFromWebhook:async id=>({id,payerUid:'buyer',sourceDivision:'federation',payerName:'Synthetic'}),
-   syncYHVerifiedBadgePaymentStatus:async(_payment,status)=>{assert.equal(status,'paid');settlements++},
-   createServerAdminBroadcastWithSupabaseSync:async()=>null});
- const fire=async(status,key=secret)=>{
-   const data=JSON.stringify({type:'checkout.session.completed',data:{object:{id:'cs_test_fixture',mode:'payment',payment_status:status,client_reference_id:'ledger-fixture',payment_intent:'pi_fixture',metadata:{kind:'verified_badge',paymentLedgerId:'ledger-fixture',userId:'buyer',badgeDivision:'federation'}}}});
+   reconcileCurrentStripeBadgeCheckout:async(input)=>{
+     assert.equal(input.userId,'buyer');assert.equal(input.division,'federation');
+     assert.equal(input.paymentId,'ledger-fixture');assert.equal(input.requestedSession,'cs_test_fixture');
+     settlements++;return {status:failSettlement ? 503 : 200};
+   }});
+ const fire=async(status,key=secret,type="checkout.session.completed",reference="ledger-fixture")=>{
+   const data=JSON.stringify({type,data:{object:{id:'cs_test_fixture',mode:'payment',payment_status:status,client_reference_id:reference,payment_intent:'pi_fixture',metadata:{kind:'verified_badge',paymentLedgerId:'ledger-fixture',userId:'buyer',badgeDivision:'federation'}}}});
    const r=response();const signature=stripe.webhooks.generateTestHeaderString({payload:data,secret:key});
    await hook({headers:{'stripe-signature':signature},body:Buffer.from(data)},r);return r;
  };
  assert.equal((await fire('paid','whsec_wrong')).statusCode,400);assert.equal(settlements,0);
  assert.equal((await fire('unpaid')).statusCode,200);assert.equal(settlements,0);
  assert.equal((await fire('paid')).statusCode,200);assert.equal(settlements,1);
+ assert.equal((await fire('paid',secret,'checkout.session.async_payment_succeeded')).statusCode,200);assert.equal(settlements,2);
+ assert.equal((await fire('paid',secret,'checkout.session.completed','wrong')).statusCode,400);assert.equal(settlements,2);
+ failSettlement=true;
+ assert.equal((await fire('paid')).statusCode,500);assert.equal(settlements,3);
 });
