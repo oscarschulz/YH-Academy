@@ -471,7 +471,23 @@
 .yh-l09-nav-links{display:none}
 .yh-l09-menu-toggle{display:block;color:var(--yhu-web-text);background:none;border:1px solid var(--l09-line);padding:8px 12px;border-radius:999px;font-size:19px}
 .yh-l09-mobile-menu{position:absolute;display:flex;flex-direction:column;gap:15px;top:70px;left:0;right:0;padding:24px;background:var(--yhu-web-surface);border:1px solid var(--l09-line);border-radius:15px}
-.yh-l09-mobile-menu button{padding:11px;border-radius:8px;background:var(--l09-blue);border:0;color:var(--yhu-web-text)}
+.yh-l09-mobile-menu > button {
+  --yh-mobile-signin-fill: var(--yhu-web-canvas);
+  min-height: 44px;
+  padding: 11px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: linear-gradient(var(--yh-mobile-signin-fill), var(--yh-mobile-signin-fill)) padding-box, var(--yhu-web-gold-edge) border-box;
+  color: var(--yhu-web-text);
+  font-weight: 650;
+}
+.yh-l09-mobile-menu > button:is(:hover, :active) {
+  --yh-mobile-signin-fill: var(--yhu-web-hover);
+}
+.yh-l09-mobile-menu > button:focus-visible {
+  outline: 2px solid var(--yhu-web-text);
+  outline-offset: 2px;
+}
 .yh-l09-hero{padding:70px 16px 65px;min-height: calc(100dvh - 78px);width: 100%}
 .yh-l09-hero h1{font-size:clamp(40px,11vw,61px)}
 .yh-l09-orbit-stage{height:min(47dvh, 390px);width: min(100%, 390px)}
