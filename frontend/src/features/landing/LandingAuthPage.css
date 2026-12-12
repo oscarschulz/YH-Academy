@@ -488,7 +488,7 @@
   outline: 2px solid var(--yhu-web-text);
   outline-offset: 2px;
 }
-.yh-l09-hero{padding:70px 16px 65px;min-height: calc(100dvh - 78px);width: 100%}
+.yh-l09-hero{padding:70px 16px 36px;min-height:0;width:100%}
 .yh-l09-hero h1{font-size:clamp(40px,11vw,61px)}
 .yh-l09-orbit-stage{height:min(47dvh, 390px);width: min(100%, 390px)}
 .yh-l09-orbit-core{width:66%}
@@ -496,7 +496,7 @@
 .yh-l09-node-a{left:1%}
 .yh-l09-node-b{right:0}
 .yh-l09-node-c{left:3%}
-.yh-l09-section{padding:68px 15px;min-height: 100dvh;width: 100%}
+.yh-l09-section{padding:40px 15px;min-height:0;width:100%}
 .yh-l09-feed-grid{grid-template-columns:1fr}
 .yh-l09-login-card{padding:26px 22px}
 .yh-l09-footer{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 16px}
