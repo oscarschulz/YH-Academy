@@ -1078,6 +1078,6 @@ body[data-yh-page="landing-react"]:has(.yh-l09-auth-screen) .yh-l09 {
 }
 
 /* Landing text actions stay unboxed; the shared keyboard focus outline still applies. */
-:root[data-yhu-appearance="bright"] #yh-l09-page button.yh-l09-text-action {
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) #yh-l09-page button.yh-l09-text-action {
   border: 0 !important;
 }
