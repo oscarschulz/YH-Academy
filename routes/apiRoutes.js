@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { rateLimit } = require('express-rate-limit');
 const academyControllers = require('../academyControllers');
 const auth = require('../middlewares/auth');
 // --- CONTROLLERS ---
@@ -24,6 +25,13 @@ const aiNurtureGate = require('../backend/middlewares/aiNurtureGate');
 // ==========================================
 // 🔐 2. AUTHENTICATION & OTP ROUTES
 // ==========================================
+router.post('/registration/username', rateLimit({
+    windowMs: 10 * 60 * 1000,
+    limit: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false }
+}), authController.checkRegistrationUsername);
 router.post('/register', authController.registerUser);
 router.post('/verify-otp', authController.verifyOTP);
 router.post('/resend-otp', authController.resendOTP);

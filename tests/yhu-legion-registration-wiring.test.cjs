@@ -7,7 +7,7 @@ test('Legion staging runs only after a new YHU user is written', () => {
   const source = readFileSync(path.join(__dirname, '../controllers/authControllers.js'), 'utf8');
   const registration = source.slice(source.indexOf('exports.registerUser ='), source.indexOf('function isBlockedYhuIdentityRow'));
   const resend = registration.indexOf('pendingAccountExists: true');
-  const saved = registration.indexOf('await userRef.set({');
+  const saved = registration.indexOf('const conflict = await firestore.runTransaction(');
   const ledger = registration.indexOf('await createPendingUniverseReferralLedger({');
   const stage = registration.indexOf('await stageYhuLegionSignup({');
   const freshEmail = registration.indexOf('subject: \'Your YH Universe verification code\'');

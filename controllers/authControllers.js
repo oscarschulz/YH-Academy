@@ -83,13 +83,21 @@ async function sendSystemMail({ to, subject, html, text }) {
 
 exports.sendSystemMail = sendSystemMail;
 
-const slugifyUsernameBase = (value = '') => {
-    return String(value)
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, '')
-        .replace(/^_+|_+$/g, '') || 'yhuser';
-};
+function normalizeRegistrationUsername(value) {
+    if (typeof value !== 'string' || value.length > 128) return '';
+    return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+const REGISTRATION_USERNAME_TAKEN = 'That username is already taken. Choose another.';
+const REGISTRATION_EMAIL_TAKEN = 'This email is already registered. Sign in or reset your password.';
+
+function registrationConflict(res, field) {
+    return res.status(409).json({
+        success: false,
+        field,
+        message: field === 'username' ? REGISTRATION_USERNAME_TAKEN : REGISTRATION_EMAIL_TAKEN
+    });
+}
 
 const randomSuffix = (length = 4) => {
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -427,14 +435,12 @@ async function purgeDeletedUserRecords(records = []) {
     return deletedRecords.length;
 }
 
-async function findUserByEmail(email = '') {
+async function findUserByEmail(email = '', transaction = null) {
     const normalizedEmail = String(email || '').trim().toLowerCase();
     if (!normalizedEmail) return null;
 
-    const snap = await usersCollection()
-        .where('email', '==', normalizedEmail)
-        .limit(10)
-        .get();
+    const query = usersCollection().where('email', '==', normalizedEmail).limit(10);
+    const snap = transaction ? await transaction.get(query) : await query.get();
 
     if (snap.empty) return null;
 
@@ -458,7 +464,7 @@ async function findDeletedUsersByEmail(email = '') {
         .filter((user) => isDeletedAccountRecord(user));
 }
 
-async function findUserByUsername(username = '') {
+async function findUserByUsername(username = '', transaction = null) {
     const normalizedUsername = String(username || '')
         .trim()
         .replace(/^@+/, '')
@@ -466,10 +472,8 @@ async function findUserByUsername(username = '') {
 
     if (!normalizedUsername) return null;
 
-    const snap = await usersCollection()
-        .where('username', '==', normalizedUsername)
-        .limit(10)
-        .get();
+    const query = usersCollection().where('username', '==', normalizedUsername).limit(10);
+    const snap = transaction ? await transaction.get(query) : await query.get();
 
     if (snap.empty) return null;
 
@@ -545,21 +549,18 @@ async function findUserByEmailAndOtp(email = '', otpCode = '') {
     return users.find((user) => !isDeletedAccountRecord(user)) || null;
 }
 
-async function generateUniqueUsername(fullName, preferredUsername = '') {
-    const base = slugifyUsernameBase(preferredUsername || fullName);
+exports.checkRegistrationUsername = async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const username = normalizeRegistrationUsername(req.body?.username);
+    if (!username) return res.status(400).json({ success: false });
 
-    let candidate = base;
-    let existing = await findUserByUsername(candidate);
-    if (!existing) return candidate;
-
-    for (let i = 0; i < 10; i++) {
-        candidate = `${base}${randomSuffix(4)}`;
-        existing = await findUserByUsername(candidate);
-        if (!existing) return candidate;
+    try {
+        const taken = Boolean(await findUserByUsername(username));
+        return res.json({ success: true, available: !taken });
+    } catch {
+        return res.status(503).json({ success: false });
     }
-
-    return `${base}${Date.now().toString().slice(-6)}`;
-}
+};
 
 const AUTH_SESSION_EXPIRES_IN =
     process.env.AUTH_SESSION_EXPIRES_IN ||
@@ -1208,7 +1209,7 @@ exports.registerUser = async (req, res) => {
 
         fullName = String(fullName || '').trim();
         email = String(email || '').trim().toLowerCase();
-        username = String(username || '').trim();
+        username = normalizeRegistrationUsername(username);
         contact = String(contact || '').trim();
         city = String(city || '').trim();
         country = String(country || '').trim();
@@ -1233,7 +1234,8 @@ exports.registerUser = async (req, res) => {
         if (!username) {
             return res.status(400).json({
                 success: false,
-                message: 'Username is required.'
+                field: 'username',
+                message: 'Enter a username with at least one letter or number (up to 128 characters).'
             });
         }
 
@@ -1271,10 +1273,7 @@ exports.registerUser = async (req, res) => {
         const existingEmail = await findUserByEmail(email);
 
         if (existingEmail?.isVerified === true) {
-            return res.status(400).json({
-                success: false,
-                message: 'Email is already registered.'
-            });
+            return registrationConflict(res, 'email');
         }
 
         if (existingEmail && existingEmail.isVerified !== true) {
@@ -1306,10 +1305,9 @@ await sendOtpMail({
             });
         }
 
-        username = await generateUniqueUsername(
-            fullName,
-            username
-        );
+        if (await findUserByUsername(username)) {
+            return registrationConflict(res, 'username');
+        }
 
         /*
          * Registration must not fail when the external
@@ -1509,7 +1507,7 @@ await sendOtpMail({
             referredEmail: email
         });
 
-        await userRef.set({
+        const registrationUser = {
             fullName,
             email,
             username,
@@ -1553,7 +1551,16 @@ await sendOtpMail({
                 : {}),
             createdAt,
             updatedAt: createdAt
+        };
+
+        // Recheck at the write boundary; the inline availability result is not a reservation.
+        const conflict = await firestore.runTransaction(async (transaction) => {
+            if (await findUserByEmail(email, transaction)) return 'email';
+            if (await findUserByUsername(username, transaction)) return 'username';
+            transaction.create(userRef, registrationUser);
+            return null;
         });
+        if (conflict) return registrationConflict(res, conflict);
 
         if (referredBy) {
             await createPendingUniverseReferralLedger({

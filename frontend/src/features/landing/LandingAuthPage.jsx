@@ -711,6 +711,56 @@ export default function LandingAuthPage({
     EMPTY_REGISTER,
   )
 
+  const [usernameCheck, setUsernameCheck] = useState(null)
+  const [registrationConflict, setRegistrationConflict] = useState(null)
+  const registrationUsername = register.username.trim().toLowerCase()
+  const registrationEmail = register.email.trim().toLowerCase()
+
+  useEffect(() => {
+    if (mode !== 'register' || registrationUsername.length > 128 || !/[a-z0-9]/.test(registrationUsername)) return
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      try {
+        const { response, data } = await publicJson('/api/registration/username', {
+          method: 'POST',
+          signal: controller.signal,
+          credentials: 'omit',
+          body: JSON.stringify({ username: registrationUsername }),
+        })
+        if (controller.signal.aborted) return
+        const available = response.ok && data?.success && typeof data.available === 'boolean'
+          ? data.available
+          : null
+        setUsernameCheck({ value: registrationUsername, available })
+      } catch {
+        if (!controller.signal.aborted) setUsernameCheck({ value: registrationUsername, available: null })
+      }
+    }, 500)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [mode, registrationUsername])
+
+  const emailIssue = registrationConflict?.field === 'email' &&
+    registrationConflict.value === registrationEmail ? registrationConflict.message : ''
+  const usernameIssue = registrationConflict?.field === 'username' &&
+    registrationConflict.value === registrationUsername ? registrationConflict.message : ''
+  const usernameTaken = usernameCheck?.value === registrationUsername && usernameCheck.available === false
+  let usernameFeedback = usernameIssue
+  if (!usernameFeedback && registrationUsername) {
+    if (registrationUsername.length > 128 || !/[a-z0-9]/.test(registrationUsername)) {
+      usernameFeedback = 'Enter a username with at least one letter or number (up to 128 characters).'
+    } else if (usernameCheck?.value === registrationUsername) {
+      usernameFeedback = usernameTaken ? 'That username is already taken. Choose another.'
+        : usernameCheck.available ? 'Username is available.' : 'Could not check. We’ll verify when you submit.'
+    } else {
+      usernameFeedback = 'Checking username…'
+    }
+  }
+  const usernameInvalid = Boolean(usernameIssue || usernameTaken ||
+    (registrationUsername && (registrationUsername.length > 128 || !/[a-z0-9]/.test(registrationUsername))))
+
   const [
     croppedAvatar,
     setCroppedAvatar,
@@ -1405,11 +1455,9 @@ export default function LandingAuthPage({
         return
       }
 
-      if (
-        !file.type.startsWith(
-          'image/',
-        )
-      ) {
+      setCroppedAvatar('')
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        event.target.value = ''
         showToast(
           'Please upload a valid image file.',
           'error',
@@ -1422,6 +1470,7 @@ export default function LandingAuthPage({
 
       reader.onload =
         () => {
+          if (document.getElementById('yh-registration-photo')?.files?.[0] !== file) return
           setCropSource(
             String(
               reader.result ||
@@ -1432,6 +1481,8 @@ export default function LandingAuthPage({
 
       reader.onerror =
         () => {
+          const picker = document.getElementById('yh-registration-photo')
+          if (picker?.files?.[0] === file) picker.value = ''
           showToast(
             'Unable to open this image.',
             'error',
@@ -1629,6 +1680,8 @@ export default function LandingAuthPage({
           clearReferralCode()
           clearYhuLegionSignup(window)
 
+          setRegistrationConflict(null)
+          setUsernameCheck(null)
           setRegister(
             EMPTY_REGISTER,
           )
@@ -1647,6 +1700,16 @@ export default function LandingAuthPage({
               'Verification code sent to your email.',
           )
 
+          return
+        }
+
+        if (data?.field === 'username' || data?.field === 'email') {
+          setRegistrationConflict({
+            field: data.field,
+            value: data.field === 'email' ? email : username.toLowerCase(),
+            message: data.message,
+          })
+          document.getElementById(`yh-registration-${data.field}`)?.focus()
           return
         }
 
@@ -2086,8 +2149,7 @@ export default function LandingAuthPage({
         <UniverseLoading title={yhuUi("Entering Universe")} description={yhuAccountUiCopy("Preparing your workspace.")} />
       )}
 
-      {landingVisible ? (
-        <div className="yh-l09-home" id="top">
+        <div className="yh-l09-home" id="top" inert={!landingVisible}>
           <div className="yh-l09-noise" aria-hidden="true" />
           <div className="yh-l09-stars" aria-hidden="true" />
 
@@ -2360,8 +2422,8 @@ export default function LandingAuthPage({
             </nav>
           </footer>
         </div>
-      ) : (
-        <div className="yh-l09-auth-screen"
+      {!landingVisible && (
+        <div className={`yh-l09-auth-screen${mode === 'login' || mode === 'register' ? ' yh-l09-auth-on-home' : ''}`}
           data-yh-aero-phase={aeroFlight?.phase || 'idle'}
           data-yh-aero-direction={aeroFlight?.direction || 'outbound'}>
           <div className="yh-l09-auth-bg" aria-hidden="true" />
@@ -2390,7 +2452,7 @@ export default function LandingAuthPage({
           )}
 
           {mode === 'login' && (
-          <div className="yh-l09-auth-center" ref={authRef}>
+          <div className="yh-l09-auth-center" ref={authRef} role="dialog" aria-modal="true" aria-labelledby="yh-signin-title">
             <button
               className="yh-l09-back yh-l09-text-action"
               type="button"
@@ -2410,7 +2472,7 @@ export default function LandingAuthPage({
                   src="/images/newlogojpg.jpg"
                   alt="Young Hustlers Universe"
                 />
-                <h1><span lang={code} dir={dir}>{code === "en" ? "Terminal" : t("terminal")}</span></h1>
+                <h1 id="yh-signin-title"><span lang={code} dir={dir}>{code === "en" ? "Terminal" : t("terminal")}</span></h1>
                 <p><YHUText value={"Secure entry to your divisions"} /></p>
               </div>
 
@@ -2509,6 +2571,8 @@ export default function LandingAuthPage({
       {mode === 'register' && (
         <div
           className="yh-l10-signup-stage"
+          role="dialog"
+          aria-modal="true"
           aria-labelledby="yh-register-title"
         >
           <div className="yh-l10-signup-card">
@@ -2573,6 +2637,10 @@ export default function LandingAuthPage({
                     }
                     placeholder="you@email.com"
                     autoComplete="email"
+                    id="yh-registration-email"
+                    aria-invalid={Boolean(emailIssue)}
+                    aria-describedby="yh-registration-email-note"
+                    onInput={() => setRegistrationConflict(current => current?.field === 'email' ? null : current)}
                     onChange={(
                       event,
                     ) =>
@@ -2589,6 +2657,9 @@ export default function LandingAuthPage({
                       )
                     }
                   />
+                  <small id="yh-registration-email-note" className="yh-registration-note" role="status">
+                    {emailIssue && <YHUText value={emailIssue} />}
+                  </small>
                 </label>
 
                 <label className="form-group w-full yh-react-form-span">
@@ -2601,6 +2672,16 @@ export default function LandingAuthPage({
                     }
                     placeholder={yhuUi("Choose a username")}
                     autoComplete="username"
+                    id="yh-registration-username"
+                    aria-invalid={usernameInvalid}
+                    aria-describedby="yh-registration-username-note"
+                    maxLength={128}
+                    onInput={event => {
+                      if (event.currentTarget.value.trim().toLowerCase() !== registrationUsername) {
+                        setUsernameCheck(null)
+                        setRegistrationConflict(current => current?.field === 'username' ? null : current)
+                      }
+                    }}
                     onChange={(
                       event,
                     ) =>
@@ -2617,6 +2698,9 @@ export default function LandingAuthPage({
                       )
                     }
                   />
+                  <small id="yh-registration-username-note" className="yh-registration-note" role="status">
+                    {usernameFeedback && <YHUText value={usernameFeedback} />}
+                  </small>
                 </label>
 
                 <label className="form-group w-full">
@@ -2690,7 +2774,10 @@ export default function LandingAuthPage({
 
                     <input
                       type="file"
-                      accept="image/*"
+                      id="yh-registration-photo"
+                      accept="image/jpeg,image/png,image/webp"
+                      aria-describedby="yh-registration-photo-note"
+                      required={!croppedAvatar}
                       onChange={
                         chooseAvatar
                       }
@@ -2699,6 +2786,7 @@ export default function LandingAuthPage({
                     {croppedAvatar && (
                       <button
                         type="button"
+                        className="yh-l09-text-action"
                         onClick={() =>
                           setCropSource(
                             croppedAvatar,
@@ -2708,7 +2796,7 @@ export default function LandingAuthPage({
                     )}
                   </div>
 
-                  <small><YHUText value={"Required. JPG, PNG and WEBP accepted."} /></small>
+                  <small id="yh-registration-photo-note"><YHUText value={"Required. JPG, PNG and WEBP accepted."} /></small>
                 </label>
 
                 <label className="form-group w-full">
@@ -3169,9 +3257,11 @@ export default function LandingAuthPage({
           source={
             cropSource
           }
-          onCancel={() =>
+          onCancel={() => {
             setCropSource('')
-          }
+            const picker = document.getElementById('yh-registration-photo')
+            if (!croppedAvatar && picker) picker.value = ''
+          }}
           onApply={
             applyCrop
           }

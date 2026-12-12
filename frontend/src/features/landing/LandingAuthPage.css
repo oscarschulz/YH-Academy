@@ -1033,17 +1033,22 @@ body[data-yh-page="landing-react"]:has(.yh-l09-auth-screen) {
   overscroll-behavior:none;
 }
 
-body[data-yh-page="landing-react"]:has(.yh-l09-auth-screen) #root {
-  height:100dvh;
-  min-height:0;
-  overflow:hidden;
+.yh-l09 .yh-l09-auth-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
 }
 
-body[data-yh-page="landing-react"]:has(.yh-l09-auth-screen) .yh-l09 {
-  height:100dvh;
-  min-height:0;
-  max-height:100dvh;
-  overflow:hidden;
+.yh-l09 .yh-l09-auth-on-home {
+  background: transparent;
+}
+
+#yh-l09-page:has(.yh-l09-auth-on-home) > .yh-l09-home {
+  filter: blur(12px);
+}
+
+.yh-l09-auth-on-home > :is(.yh-l09-auth-bg, .yh-l10-cosmos, .yh-l11-craft-dock) {
+  display: none;
 }
 }
 
@@ -1078,6 +1083,22 @@ body[data-yh-page="landing-react"]:has(.yh-l09-auth-screen) .yh-l09 {
 }
 
 /* Landing text actions stay unboxed; the shared keyboard focus outline still applies. */
-:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) #yh-l09-page button.yh-l09-text-action {
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) #yh-l09-page button.yh-l09-text-action,
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) #yh-l09-page .yh-register-form .yh-react-password-shell > button {
   border: 0 !important;
+}
+
+.yh-register-form .yh-registration-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.yh-register-form .yh-registration-note:empty {
+  margin-top: 0;
+}
+
+.yh-register-form input[aria-invalid="true"] + .yh-registration-note {
+  font-weight: 650;
 }
