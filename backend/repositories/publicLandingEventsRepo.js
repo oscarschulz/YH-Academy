@@ -842,28 +842,66 @@ function buildPublicLandingFallbackSnapshot(reason = 'supabase_public_landing_un
     };
 }
 
-async function getVerifiedMemberStats() {
-    try {
-        const snap = await usersCol.where('isVerified', '==', true).get();
-        const verifiedMembers = snap.docs.map((doc) => doc.data() || {});
-        const reachCountries = new Set(
-            verifiedMembers
-                .map((member) => sanitizeText(member.country || member.locationCountry || ''))
-                .filter(Boolean)
-                .map((country) => country.toLowerCase())
-        );
+const PUBLIC_MEMBER_STATS_TTL_MS = 5 * 60 * 1000;
+const PUBLIC_MEMBER_STATS_RETRY_MS = 60 * 1000;
+const PUBLIC_MEMBER_STATS_PAGE_SIZE = 500;
+const NON_PUBLIC_MEMBER_STATUSES = new Set([
+    'deleted', 'disabled', 'deactivated', 'removed', 'archived', 'pending_verification'
+]);
+let memberStatsCache = { members: 0, reach: 0 };
+let memberStatsRefreshAt = 0;
+let memberStatsInFlight = null;
 
-        return {
-            members: verifiedMembers.length,
-            reach: reachCountries.size
-        };
-    } catch (error) {
-        console.warn('publicLandingEventsRepo.getVerifiedMemberStats fallback:', error?.message || error);
-        return {
-            members: 0,
-            reach: 0
-        };
+async function loadVerifiedMemberStatsFromMirror() {
+    const countries = new Set();
+    let members = 0;
+
+    for (let offset = 0; ; offset += PUBLIC_MEMBER_STATS_PAGE_SIZE) {
+        const { data, error } = await yhuSupabaseAdmin
+            .from('yhu_users')
+            .select('country,account_status')
+            .eq('is_deleted', false)
+            .or('public_meta->>isVerified.eq.true,raw_data->>isVerified.eq.true')
+            .order('firebase_document_id', { ascending: true })
+            .range(offset, offset + PUBLIC_MEMBER_STATS_PAGE_SIZE - 1);
+
+        if (error) throw new Error(error.message);
+
+        const rows = Array.isArray(data) ? data : [];
+        for (const row of rows) {
+            const status = sanitizeText(row.account_status).toLowerCase().replace(/\s+/g, '_');
+            if (NON_PUBLIC_MEMBER_STATUSES.has(status)) continue;
+            members++;
+            const country = sanitizeText(row.country).toLowerCase();
+            if (country) countries.add(country);
+        }
+        if (rows.length < PUBLIC_MEMBER_STATS_PAGE_SIZE) break;
     }
+
+    return { members, reach: countries.size };
+}
+
+async function getVerifiedMemberStats() {
+    if (memberStatsInFlight) return memberStatsInFlight;
+    if (Date.now() < memberStatsRefreshAt) return memberStatsCache;
+
+    // Public HTTP polling and socket snapshots must never consume login's Firestore quota.
+    memberStatsInFlight = loadVerifiedMemberStatsFromMirror()
+        .then((stats) => {
+            memberStatsCache = stats;
+            memberStatsRefreshAt = Date.now() + PUBLIC_MEMBER_STATS_TTL_MS;
+            return stats;
+        })
+        .catch((error) => {
+            memberStatsRefreshAt = Date.now() + PUBLIC_MEMBER_STATS_RETRY_MS;
+            console.warn('publicLandingEventsRepo.getVerifiedMemberStats mirror unavailable:', error?.message || error);
+            return memberStatsCache;
+        })
+        .finally(() => {
+            memberStatsInFlight = null;
+        });
+
+    return memberStatsInFlight;
 }
 
 async function buildPublicLandingSnapshot(limit = 24) {
