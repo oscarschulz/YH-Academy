@@ -2810,7 +2810,6 @@ export default function LandingAuthPage({
                     value={
                       register.password
                     }
-                    placeholder="••••••••"
                     autoComplete="new-password"
                     onChange={(
                       event,
@@ -2838,7 +2837,6 @@ export default function LandingAuthPage({
                     value={
                       register.confirmPassword
                     }
-                    placeholder="••••••••"
                     autoComplete="new-password"
                     onChange={(
                       event,
@@ -3168,7 +3166,6 @@ export default function LandingAuthPage({
                   value={
                     resetPassword.password
                   }
-                  placeholder="••••••••"
                   autoComplete="new-password"
                   onChange={(
                     event,
@@ -3195,7 +3192,6 @@ export default function LandingAuthPage({
                   value={
                     resetPassword.confirm
                   }
-                  placeholder="••••••••"
                   autoComplete="new-password"
                   onChange={(
                     event,
