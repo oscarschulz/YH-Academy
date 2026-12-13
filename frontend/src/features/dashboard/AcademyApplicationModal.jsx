@@ -1,7 +1,8 @@
 import ApplicationQuestionProgress from "../../app/ApplicationQuestionProgress.jsx"
 import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { applicationStepIndex, useApplicationCheckpoint } from './applicationCheckpoint.js'
 import { apiFetch } from '../../services/api/apiClient'
 import {
   DASHBOARD_ACCESS_CACHE_KEYS,
@@ -107,8 +108,12 @@ export default function AcademyApplicationModal({
   const [step, setStep] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const draftInitialized = useRef(null)
 
   const identity = getApplicantIdentity()
+  const owner = getStoredValue('yh_user_id', 'yh_user_uid') || identity.email
+  const draftKey = owner ? 'yhu:academy-application:' + encodeURIComponent(owner) : null
+  const checkpoint = useApplicationCheckpoint(draftKey, 'sessionStorage')
 
   const steps = [
     {
@@ -239,14 +244,29 @@ export default function AcademyApplicationModal({
     let active = true
     queueMicrotask(() => {
       if (!active) return
-      setForm(createInitialForm())
-      setStep(0)
+      const base = createInitialForm()
+      const draft = checkpoint.read()
+      const keys = Object.keys(base)
+      for (const key of keys) {
+        const value = draft?.answers?.[key]
+        // New registration details take precedence over old answers.
+        if (!base[key] && typeof value === 'string') base[key] = value
+      }
+      setForm(base)
+      setStep(applicationStepIndex(keys, draft))
       setSubmitting(false)
       setSubmitted(false)
+      draftInitialized.current = checkpoint
     })
 
-    return () => { active = false }
-  }, [open])
+    return () => { active = false; draftInitialized.current = null }
+  }, [open, checkpoint])
+
+  useLayoutEffect(() => {
+    if (open && draftInitialized.current === checkpoint && !submitted) {
+      checkpoint.save({ currentStep: current.key, answers: form })
+    }
+  }, [open, checkpoint, current.key, form, submitted])
 
   useEffect(() => {
     if (!open) return undefined
@@ -471,6 +491,7 @@ export default function AcademyApplicationModal({
         )
       } catch { /* Noncritical browser storage or optional operation. */ }
 
+      checkpoint.clear()
       setSubmitted(true)
       onSubmitted?.(snapshot)
     } catch (error) {

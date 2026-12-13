@@ -1,9 +1,11 @@
+import { useApplicationCheckpoint } from './applicationCheckpoint.js'
 import ApplicationQuestionProgress from '../../app/ApplicationQuestionProgress.jsx'
 import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
 import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { YHUText } from "../../app/YHUText.jsx"
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -538,34 +540,6 @@ function buildAcademySeed() {
   }
 }
 
-function readDraft() {
-  try {
-    const parsed = JSON.parse(
-      localStorage.getItem(
-        PLAZA_DRAFT_KEY,
-      ) || 'null',
-    )
-
-    if (
-      !parsed ||
-      typeof parsed !== 'object'
-    ) {
-      return null
-    }
-
-    if (
-      parsed.schemaVersion !==
-      PLAZA_SCHEMA_VERSION
-    ) {
-      return null
-    }
-
-    return parsed
-  } catch {
-    return null
-  }
-}
-
 function draftToForm(
   baseForm,
   draft,
@@ -855,11 +829,14 @@ export default function PlazaApplicationModal({
   onToast,
 }) {
   const yhuAccountUiCopy = useYhuAccountLabels()
+  const owner = readStoredValue('yh_user_id', 'yh_user_uid', 'yh_user_email')
+  const draftKey = owner ? PLAZA_DRAFT_KEY + ':' + encodeURIComponent(owner) : null
+  const checkpoint = useApplicationCheckpoint(draftKey)
 
   const [form, setForm] = useState(
     createInitialForm,
   )
-  const draftInitialized = useRef(false)
+  const draftInitialized = useRef(null)
 
   const [step, setStep] = useState(
     'membershipType',
@@ -945,16 +922,18 @@ export default function PlazaApplicationModal({
 
   useEffect(() => {
     if (!open) return undefined
-    draftInitialized.current = false
+    draftInitialized.current = null
     let cancelled = false
+    let restoringDraft = false
 
     queueMicrotask(() => {
       if (cancelled) return
       const base =
         createInitialForm()
 
-      const draft =
-        readDraft()
+      const savedDraft = checkpoint.read()
+      const draft = savedDraft?.schemaVersion === PLAZA_SCHEMA_VERSION ? savedDraft : null
+      restoringDraft = Boolean(draft)
 
       const nextForm =
         draftToForm(
@@ -982,7 +961,7 @@ export default function PlazaApplicationModal({
       setStep(nextStep)
       setSubmitting(false)
       setSubmittedSnapshot(null)
-      draftInitialized.current = true
+      draftInitialized.current = checkpoint
     })
 
     document.body.classList.add(
@@ -1009,6 +988,7 @@ export default function PlazaApplicationModal({
             )
           } catch { /* Noncritical browser storage or optional operation. */ }
 
+          if (cancelled || restoringDraft) return
           const freshSeed =
             buildAcademySeed()
 
@@ -1058,9 +1038,9 @@ export default function PlazaApplicationModal({
       .catch(() => {})
     return () => {
       cancelled = true
-      draftInitialized.current = false
+      draftInitialized.current = null
     }
-  }, [open])
+  }, [open, checkpoint])
 
   useEffect(() => {
     if (!open) return undefined
@@ -1097,10 +1077,10 @@ export default function PlazaApplicationModal({
     onClose,
   ])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (
       !open ||
-      !draftInitialized.current ||
+      draftInitialized.current !== checkpoint ||
       submittedSnapshot
     ) {
       return
@@ -1114,7 +1094,7 @@ export default function PlazaApplicationModal({
       ).forEach(([key, id]) => {
         values[id] = String(
           form[key] || '',
-        ).trim()
+        )
       })
 
       const safeFlow =
@@ -1126,27 +1106,14 @@ export default function PlazaApplicationModal({
           : safeFlow[0] ||
             'membershipType'
 
-      localStorage.setItem(
-        PLAZA_DRAFT_KEY,
-        JSON.stringify({
-          schemaVersion:
-            PLAZA_SCHEMA_VERSION,
-
-          currentStep:
-            safeStep,
-
-          values,
-
-          savedAt:
-            new Date().toISOString(),
-        }),
-      )
+      checkpoint.save({ schemaVersion: PLAZA_SCHEMA_VERSION, currentStep: safeStep, values })
     } catch { /* Noncritical browser storage or optional operation. */ }
   }, [
     form,
     step,
     open,
     submittedSnapshot,
+    checkpoint,
   ])
 
   if (!open) return null
@@ -1502,11 +1469,9 @@ export default function PlazaApplicationModal({
           JSON.stringify(snapshot),
         )
 
-        localStorage.removeItem(
-          PLAZA_DRAFT_KEY,
-        )
       } catch { /* Noncritical browser storage or optional operation. */ }
 
+      checkpoint.clear()
       setSubmittedSnapshot(
         snapshot,
       )

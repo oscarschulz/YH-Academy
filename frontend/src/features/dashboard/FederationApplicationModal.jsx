@@ -1,3 +1,4 @@
+import { applicationStepIndex, useApplicationCheckpoint } from './applicationCheckpoint.js'
 import ApplicationQuestionProgress from "../../app/ApplicationQuestionProgress.jsx"
 import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
 import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
@@ -6,6 +7,7 @@ import { DashboardIdentity } from './DashboardIdentityContext'
 import {
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -874,39 +876,9 @@ function createInitialForm() {
 }
 
 function getDraftKey() {
-  const identity =
-    getIdentity()
-
-  const owner = String(
-    identity.email ||
-      identity.username ||
-      identity.name ||
-      'current-user',
-  )
-    .trim()
-    .toLowerCase()
-
-  return `${FEDERATION_DRAFT_PREFIX}:${encodeURIComponent(
-    owner || 'current-user',
-  )}`
-}
-
-function readDraft() {
-  try {
-    const draft = JSON.parse(
-      localStorage.getItem(
-        getDraftKey(),
-      ) || 'null',
-    )
-
-    return draft &&
-      typeof draft === 'object' &&
-      !Array.isArray(draft)
-      ? draft
-      : null
-  } catch {
-    return null
-  }
+  const identity = getIdentity()
+  const owner = identity.email || identity.username || readStoredValue('yh_user_id', 'yh_user_uid')
+  return owner ? FEDERATION_DRAFT_PREFIX + ':' + encodeURIComponent(owner.toLowerCase()) : null
 }
 
 function applyDraft(
@@ -1240,7 +1212,8 @@ export default function FederationApplicationModal({
   const form = useMemo(() => ({
     ...answers, fullName: answers.fullName ?? profileName,
   }), [answers, profileName])
-  const draftInitialized = useRef(false)
+  const draftInitialized = useRef(null)
+  const checkpoint = useApplicationCheckpoint(getDraftKey())
 
   const [stepIndex, setStepIndex] =
     useState(0)
@@ -1263,13 +1236,12 @@ export default function FederationApplicationModal({
 
   useEffect(() => {
     if (!open) return undefined
-    draftInitialized.current = false
+    draftInitialized.current = null
     let cancelled = false
 
     queueMicrotask(() => {
       if (cancelled) return
-      const draft =
-        readDraft()
+      const draft = checkpoint.read()
 
       setForm(
         applyDraft(
@@ -1278,21 +1250,11 @@ export default function FederationApplicationModal({
         ),
       )
 
-      setStepIndex(
-        Math.max(
-          0,
-          Math.min(
-            Number(
-              draft?.activeIndex || 0,
-            ),
-            steps.length - 1,
-          ),
-        ),
-      )
+      setStepIndex(applicationStepIndex(steps.map(({ key }) => key), draft))
 
       setSubmitting(false)
       setSubmittedSnapshot(null)
-      draftInitialized.current = true
+      draftInitialized.current = { checkpoint, steps }
     })
 
     document.body.classList.add(
@@ -1318,9 +1280,9 @@ export default function FederationApplicationModal({
       .catch(() => {})
     return () => {
       cancelled = true
-      draftInitialized.current = false
+      draftInitialized.current = null
     }
-  }, [open, steps.length])
+  }, [open, steps, checkpoint])
 
   useEffect(() => {
     if (!open) return undefined
@@ -1355,10 +1317,11 @@ export default function FederationApplicationModal({
     onClose,
   ])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (
       !open ||
-      !draftInitialized.current ||
+      draftInitialized.current?.checkpoint !== checkpoint ||
+      draftInitialized.current?.steps !== steps ||
       submittedSnapshot
     ) {
       return
@@ -1388,25 +1351,8 @@ export default function FederationApplicationModal({
       }
     })
 
-    try {
-      localStorage.setItem(
-        getDraftKey(),
-        JSON.stringify({
-          version: 2,
-          activeIndex:
-            stepIndex,
-          fields,
-          updatedAt:
-            new Date().toISOString(),
-        }),
-      )
-    } catch { /* Noncritical browser storage or optional operation. */ }
-  }, [
-    answers,
-    stepIndex,
-    open,
-    submittedSnapshot,
-  ])
+    checkpoint.save({ version: 2, currentStep: current.key, activeIndex: stepIndex, fields })
+  }, [answers, current.key, stepIndex, open, submittedSnapshot, checkpoint, steps])
 
   if (!open) return null
 
@@ -1985,11 +1931,9 @@ export default function FederationApplicationModal({
           ),
         )
 
-        localStorage.removeItem(
-          getDraftKey(),
-        )
       } catch { /* Noncritical browser storage or optional operation. */ }
 
+      checkpoint.clear()
       setSubmittedSnapshot(
         snapshot,
       )
