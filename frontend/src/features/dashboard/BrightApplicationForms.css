@@ -1,24 +1,24 @@
-/* Academy is the Bright Mode reference; leave the other modes and form logic unchanged. */
+/* The Academy wizard is the layout reference in both themes. */
 .yh-dashboard-plaza-typeform :is(.yh-plaza-academy-head, .yh-plaza-academy-back) {
   display: none;
 }
 
-:root[data-yhu-appearance="bright"] :is(#form-plaza-apply, #form-federation-apply) {
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) :is(#form-plaza-apply, #form-federation-apply) {
   gap: 18px;
 }
 
-:root[data-yhu-appearance="bright"] .yh-dashboard-division-apply-card:has(#form-plaza-apply, #form-federation-apply) .yh-federation-apply-head {
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) .yh-dashboard-division-apply-card:has(#form-plaza-apply, #form-federation-apply) .yh-federation-apply-head {
   padding-right: 0;
   margin: 0 44px 24px 0;
   text-align: left;
 }
 
-:root[data-yhu-appearance="bright"] .yh-dashboard-division-apply-card:has(#form-plaza-apply, #form-federation-apply) .yh-dashboard-federation-kicker {
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) .yh-dashboard-division-apply-card:has(#form-plaza-apply, #form-federation-apply) .yh-dashboard-federation-kicker {
   font-family: var(--yh-font-subheader);
   max-width: 100%;
 }
 
-:root[data-yhu-appearance="bright"] .yh-dashboard-division-apply-card:has(#form-plaza-apply, #form-federation-apply) .yh-federation-apply-head h2 {
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) .yh-dashboard-division-apply-card:has(#form-plaza-apply, #form-federation-apply) .yh-federation-apply-head h2 {
   margin: 0 0 4px;
   color: var(--yhu-web-text);
   font-family: var(--yhu-web-body-font);
@@ -27,57 +27,127 @@
   line-height: 1.35;
 }
 
-:root[data-yhu-appearance="bright"] .yh-dashboard-division-apply-card:has(#form-plaza-apply, #form-federation-apply) .yh-federation-apply-head p {
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) .yh-dashboard-division-apply-card:has(#form-plaza-apply, #form-federation-apply) .yh-federation-apply-head p {
   font-size: inherit;
   line-height: 1.7;
 }
 
-:root[data-yhu-appearance="bright"] #form-plaza-apply :is(.yh-plaza-legacy-progress, .yh-plaza-legacy-question-number) {
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) #form-plaza-apply :is(.yh-plaza-legacy-progress, .yh-plaza-legacy-question-number) {
   display: none;
 }
 
-:root[data-yhu-appearance="bright"] #form-plaza-apply .yh-plaza-academy-head {
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) #form-plaza-apply .yh-plaza-academy-head {
   display: grid;
 }
 
-:root[data-yhu-appearance="bright"] #form-plaza-apply .yh-plaza-academy-back {
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) #form-plaza-apply .yh-plaza-academy-back {
   display: block;
 }
 
-:root[data-yhu-appearance="bright"] #form-plaza-apply .yh-dashboard-plaza-step {
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) #form-plaza-apply .yh-dashboard-plaza-step {
   gap: 18px;
 }
 
-:root[data-yhu-appearance="bright"] #form-plaza-apply .yh-plaza-academy-field {
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) #form-plaza-apply .yh-plaza-academy-field {
   display: grid;
   width: 100%;
   gap: 8px;
   margin-bottom: 0;
 }
 
-:root[data-yhu-appearance="bright"] #form-plaza-apply .yh-plaza-academy-field > span {
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) #form-plaza-apply .yh-plaza-academy-field > span {
   margin-bottom: 0;
 }
 
-:root[data-yhu-appearance="bright"] #form-plaza-apply .yh-dashboard-plaza-step-actions {
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) #form-plaza-apply .yh-dashboard-plaza-step-actions {
   display: grid;
   grid-template-columns: 0.8fr 1.2fr;
   gap: 12px;
   margin: 0;
 }
 
-:root[data-yhu-appearance="bright"] #form-plaza-apply .yh-dashboard-plaza-step-actions > button {
+:root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) #form-plaza-apply .yh-dashboard-plaza-step-actions > button {
   width: 100%;
   min-width: 0;
   min-height: 46px;
 }
 
 @media (max-width: 560px) {
-  :root[data-yhu-appearance="bright"] #form-plaza-apply .yh-dashboard-plaza-step-actions {
+  :root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) #form-plaza-apply .yh-dashboard-plaza-step-actions {
     grid-template-columns: 1fr;
   }
 
-  :root[data-yhu-appearance="bright"] .yh-dashboard-division-apply-card:has(#form-plaza-apply, #form-federation-apply) .yh-federation-apply-head {
+  :root:is([data-yhu-appearance="bright"], [data-yhu-appearance="dark"]) .yh-dashboard-division-apply-card:has(#form-plaza-apply, #form-federation-apply) .yh-federation-apply-head {
     margin-right: 0;
+  }
+}
+
+/* Dark application forms use the same charcoal and gold palette as the current UI. */
+@media (forced-colors: none) {
+  :root[data-yhu-appearance="dark"] .yh-dashboard-division-apply-modal:has(
+    #form-academy-apply, #form-plaza-apply, #form-federation-apply
+  ) {
+    --yhu-dialog-scrim: var(--yhu-web-overlay);
+    --yhu-dialog-surface: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface));
+    --yhu-application-dark-edge: #c89343;
+    --yhu-application-dark-focus: #f0cd82;
+  }
+
+  :root[data-yhu-appearance="dark"] .yh-dashboard-division-apply-card:has(
+    #form-academy-apply, #form-plaza-apply, #form-federation-apply
+  ) :is(.yh-one-question-head, .yh-federation-declaration-section) {
+    background: var(--yhu-web-hover);
+    border-color: var(--yhu-web-edge);
+  }
+
+  :root[data-yhu-appearance="dark"] .yh-dashboard-division-apply-card:has(
+    #form-academy-apply, #form-plaza-apply, #form-federation-apply
+  ) .yh-title-small::before,
+  :root[data-yhu-appearance="dark"] .yh-dashboard-division-apply-card:has(
+    #form-academy-apply, #form-plaza-apply, #form-federation-apply
+  ) .yh-dashboard-federation-kicker {
+    background: var(--yhu-web-hover);
+    border-color: var(--yhu-web-edge);
+    color: var(--yhu-web-muted);
+  }
+
+  :root[data-yhu-appearance="dark"] .yh-dashboard-division-apply-card:has(
+    #form-academy-apply, #form-plaza-apply, #form-federation-apply
+  ) .yh-one-question-meta {
+    color: var(--yhu-web-muted);
+  }
+
+  :root[data-yhu-appearance="dark"] .yh-dashboard-division-apply-card:has(
+    #form-academy-apply, #form-plaza-apply, #form-federation-apply
+  ) .yh-one-question-progress-track {
+    background: var(--yhu-web-edge);
+  }
+
+  :root[data-yhu-appearance="dark"] .yh-dashboard-division-apply-card:has(
+    #form-academy-apply, #form-plaza-apply, #form-federation-apply
+  ) .yh-one-question-progress-bar {
+    background: var(--yhu-web-gold-edge);
+  }
+
+  :root[data-yhu-appearance="dark"] .yh-dashboard-division-apply-card:has(
+    #form-academy-apply, #form-plaza-apply, #form-federation-apply
+  ) :is(.input-field, .btn-primary, .btn-secondary, .yh-federation-apply-close, .yh-dashboard-division-apply-close) {
+    background: var(--yhu-web-surface);
+    color: var(--yhu-web-text);
+    border: 1px solid var(--yhu-application-dark-edge);
+  }
+
+  :root[data-yhu-appearance="dark"] .yh-dashboard-division-apply-card:has(
+    #form-academy-apply, #form-plaza-apply, #form-federation-apply
+  ) .btn-primary {
+    background: var(--yhu-web-hover);
+  }
+
+  :root[data-yhu-appearance="dark"] .yh-dashboard-division-apply-card:has(
+    #form-academy-apply, #form-plaza-apply, #form-federation-apply
+  ) :is(.input-field, button):focus-visible {
+    outline: 2px solid var(--yhu-application-dark-focus);
+    outline-offset: 2px;
+    box-shadow: none;
   }
 }
