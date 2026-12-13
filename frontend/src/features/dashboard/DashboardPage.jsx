@@ -618,6 +618,11 @@ export default function DashboardPage() {
   ) => {
     closeApplications()
 
+    if (!state) {
+      showToast('Unable to verify division access. Please try again.', 'error')
+      return
+    }
+
     /*
      * ACADEMY
      */

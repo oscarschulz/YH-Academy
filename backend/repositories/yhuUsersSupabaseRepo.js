@@ -645,6 +645,12 @@ async function patchByUid(
         );
     }
 
+    if (context.expectedDataHash !== undefined && cleanText(context.expectedDataHash) !== cleanText(existing.data_hash)) {
+        const conflict = new Error('Canonical user changed concurrently. Reload and retry.');
+        conflict.statusCode = 409;
+        throw conflict;
+    }
+
     const safePatch =
         stripSensitiveUserFields(
             patch &&
@@ -818,6 +824,42 @@ async function patchByUid(
     return data;
 }
 
+const CANONICAL_DIVISION_FIELDS = [
+    ['plaza', 'hasPlazaAccess', ['canEnterPlaza', 'plazaApplicationTags', 'plazaAccessStatus', 'plazaApprovedAt', 'plazaRejectedAt',
+        'plazaApplicationReviewedAt', 'plazaApplicationReviewedBy']],
+    ['federation', 'hasFederationAccess', ['canEnterFederation', 'federationProfileMap', 'federationTags', 'federationScore', 'federationTier',
+        'federationApprovedAt', 'federationRejectedAt', 'federationApplicationReviewedAt', 'federationApplicationReviewedBy']]
+];
+
+function preserveCanonicalDivisionApplications(payload, existing) {
+    // Plazas and Federation write to Supabase. A legacy Firebase profile sync
+    // must not remove a submission or restore an older application decision.
+    const canonical = { ...existing.public_meta, ...existing.raw_data, ...existing.data };
+    const overrides = { ...payload.raw_data.divisionApplicationOverrides };
+    for (const [division, accessFlag, extraFields] of CANONICAL_DIVISION_FIELDS) {
+        const application = division + 'Application';
+        const applicationStatus = division + 'ApplicationStatus';
+        const membershipStatus = division + 'MembershipStatus';
+        const app = canonical[application];
+        if (Object.hasOwn(canonical.divisionApplicationOverrides || {}, division)) {
+            overrides[division] = canonical.divisionApplicationOverrides[division];
+        }
+        const hasStatus = [applicationStatus, membershipStatus, ...extraFields.filter(key => key.endsWith('Status'))]
+            .some(key => !['', 'none'].includes(cleanText(canonical[key]).toLowerCase()));
+        if (!(app && typeof app === 'object' && !Array.isArray(app) && Object.keys(app).length) &&
+            !hasStatus && canonical[accessFlag] !== true) continue;
+
+        for (const key of [application, applicationStatus, membershipStatus, accessFlag, ...extraFields]) {
+            if (Object.hasOwn(canonical, key)) payload.raw_data[key] = canonical[key];
+            else delete payload.raw_data[key];
+        }
+        payload.public_meta[accessFlag] = canonical[accessFlag] === true;
+    }
+    if (Object.keys(overrides).length) payload.raw_data.divisionApplicationOverrides = overrides;
+    payload.data = payload.raw_data;
+    payload.data_hash = hashJson(payload.raw_data);
+}
+
 async function upsertFromFirestoreUser(uid = '', user = {}, context = {}) {
     const cleanUid = cleanText(uid || user.uid || user.userId || user.firebaseUid);
     if (!cleanUid) return null;
@@ -826,6 +868,7 @@ async function upsertFromFirestoreUser(uid = '', user = {}, context = {}) {
     const existing = await getByUid(cleanUid);
 
     if (existing?.id) {
+        preserveCanonicalDivisionApplications(payload, existing);
         const storedVersion = Number(
             existing.raw_data?.authSessionVersion ??
             existing.data?.authSessionVersion ?? 0

@@ -6,8 +6,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { applicationStepIndex, useApplicationCheckpoint } from './applicationCheckpoint.js'
 import { apiFetch } from '../../services/api/apiClient'
 import {
-  DASHBOARD_ACCESS_CACHE_KEYS,
   normalizeAccessStatus,
+  rememberSubmittedApplication,
+  requireSavedApplication,
 } from './dashboardAccess'
 
 function getStoredValue(...keys) {
@@ -457,32 +458,23 @@ export default function AcademyApplicationModal({
         },
       )
 
-      const savedApplication =
-        result?.application &&
-        typeof result.application === 'object'
-          ? result.application
-          : null
+      const savedApplication = requireSavedApplication(result)
 
       const snapshot = {
         hasApplication: true,
 
         applicationStatus:
           normalizeAccessStatus(
-            savedApplication?.status ||
-            'Under Review',
+            result.applicationStatus || savedApplication.status || 'Under Review',
           ),
 
         hasRoadmapAccess: false,
-        canEnterAcademy: false,
+        canEnterAcademy: normalizeAccessStatus(result.applicationStatus || savedApplication.status) === 'approved',
         application: savedApplication,
       }
 
+      rememberSubmittedApplication('academy', snapshot)
       try {
-        localStorage.setItem(
-          DASHBOARD_ACCESS_CACHE_KEYS.academy,
-          JSON.stringify(snapshot),
-        )
-
         localStorage.setItem(
           'yh_academy_application_profile',
           JSON.stringify(

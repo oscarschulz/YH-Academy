@@ -201,6 +201,8 @@ export default function DashboardHeader({
         workspaceKey,
         state,
       })
+    } catch {
+      onAccessBlocked?.({ division, workspaceKey, state: null })
     } finally {
       setBusyDivision(null)
     }

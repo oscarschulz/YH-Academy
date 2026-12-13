@@ -17,6 +17,8 @@ import { apiFetch } from '../../services/api/apiClient'
 import {
   DASHBOARD_ACCESS_CACHE_KEYS,
   normalizeAccessStatus,
+  rememberSubmittedApplication,
+  requireSavedApplication,
 } from './dashboardAccess'
 
 const FEDERATION_UNLOCK_SCORE = 80
@@ -1891,11 +1893,7 @@ export default function FederationApplicationModal({
           },
         )
 
-      const savedApplication = result?.application
-      if (!savedApplication || typeof savedApplication !== 'object' ||
-          Array.isArray(savedApplication) || !String(savedApplication.id || '').trim()) {
-        throw new Error('Federation application response was incomplete. Your draft has been kept.')
-      }
+      const savedApplication = requireSavedApplication(result)
 
       const applicationStatus =
         normalizeAccessStatus(result?.applicationStatus) ||
@@ -1910,15 +1908,7 @@ export default function FederationApplicationModal({
         member: null,
       }
 
-      try {
-        localStorage.setItem(
-          DASHBOARD_ACCESS_CACHE_KEYS.federation,
-          JSON.stringify(
-            snapshot,
-          ),
-        )
-
-      } catch { /* Noncritical browser storage or optional operation. */ }
+      rememberSubmittedApplication('federation', snapshot)
 
       checkpoint.clear()
       setSubmittedSnapshot(

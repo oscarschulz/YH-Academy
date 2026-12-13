@@ -15,6 +15,8 @@ import { apiFetch } from '../../services/api/apiClient'
 import {
   DASHBOARD_ACCESS_CACHE_KEYS,
   normalizeAccessStatus,
+  rememberSubmittedApplication,
+  requireSavedApplication,
 } from './dashboardAccess'
 
 const PLAZA_SCHEMA_VERSION =
@@ -1416,12 +1418,7 @@ export default function PlazaApplicationModal({
           },
         )
 
-      const application =
-        result?.application &&
-        typeof result.application ===
-          'object'
-          ? result.application
-          : payload
+      const application = requireSavedApplication(result)
 
       const snapshot = {
         hasApplication: true,
@@ -1452,13 +1449,7 @@ export default function PlazaApplicationModal({
           new Date().toISOString(),
       }
 
-      try {
-        localStorage.setItem(
-          DASHBOARD_ACCESS_CACHE_KEYS.plazas,
-          JSON.stringify(snapshot),
-        )
-
-      } catch { /* Noncritical browser storage or optional operation. */ }
+      rememberSubmittedApplication('plazas', snapshot)
 
       checkpoint.clear()
       setSubmittedSnapshot(

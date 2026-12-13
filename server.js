@@ -10606,10 +10606,10 @@ function normalizePlazaAccessStatus(value = '') {
 
 function isPlazaApprovedServerUser(user = {}) {
     const status = normalizePlazaAccessStatus(
+        user.plazaApplication?.status ||
         user.plazaAccessStatus ||
         user.plazaMembershipStatus ||
         user.plazaApplicationStatus ||
-        user.plazaApplication?.status ||
         ''
     );
 
@@ -10679,10 +10679,10 @@ async function getPlazaAccessSnapshotForUser(userId = '', requestUser = {}) {
             : null;
 
     const status = normalizePlazaAccessStatus(
+        application?.status ||
         user.plazaAccessStatus ||
         user.plazaMembershipStatus ||
         user.plazaApplicationStatus ||
-        application?.status ||
         ''
     );
 
@@ -14168,9 +14168,9 @@ const existingSnapshot =
                 : null;
 
         const existingStatus = normalizePlazaAccessStatus(
+            existingApplication?.status ||
             user.plazaApplicationStatus ||
             user.plazaMembershipStatus ||
-            existingApplication?.status ||
             ''
         );
 
@@ -14470,6 +14470,9 @@ await yhuUsersSupabaseRepo
                 'server:plaza-application',
 
             publicMetaPatch: {
+                plazaApplicationStatus: 'Under Review',
+                plazaMembershipStatus: 'under review',
+                plazaAccessStatus: 'under review',
                 hasPlazaAccess:
                     false
             }

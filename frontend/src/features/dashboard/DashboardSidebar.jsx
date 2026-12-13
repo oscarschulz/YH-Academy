@@ -465,6 +465,8 @@ export default function DashboardSidebar({
         workspaceKey,
         state,
       })
+    } catch {
+      onAccessBlocked?.({ division, workspaceKey, state: null })
     } finally {
       setBusyDivision(null)
     }

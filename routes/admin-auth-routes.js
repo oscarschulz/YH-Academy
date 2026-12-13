@@ -1857,6 +1857,62 @@ async function getAdminFederationEditableRecord(
 
 /* END YHF_PHASE1_ADMIN_FEDERATION_RECORD_AUTHORITY_V1 */
 
+function canonicalApplicationRecord(row = {}) {
+  return {
+    ...(row.raw_data && typeof row.raw_data === 'object' ? row.raw_data : {}),
+    ...(row.data && typeof row.data === 'object' ? row.data : {})
+  };
+}
+
+function mergeCanonicalDivisionApplications(users, canonicalUsers) {
+  const userIndex = new Map(users.map(user => [cleanText(user.id), user]));
+
+  for (const { uid: rawUid, row } of canonicalUsers) {
+    const uid = cleanText(rawUid);
+    if (!uid) continue;
+    const record = canonicalApplicationRecord(row);
+    let user = userIndex.get(uid);
+
+    for (const division of ['federation', 'plaza']) {
+      const field = `${division}Application`;
+      const application = record[field];
+      if (!application || typeof application !== 'object' || Array.isArray(application)) continue;
+
+      if (!user) {
+        user = {
+          id: uid,
+          name: cleanText(record.name || record.fullName || record.displayName),
+          fullName: cleanText(record.fullName || record.name || record.displayName),
+          email: cleanText(record.email),
+          username: cleanText(record.username),
+          createdAt: record.createdAt || ''
+        };
+        users.push(user);
+        userIndex.set(uid, user);
+      }
+
+      const capitalized = division[0].toUpperCase() + division.slice(1);
+      const status = cleanText(application.status || record[`${field}Status`]);
+      user[field] = application;
+      user[`${field}Status`] = status;
+      user[`${division}MembershipStatus`] = cleanText(record[`${division}MembershipStatus`] || status);
+      user[`has${capitalized}Access`] = record[`has${capitalized}Access`] === true;
+      user[`canEnter${capitalized}`] = record[`canEnter${capitalized}`] === true;
+      if (division === 'plaza') {
+        user.plazaAccessStatus = cleanText(record.plazaAccessStatus || status);
+      }
+    }
+  }
+}
+
+function canonicalPlazaApplicationMatches(canonicalUsers, applicationId) {
+  return canonicalUsers.filter(({ uid, row }) => {
+    const application = canonicalApplicationRecord(row).plazaApplication;
+    return application && typeof application === 'object' && !Array.isArray(application) &&
+      cleanText(application.id || `PLAZA-APP-${uid}`) === applicationId;
+  });
+}
+
 async function buildAdminBootstrapPayload() {
   const [usersSnap, broadcastsSnap, paymentLedgerResult, payoutLedgerResult] = await Promise.all([
     firestore.collection('users').limit(300).get(),
@@ -1870,58 +1926,8 @@ async function buildAdminBootstrapPayload() {
     ...(doc.data() || {})
   }));
 
-  // Use canonical Federation membership and applications in the admin queue.
-  const canonicalFederationUsers =
-    await yhuUsersSupabaseRepo.listCanonicalUsers({ limit: 5000 });
-
-  const userIndex = new Map(
-    users.map(user => [cleanText(user.id), user])
-  );
-
-  for (const entry of canonicalFederationUsers) {
-    const uid = cleanText(entry?.uid);
-    const row = entry?.row || {};
-    const record = {
-      ...(row.raw_data && typeof row.raw_data === 'object' ? row.raw_data : {}),
-      ...(row.data && typeof row.data === 'object' ? row.data : {})
-    };
-
-    const application = record.federationApplication;
-
-    if (
-      !uid ||
-      !application ||
-      typeof application !== 'object' ||
-      Array.isArray(application)
-    ) continue;
-
-    let user = userIndex.get(uid);
-
-    if (!user) {
-      user = {
-        id: uid,
-        name: cleanText(record.name || record.fullName || record.displayName),
-        fullName: cleanText(record.fullName || record.name || record.displayName),
-        email: cleanText(record.email),
-        username: cleanText(record.username),
-        createdAt: record.createdAt || ''
-      };
-      users.push(user);
-      userIndex.set(uid, user);
-    }
-
-    user.federationApplication = application;
-    user.federationApplicationStatus = cleanText(
-      record.federationApplicationStatus || application.status
-    );
-    user.federationMembershipStatus = cleanText(
-      record.federationMembershipStatus ||
-      record.federationApplicationStatus ||
-      application.status
-    );
-    user.hasFederationAccess = record.hasFederationAccess === true;
-    user.canEnterFederation = record.canEnterFederation === true;
-  }
+  // Overlay canonical applications once for both Supabase-owned divisions.
+  mergeCanonicalDivisionApplications(users, await yhuUsersSupabaseRepo.listCanonicalUsers({ limit: 5000 }));
 
   const broadcasts = Array.isArray(broadcastsSnap.docs)
     ? broadcastsSnap.docs.map((doc) => {
@@ -2313,6 +2319,8 @@ const applications = users.flatMap((user) => {
     console.error('Supabase Patron applications admin queue merge failed:', error);
   }
   /* END PATCH: Merge Supabase Patron applications into admin application queue v1 */
+
+  applications.sort((a, b) => (Date.parse(b.submittedAt) || 0) - (Date.parse(a.submittedAt) || 0));
 
   const academy = [];
   const academyLeadMissions = [];
@@ -5064,9 +5072,115 @@ apiRouter.post('/api/admin/applications/:id/review', requireAdminSession, async 
       });
     }
 
-    // Review Federation against canonical yhu_users, not a Firestore mirror.
+    // Plaza and Federation applications are submitted to canonical yhu_users.
+
     const canonicalApplicants =
       await yhuUsersSupabaseRepo.listCanonicalUsers({ limit: 5000 });
+
+    const plazaMatches = canonicalPlazaApplicationMatches(canonicalApplicants, applicationId);
+
+    if (plazaMatches.length > 1) {
+      return res.status(409).json({ success: false, message: 'Duplicate Plaza application ID.' });
+    }
+
+    if (plazaMatches.length === 1) {
+      const userId = cleanText(plazaMatches[0].uid);
+      const row = await yhuUsersSupabaseRepo.getByUid(userId);
+
+      if (!row) {
+        return res.status(404).json({ success: false, message: 'Canonical Plaza user not found.' });
+      }
+
+      if (!canonicalPlazaApplicationMatches([{ uid: userId, row }], applicationId).length) {
+        return res.status(409).json({ success: false, message: 'Plaza application changed. Reload.' });
+      }
+
+      const user = canonicalApplicationRecord(row);
+      const previousApplication = user.plazaApplication;
+      const status = nextStatus.toLowerCase();
+      const alreadyReviewed = cleanText(
+        previousApplication.status || user.plazaApplicationStatus
+      ).toLowerCase() === status;
+      const approved = status === 'approved';
+      const nowIso = new Date().toISOString();
+      const reviewer = cleanText(req.adminSession?.username || 'admin');
+      const application = alreadyReviewed ? previousApplication : {
+        ...previousApplication,
+        id: applicationId,
+        status: nextStatus,
+        updatedAt: nowIso,
+        reviewedAt: nowIso,
+        reviewedBy: reviewer,
+        notes: [
+          `Plaza access ${status} by admin.`,
+          ...(Array.isArray(previousApplication.notes) ? previousApplication.notes : [])
+        ]
+      };
+      const notifications = alreadyReviewed
+        ? (Array.isArray(user.inProductReviewNotifications) ? user.inProductReviewNotifications : [])
+        : prependUserInProductNotification(user.inProductReviewNotifications, buildApplicationReviewNotification({
+            matchedField: 'plazaApplication',
+            nextStatus,
+            application,
+            nowIso
+          }));
+
+      if (!alreadyReviewed) {
+        await yhuUsersSupabaseRepo.patchByUid(userId, {
+          plazaApplication: application,
+          plazaApplicationStatus: nextStatus,
+          plazaMembershipStatus: status,
+          plazaAccessStatus: status,
+          hasPlazaAccess: approved,
+          canEnterPlaza: approved,
+          plazaApplicationReviewedAt: nowIso,
+          plazaApplicationReviewedBy: reviewer,
+          ...(approved ? { plazaApprovedAt: user.plazaApprovedAt || nowIso, plazaRejectedAt: '' } : {}),
+          ...(status === 'rejected' ? { plazaRejectedAt: nowIso } : {}),
+          inProductReviewNotifications: notifications,
+          updatedAt: nowIso
+        }, {
+          source: 'admin:plaza-application-review',
+          expectedDataHash: row.data_hash,
+          publicMetaPatch: {
+            hasPlazaAccess: approved,
+            canEnterPlaza: approved,
+            plazaApplicationStatus: nextStatus,
+            plazaMembershipStatus: status,
+            plazaAccessStatus: status
+          }
+        });
+      }
+
+      const syncedNotifications = await userNotificationsSupabaseRepo.syncUserNotificationsFromList(
+        userId,
+        notifications,
+        { source: 'admin:plaza-application-review', sourceField: 'inProductReviewNotifications' }
+      );
+
+      let universeReferralReward = null;
+      if (approved && !alreadyReviewed) {
+        universeReferralReward = await qualifyUniverseReferralRewardForUser({
+          referredUid: userId,
+          qualifiedDivision: 'plazaApplication',
+          approvedBy: reviewer,
+          approvalSource: 'admin_application_review:plazaApplication'
+        }).catch(error => {
+          console.error('Plaza referral qualification skipped:', error);
+          return null;
+        });
+      }
+
+      return res.json({
+        success: true,
+        application,
+        alreadyReviewed,
+        approvalEmailSent: false,
+        approvalEmailError: '',
+        inProductNotificationQueued: !alreadyReviewed && syncedNotifications.length > 0,
+        universeReferralReward
+      });
+    }
 
     const federationMatches = canonicalApplicants.filter(({ row }) => {
       const record = {
@@ -8111,14 +8225,35 @@ apiRouter.post('/api/admin/applications/:applicationId/division-override', requi
       });
     }
 
-    const usersSnap = await firestore.collection('users').limit(5000).get();
+    const plazaMatches = canonicalPlazaApplicationMatches(
+      await yhuUsersSupabaseRepo.listCanonicalUsers({ limit: 5000 }),
+      applicationId
+    );
 
+    if (plazaMatches.length > 1) {
+      return res.status(409).json({ success: false, message: 'Duplicate Plaza application ID.' });
+    }
+
+    const canonicalPlazaUid = cleanText(plazaMatches[0]?.uid);
+    let canonicalPlazaHash;
     let matchedUserDoc = null;
     let matchedUser = null;
     let matchedField = '';
     let inferredDivision = '';
 
-    usersSnap.forEach((docSnap) => {
+    if (canonicalPlazaUid) {
+      const row = await yhuUsersSupabaseRepo.getByUid(canonicalPlazaUid);
+      if (!row || !canonicalPlazaApplicationMatches([{ uid: canonicalPlazaUid, row }], applicationId).length) {
+        return res.status(409).json({ success: false, message: 'Plaza application changed. Reload.' });
+      }
+      canonicalPlazaHash = row.data_hash;
+      matchedUser = canonicalApplicationRecord(row);
+      matchedField = 'plazaApplication';
+      inferredDivision = 'plaza';
+    }
+
+    const usersSnap = canonicalPlazaUid ? null : await firestore.collection('users').limit(5000).get();
+    usersSnap?.forEach((docSnap) => {
       if (matchedUserDoc) return;
 
       const user = docSnap.data() || {};
@@ -8148,7 +8283,7 @@ apiRouter.post('/api/admin/applications/:applicationId/division-override', requi
       }
     });
 
-    if (!matchedUserDoc || !matchedUser || !matchedField) {
+    if ((!canonicalPlazaUid && !matchedUserDoc) || !matchedUser || !matchedField) {
       return res.status(404).json({
         success: false,
         message: 'Application owner not found.'
@@ -8234,7 +8369,7 @@ apiRouter.post('/api/admin/applications/:applicationId/division-override', requi
       adminOverrideUpdatedBy: override.updatedBy
     };
 
-    await matchedUserDoc.ref.set({
+    const patch = {
       divisionApplicationOverrides: {
         ...existingOverrides,
         [division]: override
@@ -8243,14 +8378,18 @@ apiRouter.post('/api/admin/applications/:applicationId/division-override', requi
       updatedAt: nowIso,
       adminDivisionOverrideUpdatedAt: nowIso,
       adminDivisionOverrideUpdatedBy: override.updatedBy
-    }, { merge: true });
-    /* PATCH: Admin yhu_users Supabase matched user write sync */
-    await syncAdminYhuUserToSupabase(matchedUserDoc.ref, 'admin:matchedUserDoc-write');
-    /* END PATCH: Admin yhu_users Supabase matched user write sync */
+    };
 
-    /* PATCH: Academy Member Profile Supabase admin application write sync */
-    await syncAdminAcademyMemberProfileFromFirestoreUserRef(matchedUserDoc.id, matchedUserDoc.ref);
-    /* END PATCH: Academy Member Profile Supabase admin application write sync */
+    if (canonicalPlazaUid) {
+      await yhuUsersSupabaseRepo.patchByUid(canonicalPlazaUid, patch, {
+        source: 'admin:plaza-application-override',
+        expectedDataHash: canonicalPlazaHash
+      });
+    } else {
+      await matchedUserDoc.ref.set(patch, { merge: true });
+      await syncAdminYhuUserToSupabase(matchedUserDoc.ref, 'admin:matchedUserDoc-write');
+      await syncAdminAcademyMemberProfileFromFirestoreUserRef(matchedUserDoc.id, matchedUserDoc.ref);
+    }
 
     return res.json({
       success: true,
