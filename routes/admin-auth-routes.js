@@ -3554,6 +3554,17 @@ apiRouter.post('/api/admin/plaza/requests/:requestId/route', requireAdminSession
   }
 });
 
+apiRouter.get('/api/admin/plazas/listings', requireAdminSession, async (_req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  try {
+    const listings = await adminPlazaSupabaseRepo.listAdminPlazaListings(300);
+    return res.json({ success: true, listings });
+  } catch (error) {
+    console.error('Admin Plaza listing queue read failed:', error);
+    return res.status(503).json({ success: false, message: 'Unable to refresh Plaza listings.' });
+  }
+});
+
 apiRouter.post('/api/admin/plazas/:listingId/status', requireAdminSession, async (req, res) => {
   try {
     const listing = await adminPlazaSupabaseWriteRepo.updatePlazaListingStatus(

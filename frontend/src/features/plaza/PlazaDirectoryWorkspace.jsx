@@ -1,4 +1,6 @@
 import MemberProfileLink from '../../app/MemberProfileLink.jsx'
+import { memberProfilePath } from '../../app/memberNavigation.js'
+import { getCurrentUserId } from '../messages/messagesUtils.js'
 import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
@@ -503,78 +505,6 @@ function normalizeDirectoryItem(
   }
 }
 
-function normalizeUniverseProfile(
-  payload = {},
-) {
-  const profile =
-    payload?.profile &&
-    typeof payload.profile ===
-      'object'
-      ? payload.profile
-      : payload
-
-  return {
-    ...profile,
-
-    targetUid:
-      clean(
-        profile.targetUid ||
-          profile.uid ||
-          profile.id,
-      ),
-
-    fullName:
-      clean(
-        profile.fullName ||
-          profile.displayName,
-      ) ||
-      'YH Member',
-
-    username:
-      clean(profile.username),
-
-    avatar:
-      clean(
-        profile.avatar ||
-          profile.profilePhoto ||
-          profile.photoURL,
-      ),
-
-    coverPhoto:
-      clean(
-        profile.coverPhoto,
-      ),
-
-    bio:
-      clean(profile.bio),
-
-    city:
-      clean(profile.city),
-
-    country:
-      clean(profile.country),
-
-    trustTier:
-      clean(
-        profile.trustTier,
-      ),
-
-    divisions:
-      profile.divisions &&
-      typeof profile.divisions ===
-        'object'
-        ? profile.divisions
-        : {},
-
-    signals:
-      profile.signals &&
-      typeof profile.signals ===
-        'object'
-        ? profile.signals
-        : {},
-  }
-}
-
 function directoryActionLabel(
   item = {},
 ) {
@@ -725,21 +655,6 @@ export default function PlazaDirectoryWorkspace({
           .directoryTrust,
       ) || 'all',
   )
-
-  const [
-    profile,
-    setProfile,
-  ] = useState(null)
-
-  const [
-    profileFallback,
-    setProfileFallback,
-  ] = useState(null)
-
-  const [
-    profileLoading,
-    setProfileLoading,
-  ] = useState(false)
 
   const [
     messageBusy,
@@ -1199,70 +1114,6 @@ export default function PlazaDirectoryWorkspace({
       }
     }
 
-  const openProfile =
-    async (item) => {
-      const targetUserId =
-        clean(
-          item.userId ||
-            item.authorId ||
-            item.id,
-        )
-
-      if (!targetUserId) {
-        onToast?.(
-          'This member profile is missing a user id.',
-          'error',
-        )
-        return
-      }
-
-      setProfileFallback(
-        item,
-      )
-
-      setProfileLoading(
-        true,
-      )
-
-      setProfile({
-        fullName:
-          item.name,
-      })
-
-      try {
-        const result =
-          await apiFetch(
-            `/api/universe/profile/${encodeURIComponent(
-              targetUserId,
-            )}`,
-            {
-              method:
-                'GET',
-            },
-          )
-
-        setProfile(
-          normalizeUniverseProfile(
-            result,
-          ),
-        )
-      } catch (
-        profileError
-      ) {
-        onToast?.(
-          profileError?.message ||
-            'Could not load this member profile.',
-          'error',
-        )
-
-        setProfile(null)
-      } finally {
-        setProfileLoading(
-          false,
-        )
-      }
-    }
-
   const messageMember =
     async (item) => {
       const targetUserId =
@@ -1334,11 +1185,6 @@ export default function PlazaDirectoryWorkspace({
             conversationId,
           )
         } catch { /* Optional browser storage unavailable; continue without persistence. */ }
-
-        setProfile(null)
-        setProfileFallback(
-          null,
-        )
 
         onToast?.(
           'Plaza conversation opened.',
@@ -1486,11 +1332,6 @@ export default function PlazaDirectoryWorkspace({
           null,
         )
 
-        setProfile(null)
-        setProfileFallback(
-          null,
-        )
-
         onToast?.(
           'Plaza request submitted.',
           'success',
@@ -1512,12 +1353,7 @@ export default function PlazaDirectoryWorkspace({
       }
     }
 
-  const profileSignals =
-    profile?.signals &&
-    typeof profile.signals ===
-      'object'
-      ? profile.signals
-      : {}
+  const viewerMemberId = getCurrentUserId() || currentUserId()
 
   return (
     <section
@@ -2072,7 +1908,10 @@ export default function PlazaDirectoryWorkspace({
 
           <div className="yh-plaza-directory-grid-react">
             {visibleItems.map(
-              (item) => (
+              (item) => {
+                const memberId = clean(item.profileMemberId)
+                const canVisit = memberId !== viewerMemberId && Boolean(memberProfilePath(memberId))
+                return (
                 <article
                   className="yh-plaza-directory-card-react"
                   key={
@@ -2095,7 +1934,7 @@ export default function PlazaDirectoryWorkspace({
                     </div>
                   </div>
 
-                  <MemberProfileLink memberId={item.userId} name={item.name} fallbackTag="div" className="yh-plaza-directory-member-head">
+                  <MemberProfileLink memberId={canVisit ? memberId : ''} name={item.name} fallbackTag="div" className="yh-plaza-directory-member-head">
                     <div className="yh-plaza-feed-react-avatar">
                       <MemberAvatar src={item.avatar} />
                     </div>
@@ -2222,15 +2061,15 @@ export default function PlazaDirectoryWorkspace({
                   )}
 
                   <div className="yh-plaza-directory-actions">
-                    <button
-                      type="button"
-                      className="yh-plaza-button--secondary"
-                      onClick={() =>
-                        void openProfile(
-                          item,
-                        )
-                      }
-                    ><YHUText value={"View Profile"} /></button>
+                    {canVisit ? (
+                      <MemberProfileLink memberId={memberId} className="yh-plaza-button--secondary">
+                        <YHUText value="View Profile" />
+                      </MemberProfileLink>
+                    ) : (
+                      <button type="button" className="yh-plaza-button--secondary" disabled>
+                        <YHUText value="View Profile" />
+                      </button>
+                    )}
 
                     <button
                       type="button"
@@ -2266,7 +2105,8 @@ export default function PlazaDirectoryWorkspace({
                     </button>
                   </div>
                 </article>
-              ),
+                )
+              },
             )}
           </div>
 
@@ -2297,211 +2137,6 @@ export default function PlazaDirectoryWorkspace({
             )}
         </div>
       </div>
-
-      {(profile ||
-        profileLoading) && (
-        <div
-          className="modal-overlay"
-          role="dialog"
-          aria-modal="true"
-          onMouseDown={(
-            event,
-          ) => {
-            if (
-              event.target ===
-              event.currentTarget &&
-              !profileLoading
-            ) {
-              setProfile(null)
-              setProfileFallback(
-                null,
-              )
-            }
-          }}
-        >
-          <div className="modal-content yh-plaza-directory-profile-modal">
-            {profileLoading ? (
-              <UniverseLoading title="Loading unified YH Universe profile..." inline />
-            ) : (
-              <>
-                <div className="yh-plaza-directory-profile-cover">
-                  {profile?.coverPhoto && (
-                    <img
-                      src={
-                        profile.coverPhoto
-                      }
-                      alt=""
-                    />
-                  )}
-                </div>
-
-                <div className="yh-plaza-directory-profile-head">
-                  <div className="yh-plaza-directory-profile-avatar">
-                    <MemberAvatar src={profile?.avatar} />
-                  </div>
-
-                  <div>
-                    <h2>
-                      {profile?.fullName ||
-                        profileFallback
-                          ?.name ||
-                        'YH Member'}
-                    </h2>
-
-                    <p>
-                      {profile?.username
-                        ? `@${profile.username}`
-                        : profile?.trustTier ||
-                          'YH Universe Member'}
-                    </p>
-                  </div>
-                </div>
-
-                <p>
-                  {profile?.bio ||
-                    profileFallback
-                      ?.focus ||
-                    <YHUText value={"No profile bio added yet."} />}
-                </p>
-
-                <div className="yh-plaza-directory-chips">
-                  {[
-                    profile?.city,
-                    profile?.country,
-                    profile?.trustTier,
-                    profileSignals.availability,
-                    profileSignals.workMode,
-                  ]
-                    .filter(Boolean)
-                    .map(
-                      (entry) => (
-                        <span
-                          key={
-                            entry
-                          }
-                        >
-                          {entry}
-                        </span>
-                      ),
-                    )}
-                </div>
-
-                {safeArray(
-                  profileSignals.lookingFor,
-                ).length >
-                  0 && (
-                  <div className="yh-plaza-directory-signal">
-                    <small><YHUText value={"Looking For"} /></small>
-
-                    <div>
-                      {safeArray(
-                        profileSignals.lookingFor,
-                      ).map(
-                        (
-                          entry,
-                        ) => (
-                          <span
-                            key={
-                              entry
-                            }
-                          >
-                            {
-                              entry
-                            }
-                          </span>
-                        ),
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {safeArray(
-                  profileSignals.canOffer,
-                ).length >
-                  0 && (
-                  <div className="yh-plaza-directory-signal">
-                    <small><YHUText value={"Can Offer"} /></small>
-
-                    <div>
-                      {safeArray(
-                        profileSignals.canOffer,
-                      ).map(
-                        (
-                          entry,
-                        ) => (
-                          <span
-                            key={
-                              entry
-                            }
-                          >
-                            {
-                              entry
-                            }
-                          </span>
-                        ),
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                <div className="roadmap-mission-actions">
-                  {profileFallback && (
-                    <>
-                      <button
-                        type="button"
-                        className="yh-plaza-button--secondary"
-                        disabled={
-                          messageBusy ===
-                          profileFallback.id
-                        }
-                        onClick={() =>
-                          void messageMember(
-                            profileFallback,
-                          )
-                        }
-                      >
-                        {messageBusy ===
-                        profileFallback.id
-                          ? 'Opening...'
-                          : 'Message in Plaza'}
-                      </button>
-
-                      <button
-                        type="button"
-                        className="yh-plaza-button--primary"
-                        onClick={() => {
-                          setProfile(
-                            null,
-                          )
-
-                          openRequest(
-                            profileFallback,
-                          )
-                        }}
-                      >
-                        {directoryActionLabel(
-                          profileFallback,
-                        )}
-                      </button>
-                    </>
-                  )}
-
-                  <button
-                    type="button"
-                    className="yh-plaza-button--secondary"
-                    onClick={() => {
-                      setProfile(null)
-                      setProfileFallback(
-                        null,
-                      )
-                    }}
-                  ><YHUText value={"Close"} /></button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      )}
 
       {requestMember && (
         <div

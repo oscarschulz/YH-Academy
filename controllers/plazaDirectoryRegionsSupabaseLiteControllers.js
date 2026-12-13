@@ -414,11 +414,11 @@ exports.getDirectory = async (req, res) => {
 
         const publicItems =
             page.items.map(
-                (profile) =>
-                    directoryRegionsRepo
-                        .toPublicDirectoryProfile(
-                            profile
-                        )
+                (profile) => ({
+                    ...directoryRegionsRepo.toPublicDirectoryProfile(profile),
+                    // Unlike the legacy public userId field, never alias a directory record ID.
+                    profileMemberId: sanitizeText(profile.userId)
+                })
             );
 
         return res.json({

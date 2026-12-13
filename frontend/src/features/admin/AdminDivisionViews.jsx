@@ -5,6 +5,7 @@ import AdminRowActionMenu from './AdminRowActionMenu'
 import { useEffect, useRef, useState } from 'react'
 import { adminFetchJson, getAdminBootstrap, copyAdminText } from './adminApi'
 import AdminActionModal from './AdminActionModal'
+import { useAdminPlazaListings } from './useAdminPlazaListings'
 
 const list = value => Array.isArray(value) ? value : []
 const str = value => String(value ?? '').trim()
@@ -66,7 +67,7 @@ function Filter({ id, value, change, entries }) {
   )
 }
 
-function Panel({ eyebrow, title, filters, children }) {
+function Panel({ eyebrow, title, filters, controls, children }) {
   return (
     <article className="panel-card" style={{ marginTop: 20 }}>
       <div className="panel-head wrap-head">
@@ -74,9 +75,10 @@ function Panel({ eyebrow, title, filters, children }) {
           <p className="eyebrow">{eyebrow}</p>
           <h3>{title}</h3>
         </div>
-        {filters && (
+        {(filters || controls) && (
           <div className="toolbar">
-            <AdminFilterMenu>{filters}</AdminFilterMenu>
+            {controls}
+            {filters && <AdminFilterMenu>{filters}</AdminFilterMenu>}
           </div>
         )}
       </div>
@@ -2188,18 +2190,20 @@ function Plazas({ state, search, refresh, open, routeAcademy }) {
   const [listingDialog, setListingDialog] = useState(null)
 
   const op = useOperations(refresh)
-  const listings = list(state.plazas)
+  const { listings, refreshing, error: listingReadError, refreshListings } = useAdminPlazaListings(state.plazas, Boolean(op.busy), refresh)
   const routing = state.plazaRoutingDesk || {}
   const requests = list(routing.requests)
   const requestStateRef = useRef(requests)
   useEffect(() => { requestStateRef.current = requests }, [requests])
   const summary = routing.summary || {}
 
+  const needsReview = listing => lower(listing.status) === 'pending review'
+  const pendingCount = listings.filter(needsReview).length
   const visibleListings = listings.filter(x =>
     (type === 'all' || x.type === type) &&
     (status === 'all' || x.status === status) &&
     searchMatches(x, search)
-  )
+  ).sort((a, b) => Number(needsReview(b)) - Number(needsReview(a)))
 
   const visibleRequests = requests.filter(x => {
     const route = x.adminRoutingLane || x.routeKey || 'manual_review'
@@ -2475,6 +2479,14 @@ function Plazas({ state, search, refresh, open, routeAcademy }) {
       {op.message && <p role="status">{op.message}</p>}
 
       <Panel eyebrow="Marketplace Control" title="Plazas Listings & Reports"
+        controls={
+          <>
+            <span className="badge">{pendingCount} Pending Review</span>
+            <button type="button" className="ghost-btn" onClick={refreshListings} disabled={refreshing || Boolean(op.busy)}>
+              {refreshing ? 'Refreshing listings...' : 'Refresh listings'}
+            </button>
+          </>
+        }
         filters={
           <>
             <Filter id="plazas-type-filter" value={type} change={setType}
@@ -2495,6 +2507,7 @@ function Plazas({ state, search, refresh, open, routeAcademy }) {
           </>
         }
       >
+        {listingReadError && <p role="status">{listingReadError}</p>}
         <Table id="plazas-table" rows={visibleListings}
           empty="No Plazas listings match the current filters."
           onOpen={open}
