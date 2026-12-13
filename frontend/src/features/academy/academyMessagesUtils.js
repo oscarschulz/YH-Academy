@@ -1,4 +1,5 @@
 import { academyInboxAvatarSources } from './academyInboxAvatar.js'
+import { resolveAcademyDmPeer } from './academyDmPeer.js'
 
 export const MAX_ATTACHMENT_BYTES =
   50 * 1024 * 1024
@@ -90,17 +91,7 @@ export function normalizeRoom(room = {}) {
       .map(clean)
       .filter(Boolean)
 
-  const me =
-    viewerId()
-
-  const recipientId =
-    type === 'dm'
-      ? memberIds.find(
-          (idValue) =>
-            idValue &&
-            idValue !== me,
-        ) || ''
-      : ''
+  const recipientId = type === 'dm' ? resolveAcademyDmPeer(room, memberIds, viewerId()) : ''
 
   return {
     ...room,
@@ -230,6 +221,8 @@ export function getMessageAuthorId(
   return clean(
     message.authorId ||
       message.author_id ||
+      message.senderId ||
+      message.sender_id ||
       message.userId ||
       message.user_id ||
       message.createdByUserId ||
@@ -237,16 +230,15 @@ export function getMessageAuthorId(
   )
 }
 
-export function isOwnMessage(
-  message = {},
-) {
-  const me =
-    viewerId()
+export function isOwnMessage(message = {}, room = {}) {
+  if (typeof message.isOwnMessage === 'boolean') return message.isOwnMessage
+  const me = viewerId()
+  const author = getMessageAuthorId(message)
 
-  const author =
-    getMessageAuthorId(
-      message,
-    )
+  if (room.type === 'dm' && room.recipientId && room.memberIds?.length === 2 &&
+    room.memberIds.includes(author)) {
+    return author !== room.recipientId
+  }
 
   if (me && author) {
     return me === author
@@ -256,6 +248,14 @@ export function isOwnMessage(
     getMessageAuthor(message) ===
     viewerName()
   )
+}
+
+export function getMessageProfileId(message = {}, room = {}) {
+  const author = getMessageAuthorId(message)
+  if (!author || isOwnMessage(message, room)) return ''
+  if (room.type === 'dm') return author === room.recipientId ? author : ''
+  const me = viewerId()
+  return message.isOwnMessage === false || (me && author !== me) ? author : ''
 }
 
 export function getMessageDate(

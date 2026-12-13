@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import { readMessagesTab, writeMessagesTab } from './academyMessagesTab.js'
-import { MAX_ATTACHMENT_BYTES, clean, safeArray, authToken, viewerId, viewerName, viewerAvatar, getRoomId, normalizeRoom, getMessageId, getMessageRoomId, getMessageText, getMessageAuthor, isOwnMessage, getMessageDate, getAttachment, mergeMessage, roomTime, createClientMessageId } from './academyMessagesUtils.js'
+import { MAX_ATTACHMENT_BYTES, clean, safeArray, authToken, viewerId, viewerName, viewerAvatar, getRoomId, normalizeRoom, getMessageId, getMessageRoomId, getMessageText, getMessageAuthor, getMessageProfileId, isOwnMessage, getMessageDate, getAttachment, mergeMessage, roomTime, createClientMessageId } from './academyMessagesUtils.js'
 import {
   useCallback,
   useEffect,
@@ -679,6 +679,7 @@ export default function AcademyMessagesWorkspace({
                       ? {
                           ...room,
                           ...updated,
+                          recipientId: updated.recipientId || (updated.type === 'dm' ? room.recipientId : ''),
                           avatarSources: academyInboxAvatarPatchSources(payload.room, room.avatarSources),
                         }
                       : room,
@@ -2355,9 +2356,7 @@ export default function AcademyMessagesWorkspace({
                     index,
                   ) => {
                     const own =
-                      isOwnMessage(
-                        message,
-                      )
+                      isOwnMessage(message, activeRoom)
 
                     const messageAttachment =
                       getAttachment(
@@ -2382,7 +2381,7 @@ export default function AcademyMessagesWorkspace({
                       >
                         {!own && (
                           <strong>
-                            <MemberProfileLink memberId={message.authorId || message.author_id || message.senderId || message.sender_id}
+                            <MemberProfileLink memberId={getMessageProfileId(message, activeRoom)}
                               name={getMessageAuthor(message)} returnTo={'/academy/messages?messagesRoomId=' + encodeURIComponent(activeRoom.roomId)}>
                               {getMessageAuthor(message)}
                             </MemberProfileLink>
