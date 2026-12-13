@@ -255,7 +255,9 @@ export default function DashboardPage() {
     const key = params.get('workspace') || ''
 
     if (key === 'settings') {
-      navigate('/settings', { replace: true })
+      params.delete('workspace')
+      const search = params.toString()
+      navigate({ pathname: '/settings', search: search ? '?' + search : '' }, { replace: true })
       return undefined
     }
 

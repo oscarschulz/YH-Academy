@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import { createPortal } from 'react-dom'
-import StripeBadgeReturnStatus from './StripeBadgeReturnStatus.jsx'
+import StripeBadgeReturnStatus, { readBadgeCheckoutReturn, showConfirmedBadgeReturn } from './StripeBadgeReturnStatus.jsx'
 import BadgeUnsubscribeDialog from './BadgeUnsubscribeDialog.jsx'
 import './BadgeCheckoutSelection.css'
 
@@ -276,6 +276,8 @@ export default function SettingsWorkspace({
 
   const [error, setError] =
     useState('')
+
+  const [confirmedBadgeReturn, setConfirmedBadgeReturn] = useState(null)
 
   const [busyKey, setBusyKey] =
     useState('')
@@ -839,12 +841,10 @@ export default function SettingsWorkspace({
           ? snapshot.paymentPlans
           : []
 
-      return raw.filter(
-        (item) =>
-          planKey(item) !==
-          'academy_learn_from_access',
-      )
-    }, [snapshot])
+      const checkout = readBadgeCheckoutReturn(window.location.search)
+      return raw.filter(item => planKey(item) !== 'academy_learn_from_access')
+        .map(item => showConfirmedBadgeReturn(item, confirmedBadgeReturn, checkout))
+    }, [snapshot, confirmedBadgeReturn])
 
   const subscribe =
     async (item) => {
@@ -1334,7 +1334,7 @@ export default function SettingsWorkspace({
 returnTo:
                     division === 'academy' && checkoutOnly
                       ? '/academy?section=community'
-                      : `${window.location.pathname}${window.location.search}`,
+                      : '/settings',
                 }),
             },
           )
@@ -1594,7 +1594,7 @@ returnTo:
           aria-labelledby="yh-dashboard-settings-title"
         >
           <div className="yh-dashboard-profile-modal-card yh-dashboard-settings-card">
-            {!checkoutOnly && <StripeBadgeReturnStatus onSynced={loadSettings} />}
+            {!checkoutOnly && <StripeBadgeReturnStatus onSynced={loadSettings} onConfirmed={setConfirmedBadgeReturn} />}
             <div className="yh-dashboard-profile-modal-head">
               <div>
                 <div className="yh-dashboard-profile-modal-kicker">
