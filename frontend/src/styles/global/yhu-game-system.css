@@ -1245,6 +1245,11 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
     -webkit-backdrop-filter: blur(14px);
 }
 
+/* Keep the dashboard visible through the existing blur in the entry dialogs. */
+.yh-game-squad-modal:is([data-squad-dialog="create"], [data-squad-dialog="search"]) {
+    background: transparent;
+}
+
 .yh-game-squad-modal.hidden-step {
     display: none;
 }

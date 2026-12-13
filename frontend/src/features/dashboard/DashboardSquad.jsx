@@ -565,6 +565,7 @@ export default function DashboardSquad({
         <div
           id="yh-game-squad-modal"
           className="yh-game-squad-modal"
+          data-squad-dialog={view}
           role="dialog"
           aria-modal="true"
           aria-label={memberUiCopy("Squad System")}
