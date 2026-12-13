@@ -131,7 +131,7 @@
             ]
         },
         wallet: {
-            version: 1,
+            version: 2,
             label: 'Universal Wallet',
             shortLabel: 'Wallet',
             defaultWorkspace: 'wallet',
@@ -150,10 +150,10 @@
                 {
                     eyebrow: 'Wallet Flow 02',
                     title: 'Earnings become approved',
-                    copy: 'Approved commissions, mission payouts, and deal earnings appear in your Wallet balance.',
+                    copy: 'Approved wallet earnings, including mission payouts and deal earnings, appear in your regular Wallet balance.',
                     image: '/assets/dashboard/wallet.png',
                     features: [
-                        'Commissions',
+                        'Regular wallet balance',
                         'Mission payouts',
                         'Deal earnings'
                     ]
@@ -167,6 +167,18 @@
                         'Payout details',
                         'Admin review',
                         'Status tracking'
+                    ]
+                },
+                {
+                    eyebrow: 'Wallet Flow 04',
+                    title: 'Track your Referral Money',
+                    copy: 'Earn 28.12% on eligible referral purchases. Referral earnings are separate from your regular Wallet balance.',
+                    image: '/assets/dashboard/wallet.png',
+                    features: ['Paying Referrals', 'Total Earned', 'Available to Withdraw'],
+                    steps: [
+                        'Open the Referral Money tab in Universal Wallet.',
+                        'Check paying referrals, total earnings, and the amount available to withdraw.',
+                        'Request a referral withdrawal from this tab and check its history. Requests are reviewed before funds are sent.'
                     ]
                 }
             ]

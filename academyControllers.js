@@ -8227,7 +8227,7 @@ const YH_DIVISION_TUTORIAL_VERSIONS = Object.freeze({
     academy: 1,
     plazas: 1,
     federation: 1,
-    wallet: 1
+    wallet: 2
 });
 
 function normalizeYHDivisionTutorialKey(value = '') {
