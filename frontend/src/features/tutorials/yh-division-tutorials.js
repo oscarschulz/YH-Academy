@@ -1567,6 +1567,14 @@ function currentWorkspaceBelongsToDivision(
 
 /* YHU_ACADEMY_CONTEXT_FIX_20261029: first-time contextual guides; no API or mission changes. */
 const ACADEMY_GUIDES = Object.freeze({
+  roadmap: {
+    title: 'How to Use Roadmap',
+    steps: [
+      ['Choose your goal', 'If you do not have a Roadmap yet, open the Roadmap builder and choose the goal you want to work on.', 'Example: Choose a skill-building roadmap if you want to get better at a specific skill.'],
+      ['Review the next milestone', 'Open your current Roadmap phase and read what it asks you to do before moving ahead.', 'Example: Write down the first action you can finish today.'],
+      ['Keep track of your work', 'Open available missions and check their instructions. Record progress using the mission controls as you go.', 'Example: Save a short journal entry before submitting a mission for review.']
+    ]
+  },
   community: {
     title: 'How to Use Community Feed',
     steps: [
@@ -1621,11 +1629,12 @@ function academyOverviewCompleted() {
 function currentAcademyGuide() {
   if (getCurrentDivision() !== 'academy') return '';
   const workspace = getCurrentWorkspace();
+  if (workspace === 'academy-roadmap') return 'roadmap';
   if (workspace === 'academy-community') return 'community';
   if (workspace === 'academy-messages') return 'messages';
   if (workspace === 'academy-voice') return 'voice';
   if (workspace === 'academy-video') return 'video';
-  const match = location.pathname.match(/^\/academy\/(community|messages|voice|video)\/?$/);
+  const match = location.pathname.match(/^\/academy\/(roadmap|community|messages|voice|video)\/?$/);
   return match ? match[1] : '';
 }
 
@@ -1636,26 +1645,57 @@ function academyGuideStorageKey(name) {
     : '';
 }
 
+const ACADEMY_GUIDE_API = API_URL + '/academy-guides';
+let academyGuideSaving = null;
+
 function academyGuideDone(name) {
   const key = academyGuideStorageKey(name);
-  if (academyGuidesDoneThisSession.has(key)) return true;
-  if (!key) return true;
+  return !key || academyGuidesDoneThisSession.has(key);
+}
+
+function academyGuideCompletedLocally(key) {
   try { return localStorage.getItem(key) === 'completed'; }
   catch { return false; }
 }
 
-function closeAcademyGuide(completed) {
-  if (completed && academyGuideName) {
-    const key = academyGuideStorageKey(academyGuideName);
-    if (key) {
-      academyGuidesDoneThisSession.add(key);
-      try { localStorage.setItem(key, 'completed'); }
-      catch { /* Optional browser storage unavailable; continue without persistence. */ }
-    }
+async function saveAcademyGuideCompletion(name, method, key) {
+  const result = await tutorialFetch(ACADEMY_GUIDE_API + '/' + encodeURIComponent(name), {
+    method: 'PATCH',
+    body: JSON.stringify({ completionMethod: method })
+  });
+  if (result?.success !== true || result.guide !== name || !result.entry?.completedAt) {
+    throw new Error('Tutorial completion was not saved.');
   }
+  if (key !== academyGuideStorageKey(name)) return false;
+  academyGuidesDoneThisSession.add(key);
+  return true;
+}
+
+function closeAcademyGuide() {
   if (academyGuideDialog?.open) academyGuideDialog.close();
   academyGuideName = '';
   academyGuideStep = 0;
+}
+
+async function completeAcademyGuide(method) {
+  const name = academyGuideName;
+  const key = academyGuideStorageKey(name);
+  const d = academyGuideDialog;
+  if (!name || !key || academyGuideSaving || !d?.open) return;
+  const save = { name, key };
+  academyGuideSaving = save;
+  const status = d.querySelector('[data-guide-save-status]');
+  status.textContent = 'Saving tutorial progress…';
+  d.querySelectorAll('[data-guide-action]').forEach(button => { button.disabled = true; });
+  try {
+    if (await saveAcademyGuideCompletion(name, method, key) && academyGuideName === name) closeAcademyGuide();
+  } catch {
+    if (academyGuideName === name) status.textContent = 'Could not save your progress. Try again.';
+  } finally {
+    if (academyGuideSaving === save) academyGuideSaving = null;
+    d.querySelectorAll('[data-guide-action]').forEach(button => { button.disabled = false; });
+    if (d.open && academyGuideName) drawAcademyGuide();
+  }
 }
 
 function drawAcademyGuide() {
@@ -1685,17 +1725,18 @@ function academyGuideElement() {
     '<div class="yh-academy-guide-inner"><div class="yh-academy-guide-kicker">THE ACADEMY · HOW IT WORKS</div>' +
     '<p data-guide-count aria-live="polite"></p><h2 id="yh-academy-context-title" data-guide-title></h2>' +
     '<h3 data-guide-heading></h3><p data-guide-body></p><p class="yh-academy-guide-example" data-guide-example></p>' +
+    '<p class="yh-academy-guide-save-status" data-guide-save-status role="status"></p>' +
     '<div class="yh-academy-guide-buttons"><button type="button" data-guide-action="skip">Skip tutorial</button>' +
     '<button type="button" data-guide-action="back">Back</button><button type="button" data-guide-action="next">Next</button></div></div>';
 
   d.addEventListener('click', e => {
     const act = e.target.closest('[data-guide-action]')?.getAttribute('data-guide-action');
-    if (!act || !academyGuideName) return;
+    if (!act || !academyGuideName || academyGuideSaving) return;
 
-    if (act === 'skip') return closeAcademyGuide(true);
+    if (act === 'skip') return void completeAcademyGuide('skip');
     if (act === 'back') academyGuideStep = Math.max(0,academyGuideStep - 1);
     else if (academyGuideStep === ACADEMY_GUIDES[academyGuideName].steps.length - 1)
-      return closeAcademyGuide(true);
+      return void completeAcademyGuide('finish');
     else academyGuideStep += 1;
 
     drawAcademyGuide();
@@ -1703,7 +1744,7 @@ function academyGuideElement() {
 
   d.addEventListener('cancel', e => {
     e.preventDefault();
-    closeAcademyGuide(true);
+    void completeAcademyGuide('skip');
   });
 
   document.body.appendChild(d);
@@ -1715,6 +1756,7 @@ function showAcademyGuide(name) {
   if (!ACADEMY_GUIDES[name] || currentAcademyGuide() !== name || activeDivision || academyGuideDialog?.open) return false;
   const d = academyGuideElement();
   d.dataset.academyGuide = name;
+  d.querySelector('[data-guide-save-status]').textContent = '';
   academyGuideName = name;
   academyGuideStep = 0;
   drawAcademyGuide();
@@ -1726,15 +1768,30 @@ function showAcademyGuide(name) {
 async function openAcademyGuide(name) {
   // The Video Lounge guide is available to all approved members on their
   // first visit, including members who completed onboarding before it existed.
-  const legacyGuideEligible = name === 'video' || (isAcademyMissionGuideEligible() && academyOverviewCompleted());
+  const legacyGuideEligible = name === 'roadmap' || name === 'video' || (isAcademyMissionGuideEligible() && academyOverviewCompleted());
   if (!ACADEMY_GUIDES[name] || !legacyGuideEligible ||
       academyGuideDone(name) || academyGuideDialog?.open || academyGuideLoading ||
       activeDivision || currentAcademyGuide() !== name) return false;
 
   academyGuideLoading = true;
   try {
+    const key = academyGuideStorageKey(name);
     if (!(await verifyDivisionAccessApproved('academy')) || academyGuideDone(name)) return false;
+    const result = await tutorialFetch(ACADEMY_GUIDE_API, { method: 'GET', cache: 'no-store' });
+    if (result?.success !== true || !result.guides || key !== academyGuideStorageKey(name)) return false;
+    if (result.guides[name]?.completedAt) {
+      academyGuidesDoneThisSession.add(key);
+      return false;
+    }
+    // Import prior browser-only completion when that same account revisits this tab.
+    if (academyGuideCompletedLocally(key)) {
+      await saveAcademyGuideCompletion(name, 'legacy', key);
+      return false;
+    }
     return showAcademyGuide(name);
+  } catch (error) {
+    console.warn('Academy tutorial account state unavailable:', error?.message);
+    return false;
   } finally {
     academyGuideLoading = false;
   }
@@ -1813,7 +1870,7 @@ function scheduleCurrentEntry(
                 standaloneRetryCount = 0;
 
                 if (academyGuideDialog?.open && (division !== 'academy' || currentAcademyGuide() !== academyGuideName))
-                    closeAcademyGuide(false);
+                    closeAcademyGuide();
 
                 const overviewOpened = await openTutorial(division);
                 if (division === 'academy' && !overviewOpened) {

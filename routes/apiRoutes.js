@@ -70,6 +70,9 @@ router.get(
     academyControllers.getDivisionTutorials
 );
 
+router.get('/universe/tutorials/academy-guides', auth, academyControllers.getAcademyGuideTutorials);
+router.patch('/universe/tutorials/academy-guides/:guide', auth, academyControllers.completeAcademyGuideTutorial);
+
 router.patch(
     '/universe/tutorials/:division/claim',
     auth,

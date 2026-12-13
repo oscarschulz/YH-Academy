@@ -8630,6 +8630,102 @@ async function claimLifetimeDivisionTutorial(uid, division, completionMethod) {
     return { status: 409, message: 'Tutorial state changed. Please try again.' };
 }
 
+const ACADEMY_ACCOUNT_GUIDES = new Set(['roadmap', 'community', 'messages', 'voice', 'video']);
+const ACADEMY_GUIDE_COMPLETION_METHODS = new Set(['finish', 'skip', 'legacy']);
+
+function readAcademyGuideEntries(userData) {
+    const source = userData?.academyGuideTutorials || {};
+    return Object.fromEntries([...ACADEMY_ACCOUNT_GUIDES].flatMap(guide => {
+        const entry = source[guide];
+        return entry && ACADEMY_GUIDE_COMPLETION_METHODS.has(entry.completionMethod) && Number.isFinite(Date.parse(entry.completedAt))
+            ? [[guide, { completedAt: entry.completedAt, completionMethod: entry.completionMethod }]] : [];
+    }));
+}
+
+async function loadAcademyGuideAccount(uid) {
+    const [canonical, legacy] = await Promise.allSettled([
+        yhuUsersSupabaseRepo.getByUid(uid), getYHDivisionTutorialUserSnapshot(uid)
+    ]);
+    // Do not fall back to a second store if canonical storage is unavailable.
+    if (canonical.status === 'rejected') throw canonical.reason;
+    const row = canonical.value;
+    const snapshot = legacy.value?.userSnapshot;
+    if (!row && !snapshot?.exists) {
+        if (legacy.status === 'rejected') throw legacy.reason;
+        return { status: 404 };
+    }
+    const canonicalUser = canonicalTutorialUser(row);
+    const legacyUser = snapshot?.exists ? snapshot.data() || {} : null;
+    if (!getYHDivisionTutorialApprovalSnapshot(legacyUser || canonicalUser, 'academy', uid).approved) {
+        return { status: 403 };
+    }
+    return { row, ref: legacy.value?.userRef, entries: { ...readAcademyGuideEntries(legacyUser), ...readAcademyGuideEntries(canonicalUser) } };
+}
+
+function academyGuideAccountError(res, status) {
+    return res.status(status).json({ success: false, message: status === 403 ? 'Academy approval is required.' : 'User account not found.' });
+}
+
+exports.getAcademyGuideTutorials = async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    const uid = getAcademyAuthUid(req);
+    if (!uid) return res.status(401).json({ success: false, message: 'Unauthorized.' });
+    try {
+        const account = await loadAcademyGuideAccount(uid);
+        if (account.status) return academyGuideAccountError(res, account.status);
+        return res.json({ success: true, guides: account.entries });
+    } catch (error) {
+        console.error('getAcademyGuideTutorials error:', error);
+        return res.status(503).json({ success: false, message: 'Unable to load Academy tutorials. Please try again.' });
+    }
+};
+
+exports.completeAcademyGuideTutorial = async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    const uid = getAcademyAuthUid(req);
+    if (!uid) return res.status(401).json({ success: false, message: 'Unauthorized.' });
+    const guide = req.params?.guide;
+    const completionMethod = req.body?.completionMethod;
+    if (!ACADEMY_ACCOUNT_GUIDES.has(guide) || !ACADEMY_GUIDE_COMPLETION_METHODS.has(completionMethod)) {
+        return res.status(400).json({ success: false, message: 'Invalid Academy tutorial completion.' });
+    }
+    const entry = { completedAt: new Date().toISOString(), completionMethod };
+    try {
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+            const account = await loadAcademyGuideAccount(uid);
+            if (account.status) return academyGuideAccountError(res, account.status);
+            if (account.entries[guide]) return res.json({ success: true, guide, entry: account.entries[guide], alreadyCompleted: true });
+            if (!account.row) {
+                // Older accounts without a canonical mirror keep the same per-user guarantee.
+                const result = await firestore.runTransaction(async tx => {
+                    const snapshot = await tx.get(account.ref);
+                    if (!snapshot.exists) return { status: 404 };
+                    const user = snapshot.data() || {};
+                    if (!getYHDivisionTutorialApprovalSnapshot(user, 'academy', uid).approved) return { status: 403 };
+                    const entries = readAcademyGuideEntries(user);
+                    if (entries[guide]) return { entry: entries[guide], alreadyCompleted: true };
+                    tx.set(account.ref, { academyGuideTutorials: { ...entries, [guide]: entry } }, { merge: true });
+                    return { entry, alreadyCompleted: false };
+                });
+                if (result.status) return academyGuideAccountError(res, result.status);
+                return res.json({ success: true, guide, ...result });
+            }
+            try {
+                await yhuUsersSupabaseRepo.patchByUid(uid, { academyGuideTutorials: { ...account.entries, [guide]: entry } }, {
+                    source: 'server:academy-guide-tutorial', expectedDataHash: account.row.data_hash
+                });
+                return res.json({ success: true, guide, entry, alreadyCompleted: false });
+            } catch (error) {
+                if (error.statusCode !== 409) throw error;
+            }
+        }
+        return res.status(409).json({ success: false, message: 'Tutorial state changed. Please try again.' });
+    } catch (error) {
+        console.error('completeAcademyGuideTutorial error:', error);
+        return res.status(503).json({ success: false, message: 'Unable to save tutorial completion. Please try again.' });
+    }
+};
+
 function buildYHDivisionTutorialState(
     userData = {},
     uid = ''

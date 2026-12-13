@@ -865,6 +865,9 @@ function preserveCanonicalDivisionApplications(payload, existing) {
         if (Number(entry?.completedVersion) > 0) tutorials[division] = entry;
     }
     if (Object.keys(tutorials).length) payload.raw_data.divisionTutorials = tutorials;
+    // A legacy profile sync must not reset completed Academy guides.
+    const academyGuides = { ...payload.raw_data.academyGuideTutorials, ...canonical.academyGuideTutorials };
+    if (Object.keys(academyGuides).length) payload.raw_data.academyGuideTutorials = academyGuides;
     payload.data = payload.raw_data;
     payload.data_hash = hashJson(payload.raw_data);
 }
