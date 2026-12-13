@@ -4,6 +4,7 @@ import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
 import '../../app/MemberWorkspaces.css'
 import UniverseLoading from '../../app/UniverseLoading'
+import ContactDeleteDialog from './ContactDeleteDialog.jsx'
 import { CONTACTS_ENDPOINT, EMPTY_EXTERNAL, LEAD_SELECT_FIELDS, LEAD_FIELDS, normalizeContact, matchesSearch } from './contactsUtils.js'
 import { startTransition,
   useCallback,
@@ -25,6 +26,7 @@ function ContactCard({
   /* YHU_ORIGINAL_CONTACT_ACTION_MENU_PARITY */
   const [actionsOpen, setActionsOpen] = useState(false)
   const actionsRef = useRef(null)
+  const actionsTriggerRef = useRef(null)
 
   useEffect(() => {
     if (!actionsOpen) return undefined
@@ -112,6 +114,7 @@ function ContactCard({
             <button
               type="button"
               className="yh-row-actions-trigger"
+              ref={actionsTriggerRef}
               data-dashboard-contact-menu-toggle={contact.id}
               aria-label={yhuReviewedCopy("Open contact actions")}
               aria-haspopup="menu"
@@ -144,7 +147,7 @@ function ContactCard({
                 className="is-danger"
                 onClick={() => {
                   setActionsOpen(false)
-                  onDelete(contact)
+                  onDelete(contact, actionsTriggerRef.current)
                 }}
               >
                 {external ? <YHUStaticCopy value={"Delete Contact"} /> : <YHUStaticCopy value={"Delete Lead"} />}
@@ -201,6 +204,8 @@ export default function MyContactsWorkspace({
 
   const [activeTab, setActiveTab] =
     useState('internal')
+  const contactTabsRef = useRef(null)
+  const [deletion, setDeletion] = useState(null)
 
   const [search, setSearch] =
     useState('')
@@ -570,59 +575,6 @@ export default function MyContactsWorkspace({
       }
     }
 
-  const deleteExternal =
-    async (contact) => {
-      if (!contact?.id) return
-
-      const label =
-        contact.fullName ||
-        contact.companyName ||
-        contact.email ||
-        contact.phone ||
-        'this contact'
-
-      if (
-        !window.confirm(
-          `Delete ${label} from My Contacts? This cannot be undone.`,
-        )
-      ) {
-        return
-      }
-
-      try {
-        const result =
-          await apiFetch(
-            `${CONTACTS_ENDPOINT}/${encodeURIComponent(
-              contact.id,
-            )}`,
-            {
-              method: 'DELETE',
-            },
-          )
-
-        setExternalContacts(
-          (current) =>
-            current.filter(
-              (item) =>
-                item.id !==
-                contact.id,
-            ),
-        )
-
-        onToast?.(
-          result?.message ||
-            'Contact deleted.',
-          'success',
-        )
-      } catch (error) {
-        onToast?.(
-          error?.message ||
-            'Failed to delete contact.',
-          'error',
-        )
-      }
-    }
-
   const openInternalLead =
     async (contact) => {
       if (!contact?.id || leadLoading || leadSaving) return
@@ -828,57 +780,6 @@ export default function MyContactsWorkspace({
       }
     }
 
-  const deleteInternal =
-    async (contact) => {
-      if (!contact?.id) return
-
-      const label =
-        contact.fullName ||
-        contact.companyName ||
-        'this lead'
-
-      if (
-        !window.confirm(
-          `Delete ${label}? This removes it from Academy Missions and My Contacts.`,
-        )
-      ) {
-        return
-      }
-
-      try {
-        const result =
-          await apiFetch(
-            `/api/academy/lead-missions/leads/${encodeURIComponent(
-              contact.id,
-            )}`,
-            {
-              method: 'DELETE',
-            },
-          )
-
-        setInternalContacts(
-          (current) =>
-            current.filter(
-              (item) =>
-                item.id !==
-                contact.id,
-            ),
-        )
-
-        onToast?.(
-          result?.message ||
-            'Lead deleted.',
-          'success',
-        )
-      } catch (error) {
-        onToast?.(
-          error?.message ||
-            'Failed to delete lead.',
-          'error',
-        )
-      }
-    }
-
   const editContact = (
     contact,
   ) => {
@@ -897,22 +798,17 @@ export default function MyContactsWorkspace({
     )
   }
 
-  const deleteContact = (
-    contact,
-  ) => {
-    if (
-      contact.contactType ===
-      'external'
-    ) {
-      void deleteExternal(
-        contact,
-      )
-      return
-    }
+  function deleteContact(contact, trigger) {
+    if (contact?.id) setDeletion({ contact, trigger })
+  }
 
-    void deleteInternal(
-      contact,
-    )
+  async function confirmDelete(contact) {
+    const external = contact.contactType === 'external'
+    const endpoint = external ? CONTACTS_ENDPOINT : '/api/academy/lead-missions/leads'
+    const result = await apiFetch(`${endpoint}/${encodeURIComponent(contact.id)}`, { method: 'DELETE' })
+    const setContacts = external ? setExternalContacts : setInternalContacts
+    setContacts(current => current.filter(item => item.id !== contact.id))
+    onToast?.(result?.message || yhuReviewedCopy(external ? 'Contact deleted.' : 'Lead deleted.'), 'success')
   }
 
   return (
@@ -943,6 +839,7 @@ export default function MyContactsWorkspace({
 
             <div className="yh-dashboard-profile-modal-body yh-dashboard-my-contacts-body hide-scrollbar">
               <div
+                ref={contactTabsRef}
                 className="yh-dashboard-my-contacts-tabs"
                 role="tablist"
                 aria-label={yhuReviewedCopy("Contact type")}
@@ -1447,6 +1344,15 @@ export default function MyContactsWorkspace({
         document.body
       )}
       </div>
+      {deletion && (
+        <ContactDeleteDialog
+          contact={deletion.contact}
+          trigger={deletion.trigger}
+          fallbackFocus={contactTabsRef}
+          onDismiss={() => setDeletion(null)}
+          onConfirm={confirmDelete}
+        />
+      )}
     </section>
   )
 }

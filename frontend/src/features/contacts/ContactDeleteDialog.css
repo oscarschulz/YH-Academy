@@ -1,0 +1,98 @@
+.yhu-contact-delete-dialog {
+  --yhu-contact-delete-fill: #a72828;
+  width: min(29rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 1.25rem;
+  background:
+    linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box,
+    var(--yhu-web-gold-edge) border-box;
+  color: var(--yhu-web-text);
+  box-shadow: var(--yhu-web-shadow);
+  font-family: var(--yhu-web-body-font);
+  overflow: auto;
+}
+
+.yhu-contact-delete-dialog::backdrop {
+  background: var(--yhu-web-overlay);
+  backdrop-filter: blur(4px);
+}
+
+.yhu-contact-delete-copy { padding: 1.375rem 1.5rem 1rem; }
+
+.yhu-contact-delete-kicker {
+  color: var(--yhu-web-muted);
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.yhu-contact-delete-copy h2 {
+  margin: .4rem 0 .75rem;
+  color: inherit;
+  font: 700 1.5rem / 1.2 var(--yhu-web-title-font);
+}
+
+.yhu-contact-delete-copy p {
+  margin: 0;
+  color: var(--yhu-web-muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.yhu-contact-delete-copy .yhu-contact-delete-name {
+  margin-block-end: .4rem;
+  color: var(--yhu-web-text);
+  font-weight: 700;
+}
+
+.yhu-contact-delete-copy .yhu-contact-delete-error {
+  margin-block-start: 1rem;
+  padding-inline-start: .65rem;
+  border-inline-start: 2px solid currentColor;
+  color: var(--yhu-web-danger);
+}
+
+.yhu-contact-delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .65rem;
+  padding: 1rem 1.5rem;
+  border-block-start: 1px solid var(--yhu-web-edge);
+}
+
+.yhu-contact-delete-actions button {
+  min-height: 44px;
+  padding: .5rem .9rem;
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: .65rem;
+  background: var(--yhu-web-hover);
+  color: var(--yhu-web-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.yhu-contact-delete-actions .yhu-contact-delete-confirm {
+  border-color: var(--yhu-contact-delete-fill);
+  background: var(--yhu-contact-delete-fill);
+  color: #fff;
+}
+
+.yhu-contact-delete-actions button:focus-visible {
+  outline: 2px solid var(--yhu-web-text);
+  outline-offset: 2px;
+}
+
+.yhu-contact-delete-actions button[aria-disabled="true"] {
+  cursor: wait;
+  opacity: .75;
+}
+
+@media (max-width: 420px) {
+  .yhu-contact-delete-actions button { flex: 1 1 auto; }
+}
