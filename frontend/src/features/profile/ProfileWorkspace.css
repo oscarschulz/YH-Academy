@@ -690,3 +690,32 @@ button[data-yhu-profile-close-compact="true"] {
   color:var(--yhu-web-text); background:var(--yhu-web-canvas); border:1px solid var(--yhu-web-edge);
 }
 .yhu-profile-post-dialog-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+
+/* A loaded cover supplies its own height, with the existing banner cap.
+   Keep the placeholder height for absent, failed, or unsupported images. */
+.yhu-profile-resume-banner {
+  --yhu-profile-cover-max-height: 158px;
+}
+
+.yhu-profile-resume-banner:has(> .yhu-profile-cover-image.is-cover-ready) {
+  height: auto;
+}
+
+.yhu-profile-resume-banner > .yhu-profile-cover-image.is-cover-ready {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: var(--yhu-profile-cover-max-height);
+  object-fit: cover;
+}
+
+.yhu-profile-resume-banner:has(> .yhu-profile-cover-image.is-cover-ready) + .yhu-profile-resume-identity {
+  border-block-start: 1px solid var(--yhu-web-edge);
+}
+
+@media (max-width: 560px) {
+  .yhu-profile-resume-banner {
+    --yhu-profile-cover-max-height: 136px;
+  }
+}
