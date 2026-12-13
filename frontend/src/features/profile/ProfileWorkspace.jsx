@@ -3,7 +3,7 @@ import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import UniverseLoading from '../../app/UniverseLoading'
 import { clearOwnProfileRequests, readOwnProfile, uploadProfileAsset } from './profileApi.js'
-import { rememberMessageProfile, updateMessagesInbox, normalizeRoom, messagesOwner } from '../messages/messagesUtils.js'
+import { rememberMessageProfile, updateMessagesInbox, normalizeRoom, messagesOwner, verifyUniversalMessaging } from '../messages/messagesUtils.js'
 import { clean, splitList, normalizeProfile } from './profileUtils.js'
 import { startTransition,
   useCallback,
@@ -1303,6 +1303,8 @@ export default function ProfileWorkspace({
       const owner = messagesOwner()
 
       try {
+        await verifyUniversalMessaging()
+        if (owner !== messagesOwner()) return
         const result =
           await apiFetch(
             '/api/realtime/rooms',
@@ -1312,6 +1314,7 @@ export default function ProfileWorkspace({
               body:
                 JSON.stringify({
                   roomType: 'dm',
+                  roomScope: 'universal',
 
                   targetUserId:
                     profile.id,
@@ -1319,7 +1322,7 @@ export default function ProfileWorkspace({
             },
           )
 
-        if (!result?.room?.id) {
+        if (!result?.room?.id || result.room.room_scope !== 'universal') {
           throw new Error(
             'Failed to create direct message room.',
           )

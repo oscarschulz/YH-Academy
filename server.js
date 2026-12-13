@@ -5085,6 +5085,7 @@ io.on('connection', (socket) => {
                 ...outgoing
             } = result;
 
+            const universalRoom = roomState?.room_scope === 'universal' || registeredRoom?.room_scope === 'universal';
             const notificationRecipients =
                 Array.from(
                     new Set(
@@ -5122,7 +5123,7 @@ io.on('connection', (socket) => {
                     'receiveMessage',
 
                 payload:
-                    outgoing
+                    { ...outgoing, room_scope: universalRoom ? 'universal' : 'academy' }
             });
 
             if (
@@ -5163,9 +5164,9 @@ io.on('connection', (socket) => {
                                         type:
                                             'message',
                                         notificationType:
-                                            'academy-message',
+                                            universalRoom ? 'universal-message' : 'academy-message',
                                         source:
-                                            'academy-messages',
+                                            universalRoom ? 'universal-inbox' : 'academy-messages',
                                         title:
                                             `New message from ${sanitizeText(
                                                 outgoing.author ||
@@ -5174,7 +5175,7 @@ io.on('connection', (socket) => {
                                         body:
                                             notificationBody,
                                         target:
-                                            'dm',
+                                            universalRoom ? 'universal-inbox' : 'dm',
                                         targetId:
                                             outgoing.room ||
                                             roomId,

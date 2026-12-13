@@ -889,6 +889,12 @@ export default function DashboardPage() {
       return
     }
 
+    if (normalized === 'universal-inbox') {
+      closeApplications()
+      navigate(universalInboxPath(String(targetId || '')))
+      return
+    }
+
     /* YHU_NOTIFICATION_MESSAGE_HANDOFF_PATCH08 */
     if (
       normalized === 'dm' ||

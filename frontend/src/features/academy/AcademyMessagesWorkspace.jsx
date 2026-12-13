@@ -293,6 +293,7 @@ export default function AcademyMessagesWorkspace({
             safeArray(
               result?.rooms,
             )
+              .filter(room => room?.room_scope !== 'universal')
               .map(
                 normalizeRoom,
               )
@@ -442,6 +443,7 @@ export default function AcademyMessagesWorkspace({
 
     const handleMessage =
       (message = {}) => {
+        if (message.room_scope === 'universal') return
         const incomingRoomId =
           getMessageRoomId(
             message,
@@ -645,6 +647,7 @@ export default function AcademyMessagesWorkspace({
           typeof payload.room ===
             'object'
         ) {
+          if (payload.room.room_scope === 'universal') return
           const updated =
             normalizeRoom(
               payload.room,

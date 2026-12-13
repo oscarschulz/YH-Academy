@@ -74,11 +74,20 @@ exports.getBootstrap = async (req, res) => {
 };
 
 
+function readRoomScope(value) {
+    const scope = value == null ? 'academy' : value;
+    if (!['academy', 'universal'].includes(scope)) {
+        throw Object.assign(new Error('Invalid messaging space.'), { statusCode: 400 });
+    }
+    return scope;
+}
+
 exports.getRooms = async (req, res) => {
     try {
         const viewer = getViewerFromRequest(req);
-        const rooms = await realtimeRepo.getRooms(viewer.id);
-        return res.json({ success: true, rooms });
+        const roomScope = readRoomScope(req.query?.scope);
+        const rooms = await realtimeRepo.getRooms(viewer.id, roomScope);
+        return res.json({ success: true, roomScope, rooms });
     } catch (error) {
         console.error(
             'getRooms error:',
@@ -142,7 +151,8 @@ exports.getRoomMessages =
                     .listChatMessages(
                         roomId,
                         viewer.id,
-                        limit
+                        limit,
+                        { roomScope: readRoomScope(req.query?.scope) }
                     );
 
             const viewerIds = new Set([viewer.id, viewer.firebaseUid].filter(Boolean));
@@ -194,7 +204,8 @@ exports.createRoom = async (req, res) => {
             description,
             name: requestedName,
             memberUserIds: requestedMembers,
-            targetUserId
+            targetUserId,
+            roomScope: readRoomScope(req.body?.roomScope)
         });
 
         return res.status(result.reused ? 200 : 201).json({

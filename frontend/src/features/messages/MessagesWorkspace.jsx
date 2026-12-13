@@ -8,7 +8,7 @@ import ConversationDialog from './ConversationDialog'
 import '../../app/MemberWorkspaces.css'
 import './MessageBubbleLayout.css'
 import { conversationHistoryState } from './conversationHistoryState.js'
-import { getStoredAuthToken, getCurrentUserId, normalizeId, getMemberId, normalizeRoom, normalizeMessage, formatMessageTime, isRoomBlocked, isRoomRestricted, useMessagesInbox, getMessagesInbox, updateMessagesInbox, loadMessagesInbox, rememberMessageProfile, hydrateMessageProfile, mergeMessageHistory, messageTimeIso, messagesOwner } from './messagesUtils.js'
+import { getStoredAuthToken, getCurrentUserId, normalizeId, getMemberId, normalizeRoom, normalizeMessage, formatMessageTime, isRoomBlocked, isRoomRestricted, useMessagesInbox, getMessagesInbox, updateMessagesInbox, loadMessagesInbox, rememberMessageProfile, hydrateMessageProfile, mergeMessageHistory, messageTimeIso, messagesOwner, verifyUniversalMessaging } from './messagesUtils.js'
 import { startTransition,
   useCallback,
   useEffect,
@@ -335,7 +335,7 @@ export default function MessagesWorkspace({
     if (activeRoomIdRef.current === roomId) setLoadingThread(true)
     try {
       const result = await apiFetch(
-        '/api/realtime/rooms/' + encodeURIComponent(roomId) + '/messages?limit=100',
+        '/api/realtime/rooms/' + encodeURIComponent(roomId) + '/messages?limit=100&scope=universal',
         { method: 'GET', cache: 'no-store' }
       )
       if (!Array.isArray(result?.messages)) throw new Error('Message history response was incomplete.')
@@ -433,10 +433,10 @@ export default function MessagesWorkspace({
   const selectRoom =
     useCallback(async roomId => {
     const cleanId = normalizeId(roomId)
-    if (!cleanId) return
+    const room = getMessagesInbox().find(item => item.id === cleanId)
+    if (!room || room.room_scope !== 'universal') return
     updateActiveRoomId(cleanId)
     setActionsOpen(false)
-    const room = getMessagesInbox().find(item => item.id === cleanId)
     if (room) setRoomFilter(room.roomType)
     socketRef.current?.emit('joinRoom', { roomId: cleanId, includeHistory: false })
     await Promise.all([
@@ -490,6 +490,7 @@ export default function MessagesWorkspace({
 
     const handleMessage =
       (message = {}) => {
+        if (message.room_scope !== 'universal') return
         const normalized =
           normalizeMessage(
             message,
@@ -560,12 +561,12 @@ export default function MessagesWorkspace({
       return
     }
 
-    if (initialRoomHandledRef.current === requestedRoomId) return
+    if (initialRoomHandledRef.current === requestedRoomId || !rooms.some(room => room.id === requestedRoomId)) return
 
     initialRoomHandledRef.current = requestedRoomId
     setRoomFilter('dm')
     void selectRoom(requestedRoomId)
-  }, [initialRoomId, selectRoom])
+  }, [initialRoomId, selectRoom, rooms])
 
   const hydratedRoomId = activeRoom?.id
   const hydratedRoomRecipientId = activeRoom?.recipientId
@@ -605,15 +606,17 @@ export default function MessagesWorkspace({
     if (!mountedRef.current || owner !== messagesOwner()) return false
     const isGroup = kind === "group"
     const member = members[0]
+    await verifyUniversalMessaging()
+    if (!mountedRef.current || owner !== messagesOwner()) return false
     const roomInput = isGroup
-      ? { roomType: "group", name, memberUserIds: members.map(getMemberId) }
-      : { roomType: "dm", targetUserId: getMemberId(member) }
+      ? { roomScope: 'universal', roomType: "group", name, memberUserIds: members.map(getMemberId) }
+      : { roomScope: 'universal', roomType: "dm", targetUserId: getMemberId(member) }
     const result = await apiFetch("/api/realtime/rooms", {
       method: "POST",
       body: JSON.stringify(roomInput),
     })
     if (!mountedRef.current || owner !== messagesOwner()) return false
-    if (!result?.room?.id) throw new Error(isGroup ? "Group room was not created." : "Direct message room was not created.")
+    if (!result?.room?.id || result.room.room_scope !== 'universal') throw new Error(isGroup ? "Group room was not created." : "Direct message room was not created.")
     if (!isGroup) rememberMessageProfile(member)
     const normalized = normalizeRoom(result.room, isGroup ? undefined : member)
     setRooms(current => [normalized, ...current.filter(entry => entry.id !== normalized.id)])

@@ -984,9 +984,14 @@ function normalizeStringArray(value) {
 }
 
 /* PATCH: Realtime Supabase room query and mutation helpers v1 */
+function resolveChatRoomScope(roomData = {}) {
+    return roomData.room_scope === 'universal' ? 'universal' : 'academy';
+}
+
 function buildDeterministicDmRoomIdV1(
     userOneId = '',
-    userTwoId = ''
+    userTwoId = '',
+    roomScope = 'academy'
 ) {
     const pair =
         [
@@ -1001,7 +1006,7 @@ function buildDeterministicDmRoomIdV1(
     }
 
     return (
-        'dm_' +
+        (roomScope === 'universal' ? 'dm_universal_' : 'dm_') +
         crypto
             .createHash('sha256')
             .update(
@@ -1014,7 +1019,8 @@ function buildDeterministicDmRoomIdV1(
 
 async function listChatRoomRowsForMemberV1(
     userId = '',
-    limit = 1000
+    limit = 1000,
+    roomScope = ''
 ) {
     const cleanUserId =
         normalizeUserId(userId);
@@ -1048,9 +1054,8 @@ async function listChatRoomRowsForMemberV1(
                     .contains(
                         'data',
                         {
-                            member_ids: [
-                                cleanUserId
-                            ]
+                            member_ids: [cleanUserId],
+                            ...(roomScope === 'universal' ? { room_scope: 'universal' } : {})
                         }
                     )
                     .order(
@@ -1080,9 +1085,8 @@ async function listChatRoomRowsForMemberV1(
                     .contains(
                         'data',
                         {
-                            memberIds: [
-                                cleanUserId
-                            ]
+                            memberIds: [cleanUserId],
+                            ...(roomScope === 'universal' ? { room_scope: 'universal' } : {})
                         }
                     )
                     .order(
@@ -1439,6 +1443,7 @@ function mapRoomRow(row = {}, viewerId = '') {
         id:
             row.source_document_id,
 
+        room_scope: resolveChatRoomScope(data),
         room_key:
             sanitizeText(
                 data.room_key ||
@@ -2352,7 +2357,7 @@ async function safeBootstrapSection(label, promiseFactory, fallback) {
     }
 }
 
-async function getRooms(userId) {
+async function getRooms(userId, roomScope = 'academy') {
     const normalizedUserId =
         normalizeUserId(userId);
 
@@ -2364,13 +2369,11 @@ async function getRooms(userId) {
     }
 
     const rows =
-        await listChatRoomRowsForMemberV1(
-            normalizedUserId,
-            1000
-        );
+        await listChatRoomRowsForMemberV1(normalizedUserId, 1000, roomScope);
 
     const rooms =
         rows
+            .filter(row => resolveChatRoomScope(rowData(row)) === roomScope)
             .map((row) =>
                 mapRoomRow(
                     row,
@@ -2419,7 +2422,8 @@ async function createRoom({
     description = '',
     name = '',
     memberUserIds = [],
-    targetUserId = ''
+    targetUserId = '',
+    roomScope = 'academy'
 } = {}) {
     const creatorId =
         normalizeUserId(userId);
@@ -2537,17 +2541,17 @@ async function createRoom({
             target
         );
 
+        if (roomScope === 'universal') await assertNoCrossScopeBlock(creatorId, [target]);
+
         const existingRows =
-            await listChatRoomRowsForMemberV1(
-                creatorId,
-                1000
-            );
+            await listChatRoomRowsForMemberV1(creatorId, 1000, roomScope);
 
         const existingRow =
             existingRows.find((row) => {
                 const data =
                     rowData(row);
 
+                if (resolveChatRoomScope(data) !== roomScope) return false;
                 const ids =
                     normalizeMemberIds(
                         data
@@ -2613,10 +2617,7 @@ async function createRoom({
         }
 
         docId =
-            buildDeterministicDmRoomIdV1(
-                creatorId,
-                target
-            );
+            buildDeterministicDmRoomIdV1(creatorId, target, roomScope);
     } else {
         if (
             members.size < 2
@@ -2666,6 +2667,10 @@ async function createRoom({
         }
     }
 
+    if (roomScope === 'universal' && cleanRoomType === 'group') {
+        await assertNoCrossScopeBlock(creatorId, [...members].filter(id => id !== creatorId));
+    }
+
     const existingDeterministicRow =
         await getRecordByTypeAndId(
             'chat_room',
@@ -2673,6 +2678,9 @@ async function createRoom({
         );
 
     if (existingDeterministicRow) {
+        if (resolveChatRoomScope(rowData(existingDeterministicRow)) !== roomScope) {
+            throw realtimeHttpErrorV1('Conversation not found.', 404);
+        }
         return {
             room:
                 await enrichRoomForViewer(
@@ -2719,7 +2727,7 @@ async function createRoom({
 
                 room_type:
                     cleanRoomType,
-
+                room_scope: roomScope,
                 name:
                     sanitizeText(name) ||
                     (
@@ -3919,6 +3927,13 @@ async function getChatMessageActionContextV2(
     };
 }
 
+async function assertNoCrossScopeBlock(viewerId, targetIds) {
+    const blocked = await listBlockedUsersForMemberV1(viewerId);
+    if (blocked.some(entry => targetIds.includes(entry.userId))) {
+        throw realtimeHttpErrorV1('Messaging is unavailable for this conversation.', 403);
+    }
+}
+
 async function getChatSendRoomContextV2(
     userId = '',
     roomId = '',
@@ -4158,6 +4173,11 @@ async function listChatMessages(
             'object'
             ? roomContext.roomData
             : {};
+
+    if ((options.roomScope === 'universal' && !roomContext?.row) ||
+        (options.roomScope && roomContext?.row && resolveChatRoomScope(roomData) !== options.roomScope)) {
+        throw realtimeHttpErrorV1('Conversation not found.', 404);
+    }
 
     const historyClearedAtByUserId =
         (
@@ -4560,6 +4580,11 @@ async function createChatMessage({
                 ? user
                 : {})
         });
+
+    // Separate inboxes must not create a way around existing member blocks.
+    if (roomContext.room?.room_scope === 'universal' || roomContext.room?.room_type === 'dm') {
+        await assertNoCrossScopeBlock(cleanUserId, roomContext.otherMemberIds);
+    }
 
     const author =
         getResolvedRealtimeDisplayNameV3(

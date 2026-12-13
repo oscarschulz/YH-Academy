@@ -24,3 +24,26 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-dashboard-dm-message-list
 body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-dashboard-dm-message-list:dir(rtl) > .yh-dashboard-dm-message.is-mine {
   align-self: flex-start;
 }
+
+/* An inbox avatar link must occupy the circle before the photo can cover it. */
+#yh-dashboard-messages-workspace :is(.yh-dashboard-dm-room-avatar, .yh-dashboard-dm-thread-avatar) {
+  flex-shrink: 0;
+}
+
+#yh-dashboard-messages-workspace .yh-dashboard-dm-room-avatar > .yhu-member-profile-link {
+  display: grid;
+  place-self: stretch;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+}
+
+#yh-dashboard-messages-workspace :is(.yh-dashboard-dm-room-avatar, .yh-dashboard-dm-thread-avatar) .yhu-member-photo {
+  border-radius: 50%;
+}
+
+#yh-dashboard-messages-workspace :is(.yh-dashboard-dm-room-avatar, .yh-dashboard-dm-thread-avatar) .yhu-member-photo-image {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}

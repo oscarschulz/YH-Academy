@@ -417,7 +417,7 @@ function DashboardNotificationSession({
         if (incoming.isRead) {
           recordNotificationReceipts(receiptsRef.current, [incoming], new Date().toISOString())
         }
-        if (normalizeTarget(raw) === 'dm' && !incoming.isRead && !receiptsRef.current.has(key)) {
+        if (incoming.target === 'universal-inbox' && !incoming.isRead && !receiptsRef.current.has(key)) {
           void loadMessagesInbox({ force: true }).catch(() => {})
         }
         pushes.delete(key)

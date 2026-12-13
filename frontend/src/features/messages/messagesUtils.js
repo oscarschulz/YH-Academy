@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { apiFetch, getStoredAuthToken as readYhuAuthToken } from '../../services/api/apiClient'
 
-// One user-scoped inbox snapshot for the workspace and navigation badge.
+// One user-scoped snapshot containing Universal Inbox rooms only.
 const EMPTY_MESSAGES = Object.freeze([])
 let inboxOwner = ''
 let inboxRooms = EMPTY_MESSAGES
@@ -56,7 +56,7 @@ export function updateMessagesInbox(update) {
   // A confirmed local mutation invalidates older list responses.
   inboxVersion += 1
   inboxRequest = null
-  publishMessagesInbox(typeof update === 'function' ? update(inboxRooms) : update)
+  publishMessagesInbox((typeof update === 'function' ? update(inboxRooms) : update).filter(room => room.room_scope === 'universal'))
 }
 
 export function rememberMessageProfile(profile) {
@@ -65,17 +65,23 @@ export function rememberMessageProfile(profile) {
   if (id) messageProfiles.set(id, profile)
 }
 
+export async function verifyUniversalMessaging() {
+  const result = await apiFetch('/api/realtime/rooms?scope=universal', { method: 'GET', cache: 'no-store' })
+  if (result?.roomScope !== 'universal') throw new Error('Universal Inbox is temporarily unavailable. Please try again.')
+  return result
+}
+
 export function loadMessagesInbox({ force = false } = {}) {
   const owner = ensureMessagesOwner()
   if (inboxRequest && !force) return inboxRequest
   const version = ++inboxVersion
   const request = (async () => {
     try {
-      const result = await apiFetch('/api/realtime/rooms', { method: 'GET' })
+      const result = await verifyUniversalMessaging()
       if (!Array.isArray(result?.rooms)) throw new Error('Conversation list response was incomplete.')
       if (owner !== messagesOwner() || owner !== inboxOwner || version !== inboxVersion) return getMessagesInbox()
       const rooms = result.rooms
-        .filter(room => room && typeof room === 'object' && ['dm', 'group'].includes(String(room?.room_type || room?.roomType || room?.type || 'dm').trim().toLowerCase()))
+        .filter(room => room?.room_scope === 'universal' && ['dm', 'group'].includes(String(room?.room_type || room?.roomType || room?.type || 'dm').trim().toLowerCase()))
         .map(room => normalizeRoom(room, messageProfiles.get(normalizeId(room.recipient_id || room.recipientId)) || {}))
         .filter(room => room.id)
         .sort((a, b) => String(b.lastMessageAt || '').localeCompare(String(a.lastMessageAt || '')))
