@@ -1673,7 +1673,10 @@ function showAcademyGuide(name) {
 }
 
 async function openAcademyGuide(name) {
-  if (!ACADEMY_GUIDES[name] || !isAcademyMissionGuideEligible() || !academyOverviewCompleted() ||
+  // The Video Lounge guide is available to all approved members on their
+  // first visit, including members who completed onboarding before it existed.
+  const legacyGuideEligible = name === 'video' || (isAcademyMissionGuideEligible() && academyOverviewCompleted());
+  if (!ACADEMY_GUIDES[name] || !legacyGuideEligible ||
       academyGuideDone(name) || academyGuideDialog?.open || academyGuideLoading ||
       activeDivision || currentAcademyGuide() !== name) return false;
 
@@ -2124,8 +2127,6 @@ function scheduleCurrentEntry(
                     loadTutorialState(
                         true
                     ),
-
-            replayVideoGuide: () => showAcademyGuide('video'),
 
             checkCurrent:
                 () =>

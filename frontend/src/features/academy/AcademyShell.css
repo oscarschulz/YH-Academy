@@ -1880,8 +1880,8 @@ text-align: left;
   box-shadow: var(--yhu-web-shadow);
 }
 
-/* Voice Lounge: one component-owned create dialog */
-.yhu-academy-p1 [data-yh-dashboard-react-surface="academy-voice"] .academy-voice-create-dialog {
+/* Voice creation and both End Live confirmations share the same card layout. */
+.yhu-academy-p1 :is([data-yh-dashboard-react-surface="academy-voice"] .academy-voice-create-dialog, .academy-end-live-dialog) {
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -1896,23 +1896,23 @@ text-align: left;
   scrollbar-width: none;
 }
 
-.yhu-academy-p1 [data-yh-dashboard-react-surface="academy-voice"] .academy-voice-create-dialog::-webkit-scrollbar {
+.yhu-academy-p1 :is([data-yh-dashboard-react-surface="academy-voice"] .academy-voice-create-dialog, .academy-end-live-dialog)::-webkit-scrollbar {
   display: none;
 }
 
-.yhu-academy-p1 [data-yh-dashboard-react-surface="academy-voice"] .academy-voice-create-header {
+.yhu-academy-p1 :is([data-yh-dashboard-react-surface="academy-voice"], .academy-end-live-dialog) .academy-voice-create-header {
   display: grid;
   gap: 7px;
 }
 
-.yhu-academy-p1 [data-yh-dashboard-react-surface="academy-voice"] .academy-voice-create-header h2 {
+.yhu-academy-p1 :is([data-yh-dashboard-react-surface="academy-voice"], .academy-end-live-dialog) .academy-voice-create-header h2 {
   margin: 0;
   color: var(--yhu-web-text);
   font-size: clamp(22px,2.4vw,27px);
   line-height: 1.25;
 }
 
-.yhu-academy-p1 [data-yh-dashboard-react-surface="academy-voice"] .academy-voice-create-header p {
+.yhu-academy-p1 :is([data-yh-dashboard-react-surface="academy-voice"], .academy-end-live-dialog) .academy-voice-create-header p {
   margin: 0;
   color: var(--yhu-web-muted);
   line-height: 1.5;
@@ -1951,7 +1951,7 @@ text-align: left;
   outline-offset: 1px;
 }
 
-.yhu-academy-p1 [data-yh-dashboard-react-surface="academy-voice"] .academy-voice-create-actions {
+.yhu-academy-p1 :is([data-yh-dashboard-react-surface="academy-voice"], .academy-end-live-dialog) .academy-voice-create-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;

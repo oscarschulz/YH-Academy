@@ -1081,17 +1081,6 @@ export default function AcademyVideoWorkspace({
                 <button
                   type="button"
                   className="academy-ui-button academy-ui-button--secondary"
-                  onClick={() => {
-                    if (!window.YHDivisionTutorials?.replayVideoGuide?.()) {
-                      onToast?.('Tutorial unavailable right now. Please try again.', 'error')
-                    }
-                  }}
-                >
-                  <YHUText value="How to Use Video Lounge" />
-                </button>
-                <button
-                  type="button"
-                  className="academy-ui-button academy-ui-button--secondary"
                   disabled={loading}
                   onClick={() =>
                     void loadRooms()

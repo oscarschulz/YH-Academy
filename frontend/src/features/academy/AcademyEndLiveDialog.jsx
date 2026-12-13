@@ -8,7 +8,7 @@ export default function AcademyEndLiveDialog({ kind, busy, onCancel, onConfirm }
   return (
     <AcademyLoungeDialog variant="voice" busy={busy} labelledBy={heading}
       describedBy={description} onClose={onCancel}>
-      <form className="academy-voice-create-dialog" onSubmit={event => {
+      <form className="academy-voice-create-dialog academy-end-live-dialog" onSubmit={event => {
         event.preventDefault()
         if (!busy) void onConfirm()
       }}>
