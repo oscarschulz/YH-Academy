@@ -160,12 +160,10 @@ async function generateUniqueUniverseReferralCode({ fullName = '', username = ''
             : randomSuffix(6).toUpperCase();
 
         const code = normalizeUniverseReferralCode(`${base}-${suffix}`);
-        const existing = await usersCollection()
-            .where('universeReferral.code', '==', code)
-            .limit(1)
-            .get();
-
-        if (existing.empty) {
+        const reserved = typeof firestore.universeReferralCodeReserved === 'function'
+            ? await firestore.universeReferralCodeReserved(code)
+            : !(await usersCollection().where('universeReferral.code', '==', code).limit(1).get()).empty;
+        if (!reserved) {
             return code;
         }
     }
@@ -176,6 +174,9 @@ async function generateUniqueUniverseReferralCode({ fullName = '', username = ''
 async function resolveUniverseReferrerByCode(referralCode = '') {
     const cleanCode = normalizeUniverseReferralCode(referralCode);
     if (!cleanCode) return null;
+    if (typeof firestore.resolveUniverseReferrer === 'function') {
+        return firestore.resolveUniverseReferrer(cleanCode);
+    }
 
     const snapshot = await usersCollection()
         .where('universeReferral.code', '==', cleanCode)
@@ -323,6 +324,10 @@ async function ensureUniverseReferralForUser(userId = '', userData = {}) {
             code: currentCode,
             status: String(currentReferral.status || 'active').trim() || 'active'
         };
+    }
+
+    if (process.env.YHU_FENCE_LEGACY_IDENTIFIERS === '1' && firestore.queuesUniverseReferralAtomically !== true) {
+        return {code:'',status:'temporarily_unavailable'};
     }
 
     const code = await generateUniqueUniverseReferralCode({
@@ -1197,6 +1202,9 @@ exports.registerUser = async (req, res) => {
     let userRef = null;
 
     try {
+        if (process.env.YHU_FENCE_LEGACY_IDENTIFIERS === '1' && firestore.queuesUniverseReferralAtomically !== true) {
+            return res.status(503).json({success:false,retryable:true,code:'yhu_registration_temporarily_unavailable'});
+        }
         let {
             fullName,
             email,
@@ -1564,7 +1572,7 @@ await sendOtpMail({
         });
         if (conflict) return registrationConflict(res, conflict);
 
-        if (referredBy) {
+        if (referredBy && firestore.queuesUniverseReferralAtomically !== true) {
             await createPendingUniverseReferralLedger({
                 referredUid: userRef.id,
                 referredEmail: email,
@@ -1627,6 +1635,28 @@ function isBlockedYhuIdentityRow(row = null) {
     });
 }
 
+function projectSealedAccountIdentity(user) {
+    // Auth data remains in private storage. Mirror only fields needed by
+    // existing Profile, session checks, and qualifying referral payments.
+    const fields = [
+        'fullName', 'email', 'username', 'contact', 'city', 'cityNormalized',
+        'country', 'countryNormalized', 'countryCode', 'lat', 'lng',
+        'geoSource', 'geoPrecision', 'geoUpdatedAt', 'geoDisplayName',
+        'avatar', 'profilePhoto', 'photoURL', 'isVerified', 'accountStatus',
+        'authSessionVersion', 'createdAt', 'updatedAt', 'referralCapturedAt'
+    ];
+    const projected = Object.fromEntries(fields.filter(key => Object.hasOwn(user, key)).map(key => [key, user[key]]));
+    if (user.universeReferral?.code) projected.universeReferral = {
+        code: user.universeReferral.code, status: user.universeReferral.status,
+        createdAt: user.universeReferral.createdAt, updatedAt: user.universeReferral.updatedAt
+    };
+    if (user.referredBy?.referrerUid) projected.referredBy = {
+        source: 'universe', code: user.referredBy.code,
+        referrerUid: user.referredBy.referrerUid, capturedAt: user.referredBy.capturedAt
+    };
+    return projected;
+}
+
 async function ensureVerifiedYhuIdentity(user = {}, source = 'auth_verified_session') {
     if (!user.id || user.isVerified !== true || isDeletedAccountRecord(user)) {
         const error = new Error('Verified, active Firestore account is required.');
@@ -1637,9 +1667,11 @@ async function ensureVerifiedYhuIdentity(user = {}, source = 'auth_verified_sess
     let row;
 
     try {
+        const sealed = firestore.queuesUniverseReferralAtomically === true;
+        const identity = sealed ? projectSealedAccountIdentity(user) : user;
         row = await yhuUsersSupabaseRepo.createMissingVerifiedUser(
             user.id,
-            user,
+            identity,
             { source }
         );
     } catch (error) {
@@ -2251,7 +2283,7 @@ exports.changePassword = async (req, res) => {
         );
 
         const confirmNewPassword = String(
-            req.body?.confirmNewPassword || ''
+            req.body?.confirmNewPassword ?? req.body?.confirmPassword ?? req.body?.passwordConfirmation ?? ''
         );
 
         if (!userId) {
@@ -2403,6 +2435,7 @@ exports.changePassword = async (req, res) => {
             source: 'auth_change_password'
         });
 
+        if (userId.startsWith('yhus-')) req.app?.locals?.yhuRevokeSealedSockets?.(userId);
         clearAuthCookie(res);
 
         return res.json({
@@ -2453,24 +2486,28 @@ exports.getMyUniverseReferrals = async (req, res) => {
             });
         }
 
-        const userSnap = await usersCollection().doc(userId).get();
-
-        if (!userSnap.exists) {
-            return res.status(404).json({
-                success: false,
-                message: 'User not found.'
-            });
+        const privateReads = req.app?.locals?.yhuSealedReferralReads;
+        const sealedOwner = userId.startsWith('yhus-');
+        let universeReferral;
+        if (sealedOwner) {
+            if (!privateReads) {
+                return res.status(503).json({success:false,message:'Referrals temporarily unavailable.'});
+            }
+            universeReferral = await privateReads.own(userId);
+        } else {
+            const old = await usersCollection().doc(userId).get();
+            if (old.exists) universeReferral = await ensureUniverseReferralForUser(userId, old.data() || {});
         }
-
-        const userData = userSnap.data() || {};
-        const universeReferral = await ensureUniverseReferralForUser(userId, userData);
+        if (!universeReferral) return res.status(404).json({success:false,message:'User not found.'});
         const referralCode = normalizeUniverseReferralCode(universeReferral?.code);
 
         res.set('Cache-Control', 'private, no-store');
-        const [registeredInvitedSnapshot, ledgerSnapshot, earned] = await Promise.all([
-            usersCollection().where('referredBy.referrerUid', '==', userId).get(),
-            universeReferralLedgerCollection().where('referrerUid', '==', userId).get(),
-            referralPaymentLedger.listEarnedUniverseReferralCommissions(userId)
+        const empty = {docs:[]};
+        const [registeredInvitedSnapshot, ledgerSnapshot, earned, sealedRegistered] = await Promise.all([
+            sealedOwner ? empty : usersCollection().where('referredBy.referrerUid', '==', userId).get(),
+            sealedOwner ? empty : universeReferralLedgerCollection().where('referrerUid', '==', userId).get(),
+            referralPaymentLedger.listEarnedUniverseReferralCommissions(userId),
+            privateReads ? privateReads.list(userId) : []
         ]);
         const registered = registeredInvitedSnapshot.docs.map(doc => {
             const user = doc.data() || {};
@@ -2486,7 +2523,7 @@ exports.getMyUniverseReferrals = async (req, res) => {
         const attributed = ledgerSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }))
             .filter(item => item.referredUid && item.referredUid !== userId);
         const summary = buildYhuReferralSummary({
-            registered, attributed, earned,
+            registered: [...registered, ...sealedRegistered], attributed, earned,
             currency: UNIVERSE_REFERRAL_COMMISSION_CURRENCY,
             commissionRatePercent: UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT
         });

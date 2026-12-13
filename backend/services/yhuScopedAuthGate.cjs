@@ -12,7 +12,7 @@ function currentScopedFirestore(legacyFirestore){
   }
  });
 }
-function primaryFirestore({accounts,referrals}){
+function primaryFirestore({accounts,referrals,referralDirectory}){
  if(typeof accounts?.runTransaction!=='function'||!accounts?.users||typeof referrals?.doc!=='function')
   throw Error('A complete Supabase credential and referral adapter is required');
  return Object.freeze({
@@ -22,6 +22,11 @@ function primaryFirestore({accounts,referrals}){
     // Never fall back to Firebase for an unsupported operation on the new store.
     throw Object.assign(Error('Supabase operation not implemented'),{code:'YHU_AUTH_STORE_UNAVAILABLE'});
   },
+  ...(referralDirectory?{
+   resolveUniverseReferrer:code=>referralDirectory.resolve(code),
+   universeReferralCodeReserved:code=>referralDirectory.unavailableCode(code),
+   queuesUniverseReferralAtomically:true
+  }:{}),
   runTransaction:fn=>accounts.runTransaction(fn)
  });
 }
@@ -30,7 +35,7 @@ function createYhuNewAuthGate({handlers,primary,registry,readControl,allowPilotS
   throw Error('Scoped auth handler is not configured');
  const invoke=(provider)=>({
   async call(action,body,opts){
-   const h=handlers[action];if(typeof h!=='function')throw Error('Missing auth action');
+   const h=provider===null && opts.original ? opts.original : handlers[action];if(typeof h!=='function')throw Error('Missing auth action');
    const old=opts.req.body;
    try {
     opts.req.body=body;
@@ -41,11 +46,11 @@ function createYhuNewAuthGate({handlers,primary,registry,readControl,allowPilotS
  });
  const boundary=createYhuNewOnlyBoundary({legacy:invoke(null),primary:invoke(primary),registry,readControl,allowPilotSignup,hasEverEnrolled,
   verifiedUid:internal=>internal?.[requestIdentity]||null});
- return async function dispatch(action,req,res){
-    const verified=req.user?.id||req.user?.uid;
+ return async function dispatch(action,req,res,original){
+    const verified=req.user?.id||req.user?.firebaseUid||req.user?.uid;
     const internal=verified?{[requestIdentity]:verified}:null;
     // Take verified UID only from the preceding existing platform middleware.
-    const result=await boundary.dispatch(action,req.body,{req,res,token:internal});
+    const result=await boundary.dispatch(action,req.body,{req,res,token:internal,original});
     if(!res.headersSent&&result?.statusCode){
       if(result.statusCode===200&&action==='checkRegistrationUsername')res.set('Cache-Control','no-store');
       return res.status(result.statusCode).json(result.body);
@@ -58,7 +63,14 @@ function routeWithYhuNewAuth(action,original){
  return (req,res,next)=>{
   // Off by default: without explicitly installed gate, preserve original app.
   const gate=req.app?.locals?.yhuNewAuthGate;
-  return typeof gate==='function'?gate(action,req,res):original(req,res,next);
+  if(typeof gate==='function')return gate(action,req,res,original);
+  if(action==='changePassword'){
+   const uid=req.user?.id||req.user?.firebaseUid||req.user?.uid;
+   if(typeof uid==='string'&&uid.startsWith('yhus-')){
+    return res.status(503).json({success:false,retryable:true,code:'yhu_auth_temporarily_unavailable'});
+   }
+  }
+  return original(req,res,next);
  };
 }
 module.exports={currentScopedFirestore,primaryFirestore,createYhuNewAuthGate,routeWithYhuNewAuth};

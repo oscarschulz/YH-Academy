@@ -5,6 +5,7 @@ const academyControllers = require('../academyControllers');
 const auth = require('../middlewares/auth');
 // --- CONTROLLERS ---
 const authController = require('../controllers/authControllers');
+const { routeYhuAccountErasure } = require('../backend/services/yhuAccountErasure.cjs');
 const { routeWithYhuNewAuth } = require('../backend/services/yhuScopedAuthGate.cjs');
 const realtimeControllers = require('../controllers/realtimeControllers');
 const academyCommunityControllers = require('../controllers/academyCommunityControllers');
@@ -222,9 +223,9 @@ router.get(
     academyControllers.getCurrentProfile
 );
 router.patch('/academy/profile', auth, academyControllers.updateCurrentProfile);
-router.patch('/academy/account/password', auth, academyControllers.changeCurrentPassword);
+router.patch('/academy/account/password', auth, routeWithYhuNewAuth('changePassword', academyControllers.changeCurrentPassword));
 router.delete('/academy/profile', auth, academyControllers.deleteCurrentProfile);
-router.delete('/account', auth, academyControllers.deleteCurrentAccount);
+router.delete('/account', auth, routeYhuAccountErasure(academyControllers.deleteCurrentAccount));
 router.get('/academy/roadmap/active', auth, academyControllers.getActiveRoadmap);
 router.get('/academy/missions', auth, academyControllers.getMissions);
 router.patch('/academy/missions/:id/journal', auth, academyControllers.saveMissionJournal);

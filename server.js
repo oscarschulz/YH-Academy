@@ -3065,6 +3065,19 @@ async function resolveActiveServerAuthUserFromToken(token = '', options = {}) {
         const uid = sanitizeText(verified?.id || verified?.uid || verified?.firebaseUid);
 
         if (!uid) return null;
+        if (uid.startsWith('yhus-')) {
+            const sessionCheck = app.locals.yhuCheckSealedAccountSession;
+            try {
+                if (typeof sessionCheck !== 'function') throw new Error('Private auth unavailable.');
+                const state = await sessionCheck(uid, normalizeServerAuthSessionVersion(verified?.authSessionVersion));
+                if (state !== 'active') return null;
+            } catch (_) {
+                if (options.propagateIdentityErrors === true) {
+                    throw Object.assign(new Error('Private identity verification unavailable.'), {yhuIdentityLookupFailed:true});
+                }
+                return null;
+            }
+        }
 
         if (uid === 'local-superdev') {
             return {
@@ -4727,6 +4740,13 @@ io.use(async (socket, next) => {
 
         if (!socket.data.yhMaintenanceMode) {
             socket.user = await verifySocketUser(socket);
+            if (socket.user?.id?.startsWith('yhus-')) {
+                socket.join('yhu-sealed-session:' + socket.user.id);
+                socket.use(async (_packet, proceed) => {
+                    if (await verifySocketUser(socket)) return proceed();
+                    socket.disconnect(true);
+                });
+            }
         }
     } catch (error) {
         socket.data.yhMaintenanceCheckFailed = true;
@@ -15722,6 +15742,29 @@ startAiNurtureWorker();
 
 // --- START SERVER ---
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-    console.log(`🚀 YH Server is running! Open http://localhost:${PORT} in your browser.`);
+async function startYhuHttpServer() {
+    if (process.env.YHU_AUTH_NEW_RUNTIME === 'pilot') {
+        if (process.env.YHU_FENCE_LEGACY_IDENTIFIERS !== '1') throw new Error('YHU pilot fence is not on.');
+        const handlers = require('./controllers/authControllers');
+        const { installYhuPilot } = require('./backend/services/yhuInstallPilot.cjs');
+        const ca = fs.readFileSync(path.join(__dirname,'config/yhu-supabase-prod-ca.crt'),'utf8');
+        const disconnect = uid => io.in('yhu-sealed-session:' + uid).disconnectSockets(true);
+        app.locals.yhuRevokeSealedSockets = disconnect;
+        await installYhuPilot(app, {
+            ca, handlers,
+            referrals: {doc() {throw new Error('Legacy referral ledger is unavailable for sealed accounts.');}},
+            users:yhuUsersSupabaseRepo, profiles:academyMemberProfileSupabaseRepo,
+            academy:require('./backend/repositories/academySupabaseRepo'), mirror:yhuSupabaseMirrorRepo,
+            clearAuthCookie:res=>res.setHeader('Set-Cookie',buildExpiredServerAuthCookie()),
+            onRevoked:disconnect
+        });
+        console.info('[YHU auth] private pilot runtime installed');
+    }
+    server.listen(PORT, () => {
+        console.log(`🚀 YH Server is running! Open http://localhost:${PORT} in your browser.`);
+    });
+}
+startYhuHttpServer().catch(() => {
+    console.error('[YHU auth] startup preflight failed');
+    process.exit(1);
 });

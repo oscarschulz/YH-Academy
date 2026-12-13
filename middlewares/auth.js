@@ -199,6 +199,20 @@ module.exports = async (req, res, next) => {
             return sendDeletedAccountResponse(res);
         }
 
+        if (uid.startsWith('yhus-')) {
+            let state;
+            try {
+                const check = req.app?.locals?.yhuCheckSealedAccountSession;
+                if (typeof check !== 'function') throw new Error('Sealed session authority is unavailable');
+                state = await check(uid, normalizeAuthSessionVersion(verified?.authSessionVersion));
+                if (!['active','deleted','invalid'].includes(state)) throw new Error('Sealed session check failed');
+            } catch {
+                return res.status(503).json({success:false,retryable:true,code:'yhu_auth_lookup_unavailable'});
+            }
+            if (state === 'deleted') return sendDeletedAccountResponse(res);
+            if (state !== 'active') return sendInvalidatedSessionResponse(res);
+        }
+
         if (uid !== 'local-superdev') {
             let userRow;
 

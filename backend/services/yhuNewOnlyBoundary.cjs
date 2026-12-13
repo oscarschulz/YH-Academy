@@ -33,6 +33,7 @@ function createYhuNewOnlyBoundary({legacy,primary,registry,readControl,verifiedU
      // The controller remains responsible for returning conflict on an active user.
      if(emailOwner==='supabase'){
        if(control.enrollment==='paused'||control.enrollment==='legacy')return deny(503);
+       if(control.enrollment==='pilot'&&!allowPilotSignup({email,username:n}))return deny(503);
        return await primary.call(action,body,opts);
      }
      if(nameOwner==='supabase')return deny(409,'username');
@@ -57,7 +58,7 @@ function createYhuNewOnlyBoundary({legacy,primary,registry,readControl,verifiedU
    const s=service(owner(await registry.byAlias(kind,alias)));
    // Never guess or cross-fall back after a failed password/OTP/lookup.
    if(!s)return action==='forgotPassword'?{statusCode:200,body:{success:true}}:deny(400);
-   return await s.call(action,action==='loginUser'?{...body,identifier:alias}:body,opts);
+   return await s.call(action,action==='loginUser'&&s===primary?{...body,identifier:alias}:body,opts);
   }catch{return deny(503);}
  }
  async function authorized(token,opts={}){

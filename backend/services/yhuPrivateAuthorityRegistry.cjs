@@ -22,7 +22,7 @@ function createYhuPrivateAuthorityRegistry({driver,key,verifyLegacyUid,allowNewC
  async function claim(tx,{uid,email,username}){
    if(!validation.test(uid)||typeof tx?.query!=='function')throw unavailable();
    const {rows:[gate]}=await tx.query('select ready,source_generation from yhu_auth_identity_private.control where singleton for share');
-   if(gate?.ready!==true||!gate.source_generation||!await allowNewClaim({uid,email,username,generation:gate.source_generation}))throw unavailable();
+   if(gate?.ready!==true||!gate.source_generation||!await allowNewClaim({uid,email,username,generation:gate.source_generation},tx))throw unavailable();
    for(const [field,v] of [['email',email],['username',username]]){
     const k=identityTag(field,v,secret);if(!k)throw unavailable();
     const {rows}=await tx.query("insert into yhu_auth_identity_private.alias(kind,digest,owner) values($1,$2,'supabase') on conflict do nothing returning owner",[field,k]);

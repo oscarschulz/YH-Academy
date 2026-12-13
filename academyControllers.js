@@ -205,6 +205,13 @@ function readOptionalProfileData(label, read, timeoutMs = 2500) {
 
 async function readProfileUserSnapshot(uid, userRef) {
     const timedOut = Symbol('profile read timed out');
+    if (/^yhus-[a-z0-9-]{3,80}$/.test(uid)) {
+        const canonical = await withUniverseProfileTimeout(yhuUsersSupabaseRepo.getByUid(uid), 2500, timedOut);
+        if (canonical === timedOut) throw new Error('Profile account lookup timed out.');
+        const exists = Boolean(canonical && canonical.is_deleted !== true);
+        const data = exists ? {...canonical.raw_data,...canonical.data,...canonical.public_meta} : {};
+        return {snapshot:{exists,ref:null,data:()=>data},primaryAvailable:false};
+    }
     let primarySnapshot;
     let primaryError;
     try {
@@ -9672,6 +9679,8 @@ exports.getUniverseProfile = async (req, res) => {
 
         const userRef = firestore.collection('users').doc(uid);
         const { snapshot: userSnapshot, primaryAvailable } = await readProfileUserSnapshot(uid, userRef);
+        const sealedProfile = /^yhus-[a-z0-9-]{3,80}$/.test(uid);
+        const profileStore = sealedProfile ? academySupabaseRepo : academyFirestoreRepo;
 
         if (!userSnapshot.exists) {
             return res.status(404).json({
@@ -9759,13 +9768,11 @@ exports.getUniverseProfile = async (req, res) => {
 
         // Run independent enrichment reads together; don't add their deadlines.
         const [storedAcademyProfileResult, socialCounts, academyAccessState, plazaDirectoryRaw] = await Promise.all([
-            readOptionalProfileData('Universe profile stored profile unavailable:', () =>
-                academyFirestoreRepo.getCurrentProfile(uid)),
+            readOptionalProfileData('Universe profile stored profile unavailable:', () => profileStore.getCurrentProfile(uid)),
             readOptionalProfileData('Universe profile social counts unavailable:', () =>
                 academyCommunityRepo.getMemberSocialCounts?.({ userId: uid, viewerId: uid })),
-            readOptionalProfileData('Universe profile access snapshot unavailable:', () =>
-                academyFirestoreRepo.getAccessState(uid)),
-            readOptionalProfileData('Universe profile directory snapshot unavailable:', () =>
+            readOptionalProfileData('Universe profile access snapshot unavailable:', () => profileStore.getAccessState(uid)),
+            sealedProfile ? null : readOptionalProfileData('Universe profile directory snapshot unavailable:', () =>
                 getUniverseSafeDoc('plazaDirectoryProfiles', uid))
         ]);
         const storedAcademyProfile = storedAcademyProfileResult &&
@@ -10150,14 +10157,19 @@ exports.updateCurrentProfile = async (req, res) => {
             });
         }
 
-        const userRef = firestore.collection('users').doc(uid);
-        let userSnapshot = await userRef.get();
-
-        if (!userSnapshot.exists) {
-            userSnapshot = await getAcademyMemberProfileSupabaseSnapshot(uid, userRef);
+        const sealedProfile = /^yhus-[a-z0-9-]{3,80}$/.test(uid);
+        const profileStore = sealedProfile ? academySupabaseRepo : academyFirestoreRepo;
+        const userRef = sealedProfile ? null : firestore.collection('users').doc(uid);
+        let userSnapshot;
+        if (sealedProfile) {
+            ({snapshot:userSnapshot} = await readProfileUserSnapshot(uid, null));
+            if (!userSnapshot.exists) return res.status(404).json({success:false,message:'User account not found.'});
+        } else {
+            userSnapshot = await userRef.get();
+            if (!userSnapshot.exists) userSnapshot = await getAcademyMemberProfileSupabaseSnapshot(uid, userRef);
         }
-        const userData = userSnapshot.exists ? (userSnapshot.data() || {}) : {};
-        const storedProfile = await academyFirestoreRepo.getCurrentProfile(uid) || {};
+        const userData = userSnapshot?.exists ? (userSnapshot.data() || {}) : {};
+        const storedProfile = await profileStore.getCurrentProfile(uid) || {};
         const currentProfile = buildAcademyProfileResponse(uid, userData, storedProfile);
 
         const hasSearchTagsField =
@@ -10199,6 +10211,12 @@ exports.updateCurrentProfile = async (req, res) => {
             req.body?.username || currentProfile.username,
             nextDisplayName
         );
+        // Block old login-alias writes before changing either record.
+        if ((sealedProfile || process.env.YHU_FENCE_LEGACY_IDENTIFIERS === '1') &&
+            sanitize(userData.username) !== nextUsername) {
+            return res.status(409).json({success:false,code:'yhu_username_change_temporarily_unavailable',
+                message:'Username changes are temporarily paused. Keep your current username to edit the rest of your profile.'});
+        }
 
         const nextBio = sanitize(
             req.body?.bio ||
@@ -10311,7 +10329,7 @@ cover_photo: nextCoverRemoved
                 sanitize(req.body?.marketplace_ready || req.body?.marketplaceReady || '').toLowerCase() === 'yes'
         };
 
-        const savedProfile = await academyFirestoreRepo.setCurrentProfile(uid, payload);
+        const savedProfile = await profileStore.setCurrentProfile(uid, payload);
 
         const savedProfileResponse = buildAcademyProfileResponse(
             uid,
@@ -10403,6 +10421,14 @@ cover_photo: nextCoverRemoved
             profileUpdatedAt: now,
             updatedAt: now
         };
+
+        if (sealedProfile) {
+            const updated = await yhuUsersSupabaseRepo.patchByUid(uid, userMirrorPayload, {source:'academy_sealed_profile_update'});
+            if (!updated) throw new Error('Updated profile could not be confirmed.');
+            const safeData = {...updated.raw_data,...updated.data,...updated.public_meta};
+            await academyMemberProfileSupabaseRepo.upsertProfileFromUserData(uid, safeData);
+            return res.json({success:true,profile:buildAcademyProfileResponse(uid,safeData,savedProfile || payload)});
+        }
 
         await userRef.set(userMirrorPayload, { merge: true });
 
