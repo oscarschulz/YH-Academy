@@ -51,3 +51,7 @@
 .yhu-conversation-recipient-name { display: grid; gap: 2px; }
 .yhu-conversation-form .yhu-conversation-error { color: var(--yhu-web-danger); overflow-wrap: anywhere; }
 .yhu-conversation-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+
+.yhu-conversation-review .yhu-conversation-matches { max-block-size: min(42dvh, 320px); overflow: auto; }
+.yhu-conversation-review .yhu-conversation-match { grid-template-columns: 36px minmax(0, 1fr) auto; }
+.yhu-conversation-select { justify-self: end; min-block-size: 36px; white-space: nowrap; }

@@ -144,13 +144,13 @@ export async function hydrateMessageProfile(roomId) {
   return profile
 }
 
-export async function searchMessageMember(query) {
+export async function searchMessageMembers(query) {
   const text = String(query || '').trim()
-  if (!text || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return null
+  if (!text || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return []
   const owner = ensureMessagesOwner()
   const key = text.toLowerCase()
   const cached = memberSearchCache.get(key)
-  if (cached && Date.now() - cached.at < 15000) return cached.members.find(member => getMemberId(member)) || null
+  if (cached && Date.now() - cached.at < 15000) return cached.members
   let request = memberSearchRequests.get(key)
   if (!request) {
     request = apiFetch('/api/academy/community/members?limit=24&query=' + encodeURIComponent(text), { method: 'GET' })
@@ -160,9 +160,13 @@ export async function searchMessageMember(query) {
     void request.then(release, release)
   }
   const members = await request
-  if (owner !== messagesOwner() || owner !== inboxOwner) return null
+  if (owner !== messagesOwner() || owner !== inboxOwner) return []
   memberSearchCache.set(key, { at: Date.now(), members })
-  return members.find(member => getMemberId(member)) || null
+  return members
+}
+
+export async function searchMessageMember(query) {
+  return (await searchMessageMembers(query)).find(member => getMemberId(member)) || null
 }
 
 export function mergeMessageHistory(history, existing, arrivals, startedAt) {
