@@ -1519,6 +1519,8 @@ function mapRoomRow(row = {}, viewerId = '') {
         blocked_by_owner_user_ids:
             blockedByOwnerUserIds,
 
+        last_message_id: sanitizeText(data.last_message_id || data.lastMessageId || ''),
+
         last_message_text:
             sanitizeText(
                 data.last_message_text ||
@@ -2357,6 +2359,23 @@ async function safeBootstrapSection(label, promiseFactory, fallback) {
     }
 }
 
+async function hideUniversalRoomPreviewsForViewer(rooms, viewerId) {
+    const ids = [...new Set(rooms.map(room => room.last_message_id).filter(Boolean))];
+    if (!ids.length) return rooms;
+    const { data, error } = await yhuSupabaseAdmin.from(TABLE)
+        .select('source_document_id,room_id,hidden_ids:data->hidden_for_user_ids,legacy_hidden_ids:data->hiddenForUserIds')
+        .eq('record_type', 'chat_message').in('source_document_id', ids);
+    const byId = new Map((Array.isArray(data) ? data : []).map(row => [row.source_document_id, row]));
+    return rooms.map(room => {
+        if (!room.last_message_id) return room;
+        const row = byId.get(room.last_message_id);
+        const hidden = row && normalizeStringArray(row.hidden_ids || row.legacy_hidden_ids).includes(viewerId);
+        // If the preview cannot be checked, fail closed without hiding the conversation.
+        return error || !row || row.room_id !== room.id || hidden
+            ? { ...room, last_message_text: '', last_message_author: '' } : room;
+    });
+}
+
 async function getRooms(userId, roomScope = 'academy') {
     const normalizedUserId =
         normalizeUserId(userId);
@@ -2404,9 +2423,10 @@ async function getRooms(userId, roomScope = 'academy') {
             )
             .slice(0, 100);
 
-    const academyAvatars = loadAcademyDirectRoomAvatars(rooms, normalizedUserId);
+    const visibleRooms = roomScope === 'universal' ? await hideUniversalRoomPreviewsForViewer(rooms, normalizedUserId) : rooms;
+    const academyAvatars = loadAcademyDirectRoomAvatars(visibleRooms, normalizedUserId);
     return Promise.all(
-        rooms.map((room) =>
+        visibleRooms.map((room) =>
             enrichRoomForViewer(
                 room,
                 normalizedUserId,

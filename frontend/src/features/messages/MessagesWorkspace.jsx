@@ -5,6 +5,8 @@ import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import ConversationDialog from './ConversationDialog'
+import UniversalMessageActions from './UniversalMessageActions.jsx'
+import { applyUniversalMessageMutation, storeUniversalMessageMutation, universalMessageEvents } from './universalMessageMutation.js'
 import '../../app/MemberWorkspaces.css'
 import './MessageBubbleLayout.css'
 import { conversationHistoryState } from './conversationHistoryState.js'
@@ -96,6 +98,12 @@ export default function MessagesWorkspace({
   const roomLoadRef = useRef(0)
   const historyLoadsRef = useRef(new Map())
   const arrivalsRef = useRef(new Map())
+  const messageMutationsRef = useRef({ owner: null, rooms: new Map() })
+  const getMessageMutations = useCallback(() => {
+    const owner = messagesOwner()
+    if (messageMutationsRef.current.owner !== owner) messageMutationsRef.current = { owner, rooms: new Map() }
+    return messageMutationsRef.current.rooms
+  }, [])
   const messageSequenceRef = useRef(0)
   const mountedRef = useRef(false)
 
@@ -344,7 +352,9 @@ export default function MessagesWorkspace({
       const messages = result.messages.map(normalizeMessage)
       setMessagesByRoom(current => ({
         ...current,
-        [roomId]: mergeMessageHistory(messages, current[roomId] || [], arrivalsRef.current.get(roomId), startedAt),
+        [roomId]: mergeMessageHistory(messages, current[roomId] || [], arrivalsRef.current.get(roomId), startedAt)
+          .map(message => applyUniversalMessageMutation(message, getMessageMutations().get(roomId)?.get(message.id)))
+          .filter(Boolean),
       }))
     } catch (error) {
       if (mountedRef.current && historyLoadsRef.current.get(roomId) === ticket) {
@@ -359,18 +369,16 @@ export default function MessagesWorkspace({
         if (mountedRef.current && activeRoomIdRef.current === roomId) setLoadingThread(false)
       }
     }
-  }, [onToast])
+  }, [onToast, getMessageMutations])
 
   const mergeMessage =
     useCallback(
       (message) => {
-        const normalized =
-          normalizeMessage(
-            message,
-          )
+        const raw = normalizeMessage(message)
+        const normalized = applyUniversalMessageMutation(raw, getMessageMutations().get(raw.roomId)?.get(raw.id))
 
         if (
-          !normalized.roomId
+          !normalized?.roomId
         ) {
           return
         }
@@ -427,8 +435,44 @@ export default function MessagesWorkspace({
           },
         )
       },
-      [],
+      [getMessageMutations],
     )
+
+  const applyMessageAction = useCallback((type, payload = {}) => {
+    if (!universal) return
+    const roomId = normalizeId(payload.roomId)
+    const id = normalizeId(payload.id)
+    if (!id || !roomId || (activeRoomIdRef.current !== roomId && !getMessagesInbox().some(room => room.id === roomId))) return
+    const mutations = getMessageMutations().get(roomId) || new Map()
+    if (!storeUniversalMessageMutation(mutations, payload, type)) return
+    getMessageMutations().set(roomId, mutations)
+    const mutation = mutations.get(id)
+    setMessagesByRoom(current => ({
+      ...current,
+      [roomId]: (current[roomId] || []).map(message => message.id === id ? applyUniversalMessageMutation(message, mutation) : message).filter(Boolean),
+    }))
+    void loadRooms(true)
+  }, [universal, loadRooms, getMessageMutations])
+
+  const submitMessageAction = useCallback((action, message, text) => {
+    const socket = socketRef.current
+    const event = universalMessageEvents[action]
+    const owner = messagesOwner()
+    if (!universal || !socket?.connected || !event || activeRoomIdRef.current !== message.roomId) {
+      return Promise.reject(new Error('Conversation unavailable. Reconnect and try again.'))
+    }
+    return new Promise((resolve, reject) => {
+      const payload = action === 'edit' ? { id: message.id, text } : { id: message.id }
+      socket.timeout(10000).emit(event, payload, (error, result) => {
+        if (error || result?.success !== true) {
+          reject(new Error(result?.message || 'Could not confirm this change. Refresh the conversation before trying again.'))
+          return
+        }
+        if (mountedRef.current && owner === messagesOwner()) applyMessageAction(action, result)
+        resolve()
+      })
+    })
+  }, [universal, applyMessageAction])
 
   const selectRoom =
     useCallback(async roomId => {
@@ -528,9 +572,23 @@ export default function MessagesWorkspace({
       handleMessage,
     )
 
+    const socketOwner = messagesOwner()
+    const forSocketOwner = action => payload => {
+      if (socketOwner === messagesOwner()) applyMessageAction(action, payload)
+    }
+    const handleEdited = forSocketOwner('edit')
+    const handleDeleted = forSocketOwner('delete-for-everyone')
+    const handleHidden = forSocketOwner('delete-for-me')
+    socket.on('messageEdited', handleEdited)
+    socket.on('messageDeleted', handleDeleted)
+    socket.on('messageHiddenForMe', handleHidden)
+
     void loadRooms(true)
 
     return () => {
+      socket.off('messageEdited', handleEdited)
+      socket.off('messageDeleted', handleDeleted)
+      socket.off('messageHiddenForMe', handleHidden)
       socket.off(
         'connect',
         handleConnect,
@@ -551,6 +609,7 @@ export default function MessagesWorkspace({
     markRead,
     mergeMessage,
     loadHistory,
+    applyMessageAction,
   ])
 
   useEffect(() => {
@@ -1131,7 +1190,7 @@ export default function MessagesWorkspace({
                         </strong>
 
                         <span>
-                          {room.lastMessage ||
+                          {(getMessageMutations().get(room.id)?.get(room.last_message_id)?.removed ? '' : room.lastMessage) ||
                             (room.roomType ===
                             'group'
                               ? <YHUStaticCopy value={"Group conversation"} />
@@ -1347,6 +1406,9 @@ export default function MessagesWorkspace({
                                   : ''
                               }`}
                             >
+                              {universal && mine && message.id && (
+                                <UniversalMessageActions message={message} onAction={submitMessageAction} />
+                              )}
                               <p>
                                 {
                                   message.text
@@ -1354,6 +1416,7 @@ export default function MessagesWorkspace({
                               </p>
 
                               <small className="yh-dashboard-dm-message-meta">
+                                {universal && (message.editedAt || message.edited_at) && <span><YHUText value="Edited" /></span>}
                                 <span className="yh-dashboard-dm-message-author">
                                   {mine
                                     ? <YHUStaticCopy value={"You"} />

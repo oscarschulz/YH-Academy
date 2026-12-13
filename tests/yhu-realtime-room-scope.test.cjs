@@ -17,10 +17,11 @@ function fixture(initialRows = []) {
         from(name) {
             assert.ok(['yhu_realtime_records', 'yhu_academy_member_profiles'].includes(name), name);
             const filters = [];
-            let upsert, replacement, one = false;
+            let upsert, replacement, projection, removing = false, one = false;
             let start = 0, end = Infinity;
             const q = {
-                select() { return q; },
+                select(columns) { projection = columns; return q; },
+                delete() { removing = true; return q; },
                 eq(k, v) { filters.push(row => row[k] === v); return q; },
                 is(k, v) { filters.push(row => (row[k] ?? null) === v); return q; },
                 contains(k, query) {
@@ -55,6 +56,14 @@ function fixture(initialRows = []) {
                             matched = [upsert];
                         }
                         if (replacement) matched.forEach(row => Object.assign(row, replacement));
+                        if (removing) {
+                            for (const row of matched) rows.splice(rows.indexOf(row), 1);
+                            matched = [];
+                        }
+                        if (projection?.includes('hidden_ids:data')) {
+                            matched = matched.map(row => ({ source_document_id: row.source_document_id, room_id: row.room_id,
+                                hidden_ids: row.data?.hidden_for_user_ids, legacy_hidden_ids: row.data?.hiddenForUserIds }));
+                        }
                         if (matched.some(row => row.record_type === 'chat_message')) reads.push('history');
                         const data = matched.slice(start, end);
                         return { data: structuredClone(one ? data[0] ?? null : data), error: null };
@@ -188,4 +197,26 @@ test('a block in an Academy room also prevents creating a Universal conversation
         );
     }
     assert.equal(rows.length, 1);
+});
+
+test('Universal own-message edit, hide for me, and delete for everyone preserve sender and viewer boundaries', async () => {
+    const roomId = 'u-actions';
+    const messageId = 'own-text';
+    const chat = room(roomId, 'universal', { last_message_id: messageId, last_message_text: messageId });
+    const item = { ...message(messageId, roomId), id: 'message-db-id', updated_at: now };
+    const { repo, controller } = fixture([{ ...chat, id: 'room-db-id' }, item]);
+    await assert.rejects(() => repo.editChatMessage({ messageId, userId: A, text: 'Not mine' }), err => err.statusCode === 403);
+    await assert.rejects(() => repo.deleteChatMessage({ messageId, userId: A }), err => err.statusCode === 403);
+    await assert.rejects(() => repo.hideChatMessageForUser({ messageId, userId: C }), err => err.statusCode === 403 || err.statusCode === 404);
+    const edit = await repo.editChatMessage({ messageId, userId: B, text: 'Edited message' });
+    assert.equal(edit.message.text, 'Edited message');
+    await repo.hideChatMessageForUser({ messageId, userId: B });
+    assert.equal((await repo.getRooms(B,'universal'))[0].last_message_text, '');
+    assert.equal((await repo.getRooms(A,'universal'))[0].last_message_text, 'Edited message');
+    const history = userId => run(controller.getRoomMessages, { user:{id:userId}, params:{id:roomId}, query:{scope:'universal'} });
+    assert.deepEqual(ids((await history(B)).body.messages), []);
+    assert.deepEqual(ids((await history(A)).body.messages), [messageId]);
+    await repo.deleteChatMessage({ messageId, userId: B });
+    assert.deepEqual(ids((await history(A)).body.messages), []);
+    assert.equal((await repo.getRooms(A,'universal'))[0].last_message_text, '');
 });
