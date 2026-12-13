@@ -636,10 +636,6 @@ button[data-yhu-profile-close-compact="true"] {
 
 
 
-.yhu-profile-identity-details .yhu-profile-member-actions {
-  margin: 14px 0 0;
-  justify-content: flex-start;
-}
 }
 
 @media (max-width:560px) {
@@ -720,5 +716,30 @@ button[data-yhu-profile-close-compact="true"] {
   }
 }
 
-/* Make the visitor action layout distinct without adding a visitor label. */
-[data-profile-layout="visited"] .yhu-profile-direct-message { order: -1; }
+/* Member actions sit just right of center, independently of the Back button. */
+[data-profile-layout="visited"] .yhu-profile-toolbar {
+  display: grid;
+  grid-template-columns: minmax(13rem, 1.35fr) auto minmax(4rem, .65fr);
+  align-items: center;
+}
+[data-profile-layout="visited"] .yhu-profile-toolbar > .yhu-profile-member-actions {
+  width: auto; margin: 0; justify-content: center;
+}
+[data-profile-layout="visited"] .yhu-profile-toolbar > .yhu-profile-toolbar-actions {
+  justify-self: end;
+}
+@media (max-width: 720px) {
+  [data-profile-layout="visited"] .yhu-profile-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  [data-profile-layout="visited"] .yhu-profile-toolbar > .yhu-profile-toolbar-actions {
+    grid-column: 2; grid-row: 1;
+  }
+  [data-profile-layout="visited"] .yhu-profile-toolbar > .yhu-profile-member-actions {
+    grid-column: 1 / -1; grid-row: 2;
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;
+  }
+  [data-profile-layout="visited"] .yhu-profile-toolbar > .yhu-profile-member-actions > button {
+    flex: 1 1 auto; min-block-size: 44px; padding-inline: 10px;
+  }
+}

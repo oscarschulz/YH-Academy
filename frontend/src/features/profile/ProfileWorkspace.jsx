@@ -1426,6 +1426,46 @@ export default function ProfileWorkspace({
               <h1><YHUText value={isSelf ? "My Profile" : "Member Profile"} /></h1>
             </div>
 
+            {!isSelf && (
+              <div className="yhu-profile-member-actions" role="group" aria-label={memberUiCopy("Member actions")}>
+                  <button type="button" className="yhu-profile-button is-primary yhu-profile-direct-message"
+                    disabled={messageBusy} onClick={openMessage}>
+                    {messageBusy ? <YHUStaticCopy value={"Opening..."} /> : yhuReviewedCopy("Message")}
+                  </button>
+                  <button type="button" className="yhu-profile-button"
+                    aria-pressed={profile.followedByMe} disabled={followBusy} onClick={toggleFollow}>
+                    {followBusy ? <YHUStaticCopy value={"Updating..."} />
+                      : profile.followedByMe ? yhuReviewedCopy("Following") : <YHUStaticCopy value={"Follow"} />}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="yhu-profile-button"
+                    disabled={
+                      friendBusy ||
+                      profile.isFriend ||
+                      (
+                        profile.outgoingFriendRequestPending &&
+                        !profile.incomingFriendRequestPending
+                      )
+                    }
+                    onClick={
+                      profile.incomingFriendRequestPending
+                        ? acceptFriendRequest
+                        : addFriend
+                    }
+                  >
+                    {profile.isFriend
+                      ? yhuReviewedCopy("Friends")
+                      : profile.incomingFriendRequestPending
+                        ? friendBusy ? <YHUStaticCopy value={"Accepting..."} /> : <YHUStaticCopy value={"Accept Request"} />
+                        : profile.outgoingFriendRequestPending
+                          ? <YHUStaticCopy value={"Request Sent"} />
+                          : friendBusy ? yhuReviewedCopy("Sending...") : <YHUStaticCopy value={"Add Friend"} />}
+                  </button>
+              </div>
+            )}
+
             <div className="yhu-profile-toolbar-actions">
               {onBack && <button type="button" className="yhu-profile-button" onClick={onBack}>{backLabel}</button>}
 
@@ -1540,46 +1580,7 @@ export default function ProfileWorkspace({
                 </div>
 
 
-                {!isSelf && (
-                <div className="yhu-profile-member-actions">
-                  <button type="button" className="yhu-profile-button"
-                    disabled={followBusy} onClick={toggleFollow}>
-                    {followBusy ? <YHUStaticCopy value={"Updating..."} />
-                      : profile.followedByMe ? yhuReviewedCopy("Following") : <YHUStaticCopy value={"Follow"} />}
-                  </button>
 
-                  <button
-                    type="button"
-                    className="yhu-profile-button"
-                    disabled={
-                      friendBusy ||
-                      profile.isFriend ||
-                      (
-                        profile.outgoingFriendRequestPending &&
-                        !profile.incomingFriendRequestPending
-                      )
-                    }
-                    onClick={
-                      profile.incomingFriendRequestPending
-                        ? acceptFriendRequest
-                        : addFriend
-                    }
-                  >
-                    {profile.isFriend
-                      ? yhuReviewedCopy("Friends")
-                      : profile.incomingFriendRequestPending
-                        ? friendBusy ? <YHUStaticCopy value={"Accepting..."} /> : <YHUStaticCopy value={"Accept Request"} />
-                        : profile.outgoingFriendRequestPending
-                          ? <YHUStaticCopy value={"Request Sent"} />
-                          : friendBusy ? yhuReviewedCopy("Sending...") : <YHUStaticCopy value={"Add Friend"} />}
-                  </button>
-
-                  <button type="button" className="yhu-profile-button is-primary yhu-profile-direct-message"
-                    disabled={messageBusy} onClick={openMessage}>
-                    {messageBusy ? <YHUStaticCopy value={"Opening..."} /> : yhuReviewedCopy("Message")}
-                  </button>
-                </div>
-              )}
               </section>
               <section className="yhu-profile-card">
                 <div className="yhu-profile-card-heading">
