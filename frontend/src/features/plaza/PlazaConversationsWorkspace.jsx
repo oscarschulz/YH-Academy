@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router-dom'
+import { getCurrentUserId } from '../messages/messagesUtils.js'
 import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
@@ -130,8 +132,8 @@ function normalizeMessage(
       `message-${index + 1}`,
 
     sender:
-      clean(item.sender) ||
-      'System',
+      (clean(item.type) === 'system' ? 'System' :
+        clean(item.authorName || item.senderName || item.sender) || 'YH Member'),
 
     type:
       clean(item.type) ||
@@ -396,9 +398,9 @@ function timestamp(
 function isUnread(
   conversation,
 ) {
+  if (conversation.conversationType === 'directory_dm' && !conversation.messages.length) return false
   const seen =
     readSeenMap()
-
   return (
     timestamp(
       latestTimestamp(
@@ -528,6 +530,15 @@ export default function PlazaConversationsWorkspace({
   onWorkspaceOpen,
 }) {
   const yhuReviewedCopy = useYhuReviewedCopy()
+  const location = useLocation()
+  const requestedId = clean(new URLSearchParams(location.search).get('conversationId'))
+  const [serverViewerId, setServerViewerId] = useState('')
+  const viewerId = serverViewerId || getCurrentUserId()
+  const peerTitle = conversation => conversation.conversationType !== 'directory_dm'
+    ? conversation.title
+    : (viewerId === conversation.requesterId ? conversation.directoryPeerName : conversation.authorName) || conversation.title
+  const isOwnMessage = message => message.type !== 'system' &&
+    (message.sender === 'You' || Boolean(viewerId && viewerId === clean(message.authorId || message.senderId)))
 
   const socketRef =
     useRef(null)
@@ -552,6 +563,7 @@ export default function PlazaConversationsWorkspace({
     activeId,
     setActiveId,
   ] = useState(() => {
+    if (requestedId) return requestedId
     try {
       const id = clean(
         sessionStorage.getItem(
@@ -570,6 +582,10 @@ export default function PlazaConversationsWorkspace({
 
     return ''
   })
+
+  useEffect(() => {
+    if (requestedId) setActiveId(requestedId)
+  }, [requestedId, location.key])
 
   const [
     loading,
@@ -731,7 +747,7 @@ export default function PlazaConversationsWorkspace({
         try {
           const result =
             await apiFetch(
-              '/api/plaza/messages?limit=160',
+              '/api/plaza/messages?limit=160' + (requestedId ? '&conversationId=' + encodeURIComponent(requestedId) : ''),
               {
                 method:
                   'GET',
@@ -740,6 +756,7 @@ export default function PlazaConversationsWorkspace({
               },
             )
 
+          setServerViewerId(clean(result?.viewerId))
           const normalized =
             safeArray(
               result?.conversations,
@@ -773,6 +790,7 @@ export default function PlazaConversationsWorkspace({
       [
         joinConversation,
         onToast,
+        requestedId,
       ],
     )
 
@@ -1251,7 +1269,7 @@ export default function PlazaConversationsWorkspace({
 
                     <strong>
                       {
-                        conversation.title
+                        peerTitle(conversation)
                       }
                     </strong>
 
@@ -1295,7 +1313,7 @@ export default function PlazaConversationsWorkspace({
 
                   <h2>
                     {
-                      activeConversation.title
+                      peerTitle(activeConversation)
                     }
                   </h2>
 
@@ -1388,8 +1406,7 @@ export default function PlazaConversationsWorkspace({
                           'system'
                             ? 'is-system'
                             : '',
-                          message.sender ===
-                          'You'
+                          isOwnMessage(message)
                             ? 'is-self'
                             : '',
                         ]
@@ -1402,7 +1419,7 @@ export default function PlazaConversationsWorkspace({
                       >
                         <strong>
                           {
-                            <MemberProfileLink memberId={message.type === 'system' || message.sender === 'You' ? '' : message.authorId || message.senderId} name={message.sender}>{message.sender}</MemberProfileLink>
+                            <MemberProfileLink memberId={message.type === 'system' || isOwnMessage(message) ? '' : message.authorId || message.senderId} name={message.sender}>{isOwnMessage(message) ? 'You' : message.sender}</MemberProfileLink>
                           }
                         </strong>
 

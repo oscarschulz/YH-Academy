@@ -1101,6 +1101,8 @@ export default function PlazaRequestsWorkspace({
   const memberUiCopy = useUiCopy()
 
   const routeLocation = useLocation()
+  const focusedRequestId = clean(new URLSearchParams(routeLocation.search).get('requestId'))
+  const openedRequestRoute = useRef('')
   const plazaReturn = routeLocation.state?.plazaReturn
   const originKey = String(plazaReturn?.workspaceKey || '')
 
@@ -1359,6 +1361,14 @@ export default function PlazaRequestsWorkspace({
     setSelected,
   ] = useState(null)
 
+  useEffect(() => {
+    if (!focusedRequestId || openedRequestRoute.current === routeLocation.key) return
+    const match = items.find(item => item.id === focusedRequestId)
+    if (!match) return
+    openedRequestRoute.current = routeLocation.key
+    setSelected(match)
+  }, [items, focusedRequestId, routeLocation.key])
+
   const loadRequests =
     useCallback(
       async ({
@@ -1380,6 +1390,7 @@ export default function PlazaRequestsWorkspace({
               limit: '80',
             })
 
+          if (focusedRequestId && !append) params.set('requestId', focusedRequestId)
           if (clean(cursor)) {
             params.set(
               'cursor',
@@ -1461,7 +1472,7 @@ export default function PlazaRequestsWorkspace({
           setLoadingMore(false)
         }
       },
-      [onToast],
+      [onToast, focusedRequestId],
     )
 
   useEffect(() => {

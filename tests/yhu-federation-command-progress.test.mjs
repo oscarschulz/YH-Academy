@@ -97,3 +97,34 @@ test('starts the independently protected Command read while /me is still pending
   await pending
   assert.equal(published, true)
 })
+test('Command retries a temporary Referrals GET once without rereading the core', async () => {
+  const calls = []
+  const result = await readFederationCommand(async (url, options) => {
+    calls.push(url)
+    if (url.includes('/me?')) return allowed
+    if (url.endsWith('/command')) return core
+    if (!url.endsWith('/referrals')) return {}
+    assert.equal(options.method, 'GET')
+    if (calls.filter(call => call === url).length === 1) throw apiError(503)
+    return { referrals: { total: 4, recent: [] } }
+  })
+  assert.equal(result.settled[2].value.referrals.total, 4)
+  assert.equal(calls.filter(url => url.endsWith('/referrals')).length, 2)
+  assert.equal(calls.filter(url => url.endsWith('/command')).length, 1)
+})
+
+test('Command preserves Referrals failures after a retry and never retries denied or rate-limited responses', async () => {
+  for (const [status, attempts] of [[503, 2], [403, 1], [429, 1]]) {
+    let reads = 0
+    const result = await readFederationCommand(async url => {
+      if (url.includes('/me?')) return allowed
+      if (url.endsWith('/command')) return core
+      if (!url.endsWith('/referrals')) return {}
+      reads += 1
+      throw apiError(status)
+    })
+    assert.equal(reads, attempts)
+    assert.equal(result.settled[2].status, 'rejected')
+    assert.equal(result.settled[2].reason.status, status)
+  }
+})

@@ -375,6 +375,8 @@ router.get('/plaza/messages', auth, plazaBusinessMessagesSupabaseLiteControllers
 router.post('/plaza/messages/from-request/:requestId', auth, plazaBusinessMessagesSupabaseLiteControllers.createConversationFromRequest);
 router.post('/plaza/messages/from-business-member/:targetUserId', auth, plazaBusinessMessagesSupabaseLiteControllers.createConversationFromBusinessMember);
 router.post('/plaza/messages/from-member/:targetUserId', auth, plazaBusinessMessagesSupabaseLiteControllers.createConversationFromMember);
+router.post('/plaza/directory/:directoryId/conversation', auth, plazaBusinessMessagesSupabaseLiteControllers.createConversationFromMember);
+router.post('/plaza/directory/:directoryId/request', auth, plazaBridgeRequestsSupabaseLiteControllers.createRequest);
 router.post('/plaza/messages/from-region/:regionId', auth, plazaBusinessMessagesSupabaseLiteControllers.createConversationFromRegion);
 router.post('/plaza/messages/:id/replies', auth, plazaBusinessMessagesSupabaseLiteControllers.createConversationReply);
 router.post('/plaza/messages/:id/report', auth, plazaBusinessMessagesSupabaseLiteControllers.reportConversation);

@@ -894,6 +894,19 @@ export default function DashboardPage() {
       return
     }
 
+    if (normalized === 'plaza-directory-chat' || normalized === 'plaza-directory-request') {
+      const access = await verifyDivisionAccess('plazas').catch(() => null)
+      if (!access?.approved) {
+        showToast('This opens after Plazas approval.', 'error')
+        return
+      }
+      const chat = normalized === 'plaza-directory-chat'
+      const id = String(targetId || '').trim()
+      navigate('/plaza/' + (chat ? 'conversations' : 'requests') +
+        (id ? '?' + (chat ? 'conversationId' : 'requestId') + '=' + encodeURIComponent(id) : ''))
+      return
+    }
+
     if (normalized === 'universal-inbox') {
       closeApplications()
       navigate(universalInboxPath(String(targetId || '')))

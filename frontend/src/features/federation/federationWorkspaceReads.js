@@ -1,4 +1,6 @@
-const options = () => ({ method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(15000) })
+const options = (timeout = 15000) => ({ method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(timeout) })
+
+const REFERRALS_URL = '/api/federation/referrals'
 
 const ACCESS_URL = '/api/federation/me?includeReferrals=0'
 
@@ -13,7 +15,7 @@ export async function readFederationAccess(request) {
 export async function readFederationReferralOverview(request) {
   const [access, detail] = await Promise.allSettled([
     readFederationAccess(request),
-    request('/api/federation/referrals', options()),
+    request(REFERRALS_URL, options()),
   ])
   if (access.status === 'rejected') throw access.reason
   const me = access.value
@@ -46,12 +48,27 @@ export async function readFederationDirectory(request) {
 // Referral details are optional, not a dependency of membership or Command.
 const commandExtras = [
   [0, '/api/federation/directory'],
-  [2, '/api/federation/referrals'],
+  [2, REFERRALS_URL],
   [3, '/api/federation/deal-rooms'],
   [4, '/api/federation/influence?limit=50'],
   [5, '/api/federation/connect/opportunities'],
   [6, '/api/federation/connect/my-requests'],
 ]
+
+// Federation Command's optional referrals read can briefly fail on entry.
+// Retry only temporary GET failures once; keep denied or persistently failed sections visible.
+async function readCommandExtra(request, url) {
+  try {
+    return await request(url, options())
+  } catch (error) {
+    const status = Number(error?.status || error?.statusCode || 0)
+    const transient = [408, 500, 502, 503, 504].includes(status) ||
+      (!status && ['TypeError', 'NetworkError', 'TimeoutError'].includes(error?.name))
+    if (url !== REFERRALS_URL || !transient) throw error
+    await new Promise(resolve => setTimeout(resolve, 350))
+    return request(url, options(5000))
+  }
+}
 
 export async function readFederationCommand(request, onCore = () => {}) {
   // The server independently protects /command. Overlap its read with /me,
@@ -75,7 +92,7 @@ export async function readFederationCommand(request, onCore = () => {}) {
   settled[1] = { status: 'fulfilled', value: primary }
   onCore({ me, settled: [...settled] })
   const extras = await Promise.allSettled(commandExtras.map(([, url]) =>
-    Promise.resolve().then(() => request(url, options()))))
+    Promise.resolve().then(() => readCommandExtra(request, url))))
   extras.forEach((item, index) => { settled[commandExtras[index][0]] = item })
   return { me, settled }
 }

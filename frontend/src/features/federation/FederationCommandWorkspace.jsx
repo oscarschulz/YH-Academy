@@ -1676,6 +1676,7 @@ export default function FederationCommandWorkspace({
     <section
       className="yh-dashboard-react-workspace yh-federation-command-react-workspace"
       data-yh-dashboard-react-surface="federation-command"
+      data-yhu-federation-command-referrals="retry-v1"
     >
       <div className="yh-federation-command-scroll">
         <div className="yh-federation-command-shell">

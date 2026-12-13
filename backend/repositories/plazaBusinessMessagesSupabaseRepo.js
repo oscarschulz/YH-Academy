@@ -372,6 +372,7 @@ function mapConversationRow(row = {}) {
         contextTitle: sanitizeText(data.contextTitle),
         contextRoute: sanitizeText(data.contextRoute),
         businessThreadKey: sanitizeText(data.businessThreadKey),
+        directoryPeerName: sanitizeText(data.directoryPeerName),
         moderation: { blocked: data.moderation?.blocked === true, closed: data.moderation?.closed === true },
         blockedBy: data.blockedBy && typeof data.blockedBy === 'object' ? data.blockedBy : {},
         businessBlock: { active: data.businessBlock?.active === true },
@@ -515,6 +516,33 @@ async function createConversation(payload = {}) {
     return importConversation(payload.id || payload.roomId || buildId('plaza_conversation'), payload);
 }
 
+async function openDirectoryConversation(payload) {
+    const existing = async () => {
+        const row = await getExisting('conversation', payload.id);
+        if (!row) return null;
+        const conversation = mapConversationRow(row);
+        const expectedPair = [payload.requesterId, payload.targetUserId].sort();
+        const actualPair = [conversation.requesterId, conversation.targetUserId].sort();
+        if (conversation.conversationType !== 'directory_dm' ||
+            actualPair.some((id, index) => id !== expectedPair[index])) {
+            throw businessHttpError('Unable to open this Plaza conversation.', 409);
+        }
+        return conversation;
+    };
+    const found = await existing();
+    if (found) return { conversation: found, created: false };
+
+    // Insert only. A concurrent reopen must never overwrite the saved messages.
+    const { data, error } = await yhuSupabaseAdmin.from(TABLE)
+        .insert(buildConversationRow(payload)).select('*').single();
+    if (error?.code === '23505') {
+        const concurrent = await existing();
+        if (concurrent) return { conversation: concurrent, created: false };
+    }
+    if (error || !data) throw businessHttpError('Unable to open this Plaza conversation.', 503);
+    return { conversation: mapConversationRow(data), created: true };
+}
+
 async function createReport(payload = {}) {
     return importReport(payload.id || buildId('plaza_report'), payload);
 }
@@ -538,6 +566,19 @@ async function listConversations(limit = 100) {
     return (Array.isArray(data) ? data : [])
         .map(mapConversationRow)
         .filter((item) => isReadableStatus(item.status || item.reviewStatus || 'active'));
+}
+
+async function listDirectoryConversations(viewerIds = [], limit = 160) {
+    const ids = safeArray(viewerIds).map(sanitizeText).filter(Boolean);
+    if (!ids.length) return [];
+    const results = await Promise.all(['owner_user_id', 'target_user_id'].map(column =>
+        yhuSupabaseAdmin.from(TABLE).select('*')
+            .eq('record_type', 'conversation').eq('category', 'directory_dm')
+            .in(column, ids).order('updated_at_source', { ascending: false }).limit(limit)
+    ));
+    if (results.some(result => result.error)) throw businessHttpError('Could not load Plaza Directory conversations.', 503);
+    return results.flatMap(result => safeArray(result.data)).map(mapConversationRow)
+        .filter(item => isReadableStatus(item.status));
 }
 
 async function listReports(limit = 100) {
@@ -670,9 +711,11 @@ module.exports = {
     importReport,
     importBlock,
     createConversation,
+    openDirectoryConversation,
     createReport,
     createBlock,
     listConversations,
+    listDirectoryConversations,
     listReports,
     listBlocks,
     getConversationById,

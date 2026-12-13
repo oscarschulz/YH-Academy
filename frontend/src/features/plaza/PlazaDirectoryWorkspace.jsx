@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import { memberProfilePath } from '../../app/memberNavigation.js'
 import { getCurrentUserId } from '../messages/messagesUtils.js'
@@ -81,287 +82,12 @@ function stored(key = '') {
   }
 }
 
-function readLocalArray(
-  key,
-) {
-  try {
-    const parsed =
-      JSON.parse(
-        localStorage.getItem(
-          key,
-        ) || '[]',
-      )
-
-    return Array.isArray(
-      parsed,
-    )
-      ? parsed
-      : []
-  } catch {
-    return []
-  }
-}
-
-function writeLocalArray(
-  key,
-  value,
-) {
-  try {
-    localStorage.setItem(
-      key,
-      JSON.stringify(
-        value,
-      ),
-    )
-  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
-}
-
-function syncDirectoryConversation(
-  conversation,
-) {
-  if (
-    !conversation ||
-    typeof conversation !==
-      'object'
-  ) {
-    return
-  }
-
-  const id =
-    clean(
-      conversation.id,
-    )
-
-  if (!id) {
-    return
-  }
-
-  const existing =
-    readLocalArray(
-      'yhPlazaConversationsCleanV1',
-    )
-
-  writeLocalArray(
-    'yhPlazaConversationsCleanV1',
-    [
-      conversation,
-
-      ...existing.filter(
-        (item) =>
-          clean(
-            item?.id,
-          ) !== id,
-      ),
-    ],
-  )
-}
-
-function directoryQueueRole(
-  item = {},
-) {
-  const division =
-    clean(
-      item.division,
-    ).toLowerCase()
-
-  if (
-    division ===
-      'federation' ||
-    division ===
-      'both'
-  ) {
-    return 'plaza-ops'
-  }
-
-  return 'personal'
-}
-
-function syncDirectoryRequestInbox(
-  request,
-  member,
-  config,
-  name,
-  message,
-) {
-  if (
-    !request ||
-    !request.id
-  ) {
-    return
-  }
-
-  const inbox =
-    readLocalArray(
-      'yhPlazaInboxCleanV1',
-    )
-
-  const linkedId =
-    clean(
-      request.id,
-    )
-
-  const existingIndex =
-    inbox.findIndex(
-      (item) =>
-        clean(
-          item?.linkedRequestId,
-        ) === linkedId,
-    )
-
-  const now =
-    new Date()
-      .toISOString()
-
-  const queueRole =
-    directoryQueueRole(
-      member,
-    )
-
-  const nextItem = {
-    ...(existingIndex >= 0
-      ? inbox[
-          existingIndex
-        ]
-      : {}),
-
-    id:
-      existingIndex >= 0
-        ? inbox[
-            existingIndex
-          ].id
-        : 'incoming-' +
-          Date.now(),
-
-    kind:
-      'request',
-
-    linkedRequestId:
-      linkedId,
-
-    conversationId:
-      existingIndex >= 0
-        ? clean(
-            inbox[
-              existingIndex
-            ].conversationId,
-          )
-        : '',
-
-    queueRole,
-
-    title:
-      (
-        config.objective ||
-        'Connection request'
-      ) +
-      ' for ' +
-      (
-        config.targetLabel ||
-        member.name ||
-        'Plaza member'
-      ),
-
-    summary:
-      message,
-
-    senderName:
-      name,
-
-    targetLabel:
-      config.targetLabel ||
-      member.name ||
-      'Plaza member',
-
-    targetId:
-      config.targetId ||
-      member.id ||
-      '',
-
-    sourceType:
-      config.sourceType ||
-      'member-connection',
-
-    objective:
-      config.objective ||
-      'Connection request',
-
-    region:
-      config.region ||
-      member.region ||
-      '',
-
-    context:
-      config.context ||
-      '',
-
-    routeLabel:
-      request.routeLabel ||
-      (
-        config.sourceType ===
-        'member-bridge'
-          ? 'Bridge escalation routing'
-          : config.sourceType ===
-              'member-screened'
-            ? 'Introduction routing'
-            : 'Member connection routing'
-      ),
-
-    status:
-      request.status ===
-      'Under Review'
-        ? 'Under Review'
-        : request.status ===
-            'Matched'
-          ? 'Matched'
-          : request.status ===
-              'Closed'
-            ? 'Closed'
-            : 'New',
-
-    createdAt:
-      existingIndex >= 0
-        ? inbox[
-            existingIndex
-          ].createdAt ||
-          now
-        : now,
-
-    updatedAt:
-      now,
-  }
-
-  if (
-    existingIndex >= 0
-  ) {
-    inbox[
-      existingIndex
-    ] = nextItem
-  } else {
-    inbox.unshift(
-      nextItem,
-    )
-  }
-
-  writeLocalArray(
-    'yhPlazaInboxCleanV1',
-    inbox,
-  )
-}
-
 function currentUserId() {
   return clean(
     stored('yh_user_id') ||
       stored('yh_uid') ||
       stored('user_id') ||
       stored('uid'),
-  )
-}
-
-function currentUserName() {
-  return clean(
-    stored('yh_user_name') ||
-      stored('yh_user_username') ||
-      '',
   )
 }
 
@@ -525,52 +251,12 @@ function directoryActionLabel(
   return 'Request Connection'
 }
 
-function requestConfigForMember(
-  item = {},
-) {
-  const isFederation =
-    item.division ===
-    'federation'
-
-  const isBridge =
-    item.division === 'both'
-
-  return {
-    sourceType:
-      isBridge
-        ? 'member-bridge'
-        : isFederation
-          ? 'member-screened'
-          : 'member-connection',
-
-    targetId:
-      item.id,
-
-    targetLabel:
-      item.name,
-
-    region:
-      item.region,
-
-    context:
-      `${item.role} • ${item.focus}`,
-
-    objective:
-      isBridge
-        ? 'Bridge request'
-        : isFederation
-          ? 'Introduction'
-          : 'Connection request',
-
-    message:
-      `I found ${item.name} in Plaza and want to make a structured request related to ${item.focus || item.role}.`,
-  }
-}
-
 export default function PlazaDirectoryWorkspace({
   onToast,
-  onWorkspaceOpen,
 }) {
+  const navigate = useNavigate()
+  const messagePending = useRef(false)
+  const requestPending = useRef(false)
   const yhuReviewedCopy = useYhuReviewedCopy()
 
   const requestIdRef =
@@ -666,14 +352,7 @@ export default function PlazaDirectoryWorkspace({
     setRequestMember,
   ] = useState(null)
 
-  const [
-    requestForm,
-    setRequestForm,
-  ] = useState({
-    name:
-      currentUserName(),
-    message: '',
-  })
+  const [requestMessage, setRequestMessage] = useState('')
 
   const [
     requestBusy,
@@ -1114,244 +793,65 @@ export default function PlazaDirectoryWorkspace({
       }
     }
 
-  const messageMember =
-    async (item) => {
-      const targetUserId =
-        clean(
-          item.userId ||
-            item.authorId ||
-            item.id,
-        )
-
-      if (!targetUserId) {
-        onToast?.(
-          'This member is missing a user id.',
-          'error',
-        )
-        return
-      }
-
-      setMessageBusy(
-        item.id,
-      )
-
-      try {
-        const result =
-          await apiFetch(
-            `/api/plaza/messages/from-member/${encodeURIComponent(
-              targetUserId,
-            )}`,
-            {
-              method:
-                'POST',
-
-              body:
-                JSON.stringify({
-                  message:
-                    'I opened this conversation from the Plaza directory.',
-                }),
-            },
-          )
-
-        if (
-          !result?.conversation
-        ) {
-          throw new Error(
-            'Plaza conversation response was incomplete.',
-          )
-        }
-
-        const conversation =
-          result.conversation
-
-        const conversationId =
-          clean(
-            conversation.id,
-          )
-
-        if (!conversationId) {
-          throw new Error(
-            'Plaza conversation id was missing.',
-          )
-        }
-
-        syncDirectoryConversation(
-          conversation,
-        )
-
-        try {
-          sessionStorage.setItem(
-            'yh_plaza_open_conversation_id',
-            conversationId,
-          )
-        } catch { /* Optional browser storage unavailable; continue without persistence. */ }
-
-        onToast?.(
-          'Plaza conversation opened.',
-          'success',
-        )
-
-        onWorkspaceOpen?.(
-          'plazas-conversations',
-        )
-      } catch (
-        messageError
-      ) {
-        onToast?.(
-          messageError?.message ||
-            'Could not open Plaza message.',
-          'error',
-        )
-      } finally {
-        setMessageBusy('')
-      }
-    }
-
-  const openRequest =
-    (item) => {
-      const config =
-        requestConfigForMember(
-          item,
-        )
-
-      requestIdRef.current =
-        createClientRequestId()
-
-      setRequestMember(
-        item,
-      )
-
-      setRequestForm({
-        name:
-          currentUserName(),
-
-        message:
-          config.message,
+  const messageMember = async (item) => {
+    if (messagePending.current) return
+    messagePending.current = true
+    setMessageBusy(item.id)
+    try {
+      const result = await apiFetch(`/api/plaza/directory/${encodeURIComponent(item.id)}/conversation`, {
+        method: 'POST',
+        body: '{}',
       })
+      const conversationId = clean(result?.conversation?.id)
+      if (result?.success !== true || !conversationId || result.conversation.conversationType !== 'directory_dm') {
+        throw new Error('Plaza did not confirm the selected conversation.')
+      }
+      navigate('/plaza/conversations?conversationId=' + encodeURIComponent(conversationId))
+    } catch (error) {
+      onToast?.(error?.message || 'Could not open Plaza message.', 'error')
+    } finally {
+      messagePending.current = false
+      setMessageBusy('')
+    }
+  }
+
+  const openRequest = (item) => {
+    requestIdRef.current = createClientRequestId()
+    setRequestMember(item)
+    setRequestMessage('')
+  }
+
+  const submitRequest = async (event) => {
+    event.preventDefault()
+    if (!requestMember || requestPending.current) return
+    const message = clean(requestMessage)
+    if (!message) {
+      onToast?.('Add a request message first.', 'error')
+      return
     }
 
-  const submitRequest =
-    async (event) => {
-      event.preventDefault()
-
-      if (
-        !requestMember ||
-        requestBusy
-      ) {
-        return
+    requestPending.current = true
+    setRequestBusy(true)
+    try {
+      const result = await apiFetch(`/api/plaza/directory/${encodeURIComponent(requestMember.id)}/request`, {
+        method: 'POST',
+        body: JSON.stringify({ message, clientRequestId: requestIdRef.current }),
+      })
+      const requestId = clean(result?.request?.id)
+      if (result?.success !== true || !requestId || clean(result.request.targetId) !== requestMember.id) {
+        throw new Error('Plaza did not confirm this request. You can retry without sending it twice.')
       }
-
-      const config =
-        requestConfigForMember(
-          requestMember,
-        )
-
-      const name =
-        clean(
-          requestForm.name,
-        )
-
-      const message =
-        clean(
-          requestForm.message,
-        )
-
-      if (!name) {
-        onToast?.(
-          'Add your name first.',
-          'error',
-        )
-        return
-      }
-
-      if (!message) {
-        onToast?.(
-          'Add a request message first.',
-          'error',
-        )
-        return
-      }
-
-      if (
-        !requestIdRef.current
-      ) {
-        requestIdRef.current =
-          createClientRequestId()
-      }
-
-      setRequestBusy(true)
-
-      try {
-        const result =
-          await apiFetch(
-            '/api/plaza/requests',
-            {
-              method:
-                'POST',
-
-              body:
-                JSON.stringify({
-                  ...config,
-
-                  name,
-
-                  message,
-
-                  status:
-                    'Submitted',
-
-                  clientRequestId:
-                    requestIdRef.current,
-
-                  requestPriority:
-                    'normal',
-                }),
-            },
-          )
-
-        if (
-          !result?.request
-        ) {
-          throw new Error(
-            'Plaza request response was incomplete. Retry with the same request.',
-          )
-        }
-
-        syncDirectoryRequestInbox(
-          result.request,
-          requestMember,
-          config,
-          name,
-          message,
-        )
-
-        requestIdRef.current =
-          ''
-
-        setRequestMember(
-          null,
-        )
-
-        onToast?.(
-          'Plaza request submitted.',
-          'success',
-        )
-
-        onWorkspaceOpen?.(
-          'plazas-requests',
-        )
-      } catch (
-        requestError
-      ) {
-        onToast?.(
-          requestError?.message ||
-            'Could not submit Plaza request.',
-          'error',
-        )
-      } finally {
-        setRequestBusy(false)
-      }
+      requestIdRef.current = ''
+      setRequestMember(null)
+      onToast?.('Plaza request submitted.', 'success')
+      navigate('/plaza/requests?requestId=' + encodeURIComponent(requestId))
+    } catch (error) {
+      onToast?.(error?.message || 'Could not submit Plaza request.', 'error')
+    } finally {
+      requestPending.current = false
+      setRequestBusy(false)
     }
+  }
 
   const viewerMemberId = getCurrentUserId() || currentUserId()
 
@@ -2074,10 +1574,7 @@ export default function PlazaDirectoryWorkspace({
                     <button
                       type="button"
                       className="yh-plaza-button--secondary"
-                      disabled={
-                        messageBusy ===
-                        item.id
-                      }
+                      disabled={!canVisit || ['federation', 'both'].includes(item.division) || Boolean(messageBusy)}
                       onClick={() =>
                         void messageMember(
                           item,
@@ -2093,6 +1590,7 @@ export default function PlazaDirectoryWorkspace({
                     <button
                       type="button"
                       className="yh-plaza-button--primary"
+                      disabled={!canVisit}
                       onClick={() =>
                         openRequest(
                           item,
@@ -2179,31 +1677,6 @@ export default function PlazaDirectoryWorkspace({
             </div>
 
             <label>
-              <span><YHUText value={"Your name"} /></span>
-
-              <input
-                className="yh-plaza-field-control"
-                required
-                value={
-                  requestForm.name
-                }
-                onChange={(
-                  event,
-                ) =>
-                  setRequestForm(
-                    (current) => ({
-                      ...current,
-
-                      name:
-                        event.target
-                          .value,
-                    }),
-                  )
-                }
-              />
-            </label>
-
-            <label>
               <span>
                 Request
               </span>
@@ -2211,23 +1684,12 @@ export default function PlazaDirectoryWorkspace({
               <textarea
                 className="yh-plaza-field-control"
                 required
+                maxLength={1800}
                 rows="5"
                 value={
-                  requestForm.message
+                  requestMessage
                 }
-                onChange={(
-                  event,
-                ) =>
-                  setRequestForm(
-                    (current) => ({
-                      ...current,
-
-                      message:
-                        event.target
-                          .value,
-                    }),
-                  )
-                }
+                onChange={event => setRequestMessage(event.target.value)}
               />
             </label>
 

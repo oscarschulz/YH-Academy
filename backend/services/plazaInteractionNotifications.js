@@ -2,6 +2,7 @@ const { createHash } = require('node:crypto');
 const realtimeRepo = require('../repositories/realtimeSupabaseRepo');
 
 const NOTICE = {
+    'member-connection': { title: 'New Plaza connection request', body: 'A member sent you a connection request from the Plaza Directory.', target: 'plaza-directory-request' },
     'request-status': { title: 'Plaza request updated', body: 'The status of your Plaza request changed.', target: 'plaza-requests' },
     'meetup-status': { title: 'Plaza meetup updated', body: 'The Patron review for your Plaza meetup changed.', target: 'plaza-meetups' },
     'patron-assignment': { title: 'New routed Plaza request', body: 'A Plaza request was assigned to you.', target: 'plaza-patron-desk' }

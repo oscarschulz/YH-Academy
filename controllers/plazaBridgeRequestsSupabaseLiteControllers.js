@@ -1,4 +1,5 @@
 const { notifyPlazaInteraction } = require('../backend/services/plazaInteractionNotifications');
+const { resolvePlazaDirectoryRecipient } = require('../backend/services/plazaDirectoryRecipient');
 const bridgeRequestsRepo = require('../backend/repositories/plazaBridgeRequestsSupabaseRepo');
 
 function sanitizeText(value, fallback = '') {
@@ -895,6 +896,16 @@ exports.getRequests = async (req, res) => {
                         viewer.id
                 });
 
+        const focusedId = clampText(req.query.requestId, 180);
+        if (focusedId && !page.items.some(item => item.id === focusedId)) {
+            const focused = await bridgeRequestsRepo.getRequestById(focusedId);
+            if (focused && !focused.deletedAt && !['archived', 'hidden', 'deleted', 'blocked', 'removed', 'draft'].includes(sanitizeText(focused.status).toLowerCase()) &&
+                [viewer.id, viewer.firebaseUid].some(id =>
+                    id && (requestBelongsToViewer(focused, id) || [focused.targetUserId, focused.assignedTo, focused.patronUserId].includes(id))
+                )) {
+                page.items.unshift(focused);
+            }
+        }
         const viewerRequests =
             page.items.map(
                 (request) =>
@@ -948,11 +959,31 @@ exports.createRequest = async (req, res) => {
             });
         }
 
-        const payload =
-            buildRequestPayloadFromRequest(
-                req,
-                viewer
-            );
+        const directoryId = clampText(req.params?.directoryId, 160);
+        let directoryRecipient = '';
+        let requestInput = req;
+        if (directoryId) {
+            const target = await resolvePlazaDirectoryRecipient(directoryId, viewer);
+            const message = clampText(req.body?.message, 1800);
+            if (!message) return res.status(400).json({ success: false, message: 'A connection message is required.' });
+
+            const bridge = target.division === 'both';
+            const screened = target.division === 'federation';
+            directoryRecipient = bridge || screened ? '' : target.userId;
+            requestInput = { body: {
+                clientRequestId: req.body?.clientRequestId,
+                message,
+                targetId: target.id,
+                targetLabel: target.name,
+                targetUserId: directoryRecipient,
+                context: [target.role, target.focus].filter(Boolean).join(' · '),
+                region: target.region,
+                sourceType: bridge ? 'member-bridge' : screened ? 'member-screened' : 'member-connection',
+                objective: bridge ? 'Bridge request' : screened ? 'Introduction' : 'Connection request',
+                status: 'Submitted'
+            } };
+        }
+        const payload = buildRequestPayloadFromRequest(requestInput, viewer);
 
         if (!payload.clientRequestId) {
             return res.status(400).json({
@@ -976,6 +1007,12 @@ exports.createRequest = async (req, res) => {
                     payload
                 );
 
+        if (directoryRecipient && (result.created === true || result.promoted === true)) {
+            await notifyPlazaInteraction({
+                kind: 'member-connection', id: result.request.id,
+                recipient: directoryRecipient, actor: viewer
+            });
+        }
         return res.status(
             result.created === true
                 ? 201
@@ -1003,7 +1040,7 @@ exports.createRequest = async (req, res) => {
         );
 
         return res.status(
-            Number(error?.status) || 500
+            Number(error?.statusCode || error?.status) || 500
         ).json({
             success: false,
             source: 'supabase',

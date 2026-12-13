@@ -99,7 +99,7 @@ export default function BusinessChatsWorkspace({
   const commitRows = useCallback((items, requestedId = '') => {
     if (!current()) return
     const previous = rowsRef.current.find(item => item.id === activeRef.current)
-    const next = dedupeConversations(items)
+    const next = dedupeConversations(items.filter(item => item?.conversationType !== 'directory_dm'))
     const selected = selectBusinessConversationId(next, activeRef.current, previous, requestedId || targetRef.current)
     if (JSON.stringify(next) !== JSON.stringify(rowsRef.current)) {
       rowsRef.current = next
@@ -111,7 +111,7 @@ export default function BusinessChatsWorkspace({
   }, [current, setActiveId])
 
   const upsertConversation = useCallback(raw => {
-    if (!current() || !clean(raw?.id)) return
+    if (!current() || !clean(raw?.id) || raw.conversationType === 'directory_dm') return
     const existing = rowsRef.current.find(item => item.id === clean(raw.id))
     if (existing && conversationUpdatedAt(raw) < conversationUpdatedAt(existing)) return
     const normalized = normalizeConversation({ ...existing, ...raw })

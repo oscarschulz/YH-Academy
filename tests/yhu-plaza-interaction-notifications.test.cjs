@@ -41,6 +41,9 @@ test('actual Plaza request advance endpoint writes one durable notice only after
     let save = true;
     const controller = load('controllers/plazaBridgeRequestsSupabaseLiteControllers.js', {
         [injection]: actual,
+        '../backend/services/plazaDirectoryRecipient': {
+            resolvePlazaDirectoryRecipient() { throw Error('Status updates do not resolve Directory listings'); }
+        },
         '../backend/repositories/plazaBridgeRequestsSupabaseRepo': {
             async getRequestById() { return {id:'req',authorId:'owner',patronUserId:'patron',status:'Submitted'}; },
             async updateRequest(id,payload,options) {

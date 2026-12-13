@@ -1,6 +1,7 @@
 const businessRepo = require('../backend/repositories/plazaBusinessMessagesSupabaseRepo');
 const realtimeNotificationsRepo = require('../backend/repositories/realtimeSupabaseRepo');
 const plazaRealtimeCrypto = require('node:crypto');
+const { resolvePlazaDirectoryRecipient } = require('../backend/services/plazaDirectoryRecipient');
 const directoryRepo = require('../backend/repositories/plazaDirectoryRegionsSupabaseRepo');
 const bridgeRequestsRepo = require('../backend/repositories/plazaBridgeRequestsSupabaseRepo');
 const yhuUsersSupabaseRepo = require('../backend/repositories/yhuUsersSupabaseRepo');
@@ -80,6 +81,10 @@ function getViewerFromRequest(req = {}) {
             'YH Member'
         )
     };
+}
+
+function publicPlazaSenderName(viewer) {
+    return viewer.name && !viewer.name.includes('@') ? viewer.name : viewer.username || 'YH Member';
 }
 
 function viewerKeys(viewer = {}) {
@@ -427,11 +432,11 @@ async function notifySavedPlazaReplyRecipients(
                         'plaza-business-chat',
                     title: 'New Plaza message',
                     body: clampText(
-                        (viewer.name || 'A member') +
+                        (conversation.conversationType === 'directory_dm' ? publicPlazaSenderName(viewer) : viewer.name || 'A member') +
                         ' sent a message in your Plaza conversation.',
                         280
                     ),
-                    target: 'plazas-conversations',
+                    target: conversation.conversationType === 'directory_dm' ? 'plaza-directory-chat' : 'plazas-conversations',
                     targetId: String(conversation.id),
                     avatarStr: 'P'
                 });
@@ -835,7 +840,18 @@ exports.getMessages = async (req, res) => {
             });
         }
 
-        const allConversations = await businessRepo.listConversations(250);
+        const requestedId = clampText(req.query?.conversationId, 160);
+        const [recent, directoryConversations, requestedConversation] = await Promise.all([
+            businessRepo.listConversations(250),
+            businessRepo.listDirectoryConversations([viewer.id, viewer.firebaseUid]),
+            requestedId ? businessRepo.getConversationById(requestedId) : null
+        ]);
+        const allConversations = [...new Map([...recent, ...directoryConversations].map(item => [item.id, item])).values()];
+        if (requestedConversation && !['deleted', 'hidden', 'archived', 'removed'].includes(requestedConversation.status) &&
+            !allConversations.some(item => item.id === requestedId) &&
+            conversationBelongsToViewer(requestedConversation, viewer)) {
+            allConversations.unshift(requestedConversation);
+        }
         const conversations = allConversations.filter((conversation) => {
             return conversationBelongsToViewer(conversation, viewer);
         });
@@ -849,7 +865,7 @@ exports.getMessages = async (req, res) => {
             ...conversation,
             businessBlock: businessRepo.businessDeliveryState(conversation, relatedBlocks, identity).businessBlock
         }));
-        return res.json({ success: true, source: 'supabase', conversations: visible, messages: visible });
+        return res.json({ success: true, source: 'supabase', viewerId: viewer.id, conversations: visible, messages: visible });
     } catch (error) {
         console.error('plazaBusinessMessagesSupabaseLite.getMessages error:', error);
 
@@ -1239,7 +1255,39 @@ exports.createConversationFromBusinessMember = async (
 };
 
 exports.createConversationFromMember = async (req, res) => {
-    return exports.createConversationFromBusinessMember(req, res);
+    try {
+        const viewer = getViewerFromRequest(req);
+        if (!viewer.id) return res.status(401).json({ success: false, message: 'Missing authenticated user.' });
+
+        const directoryId = clampText(req.params?.directoryId || req.params?.targetUserId, 160);
+        if (!directoryId) return res.status(400).json({ success: false, message: 'Directory listing is required.' });
+
+        const target = await resolvePlazaDirectoryRecipient(directoryId, viewer);
+        if (['federation', 'both'].includes(target.division)) {
+            return res.status(403).json({ success: false, message: 'Use a screened introduction or bridge request for this listing.' });
+        }
+
+        const id = 'plaza_directory_dm_' + plazaRealtimeCrypto.createHash('sha256')
+            .update(JSON.stringify([viewer.id, target.userId].sort())).digest('hex');
+        const payload = {
+            ...buildBaseConversationPayload({
+                req: {}, viewer: { ...viewer, name: publicPlazaSenderName(viewer), email: '' }, targetUserId: target.userId,
+                title: 'Plaza Directory Chat', conversationType: 'directory_dm',
+                region: target.region, source: 'plaza_directory', sourceId: directoryId
+            }),
+            id,
+            directoryPeerName: clampText(target.name, 180)
+        };
+        const { conversation, created } = await businessRepo.openDirectoryConversation(payload);
+
+        // Opening a thread is not a message. Notify only after a real reply.
+        return res.status(created ? 201 : 200).json({ success: true, conversation });
+    } catch (error) {
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.statusCode ? error.message : 'Could not open the Plaza conversation.'
+        });
+    }
 };
 
 exports.createConversationFromRegion = async (
@@ -1426,16 +1474,13 @@ exports.createConversationReply = async (req, res) => {
             });
         }
 
+        const directoryChat = currentConversation.conversationType === 'directory_dm';
         const reply = {
             authorId: viewer.id,
-            authorName: viewer.name,
-            authorEmail: viewer.email,
+            authorName: directoryChat ? publicPlazaSenderName(viewer) : viewer.name,
+            authorEmail: directoryChat ? '' : viewer.email,
             text,
-            type:
-                sanitizeText(
-                    req.body?.type ||
-                    'message'
-                ),
+            type: directoryChat ? 'message' : sanitizeText(req.body?.type || 'message'),
             createdAt:
                 new Date().toISOString(),
             updatedAt:
