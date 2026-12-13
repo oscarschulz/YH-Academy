@@ -7748,7 +7748,8 @@ async function getAcademyProgressionLeaderboardSnapshotV2(
                     progression
                 };
             })
-            .filter(Boolean)
+            // Weekly standings include only members who earned XP this week.
+            .filter(entry => entry && (cleanPeriod !== 'weekly' || entry.weeklyXp > 0))
             .sort((a, b) => {
                 if (b.xp !== a.xp) {
                     return b.xp - a.xp;

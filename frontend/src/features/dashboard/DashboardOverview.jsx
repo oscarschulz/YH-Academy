@@ -865,12 +865,10 @@ export default function DashboardOverview({
     1, Math.min(50, Math.floor(average / 2) + 1)
   )
 
-  const leaderboard = Array.isArray(responses?.leaderboard)
-    ? responses.leaderboard
-    : Array.isArray(responses?.leaderboard?.leaderboard)
-      ? responses.leaderboard.leaderboard : []
-
   const leaderboardPayload = responses?.leaderboard || {}
+  const weeklyEntries = Array.isArray(leaderboardPayload) ? leaderboardPayload : leaderboardPayload.leaderboard
+  const hasWeeklyLeaderboard = Array.isArray(weeklyEntries)
+  const leaderboard = hasWeeklyLeaderboard ? weeklyEntries.filter(entry => gameNumber(entry?.xp) > 0) : []
   const freshness = String(
     leaderboardPayload?.freshness?.status || ''
   ).trim().toLowerCase()
@@ -881,7 +879,7 @@ export default function DashboardOverview({
     : 'Server ranked'
 
   const playerPosition =
-    Number(leaderboardPayload.playerPosition) || 0
+    gameNumber(leaderboardPayload.playerEntry?.xp) > 0 ? Number(leaderboardPayload.playerPosition) || 0 : 0
 
   async function openDivision(config) {
     if (busy) return
@@ -1005,15 +1003,15 @@ export default function DashboardOverview({
           <article className="yh-game-side-card yh-game-leaderboard-card">
             <div className="yh-game-side-card-head">
               <div>
-                <small>{memberUiCopy(leaderboard.length ? 'Academy Leaderboard' : 'Division Progress')}</small>
-                <h3>{memberUiCopy(leaderboard.length ? 'Weekly Top Members' : 'Your Current Readiness')}</h3>
+                <small>{memberUiCopy(hasWeeklyLeaderboard ? 'Academy Leaderboard' : 'Division Progress')}</small>
+                <h3>{memberUiCopy(hasWeeklyLeaderboard ? 'Weekly Top Members' : 'Your Current Readiness')}</h3>
               </div>
               <span className="yh-game-preview-badge">
                 {leaderboard.length
                   ? (playerPosition
                       ? 'You: #' + playerPosition
                       : 'Weekly') + ' · ' + freshnessLabel
-                  : yhuReviewedCopy("Live Summary")}
+                  : hasWeeklyLeaderboard ? yhuReviewedCopy("Weekly") : yhuReviewedCopy("Live Summary")}
               </span>
             </div>
 
@@ -1035,7 +1033,9 @@ export default function DashboardOverview({
                         <small>XP</small></b>
                     </div>
                   ))
-                : GAME_DIVISIONS.map(config => (
+                : hasWeeklyLeaderboard
+                  ? <p className="yh-game-preview-note"><YHUText value="No members have earned verified XP this week yet." /></p>
+                  : GAME_DIVISIONS.map(config => (
                     <div className="yh-game-leaderboard-row"
                       key={config.id}>
                       <span className="yh-game-division-summary-mark"
@@ -1051,7 +1051,7 @@ export default function DashboardOverview({
                   ))}
             </div>
             <p className="yh-game-preview-note">
-              {leaderboard.length
+              {hasWeeklyLeaderboard
                 ? yhuReviewedCopy("Weekly ranking is based on verified Academy mission, check-in, streak, and completion events.")
                 : !overviewLoaded
                   ? yhuReviewedCopy("Loading verified Academy progression and rankings.")
