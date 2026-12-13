@@ -579,62 +579,62 @@ body.yh-division-tutorial-open {
 }
 }
 
-/* Voice Lounge contextual tutorial follows the selected site appearance. */
+/* Academy lounge tutorials follow the selected site appearance. */
 @layer yhu-foundation {
-.yh-academy-context-guide[data-academy-guide="voice"] {
-  --voice-guide-gold: #e1bc75;
-  --voice-guide-example: #24211b;
-  --voice-guide-primary: #e1bc75;
-  --voice-guide-primary-hover: #f1d397;
-  --voice-guide-primary-text: #211607;
+.yh-academy-context-guide:is([data-academy-guide="voice"], [data-academy-guide="video"]) {
+  --lounge-guide-gold: #e1bc75;
+  --lounge-guide-example: #24211b;
+  --lounge-guide-primary: #e1bc75;
+  --lounge-guide-primary-hover: #f1d397;
+  --lounge-guide-primary-text: #211607;
   border-color: transparent;
   background: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box,
     var(--yhu-web-gold-edge) border-box;
   box-shadow: var(--yhu-web-shadow);
   color-scheme: var(--yhu-web-scheme);
 }
-:root[data-yhu-appearance="bright"] .yh-academy-context-guide[data-academy-guide="voice"] {
-  --voice-guide-gold: #704e14;
-  --voice-guide-example: #fff8e8;
-  --voice-guide-primary: #f1d397;
-  --voice-guide-primary-hover: #eac47f;
+:root[data-yhu-appearance="bright"] .yh-academy-context-guide:is([data-academy-guide="voice"], [data-academy-guide="video"]) {
+  --lounge-guide-gold: #704e14;
+  --lounge-guide-example: #fff8e8;
+  --lounge-guide-primary: #f1d397;
+  --lounge-guide-primary-hover: #eac47f;
 }
-.yh-academy-context-guide[data-academy-guide="voice"]::backdrop {
+.yh-academy-context-guide:is([data-academy-guide="voice"], [data-academy-guide="video"])::backdrop {
   background: var(--yhu-web-overlay, rgba(0, 0, 0, .62));
 }
-.yh-academy-context-guide[data-academy-guide="voice"] :is(.yh-academy-guide-kicker, [data-guide-count]) {
-  color: var(--voice-guide-gold);
+.yh-academy-context-guide:is([data-academy-guide="voice"], [data-academy-guide="video"]) :is(.yh-academy-guide-kicker, [data-guide-count]) {
+  color: var(--lounge-guide-gold);
 }
-.yh-academy-context-guide[data-academy-guide="voice"] h2 {
+.yh-academy-context-guide:is([data-academy-guide="voice"], [data-academy-guide="video"]) h2 {
   color: var(--yhu-web-text);
 }
-.yh-academy-context-guide[data-academy-guide="voice"] [data-guide-example] {
-  background: var(--voice-guide-example);
-  border-color: var(--voice-guide-gold);
+.yh-academy-context-guide:is([data-academy-guide="voice"], [data-academy-guide="video"]) [data-guide-example] {
+  background: var(--lounge-guide-example);
+  border-color: var(--lounge-guide-gold);
   color: var(--yhu-web-text);
 }
-.yh-academy-context-guide[data-academy-guide="voice"] .yh-academy-guide-buttons button {
+.yh-academy-context-guide:is([data-academy-guide="voice"], [data-academy-guide="video"]) .yh-academy-guide-buttons button {
   min-height: 44px;
-  border-color: var(--voice-guide-gold);
+  border-color: var(--lounge-guide-gold);
   background: var(--yhu-web-surface);
   color: var(--yhu-web-text);
 }
-.yh-academy-context-guide[data-academy-guide="voice"] .yh-academy-guide-buttons button:enabled:hover {
+.yh-academy-context-guide:is([data-academy-guide="voice"], [data-academy-guide="video"]) .yh-academy-guide-buttons button:enabled:hover {
   background: var(--yhu-web-hover);
 }
-.yh-academy-context-guide[data-academy-guide="voice"] .yh-academy-guide-buttons button:disabled {
+.yh-academy-context-guide:is([data-academy-guide="voice"], [data-academy-guide="video"]) .yh-academy-guide-buttons button:disabled {
   opacity: 1;
   border-color: var(--yhu-web-edge);
   color: var(--yhu-web-muted);
 }
-.yh-academy-context-guide[data-academy-guide="voice"] .yh-academy-guide-buttons button[data-guide-action="next"] {
-  background: var(--voice-guide-primary);
-  color: var(--voice-guide-primary-text);
+.yh-academy-context-guide:is([data-academy-guide="voice"], [data-academy-guide="video"]) .yh-academy-guide-buttons button[data-guide-action="next"] {
+  background: var(--lounge-guide-primary);
+  color: var(--lounge-guide-primary-text);
 }
-.yh-academy-context-guide[data-academy-guide="voice"] .yh-academy-guide-buttons button[data-guide-action="next"]:hover {
-  background: var(--voice-guide-primary-hover);
+.yh-academy-context-guide:is([data-academy-guide="voice"], [data-academy-guide="video"]) .yh-academy-guide-buttons button[data-guide-action="next"]:hover {
+  background: var(--lounge-guide-primary-hover);
 }
-.yh-academy-context-guide[data-academy-guide="voice"] .yh-academy-guide-buttons button:focus-visible {
-  outline-color: var(--voice-guide-gold);
+.yh-academy-context-guide:is([data-academy-guide="voice"], [data-academy-guide="video"]) .yh-academy-guide-buttons button:focus-visible {
+  outline-color: var(--lounge-guide-gold);
 }
 }

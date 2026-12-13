@@ -1,3 +1,4 @@
+import ApplicationConfirmation from './ApplicationConfirmation.jsx'
 import ApplicationQuestionProgress from "../../app/ApplicationQuestionProgress.jsx"
 import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
@@ -107,7 +108,7 @@ export default function AcademyApplicationModal({
   const [form, setForm] = useState(createInitialForm)
   const [step, setStep] = useState(0)
   const [submitting, setSubmitting] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
+  const [submitted, setSubmitted] = useState(null)
   const draftInitialized = useRef(null)
 
   const identity = getApplicantIdentity()
@@ -255,7 +256,7 @@ export default function AcademyApplicationModal({
       setForm(base)
       setStep(applicationStepIndex(keys, draft))
       setSubmitting(false)
-      setSubmitted(false)
+      setSubmitted(null)
       draftInitialized.current = checkpoint
     })
 
@@ -492,7 +493,7 @@ export default function AcademyApplicationModal({
       } catch { /* Noncritical browser storage or optional operation. */ }
 
       checkpoint.clear()
-      setSubmitted(true)
+      setSubmitted(snapshot)
       onSubmitted?.(snapshot)
     } catch (error) {
       onToast?.(
@@ -503,6 +504,17 @@ export default function AcademyApplicationModal({
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (!submitting && submitted) {
+    return (
+      <ApplicationConfirmation
+        division="Academy"
+        status={submitted.applicationStatus}
+        approved={normalizeAccessStatus(submitted.applicationStatus) === 'approved'}
+        onClose={onClose}
+      />
+    )
   }
 
   return (
@@ -548,54 +560,6 @@ export default function AcademyApplicationModal({
             <strong className="yh-division-application-submit-title"><YHUText value={"Submitting your application for review."} /></strong>
 
             <p className="yh-division-application-submit-copy"><YHUText value={"Please wait while your application is securely sent for admin review."} /></p>
-          </div>
-        ) : submitted ? (
-          <div
-            id="ai-verdict-phase"
-            className="text-center py-large"
-          >
-            <div
-              id="ai-verdict-icon"
-              style={{ lineHeight: 1 }}
-            >
-              <img
-                src="/images/yhlobby.png"
-                alt="YH Lobby"
-                style={{
-                  width: 80,
-                  height: 80,
-                  objectFit: 'contain',
-                  display: 'block',
-                  margin: '0 auto',
-                }}
-              />
-            </div>
-
-            <h2
-              id="ai-verdict-title"
-              style={{
-                color: 'var(--neon-blue)',
-                marginTop: '1rem',
-              }}
-            ><YHUText value={"Application Submitted for Review"} /></h2>
-
-            <p
-              id="ai-verdict-desc"
-              className="subtitle mb-large"
-            ><YHUText value={"Your Academy membership application is now pending manual admin review."} /><br />
-              <br /><YHUText value={"You will get an answer within the next 24 hours, check your email for updates."} /><br />
-              <br /><YHUText value={"Once approved, you will be able to enter the Academy community."} /><br />
-              <br /><YHUText value={"Roadmap access will remain separate."} /></p>
-
-            <button
-              type="button"
-              className="btn-primary w-full"
-              style={{
-                padding: 12,
-                fontSize: '1.1rem',
-              }}
-              onClick={onClose}
-            ><YHUText value={"Close ➔"} /></button>
           </div>
         ) : (
           <div id="ai-form-phase">

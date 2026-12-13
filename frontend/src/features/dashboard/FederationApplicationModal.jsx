@@ -1,3 +1,4 @@
+import ApplicationConfirmation from './ApplicationConfirmation.jsx'
 import { applicationStepIndex, useApplicationCheckpoint } from './applicationCheckpoint.js'
 import ApplicationQuestionProgress from "../../app/ApplicationQuestionProgress.jsx"
 import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
@@ -1170,20 +1171,6 @@ function getSteps(
   return steps
 }
 
-function formatStatus(value = '') {
-  return normalizeAccessStatus(value)
-    .split(/\s+/)
-    .filter(Boolean)
-    .map(
-      (part) =>
-        part
-          .charAt(0)
-          .toUpperCase() +
-        part.slice(1),
-    )
-    .join(' ')
-}
-
 export default function FederationApplicationModal({
   open,
   onClose,
@@ -2176,14 +2163,22 @@ export default function FederationApplicationModal({
         ?.applicationStatus,
     ) === 'approved'
 
+  if (!submitting && submittedSnapshot) {
+    return (
+      <ApplicationConfirmation
+        division="Federation"
+        status={submittedSnapshot.applicationStatus}
+        approved={approved}
+        onClose={close}
+        closeOnBackdrop
+      />
+    )
+  }
+
   return (
     <div
       id="federation-apply-modal"
-      className={`modal-overlay yh-federation-apply-modal yh-dashboard-division-apply-modal ${
-        submittedSnapshot
-          ? 'is-division-application-submitted'
-          : ''
-      }`}
+      className="modal-overlay yh-federation-apply-modal yh-dashboard-division-apply-modal"
       role="dialog"
       aria-modal="true"
       aria-labelledby="yh-dashboard-federation-apply-title"
@@ -2200,10 +2195,6 @@ export default function FederationApplicationModal({
     >
       <div
         className={`modal-content hide-scrollbar yh-federation-apply-card yh-dashboard-division-apply-card ${
-          submittedSnapshot
-            ? 'is-division-application-submitted'
-            : ''
-        } ${
           submitting
             ? 'is-division-application-submitting'
             : ''
@@ -2227,66 +2218,6 @@ export default function FederationApplicationModal({
             <p className="yh-division-application-submit-copy">
              <YHUStaticCopy value={"Please wait while we confirm your application status."} />.
             </p>
-          </div>
-        ) : submittedSnapshot ? (
-          <div
-            className="yh-dashboard-division-submitted-state yh-dashboard-plaza-submitted-state"
-            role="status"
-            aria-live="polite"
-          >
-            <button
-              type="button"
-              className="yh-federation-apply-close yh-dashboard-division-submitted-x"
-              aria-label={yhuAccountUiCopy("Close Federation application confirmation")}
-              onClick={close}
-            >
-              ✖
-            </button>
-
-            <div className="yh-dashboard-plaza-submitted-kicker"><YHUText value={"Federation Application"} /></div>
-
-            <div
-              className="yh-dashboard-plaza-submitted-icon"
-              aria-hidden="true"
-            >
-              ✓
-            </div>
-
-            <h2>
-              {approved
-                ? <YHUStaticCopy value={"Federation Access Approved"} />
-                : <YHUStaticCopy value={"Application Submitted for Review"} />}
-            </h2>
-
-            <p className="yh-dashboard-plaza-submitted-lead">
-              {approved
-                ? <YHUStaticCopy value={"Your Federation application has been approved and your access is now active."} />
-                : <YHUStaticCopy value={"Your Federation application has been received successfully and is now pending admin review."} />}
-            </p>
-
-            <div className="yh-dashboard-plaza-submitted-status">
-              <span><YHUText value={"Application Status"} /></span>
-
-              <strong>
-                {formatStatus(
-                  submittedSnapshot
-                    .applicationStatus ||
-                    'under review',
-                )}
-              </strong>
-            </div>
-
-            <p className="yh-dashboard-plaza-submitted-copy">
-              {approved
-                ? <YHUStaticCopy value={"You can now close this confirmation and enter the Federation from your Dashboard."} />
-                : <YHUStaticCopy value={"Your Federation access will remain locked until an admin reviews and approves your application. You will receive an update once the review is complete."} />}
-            </p>
-
-            <button
-              type="button"
-              className="btn-primary yh-dashboard-plaza-submitted-close yh-dashboard-division-submitted-close"
-              onClick={close}
-            ><YHUText value={"Close ➔"} /></button>
           </div>
         ) : (
           <>

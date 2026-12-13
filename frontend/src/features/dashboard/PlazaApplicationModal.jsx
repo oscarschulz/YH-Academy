@@ -1,3 +1,4 @@
+import ApplicationConfirmation from './ApplicationConfirmation.jsx'
 import { useApplicationCheckpoint } from './applicationCheckpoint.js'
 import ApplicationQuestionProgress from '../../app/ApplicationQuestionProgress.jsx'
 import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
@@ -808,18 +809,6 @@ function getPlaceholder(step) {
   }
 
   return map[step] || ''
-}
-
-function formatStatus(value = '') {
-  return normalizeAccessStatus(value)
-    .split(/\s+/)
-    .filter(Boolean)
-    .map(
-      (part) =>
-        part.charAt(0).toUpperCase() +
-        part.slice(1),
-    )
-    .join(' ')
 }
 
 export default function PlazaApplicationModal({
@@ -1763,14 +1752,22 @@ export default function PlazaApplicationModal({
     )
   }
 
+  if (!submitting && submittedSnapshot) {
+    return (
+      <ApplicationConfirmation
+        division="Plazas"
+        status={submittedSnapshot.applicationStatus}
+        approved={submittedSnapshot.canEnterPlaza === true || normalizeAccessStatus(submittedSnapshot.applicationStatus) === 'approved'}
+        onClose={close}
+        closeOnBackdrop
+      />
+    )
+  }
+
   return (
     <div
       id="plaza-apply-modal"
-      className={`modal-overlay yh-federation-apply-modal yh-dashboard-division-apply-modal yh-dashboard-plaza-apply-modal ${
-        submittedSnapshot
-          ? 'is-division-application-submitted'
-          : ''
-      }`}
+      className="modal-overlay yh-federation-apply-modal yh-dashboard-division-apply-modal yh-dashboard-plaza-apply-modal"
       role="dialog"
       aria-modal="true"
       aria-labelledby="yh-dashboard-plaza-apply-title"
@@ -1787,10 +1784,6 @@ export default function PlazaApplicationModal({
     >
       <div
         className={`modal-content hide-scrollbar yh-federation-apply-card yh-dashboard-division-apply-card yh-dashboard-plaza-apply-card ${
-          submittedSnapshot
-            ? 'is-division-application-submitted'
-            : ''
-        } ${
           submitting
             ? 'is-division-application-submitting'
             : ''
@@ -1810,75 +1803,6 @@ export default function PlazaApplicationModal({
             <strong className="yh-division-application-submit-title"><YHUText value={"Submitting your application for review."} /></strong>
 
             <p className="yh-division-application-submit-copy"><YHUText value={"Please wait while your application is securely sent for admin review."} /></p>
-          </div>
-        ) : submittedSnapshot ? (
-          <div
-            className="yh-dashboard-division-submitted-state yh-dashboard-plaza-submitted-state"
-            role="status"
-            aria-live="polite"
-          >
-            <button
-              type="button"
-              className="yh-federation-apply-close yh-dashboard-division-submitted-x"
-              aria-label={yhuAccountUiCopy("Close Plazas application confirmation")}
-              onClick={close}
-            >
-              ✖
-            </button>
-
-            <div className="yh-dashboard-plaza-submitted-kicker">
-              <YHUStaticCopy value={"Plazas Application"} />
-            </div>
-
-            <div
-              className="yh-dashboard-plaza-submitted-icon"
-              aria-hidden="true"
-            >
-              ✓
-            </div>
-
-            <h2>
-              {submittedSnapshot
-                .canEnterPlaza === true ||
-              normalizeAccessStatus(
-                submittedSnapshot
-                  .applicationStatus,
-              ) === 'approved'
-                ? <YHUStaticCopy value={"Plazas Access Approved"} />
-                : <YHUStaticCopy value={"Application Submitted for Review"} />}
-            </h2>
-
-            <p className="yh-dashboard-plaza-submitted-lead">
-              {submittedSnapshot
-                .canEnterPlaza === true
-                ? <YHUStaticCopy value={"Your Plazas application has been approved and your access is now active."} />
-                : <YHUStaticCopy value={"Your Plazas application has been received successfully and is now pending admin review."} />}
-            </p>
-
-            <div className="yh-dashboard-plaza-submitted-status">
-              <span><YHUText value={"Application Status"} /></span>
-
-              <strong>
-                {formatStatus(
-                  submittedSnapshot
-                    .applicationStatus ||
-                    'under review',
-                )}
-              </strong>
-            </div>
-
-            <p className="yh-dashboard-plaza-submitted-copy">
-              {submittedSnapshot
-                .canEnterPlaza === true
-                ? <YHUStaticCopy value={"You can now close this confirmation and enter the Plazas from your Dashboard."} />
-                : <YHUStaticCopy value={"Your Plazas access will remain locked until an admin reviews and approves your application. You will receive an update once the review is complete."} />}
-            </p>
-
-            <button
-              type="button"
-              className="btn-primary yh-dashboard-plaza-submitted-close yh-dashboard-division-submitted-close"
-              onClick={close}
-            ><YHUText value={"Close ➔"} /></button>
           </div>
         ) : (
           <>

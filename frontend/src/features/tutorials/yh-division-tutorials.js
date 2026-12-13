@@ -1542,6 +1542,15 @@ const ACADEMY_GUIDES = Object.freeze({
       ['Start your own room', 'Use + Start Lounge to create a session when that action is available.', 'Example: Start a discussion about weekly progress.'],
       ['Manage audio', 'Use the existing mute, unmute and leave controls when participating.', 'Example: Mute your microphone while listening.']
     ]
+  },
+  video: {
+    title: 'How to Use Video Lounge',
+    steps: [
+      ['Find a live video room', 'Open Live Video to see available rooms. If the list is empty, use Refresh to check again or start your own room.', 'Example: Look for a live networking session about your niche.'],
+      ['Join a room', 'Select Join Room and allow camera and microphone access when your browser prompts you.', 'Example: Join a member’s session and mute your mic when you are not speaking.'],
+      ['Start a video call', 'Select + Start Video Call, enter a Room Title, add a Topic, then select Start Video Call.', 'Example: Room Title: Weekly Wins. Topic: Share what worked this week.'],
+      ['Manage or leave the call', 'Use the camera and mic controls during the call. Select Leave Room to exit or, if you are the host, use End Live to end the session for everyone.', 'Example: Turn off your camera when you step away.']
+    ]
   }
 });
 
@@ -1564,7 +1573,8 @@ function currentAcademyGuide() {
   if (workspace === 'academy-community') return 'community';
   if (workspace === 'academy-messages') return 'messages';
   if (workspace === 'academy-voice') return 'voice';
-  const match = location.pathname.match(/^\/academy\/(community|messages|voice)\/?$/);
+  if (workspace === 'academy-video') return 'video';
+  const match = location.pathname.match(/^\/academy\/(community|messages|voice|video)\/?$/);
   return match ? match[1] : '';
 }
 
@@ -1576,8 +1586,8 @@ function academyGuideStorageKey(name) {
 }
 
 function academyGuideDone(name) {
-  if (academyGuidesDoneThisSession.has(name)) return true;
   const key = academyGuideStorageKey(name);
+  if (academyGuidesDoneThisSession.has(key)) return true;
   if (!key) return true;
   try { return localStorage.getItem(key) === 'completed'; }
   catch { return false; }
@@ -1585,9 +1595,9 @@ function academyGuideDone(name) {
 
 function closeAcademyGuide(completed) {
   if (completed && academyGuideName) {
-    academyGuidesDoneThisSession.add(academyGuideName);
     const key = academyGuideStorageKey(academyGuideName);
     if (key) {
+      academyGuidesDoneThisSession.add(key);
       try { localStorage.setItem(key, 'completed'); }
       catch { /* Optional browser storage unavailable; continue without persistence. */ }
     }
@@ -1650,6 +1660,18 @@ function academyGuideElement() {
   return d;
 }
 
+function showAcademyGuide(name) {
+  if (!ACADEMY_GUIDES[name] || currentAcademyGuide() !== name || activeDivision || academyGuideDialog?.open) return false;
+  const d = academyGuideElement();
+  d.dataset.academyGuide = name;
+  academyGuideName = name;
+  academyGuideStep = 0;
+  drawAcademyGuide();
+  d.showModal();
+  d.querySelector('[data-guide-action="next"]')?.focus({preventScroll:true});
+  return true;
+}
+
 async function openAcademyGuide(name) {
   if (!ACADEMY_GUIDES[name] || !isAcademyMissionGuideEligible() || !academyOverviewCompleted() ||
       academyGuideDone(name) || academyGuideDialog?.open || academyGuideLoading ||
@@ -1657,17 +1679,8 @@ async function openAcademyGuide(name) {
 
   academyGuideLoading = true;
   try {
-    if (!(await verifyDivisionAccessApproved('academy'))) return false;
-    if (currentAcademyGuide() !== name || activeDivision || academyGuideDone(name)) return false;
-
-    const d = academyGuideElement();
-    d.dataset.academyGuide = name;
-    academyGuideName = name;
-    academyGuideStep = 0;
-    drawAcademyGuide();
-    d.showModal();
-    d.querySelector('[data-guide-action="next"]')?.focus({preventScroll:true});
-    return true;
+    if (!(await verifyDivisionAccessApproved('academy')) || academyGuideDone(name)) return false;
+    return showAcademyGuide(name);
   } finally {
     academyGuideLoading = false;
   }
@@ -2111,6 +2124,8 @@ function scheduleCurrentEntry(
                     loadTutorialState(
                         true
                     ),
+
+            replayVideoGuide: () => showAcademyGuide('video'),
 
             checkCurrent:
                 () =>

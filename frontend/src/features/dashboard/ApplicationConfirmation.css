@@ -1,0 +1,148 @@
+.yh-application-confirmation {
+  --application-confirmation-accent: #edce92;
+  --application-confirmation-top: #161c2c;
+  --application-confirmation-bottom: #0b1220;
+  --application-confirmation-fill: #58cef0;
+  --application-confirmation-fill-hover: #8de3fb;
+  --application-confirmation-fill-text: #0a1b2d;
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  box-sizing: border-box;
+  border: 0;
+  place-items: center;
+  padding: 16px 14px;
+  background: transparent;
+  font-family: var(--yhu-web-body-font);
+  color: var(--yhu-web-text);
+}
+
+.yh-application-confirmation[open] { display: grid; }
+.yh-application-confirmation::backdrop {
+  background: var(--yhu-web-overlay);
+  backdrop-filter: blur(12px);
+}
+
+:root[data-yhu-appearance="bright"] .yh-application-confirmation {
+  --application-confirmation-accent: #704e14;
+  --application-confirmation-top: #fffcf6;
+  --application-confirmation-bottom: #ffffff;
+  --application-confirmation-fill: #0d6481;
+  --application-confirmation-fill-hover: #084d66;
+  --application-confirmation-fill-text: #ffffff;
+}
+
+.yh-application-confirmation-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: min(100%, 430px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 30px 24px 24px;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  background: linear-gradient(var(--application-confirmation-top), var(--application-confirmation-bottom)) padding-box,
+    var(--yhu-web-gold-edge) border-box;
+  box-shadow: var(--yhu-web-shadow);
+  text-align: center;
+}
+
+.yh-application-confirmation-card :is(h2, p) { margin: 0; }
+
+.yh-application-confirmation-card h2 {
+  color: var(--yhu-web-text);
+  font: 800 clamp(1.3rem, 4vw, 1.7rem)/1.18 var(--yhu-web-body-font);
+}
+
+.yh-application-confirmation-card p {
+  color: var(--yhu-web-muted);
+  font-size: .94rem;
+  line-height: 1.55;
+}
+
+.yh-application-confirmation-card .yh-application-confirmation-kicker {
+  margin-inline: 36px;
+  color: var(--application-confirmation-accent);
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.yh-application-confirmation-icon,
+.yh-application-confirmation-x {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--application-confirmation-accent);
+  border-radius: 50%;
+  background: var(--yhu-web-surface);
+  color: var(--application-confirmation-accent);
+}
+
+.yh-application-confirmation-icon { width: 62px; height: 62px; }
+.yh-application-confirmation-icon svg { width: 29px; height: 29px; }
+
+.yh-application-confirmation-x {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+}
+.yh-application-confirmation-x svg { width: 16px; height: 16px; }
+
+.yh-application-confirmation-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: 12px;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
+  text-align: start;
+}
+.yh-application-confirmation-status span {
+  font-size: .76rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.yh-application-confirmation-status strong {
+  color: var(--application-confirmation-accent);
+  font-size: .94rem;
+}
+
+.yh-application-confirmation-close {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--application-confirmation-fill);
+  color: var(--application-confirmation-fill-text);
+  font: 750 .95rem var(--yhu-web-body-font);
+  cursor: pointer;
+}
+.yh-application-confirmation-x:hover { background: var(--yhu-web-hover); }
+.yh-application-confirmation-close:hover { background: var(--application-confirmation-fill-hover); }
+.yh-application-confirmation :is(.yh-application-confirmation-x, .yh-application-confirmation-close):focus-visible {
+  outline: 2px solid var(--application-confirmation-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+  .yh-application-confirmation-card { padding: 26px 18px 20px; }
+}
