@@ -101,7 +101,8 @@ export async function getAdminBootstrap(signal) {
   if (
     !data.state ||
     typeof data.state !== 'object' ||
-    Array.isArray(data.state)
+    Array.isArray(data.state) ||
+    !['members', 'applications', 'academy', 'plazas', 'support'].every(key => Array.isArray(data.state[key]))
   ) {
     throw new AdminRequestError(
       'Invalid admin bootstrap response.'

@@ -3354,3 +3354,31 @@ body.drawer-open {
     padding: 4px 7px;
   }
 }
+
+.admin-shell .admin-refresh-notice {
+  position: fixed;
+  z-index: 85;
+  pointer-events: none;
+  inset-inline-end: max(16px, env(safe-area-inset-right));
+  inset-block-end: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  max-inline-size: min(390px, calc(100vw - 36px));
+  padding: 10px 14px;
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: 10px;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
+  box-shadow: var(--yhu-web-shadow);
+  font-size: .875rem;
+}
+
+.admin-shell .admin-refresh-notice button { pointer-events: auto; }
+
+@media (max-width: 980px) {
+  .admin-shell .admin-refresh-notice {
+    inset-block-end: calc(76px + env(safe-area-inset-bottom));
+  }
+}

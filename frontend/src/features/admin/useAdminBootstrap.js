@@ -16,6 +16,8 @@ export function useAdminBootstrap() {
     state: null,
     user: null,
     error: '',
+    refreshing: false,
+    refreshError: '',
   })
 
   const refresh = useCallback(() => {
@@ -28,11 +30,16 @@ export function useAdminBootstrap() {
     let active = true
 
     async function load() {
-      setResult(previous => ({
-        ...previous,
-        status: 'loading',
-        error: '',
-      }))
+      setResult(previous => {
+        const hasSnapshot = previous.status === 'ready' && previous.state !== null
+        return {
+          ...previous,
+          status: hasSnapshot ? 'ready' : 'loading',
+          error: '',
+          refreshing: hasSnapshot,
+          refreshError: '',
+        }
+      })
 
       try {
         const data = await getAdminBootstrap(
@@ -46,6 +53,8 @@ export function useAdminBootstrap() {
           state: data.state,
           user: data.user,
           error: '',
+          refreshing: false,
+          refreshError: '',
         })
       } catch (error) {
         if (!active || controller.signal.aborted) {
@@ -53,16 +62,24 @@ export function useAdminBootstrap() {
         }
 
         const unauthorized = error.status === 401
+        const accessDenied = unauthorized || error.status === 403
+        const message = error.message || 'Failed to load live admin data.'
 
-        setResult({
-          status: unauthorized
-            ? 'unauthorized'
-            : 'error',
-          state: null,
-          user: null,
-          error: unauthorized
-            ? 'Admin session expired. Please sign in again.'
-            : error.message || 'Failed to load live admin data.',
+        setResult(previous => {
+          // Keep the section and its UI state mounted on ordinary refresh
+          // failures, but clear private records if access was revoked.
+          if (!accessDenied && previous.status === 'ready' && previous.state) {
+            return { ...previous, refreshing: false, refreshError: message }
+          }
+
+          return {
+            status: unauthorized ? 'unauthorized' : 'error',
+            state: null,
+            user: null,
+            error: unauthorized ? 'Admin session expired. Please sign in again.' : message,
+            refreshing: false,
+            refreshError: '',
+          }
         })
       }
     }

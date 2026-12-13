@@ -121,7 +121,7 @@ async function logoutAdmin(loginPath) {
 
 export default function AdminOverviewPage() {
   const { adminRouteKey = '' } = useParams()
-  const { status, state, user, error, refresh } = useAdminBootstrap()
+  const { status, state, user, error, refresh, refreshing, refreshError } = useAdminBootstrap()
   const [activeView, setActiveView] = useState('overview')
   const [globalSearch, setGlobalSearch] = useState('')
   const [openApplicationRequest, setOpenApplicationRequest] = useState(null)
@@ -150,7 +150,7 @@ export default function AdminOverviewPage() {
   useEffect(() => {
     const stylesheet = document.createElement('link')
     stylesheet.rel = 'stylesheet'
-    stylesheet.href = '/admin-react-panel.css?v=appearance-1'
+    stylesheet.href = '/admin-react-panel.css?v=appearance-2'
     document.head.appendChild(stylesheet)
 
     const previousTitle = document.title
@@ -483,6 +483,19 @@ export default function AdminOverviewPage() {
             </div>
           </div>
         </header>
+
+        {(refreshing || refreshError) && (
+          <div className="admin-refresh-notice">
+            {refreshing ? (
+              <span role="status">Refreshing Admin data...</span>
+            ) : (
+              <>
+                <span role="alert">Could not refresh Admin data. Showing the last loaded records.</span>
+                <button type="button" className="ghost-btn" onClick={refresh}>Retry refresh</button>
+              </>
+            )}
+          </div>
+        )}
 
         <section
           className={`view view-overview${activeView === 'overview' ? ' active' : ''}`}
