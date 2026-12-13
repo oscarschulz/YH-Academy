@@ -292,7 +292,7 @@ export default function DashboardSquad({
     setError('')
     setView('workspace')
 
-    if (nextTab === 'missions' && missions === null) {
+    if (nextTab === 'missions') {
       try {
         const result = await apiFetch(
           '/api/academy/squad/missions?limit=100',
@@ -307,7 +307,7 @@ export default function DashboardSquad({
       }
     }
 
-    if (nextTab === 'rankings' && rankings === null) {
+    if (nextTab === 'rankings') {
       try {
         const [weekly, allTime] = await Promise.all([
           apiFetch(
@@ -1536,7 +1536,7 @@ export default function DashboardSquad({
           {joined
             ? `${members} of ${slots} members • ` +
               `${numeric(squad.totalXp).toLocaleString()} XP`
-            : <YHUStaticCopy value={"Create or join a small Academy team for shared missions, contracts, operations, and squad rankings."} />}
+            : <YHUStaticCopy value={"Create or join a small Academy team for shared missions, verified contributions, and squad rankings."} />}
         </p>
 
         <div

@@ -1052,9 +1052,13 @@ export default function DashboardOverview({
             <p className="yh-game-preview-note">
               {leaderboard.length
                 ? yhuReviewedCopy("Weekly ranking is based on verified Academy mission, check-in, streak, and completion events.")
-                : overviewLoaded
-                  ? yhuReviewedCopy("No weekly Academy rankings are currently available.")
-                  : yhuReviewedCopy("Loading verified Academy progression and rankings.")}
+                : !overviewLoaded
+                  ? yhuReviewedCopy("Loading verified Academy progression and rankings.")
+                  : !access.academy?.approved
+                    ? yhuReviewedCopy("Academy approval unlocks XP and weekly rankings.")
+                    : !responses?.leaderboard
+                      ? yhuReviewedCopy("Academy rankings could not be loaded. Refresh to try again.")
+                      : yhuReviewedCopy("No Academy rankings are available for this week yet.")}
             </p>
           </article>
 

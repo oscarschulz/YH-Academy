@@ -18776,6 +18776,11 @@ exports.getMyAcademySquad = async (
                         );
                 });
 
+        const squad = result?.squad ? {
+            ...result.squad,
+            weeklyXp: await academyFirestoreRepo.getAcademySquadWeeklyXpV1(result.squad)
+        } : null;
+
         return res.json({
             success: true,
             version:
@@ -18784,9 +18789,7 @@ exports.getMyAcademySquad = async (
             joined:
                 Boolean(result?.squad),
 
-            squad:
-                result?.squad ||
-                null,
+            squad,
 
             membership:
                 result?.membership ||

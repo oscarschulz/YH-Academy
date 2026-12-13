@@ -9869,6 +9869,52 @@ async function listAcademySquadXpEventsV1(
         );
 }
 
+async function listAcademySquadXpLedgerV1({ squad = null, week = null } = {}) {
+    const events = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+        let query = yhuSupabaseAdmin.from(TABLE)
+            .select('id,data,created_at_source')
+            .eq('record_type', ACADEMY_SQUAD_XP_EVENT_RECORD_TYPE);
+        if (squad) {
+            query = query.eq('user_id', squad.ownerUserId).eq('data->>squadId', squad.id);
+        }
+        if (week) {
+            // Legacy rows without eventAt use creation time, never last update.
+            query = query.or('data->>eventAt.gte.' + week.start +
+                ',and(data->>eventAt.is.null,created_at_source.gte.' + week.start + ')');
+        }
+        const { data, error } = await query.order('id', { ascending: true })
+            .range(offset, offset + pageSize - 1);
+        if (error) throw new Error('Academy Squad XP ledger unavailable.');
+        const rows = Array.isArray(data) ? data : [];
+        for (const row of rows) {
+            const event = rowData(row);
+            const eventAt = event.eventAt || event.createdAt || row.created_at_source;
+            if (!week || academySquadXpInWeekV1(eventAt, week)) events.push({ ...event, eventAt });
+        }
+        if (rows.length < pageSize) return events;
+    }
+}
+
+function getAcademySquadXpWeekV1(now = new Date()) {
+    return { start: academySquadXpWeekStartV1(now), cutoff: now.getTime() };
+}
+
+function academySquadXpInWeekV1(value, week) {
+    const eventAt = Date.parse(toIso(value));
+    return Number.isFinite(eventAt) && eventAt >= Date.parse(week.start) && eventAt <= week.cutoff;
+}
+
+function sumAcademySquadXpV1(events) {
+    return events.reduce((sum, event) => sum + Math.max(0, toNumber(event.xp, 0)), 0);
+}
+
+async function getAcademySquadWeeklyXpV1(squad, now = new Date()) {
+    if (!squad?.id || !squad?.ownerUserId) return 0;
+    return sumAcademySquadXpV1(await listAcademySquadXpLedgerV1({ squad, week: getAcademySquadXpWeekV1(now) }));
+}
+
 async function recomputeAcademySquadXpV1(
     squad = {}
 ) {
@@ -9917,62 +9963,10 @@ async function recomputeAcademySquadXpV1(
             return currentSquad;
         }
 
-        const events =
-            await listAcademySquadXpEventsV1(
-                currentSquad,
-                500
-            );
-
-        const weekStart =
-            academySquadXpWeekStartV1();
-
-        const totalXp =
-            events.reduce(
-                (sum, event) => {
-                    return (
-                        sum +
-                        Math.max(
-                            0,
-                            toNumber(
-                                event.xp,
-                                0
-                            )
-                        )
-                    );
-                },
-                0
-            );
-
-        const weeklyXp =
-            events.reduce(
-                (sum, event) => {
-                    const eventAt =
-                        toIso(
-                            event.eventAt ||
-                            event.createdAt
-                        );
-
-                    if (
-                        !eventAt ||
-                        !weekStart ||
-                        eventAt < weekStart
-                    ) {
-                        return sum;
-                    }
-
-                    return (
-                        sum +
-                        Math.max(
-                            0,
-                            toNumber(
-                                event.xp,
-                                0
-                            )
-                        )
-                    );
-                },
-                0
-            );
+        const events = await listAcademySquadXpLedgerV1({ squad: currentSquad });
+        const week = getAcademySquadXpWeekV1();
+        const totalXp = sumAcademySquadXpV1(events);
+        const weeklyXp = sumAcademySquadXpV1(events.filter(event => academySquadXpInWeekV1(event.eventAt, week)));
 
         const levelMeta =
             academySquadLevelFromXpV1(
@@ -10302,29 +10296,26 @@ async function listAcademySquadLeaderboardV1(
             )
         );
 
-    const { data, error } =
-        await yhuSupabaseAdmin
-            .from(TABLE)
-            .select('*')
-            .eq(
-                'record_type',
-                ACADEMY_SQUAD_RECORD_TYPE
-            )
-            .limit(500);
-
-    if (error) {
-        throw new Error(
-            `Academy Squad leaderboard failed: ${error.message}`
-        );
+    const squads = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await yhuSupabaseAdmin.from(TABLE).select('*')
+            .eq('record_type', ACADEMY_SQUAD_RECORD_TYPE)
+            .order('id', { ascending: true }).range(offset, offset + pageSize - 1);
+        if (error) throw new Error('Academy Squad leaderboard unavailable.');
+        const batch = Array.isArray(data) ? data : [];
+        squads.push(...batch);
+        if (batch.length < pageSize) break;
     }
 
-    const xpField =
-        cleanPeriod === 'all_time'
-            ? 'totalXp'
-            : 'weeklyXp';
+    const weeklyBySquad = new Map();
+    const weeklyEvents = await listAcademySquadXpLedgerV1({ week: getAcademySquadXpWeekV1() });
+    for (const event of weeklyEvents) {
+        const id = sanitizeString(event.squadId);
+        if (id) weeklyBySquad.set(id, (weeklyBySquad.get(id) || 0) + Math.max(0, toNumber(event.xp, 0)));
+    }
 
-    const entries =
-        (Array.isArray(data) ? data : [])
+    const entries = squads
             .map((row) =>
                 academySquadNormalizeRecordV1(
                     rowData(row)
@@ -10358,17 +10349,8 @@ async function listAcademySquadLeaderboardV1(
                 totalXp:
                     squad.totalXp,
 
-                weeklyXp:
-                    squad.weeklyXp,
-
-                xp:
-                    Math.max(
-                        0,
-                        toNumber(
-                            squad[xpField],
-                            0
-                        )
-                    ),
+                weeklyXp: weeklyBySquad.get(squad.id) || 0,
+                xp: cleanPeriod === 'weekly' ? (weeklyBySquad.get(squad.id) || 0) : squad.totalXp,
 
                 createdAt:
                     squad.createdAt,
@@ -10486,31 +10468,9 @@ async function listAcademySquadContributorsV1(
         throw error;
     }
 
-    const events =
-        await listAcademySquadXpEventsV1(
-            squad,
-            500
-        );
-
-    const weekStart =
-        academySquadXpWeekStartV1();
-
-    const selectedEvents =
-        cleanPeriod === 'weekly'
-            ? events.filter((event) => {
-                const eventAt =
-                    toIso(
-                        event.eventAt ||
-                        event.createdAt
-                    );
-
-                return (
-                    Boolean(eventAt) &&
-                    Boolean(weekStart) &&
-                    eventAt >= weekStart
-                );
-            })
-            : events;
+    const selectedEvents = await listAcademySquadXpLedgerV1({
+        squad, week: cleanPeriod === 'weekly' ? getAcademySquadXpWeekV1() : null
+    });
 
     const contributorsByUser =
         new Map();
@@ -11631,17 +11591,14 @@ const ACADEMY_SQUAD_MISSION_CONTRIBUTION_RECORD_TYPE =
 
 function academySquadMissionContributionIdV1({
     squadId = '',
-    missionId = '',
     contributorUserId = '',
     eventType = '',
     sourceId = ''
 } = {}) {
     const raw = [
+        'squad-mission-event-v2',
         sanitizeString(
             squadId
-        ),
-        sanitizeString(
-            missionId
         ),
         sanitizeString(
             contributorUserId
@@ -12846,6 +12803,20 @@ async function recordAcademySquadMissionContributionV1(
         };
     }
 
+    // One verified action may advance at most one Squad mission. Check legacy
+    // mission-scoped IDs too; new IDs are bound to the event, not the mission.
+    const { data: prior, error: priorError } = await yhuSupabaseAdmin.from(TABLE)
+        .select('id')
+        .eq('record_type', ACADEMY_SQUAD_MISSION_CONTRIBUTION_RECORD_TYPE)
+        .eq('user_id', squad.ownerUserId)
+        .eq('data->>squadId', squad.id)
+        .eq('data->>contributorUserId', cleanUid)
+        .eq('data->>eventType', eventType)
+        .eq('data->>sourceId', sourceId)
+        .limit(1);
+    if (priorError) throw new Error('Could not verify Squad mission contribution.');
+    if (prior?.length) return { created: false, duplicate: true, missionType, sourceId, missions: [] };
+
     const missionRows =
         await getRows(
             ACADEMY_SQUAD_MISSION_RECORD_TYPE,
@@ -12928,8 +12899,6 @@ async function recordAcademySquadMissionContributionV1(
             academySquadMissionContributionIdV1({
                 squadId:
                     squad.id,
-                missionId:
-                    mission.id,
                 contributorUserId:
                     cleanUid,
                 eventType,
@@ -13560,6 +13529,7 @@ module.exports = {
     refreshAcademySquadMemberProfilesV1,
 
     listAcademySquadXpEventsV1,
+    getAcademySquadWeeklyXpV1,
     recomputeAcademySquadXpV1,
     recordAcademySquadXpContributionV1,
 

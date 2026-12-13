@@ -1,0 +1,152 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { runInNewContext } = require('node:vm');
+
+function fixture(at = '2026-12-14T13:00:00.000Z') {
+    let now = Date.parse(at), sequence = 0;
+    const records = new Map();
+    const fixtureDate = class extends Date {
+        constructor(...args) { super(...(args.length ? args : [now])); }
+        static now() { return now; }
+    };
+    function from(table) {
+        assert.equal(table, 'yhu_academy_core_records');
+        const predicates = [];
+        let operation, ordering, max = Infinity, start = 0, end = Infinity;
+        const value = (row, key) => key.startsWith('data->>') ? row.data?.[key.slice(7)] : row[key];
+        const run = (single) => {
+            let rows = [...records.values()].filter(row => predicates.every(fn => fn(row)));
+            if (operation?.kind === 'upsert') {
+                const row = operation.row;
+                const old = records.get(row.source_document_path);
+                if (old && operation.ignore) rows = [];
+                else {
+                    const next = { ...old, ...structuredClone(row), id: old?.id || ++sequence };
+                    records.set(row.source_document_path, next);
+                    rows = [next];
+                }
+            }
+            if (operation?.kind === 'update') {
+                rows = rows.map(row => {
+                    const next = { ...row, ...structuredClone(operation.patch) };
+                    records.set(row.source_document_path, next);
+                    return next;
+                });
+            }
+            if (ordering) {
+                const { key, ascending } = ordering;
+                rows.sort((a, b) => ((value(a, key) > value(b, key)) - (value(a, key) < value(b, key))) * (ascending ? 1 : -1));
+            }
+            rows = rows.slice(start, Math.min(end, start + max));
+            return { data: structuredClone(single ? rows[0] || null : rows), error: null };
+        };
+        return {
+            select() { return this; },
+            limit(n) { max = n; return this; },
+            range(a, b) { start = a; end = b + 1; return this; },
+            order(key, { ascending } = {}) { ordering = { key, ascending }; return this; },
+            eq(key, v) { predicates.push(row => value(row, key) === v); return this; },
+            is(key, v) { predicates.push(row => (value(row, key) ?? null) === v); return this; },
+            or(filter) {
+                const m = filter.match(/^data->>eventAt\.gte\.([^,]+),and\(data->>eventAt\.is\.null,created_at_source\.gte\.([^)]+)\)$/);
+                assert.ok(m, 'weekly query stays bounded by source event date');
+                predicates.push(row => row.data?.eventAt ? row.data.eventAt >= m[1] : row.created_at_source >= m[2]);
+                return this;
+            },
+            upsert(row, opts) { operation = { kind: 'upsert', row, ignore: opts?.ignoreDuplicates }; return this; },
+            update(patch) { operation = { kind: 'update', patch }; return this; },
+            maybeSingle() { return Promise.resolve(run(true)); },
+            single() { return Promise.resolve(run(true)); },
+            then(ok, bad) { return Promise.resolve().then(() => run(false)).then(ok, bad); }
+        };
+    }
+    const source = readFileSync(join(__dirname, '../backend/repositories/academySupabaseRepo.js'), 'utf8');
+    const module = { exports: {} };
+    runInNewContext(source, { module, Date: fixtureDate, console, Buffer, require(name) {
+        if (name === 'crypto') return require(name);
+        if (name.endsWith('/supabaseAdmin')) return { yhuSupabaseAdmin: { from } };
+        if (name.endsWith('/firebaseAdmin')) return { firestore: { collection() { return {}; } } };
+        if (name.endsWith('SupabaseRepo')) return {};
+        throw new Error('Unexpected fixture dependency: ' + name);
+    }});
+    function seed(type, uid, docId, data) {
+        const path = 'fixture/' + type + '/' + uid + '/' + docId;
+        records.set(path, { id: ++sequence, record_type: type, user_id: uid, data: structuredClone(data),
+            source_document_id: docId, source_document_path: path,
+            created_at_source: data.createdAt || new Date(now).toISOString(), updated_at: new Date(now).toISOString() });
+    }
+    return { repo: module.exports, records, seed, setTime(value) { now = Date.parse(value); } };
+}
+
+test('weekly leaderboard uses only current-week ledger XP, keeps all-time rank, and paginates', async () => {
+    const { repo, seed, records } = fixture();
+    const week = '2026-12-14T00:00:00.000Z';
+    seed('academy:squad','a','a',{id:'a',ownerUserId:'a',status:'active',weeklyXp:900,totalXp:900});
+    seed('academy:squad','b','b',{id:'b',ownerUserId:'b',status:'active',weeklyXp:0,totalXp:503});
+    seed('academy:squad','inactive','inactive',{id:'inactive',ownerUserId:'inactive',status:'disbanded',totalXp:2000});
+    seed('academy:squadXpEvent','a','historical',{squadId:'a',xp:900,eventAt:'2026-12-13T23:59:59.999Z'});
+    seed('academy:squadXpEvent','a','future',{squadId:'a',xp:999,eventAt:'2026-12-14T23:00:00.000Z'});
+    seed('academy:squadXpEvent','b','legacy',{squadId:'b',xp:2,createdAt:week});
+    for(let i=0;i<501;i++) seed('academy:squadXpEvent','b','current-'+i,{squadId:'b',xp:1,eventAt:week});
+    const size = records.size;
+    const weekly = await repo.listAcademySquadLeaderboardV1('weekly', 1, 'a');
+    assert.equal(weekly.leaderboard[0].squadId, 'b');
+    assert.equal(weekly.leaderboard[0].xp, 503);
+    assert.equal(weekly.currentSquadPosition.xp, 0);
+    assert.equal(await repo.getAcademySquadWeeklyXpV1({id:'b',ownerUserId:'b'}),503);
+    const all = await repo.listAcademySquadLeaderboardV1('all_time');
+    assert.equal(all.leaderboard[0].squadId, 'a');
+    assert.equal(all.leaderboard[0].xp, 900);
+    assert.equal(records.size, size, 'reading ranking is not a write');
+});
+
+test('two disposable members can create, join and complete a mission; XP is not duplicated or carried into next week', async () => {
+    const { repo, setTime } = fixture();
+    const owner='qa-squad-owner', member='qa-squad-member';
+    const created = await repo.createAcademySquadV1(owner,{name:'Disposable squad'});
+    assert.equal(created.membership.role,'owner');
+    const joined = await repo.joinAcademySquadByInviteV1(member,created.squad.inviteCode);
+    assert.equal(joined.squad.memberCount,2);
+    assert.equal((await repo.getCurrentAcademySquadV1(member)).membership.role,'member');
+    await assert.rejects(repo.joinAcademySquadByInviteV1(member,created.squad.inviteCode),{statusCode:409});
+    const input={title:'Synthetic daily check-ins',target:2,missionType:'daily_checkins',rewardXp:35};
+    await assert.rejects(repo.createAcademySquadMissionV1(member,input),{statusCode:403});
+    const mission = await repo.createAcademySquadMissionV1(owner,input);
+    const verifiedReward = mission.mission.rewardXp;
+    assert.equal(verifiedReward,20,'the server sets the reward for verified check-ins');
+    const first={missionType:'daily_checkins',eventType:'daily_checkin',sourceId:'checkin-1'};
+    const second={...first,sourceId:'checkin-2'};
+    assert.equal((await repo.recordAcademySquadMissionContributionV1(owner,first)).missions[0].progress,1);
+    assert.equal((await repo.recordAcademySquadMissionContributionV1(owner,first)).duplicate,true);
+    const achieved=await repo.recordAcademySquadMissionContributionV1(member,second);
+    assert.equal(achieved.missions[0].completed,true);
+    assert.equal(achieved.missions[0].reward.awarded,verifiedReward);
+    const later = await repo.createAcademySquadMissionV1(owner,{...input,title:'Next synthetic mission'});
+    const replay = await repo.recordAcademySquadMissionContributionV1(member,second);
+    assert.equal(replay.created,false);
+    assert.equal(replay.duplicate,true);
+    assert.equal((await repo.getAcademySquadMissionByIdV1(created.squad,later.mission.id)).progress,0);
+    const fresh=await repo.getAcademySquadMissionByIdV1(created.squad,mission.mission.id);
+    assert.equal(fresh.status,'completed');
+    const week=await repo.listAcademySquadLeaderboardV1('weekly',10,created.squad.id);
+    assert.equal(week.currentSquadPosition.xp,verifiedReward);
+    assert.equal((await repo.listAcademySquadContributorsV1(member,'weekly')).contributors[0].xp,verifiedReward);
+    setTime('2026-12-21T00:00:00.000Z');
+    assert.equal((await repo.listAcademySquadLeaderboardV1('weekly')).leaderboard[0].xp,0);
+    assert.equal((await repo.listAcademySquadLeaderboardV1('all_time')).leaderboard[0].xp,verifiedReward);
+    assert.equal((await repo.listAcademySquadContributorsV1(member,'weekly')).contributors.length,0);
+});
+
+test('solo mission progression only records approved completions and ignores a replay', async () => {
+    const { repo, records } = fixture();
+    const mission={id:'qa-solo-mission',status:'completed',title:'Synthetic solo mission',completedAt:'2026-12-14T01:00:00.000Z'};
+    const before=await repo.recordAcademySoloMissionCompletionV1('qa-solo',mission);
+    assert.equal(before.created,false);
+    const completed={...mission,verificationDecision:'approved',verifiedAt:'2026-12-14T01:00:00.000Z'};
+    assert.equal((await repo.recordAcademySoloMissionCompletionV1('qa-solo',completed)).created,true);
+    assert.equal((await repo.recordAcademySoloMissionCompletionV1('qa-solo',completed)).created,false);
+    assert.equal([...records.values()].filter(row=>row.record_type==='academySoloEvents').length,1);
+});
