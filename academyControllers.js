@@ -9758,7 +9758,7 @@ exports.getUniverseProfile = async (req, res) => {
         }
 
         // Run independent enrichment reads together; don't add their deadlines.
-        const [storedAcademyProfile, socialCounts, academyAccessState, plazaDirectoryRaw] = await Promise.all([
+        const [storedAcademyProfileResult, socialCounts, academyAccessState, plazaDirectoryRaw] = await Promise.all([
             readOptionalProfileData('Universe profile stored profile unavailable:', () =>
                 academyFirestoreRepo.getCurrentProfile(uid)),
             readOptionalProfileData('Universe profile social counts unavailable:', () =>
@@ -9768,7 +9768,12 @@ exports.getUniverseProfile = async (req, res) => {
             readOptionalProfileData('Universe profile directory snapshot unavailable:', () =>
                 getUniverseSafeDoc('plazaDirectoryProfiles', uid))
         ]);
-        const academyProfile = buildAcademyProfileResponse(uid, userData, storedAcademyProfile || {});
+        const storedAcademyProfile = storedAcademyProfileResult &&
+            typeof storedAcademyProfileResult === 'object' &&
+            !Array.isArray(storedAcademyProfileResult)
+            ? storedAcademyProfileResult
+            : {};
+        const academyProfile = buildAcademyProfileResponse(uid, userData, storedAcademyProfile);
         applyAcademySocialStatsToProfileResponse(academyProfile, socialCounts);
 
         const academyApplication =
