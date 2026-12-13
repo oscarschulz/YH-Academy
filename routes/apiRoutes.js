@@ -5,6 +5,7 @@ const academyControllers = require('../academyControllers');
 const auth = require('../middlewares/auth');
 // --- CONTROLLERS ---
 const authController = require('../controllers/authControllers');
+const { routeWithYhuNewAuth } = require('../backend/services/yhuScopedAuthGate.cjs');
 const realtimeControllers = require('../controllers/realtimeControllers');
 const academyCommunityControllers = require('../controllers/academyCommunityControllers');
 const plazaSupabaseLiteControllers = require('../controllers/plazaSupabaseLiteControllers');
@@ -31,10 +32,10 @@ router.post('/registration/username', rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     message: { success: false }
-}), authController.checkRegistrationUsername);
-router.post('/register', authController.registerUser);
-router.post('/verify-otp', authController.verifyOTP);
-router.post('/resend-otp', authController.resendOTP);
+}), routeWithYhuNewAuth('checkRegistrationUsername', authController.checkRegistrationUsername));
+router.post('/register', routeWithYhuNewAuth('registerUser', authController.registerUser));
+router.post('/verify-otp', routeWithYhuNewAuth('verifyOTP', authController.verifyOTP));
+router.post('/resend-otp', routeWithYhuNewAuth('resendOTP', authController.resendOTP));
 
 // ==========================================
 // 🌍 PUBLIC LANDING FEED ROUTES
@@ -44,15 +45,15 @@ router.get('/public/landing-feed', publicLandingController.getLandingFeed);
 // ==========================================
 // 🚪 3. LOGIN / LOGOUT ROUTES
 // ==========================================
-router.post('/login', authController.loginUser);
+router.post('/login', routeWithYhuNewAuth('loginUser', authController.loginUser));
 router.post('/logout', authController.logoutUser);
 
 // ==========================================
 // 🔄 4. FORGOT PASSWORD ROUTES
 // ==========================================
-router.post('/forgot-password', authController.forgotPassword);
-router.post('/verify-forgot-otp', authController.verifyForgotOTP);
-router.post('/reset-password', authController.resetPassword);
+router.post('/forgot-password', routeWithYhuNewAuth('forgotPassword', authController.forgotPassword));
+router.post('/verify-forgot-otp', routeWithYhuNewAuth('verifyForgotOTP', authController.verifyForgotOTP));
+router.post('/reset-password', routeWithYhuNewAuth('resetPassword', authController.resetPassword));
 
 
 // ==========================================
