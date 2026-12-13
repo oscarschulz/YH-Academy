@@ -743,3 +743,7 @@ button[data-yhu-profile-close-compact="true"] {
     flex: 1 1 auto; min-block-size: 44px; padding-inline: 10px;
   }
 }
+
+.yhu-profile-field .yhu-profile-username-feedback { color: var(--yhu-web-muted); font-size: .82rem; line-height: 1.35; }
+.yhu-profile-field .yhu-profile-username-feedback[data-status="available"] { color: var(--yhu-web-success); }
+.yhu-profile-field .yhu-profile-username-feedback:is([data-status="taken"], [data-status="invalid"]) { color: var(--yhu-web-danger); }

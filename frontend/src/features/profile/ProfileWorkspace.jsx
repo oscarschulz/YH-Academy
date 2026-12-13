@@ -19,7 +19,9 @@ import { universalInboxPath } from '../../app/memberNavigation.js'
 import { createPortal } from 'react-dom'
 import ProfilePostActions from './ProfilePostActions.jsx'
 import { getProfilePostActions, isUsableProfileCover } from './profilePostActions.mjs'
+import ProfilePhotoViewer from './ProfilePhotoViewer.jsx'
 import './ProfileWorkspace.css'
+import { isValidProfileUsername, profileUsername, readProfileUsernameAvailability } from './profileUsername.js'
 
 
 /* Current uploads are cropped to a wide cover; keep old portrait logos out of the banner. */
@@ -38,22 +40,28 @@ function DefaultProfileAvatar() {
   )
 }
 
-function ProfileAvatarImage({ src }) {
+function ProfileAvatarImage({ src, onReady }) {
   const [status, setStatus] = useState('loading')
   if (status === 'failed') return null
   return <img
     className={status === 'ready' ? 'yhu-profile-avatar-photo is-avatar-ready' : 'yhu-profile-avatar-photo'}
     src={src}
     alt=""
-    onLoad={({ currentTarget }) => setStatus(currentTarget.naturalWidth > 0 ? 'ready' : 'failed')}
+    onLoad={({ currentTarget }) => {
+      const ready = currentTarget.naturalWidth > 0
+      setStatus(ready ? 'ready' : 'failed')
+      if (ready) onReady?.()
+    }}
     onError={() => setStatus('failed')}
   />
 }
 
-function ProfileAvatar({ src }) {
+function ProfileAvatar({ src, viewable = false }) {
+  const [readySrc, setReadySrc] = useState('')
   return <>
-    {src && <ProfileAvatarImage key={src} src={src} />}
+    {src && <ProfileAvatarImage key={src} src={src} onReady={viewable ? () => setReadySrc(src) : undefined} />}
     <DefaultProfileAvatar />
+    {viewable && src && readySrc === src && <ProfilePhotoViewer src={src} />}
   </>
 }
 
@@ -445,8 +453,41 @@ export default function ProfileWorkspace({
   const [coverFile, setCoverFile] =
     useState(null)
 
-  const [draft, setDraft] =
-    useState({})
+  const [draft, setDraft] = useState({})
+  const [usernameCheck, setUsernameCheck] = useState(null)
+  const usernameField = useRef(null)
+  const usernameCandidate = profileUsername(draft.username)
+  const currentUsername = profileUsername(profile?.username)
+  const usernameChanged = usernameCandidate !== currentUsername
+  const usernameStatus = !usernameCandidate ? '' : !usernameChanged ? 'current'
+    : !isValidProfileUsername(usernameCandidate) ? 'invalid'
+    : usernameCheck?.value === usernameCandidate ? usernameCheck.status : 'checking'
+  const usernameFeedback = {
+    current: 'This is your current username.',
+    invalid: 'Use up to 32 letters, numbers, dots, underscores, or hyphens. Include a letter or number.',
+    checking: 'Checking availability…',
+    available: 'Username is available.',
+    taken: 'That username is already taken. Choose another.',
+    unavailable: 'Could not check availability. Try again when saving.',
+  }[usernameStatus]
+
+  useEffect(() => {
+    if (!editing || !isSelf || !usernameChanged || !isValidProfileUsername(usernameCandidate)) {
+      setUsernameCheck(null)
+      return undefined
+    }
+    const abort = new AbortController()
+    const timer = setTimeout(async () => {
+      try {
+        const available = await readProfileUsernameAvailability(usernameCandidate,
+          AbortSignal.any([abort.signal, AbortSignal.timeout(8000)]))
+        if (!abort.signal.aborted) setUsernameCheck({ value: usernameCandidate, status: available ? 'available' : 'taken' })
+      } catch {
+        if (!abort.signal.aborted) setUsernameCheck({ value: usernameCandidate, status: 'unavailable' })
+      }
+    }, 450)
+    return () => { clearTimeout(timer); abort.abort() }
+  }, [editing, isSelf, usernameChanged, usernameCandidate])
 
   const [postBody, setPostBody] = useState('')
   const [postBusy, setPostBusy] = useState(false)
@@ -862,10 +903,8 @@ export default function ProfileWorkspace({
           draft.displayName,
         )
 
-      const username =
-        clean(
-          draft.username,
-        ).replace(/^@+/, '')
+      const username = usernameChanged ? usernameCandidate : clean(profile?.username)
+      if (saving) return
 
       if (!displayName) {
         onToast?.(
@@ -883,9 +922,29 @@ export default function ProfileWorkspace({
         return
       }
 
-      setSaving(true)
+      if (usernameChanged && !isValidProfileUsername(username)) {
+        usernameField.current?.focus()
+        return
+      }
 
+      setSaving(true)
       try {
+        // Check again before uploads or profile writes, since availability can change.
+        if (usernameChanged) {
+          let available
+          try {
+            available = await readProfileUsernameAvailability(username, AbortSignal.timeout(8000))
+          } catch {
+            setUsernameCheck({ value: username, status: 'unavailable' })
+            usernameField.current?.focus()
+            return
+          }
+          if (!available) {
+            setUsernameCheck({ value: username, status: 'taken' })
+            usernameField.current?.focus()
+            return
+          }
+        }
         const payload = {
           display_name:
             displayName,
@@ -1494,7 +1553,7 @@ export default function ProfileWorkspace({
 
             <div className="yhu-profile-resume-identity">
               <div className="yhu-profile-resume-avatar">
-                <ProfileAvatar src={profile.avatar} />
+                <ProfileAvatar src={profile.avatar} key={profile.avatar} viewable />
               </div>
               <div className="yhu-profile-resume-identity-copy">
                 <h2>{profile.displayName}</h2>
@@ -1800,6 +1859,12 @@ export default function ProfileWorkspace({
                     <input type="text" value={draft[key] || ''}
                       required={key === 'displayName' || key === 'username'}
                       autoFocus={key === 'displayName'}
+                      ref={key === 'username' ? usernameField : undefined}
+                      aria-describedby={key === 'username' ? 'yhu-profile-username-feedback' : undefined}
+                      aria-invalid={key === 'username' && ['taken', 'invalid'].includes(usernameStatus) ? true : undefined}
+                      autoCapitalize={key === 'username' ? 'none' : undefined}
+                      spellCheck={key === 'username' ? false : undefined}
+                      disabled={key === 'username' && saving}
                       onChange={event =>
                         setDraft(current => ({
                           ...current,
@@ -1807,6 +1872,12 @@ export default function ProfileWorkspace({
                         }))
                       }
                     />
+                    {key === 'username' && (
+                      <small id="yhu-profile-username-feedback" className="yhu-profile-username-feedback"
+                        data-status={usernameStatus} role="status">
+                        {usernameFeedback && <YHUText value={usernameFeedback} />}
+                      </small>
+                    )}
                   </label>
                 ))}
 
@@ -1844,7 +1915,7 @@ export default function ProfileWorkspace({
                 <button type="button" className="yhu-profile-button is-quiet"
                   disabled={saving} onClick={() => setEditing(false)}><YHUText value={"Cancel"} /></button>
                 <button type="submit" className="yhu-profile-button is-primary"
-                  disabled={saving}>
+                  disabled={saving || ['checking', 'taken', 'invalid'].includes(usernameStatus)}>
                   {saving ? <YHUStaticCopy value={"Saving Profile..."} /> : yhuReviewedCopy("Save Changes")}
                 </button>
               </footer>
