@@ -1415,6 +1415,8 @@ text-align: left;
 }
 
 .yhu-academy-p1 .academy-message-bubble {
+  box-sizing: border-box;
+  flex: 0 0 auto;
   max-width: min(82%,560px);
   min-width: 0;
   align-self: flex-start;
@@ -3334,10 +3336,17 @@ body[data-yh-view="academy"] .yhu-academy-assistant-launcher > img {
 }
 
 /* Keep the menu trigger in the bubble and the popover outside the scroll clip. */
-.academy-message-bubble.has-message-actions {
+.yhu-academy-p1 .academy-message-bubble.has-message-actions {
   position: relative;
-  padding-right: 58px;
+  min-width: min(228px, 82%);
   min-height: 54px;
+  padding-right: 58px;
+}
+
+@media (max-width: 760px) {
+  .yhu-academy-p1 .academy-message-bubble.has-message-actions {
+    min-width: min(228px, 94%);
+  }
 }
 
 .academy-message-action-trigger {

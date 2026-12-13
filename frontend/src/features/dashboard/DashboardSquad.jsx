@@ -4,7 +4,7 @@ import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
 import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { apiFetch } from '../../services/api/apiClient'
 
@@ -128,6 +128,15 @@ export default function DashboardSquad({
     inviteCode: '',
   })
 
+  const entryDialogRef = useRef(null)
+  const isEntryDialog = view === 'create' || view === 'search'
+  const ModalElement = isEntryDialog ? 'dialog' : 'div'
+
+  useEffect(() => {
+    const dialog = entryDialogRef.current
+    if (dialog && !dialog.open) dialog.showModal()
+  }, [isEntryDialog])
+
   useEffect(() => {
     if (!view) return undefined
 
@@ -136,7 +145,7 @@ export default function DashboardSquad({
     )
 
     const onKey = (event) => {
-      if (event.key === 'Escape' && !working) {
+      if (event.key === 'Escape' && !working && !isEntryDialog) {
         if (pendingAction) setPendingAction(null)
         else setView('')
       }
@@ -150,7 +159,7 @@ export default function DashboardSquad({
       )
       document.removeEventListener('keydown', onKey)
     }
-  }, [view, working, pendingAction])
+  }, [view, working, pendingAction, isEntryDialog])
 
   function open(nextView) {
     setError('')
@@ -562,7 +571,12 @@ export default function DashboardSquad({
 
   const modal = view
     ? createPortal(
-        <div
+        <ModalElement
+          ref={isEntryDialog ? entryDialogRef : undefined}
+          onCancel={isEntryDialog ? event => {
+            event.preventDefault()
+            if (!working) setView('')
+          } : undefined}
           id="yh-game-squad-modal"
           className="yh-game-squad-modal"
           data-squad-dialog={view}
@@ -1473,7 +1487,7 @@ export default function DashboardSquad({
               )}
             </div>
           </div>
-        </div>,
+        </ModalElement>,
         document.body,
       )
     : null
