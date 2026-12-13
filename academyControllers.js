@@ -8630,19 +8630,35 @@ async function claimLifetimeDivisionTutorial(uid, division, completionMethod) {
     return { status: 409, message: 'Tutorial state changed. Please try again.' };
 }
 
-const ACADEMY_ACCOUNT_GUIDES = new Set(['roadmap', 'community', 'messages', 'voice', 'video']);
+const ACCOUNT_TAB_GUIDES = Object.freeze({
+    academy: new Set(['roadmap', 'missions', 'community', 'messages', 'voice', 'video']),
+    plazas: new Set(['explorer', 'opportunities', 'directory', 'regions', 'meetups', 'conversations', 'inbox', 'patron', 'patron-desk']),
+    federation: new Set(['command', 'connect', 'deal-rooms', 'directory', 'requests', 'referrals', 'access'])
+});
+const TAB_GUIDE_FIELDS = Object.freeze({ academy: 'academyGuideTutorials', plazas: 'plazaGuideTutorials', federation: 'federationGuideTutorials' });
+const getTabGuideDivision = req => {
+    const division = req.params?.guideDivision ?? 'academy';
+    return Object.hasOwn(ACCOUNT_TAB_GUIDES, division) ? division : '';
+};
 const ACADEMY_GUIDE_COMPLETION_METHODS = new Set(['finish', 'skip', 'legacy']);
 
-function readAcademyGuideEntries(userData) {
-    const source = userData?.academyGuideTutorials || {};
-    return Object.fromEntries([...ACADEMY_ACCOUNT_GUIDES].flatMap(guide => {
+function readAccountTabGuideEntries(userData, division) {
+    const source = userData?.[TAB_GUIDE_FIELDS[division]] || {};
+    return Object.fromEntries([...ACCOUNT_TAB_GUIDES[division]].flatMap(guide => {
         const entry = source[guide];
         return entry && ACADEMY_GUIDE_COMPLETION_METHODS.has(entry.completionMethod) && Number.isFinite(Date.parse(entry.completedAt))
             ? [[guide, { completedAt: entry.completedAt, completionMethod: entry.completionMethod }]] : [];
     }));
 }
 
-async function loadAcademyGuideAccount(uid) {
+async function loadGuideAccount(uid, division) {
+    if (division !== 'academy') {
+        const row = await yhuUsersSupabaseRepo.getByUid(uid);
+        if (!row) return { status: 404 };
+        const user = canonicalTutorialUser(row);
+        if (!getYHDivisionTutorialApprovalSnapshot(user, division, uid).approved) return { status: 403 };
+        return { row, entries: readAccountTabGuideEntries(user, division) };
+    }
     const [canonical, legacy] = await Promise.allSettled([
         yhuUsersSupabaseRepo.getByUid(uid), getYHDivisionTutorialUserSnapshot(uid)
     ]);
@@ -8659,24 +8675,26 @@ async function loadAcademyGuideAccount(uid) {
     if (!getYHDivisionTutorialApprovalSnapshot(legacyUser || canonicalUser, 'academy', uid).approved) {
         return { status: 403 };
     }
-    return { row, ref: legacy.value?.userRef, entries: { ...readAcademyGuideEntries(legacyUser), ...readAcademyGuideEntries(canonicalUser) } };
+    return { row, ref: legacy.value?.userRef, entries: { ...readAccountTabGuideEntries(legacyUser, division), ...readAccountTabGuideEntries(canonicalUser, division) } };
 }
 
 function academyGuideAccountError(res, status) {
-    return res.status(status).json({ success: false, message: status === 403 ? 'Academy approval is required.' : 'User account not found.' });
+    return res.status(status).json({ success: false, message: status === 403 ? 'Division approval is required.' : 'User account not found.' });
 }
 
 exports.getAcademyGuideTutorials = async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     const uid = getAcademyAuthUid(req);
     if (!uid) return res.status(401).json({ success: false, message: 'Unauthorized.' });
+    const division = getTabGuideDivision(req);
+    if (!division) return res.status(400).json({ success: false, message: 'Invalid tutorial division.' });
     try {
-        const account = await loadAcademyGuideAccount(uid);
+        const account = await loadGuideAccount(uid, division);
         if (account.status) return academyGuideAccountError(res, account.status);
         return res.json({ success: true, guides: account.entries });
     } catch (error) {
         console.error('getAcademyGuideTutorials error:', error);
-        return res.status(503).json({ success: false, message: 'Unable to load Academy tutorials. Please try again.' });
+        return res.status(503).json({ success: false, message: 'Unable to load tab tutorials. Please try again.' });
     }
 };
 
@@ -8684,15 +8702,17 @@ exports.completeAcademyGuideTutorial = async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     const uid = getAcademyAuthUid(req);
     if (!uid) return res.status(401).json({ success: false, message: 'Unauthorized.' });
+    const division = getTabGuideDivision(req);
     const guide = req.params?.guide;
     const completionMethod = req.body?.completionMethod;
-    if (!ACADEMY_ACCOUNT_GUIDES.has(guide) || !ACADEMY_GUIDE_COMPLETION_METHODS.has(completionMethod)) {
-        return res.status(400).json({ success: false, message: 'Invalid Academy tutorial completion.' });
+    if (!division || !ACCOUNT_TAB_GUIDES[division].has(guide) ||
+        !ACADEMY_GUIDE_COMPLETION_METHODS.has(completionMethod) || (completionMethod === 'legacy' && division !== 'academy')) {
+        return res.status(400).json({ success: false, message: 'Invalid tab tutorial completion.' });
     }
     const entry = { completedAt: new Date().toISOString(), completionMethod };
     try {
         for (let attempt = 0; attempt < 3; attempt += 1) {
-            const account = await loadAcademyGuideAccount(uid);
+            const account = await loadGuideAccount(uid, division);
             if (account.status) return academyGuideAccountError(res, account.status);
             if (account.entries[guide]) return res.json({ success: true, guide, entry: account.entries[guide], alreadyCompleted: true });
             if (!account.row) {
@@ -8702,7 +8722,7 @@ exports.completeAcademyGuideTutorial = async (req, res) => {
                     if (!snapshot.exists) return { status: 404 };
                     const user = snapshot.data() || {};
                     if (!getYHDivisionTutorialApprovalSnapshot(user, 'academy', uid).approved) return { status: 403 };
-                    const entries = readAcademyGuideEntries(user);
+                    const entries = readAccountTabGuideEntries(user, division);
                     if (entries[guide]) return { entry: entries[guide], alreadyCompleted: true };
                     tx.set(account.ref, { academyGuideTutorials: { ...entries, [guide]: entry } }, { merge: true });
                     return { entry, alreadyCompleted: false };
@@ -8711,7 +8731,7 @@ exports.completeAcademyGuideTutorial = async (req, res) => {
                 return res.json({ success: true, guide, ...result });
             }
             try {
-                await yhuUsersSupabaseRepo.patchByUid(uid, { academyGuideTutorials: { ...account.entries, [guide]: entry } }, {
+                await yhuUsersSupabaseRepo.patchByUid(uid, { [TAB_GUIDE_FIELDS[division]]: { ...account.entries, [guide]: entry } }, {
                     source: 'server:academy-guide-tutorial', expectedDataHash: account.row.data_hash
                 });
                 return res.json({ success: true, guide, entry, alreadyCompleted: false });

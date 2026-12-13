@@ -1469,7 +1469,10 @@ function currentWorkspaceBelongsToDivision(
             );
         }
 
-        if (LIFETIME_TUTORIALS.has(division)) return; // Already recorded before displaying.
+        if (LIFETIME_TUTORIALS.has(division)) {
+        scheduleCurrentEntry(240);
+        return; // Already recorded before displaying.
+    }
         markDivisionCompletedLocally(division, method);
         if (division === 'academy') scheduleCurrentEntry(240);
 
@@ -1575,6 +1578,14 @@ const ACADEMY_GUIDES = Object.freeze({
       ['Keep track of your work', 'Open available missions and check their instructions. Record progress using the mission controls as you go.', 'Example: Save a short journal entry before submitting a mission for review.']
     ]
   },
+  missions: {
+    title: 'How to Use Missions',
+    steps: [
+      ['Choose an available mission', 'Open a mission and read its requirements before starting.', 'Example: Start with a mission that fits your current goal.'],
+      ['Record your progress', 'Use the journal or available mission controls to keep track of what you completed.', 'Example: Briefly describe what you did and add evidence only if the mission asks for it.'],
+      ['Submit and check the outcome', 'When you are ready, submit for review if that option is available. Return to check the status or feedback.', 'Example: Look for review feedback before resubmitting the same mission.']
+    ]
+  },
   community: {
     title: 'How to Use Community Feed',
     steps: [
@@ -1626,16 +1637,247 @@ function academyOverviewCompleted() {
   return academyOverviewDismissed() || isDivisionCompleted('academy', tutorialStateCache || readLocalRecord().state);
 }
 
+const OTHER_TAB_GUIDES = Object.freeze({
+  "plazas:explorer": {
+    "title": "How to Use Plaza Home",
+    "steps": [
+      [
+        "Scan Plaza activity",
+        "Review regional zones, opportunity quests, and visible members to see what is active."
+      ],
+      [
+        "Choose a next step",
+        "Open Opportunities to find a request, or Regions to explore local hubs."
+      ]
+    ]
+  },
+  "plazas:opportunities": {
+    "title": "How to Use Opportunities",
+    "steps": [
+      [
+        "Find a relevant quest",
+        "Use the filters and review the region, reward, and requirements before choosing a quest."
+      ],
+      [
+        "Use the action on the listing",
+        "Depending on the listing, follow the available request or application flow."
+      ]
+    ]
+  },
+  "plazas:directory": {
+    "title": "How to Use Plaza Directory",
+    "steps": [
+      [
+        "Find the right member",
+        "Filter by region or marketplace mode and check what each member offers."
+      ],
+      [
+        "Review and connect",
+        "Open View Profile, then use Message in Plaza or Request Connection when available."
+      ]
+    ]
+  },
+  "plazas:regions": {
+    "title": "How to Use Regions",
+    "steps": [
+      [
+        "Explore local hubs",
+        "Open a region card to review the countries and communities it covers."
+      ],
+      [
+        "Check regional leadership",
+        "Read the Patron details. Use Apply as Patron only if that option is available and the role suits you."
+      ]
+    ]
+  },
+  "plazas:meetups": {
+    "title": "How to Use Meetups",
+    "steps": [
+      [
+        "Check the meetup details",
+        "Review the Plaza, location or link, and any preparation instructions."
+      ],
+      [
+        "Provide clear instructions",
+        "If event creation is available, include where to meet and what attendees should prepare."
+      ]
+    ]
+  },
+  "plazas:conversations": {
+    "title": "How to Use Plaza Conversations",
+    "steps": [
+      [
+        "Choose the right thread",
+        "Read the conversation context and recent replies before sending a message."
+      ],
+      [
+        "Keep updates together",
+        "Reply in the existing Plaza thread when the update is about the same request."
+      ]
+    ]
+  },
+  "plazas:inbox": {
+    "title": "How to Use Plaza Inbox",
+    "steps": [
+      [
+        "Open an intake item",
+        "Choose Open Intake and review the summary, owner, and status."
+      ],
+      [
+        "Follow the available action",
+        "Use the current status to see whether review, matching, or a conversation comes next."
+      ]
+    ]
+  },
+  "plazas:patron": {
+    "title": "How to Use Patron",
+    "steps": [
+      [
+        "Review the responsibilities",
+        "Read what leading and supporting a Plaza involves before applying."
+      ],
+      [
+        "Apply and check back",
+        "Provide your region, experience, and plan, then follow the application status for admin review."
+      ]
+    ]
+  },
+  "plazas:patron-desk": {
+    "title": "How to Use Patron Desk",
+    "steps": [
+      [
+        "Review the assigned intake",
+        "Open a request and check the requester, context, and current status."
+      ],
+      [
+        "Follow the controls shown",
+        "Take the available next action and leave items awaiting admin review in their current state."
+      ]
+    ]
+  },
+  "federation:command": {
+    "title": "How to Use Command",
+    "steps": [
+      [
+        "Read your snapshot",
+        "Review your region, active operations, and alerts for the Federation."
+      ],
+      [
+        "Follow a relevant signal",
+        "Use Directory or Deal Rooms when you want to explore the people or operations behind an update."
+      ]
+    ]
+  },
+  "federation:connect": {
+    "title": "How to Use Connect",
+    "steps": [
+      [
+        "Describe the contact you need",
+        "Add the target, location where known, and the goal and urgency of your introduction."
+      ],
+      [
+        "Submit, then track",
+        "Review the request before submitting. Follow it in My Requests rather than submitting a duplicate."
+      ]
+    ]
+  },
+  "federation:deal-rooms": {
+    "title": "How to Use Deal Rooms",
+    "steps": [
+      [
+        "Review existing rooms",
+        "Check the deal type, host, and expected value before opening a similar room."
+      ],
+      [
+        "Describe your opportunity",
+        "If creating a room, include the type of deal, expected value, currency, and what support you need."
+      ]
+    ]
+  },
+  "federation:directory": {
+    "title": "How to Use Federation Directory",
+    "steps": [
+      [
+        "Find an approved member",
+        "Search by name, company, or city, or narrow the list by Category and Country."
+      ],
+      [
+        "Review the profile",
+        "Use View Profile to see the member’s details before requesting an introduction."
+      ]
+    ]
+  },
+  "federation:requests": {
+    "title": "How to Use My Requests",
+    "steps": [
+      [
+        "Review your submissions",
+        "Check each request’s status and details before following up."
+      ],
+      [
+        "Follow the request instructions",
+        "When shown, review payment status or delivered contact details on the same request."
+      ]
+    ]
+  },
+  "federation:referrals": {
+    "title": "How to Use Federation Referrals",
+    "steps": [
+      [
+        "Copy your invitation",
+        "Use Copy Code or Copy Invite Link to share your referral with a relevant person."
+      ],
+      [
+        "Track referral status",
+        "Check which referrals are in review or approved. Sending a link does not guarantee access."
+      ]
+    ]
+  },
+  "federation:access": {
+    "title": "How to Use My Access",
+    "steps": [
+      [
+        "Review your membership",
+        "Check your Federation access status and the profile information on file."
+      ],
+      [
+        "Update details when prompted",
+        "Provide accurate professional and regional information. A submission does not guarantee approval."
+      ]
+    ]
+  }
+});
+
 function currentAcademyGuide() {
   if (getCurrentDivision() !== 'academy') return '';
   const workspace = getCurrentWorkspace();
   if (workspace === 'academy-roadmap') return 'roadmap';
+  if (workspace === 'academy-missions') return 'missions';
   if (workspace === 'academy-community') return 'community';
   if (workspace === 'academy-messages') return 'messages';
   if (workspace === 'academy-voice') return 'voice';
   if (workspace === 'academy-video') return 'video';
-  const match = location.pathname.match(/^\/academy\/(roadmap|community|messages|voice|video)\/?$/);
+  const match = location.pathname.match(/^\/academy\/(roadmap|missions|community|messages|voice|video)\/?$/);
   return match ? match[1] : '';
+}
+
+function currentTabGuide() {
+  const division = getCurrentDivision();
+  if (division === 'academy') return currentAcademyGuide();
+  if (division !== 'plazas' && division !== 'federation') return '';
+  const workspace = getCurrentWorkspace();
+  const menuRoute = location.pathname.match(/^\/(plaza|plazas|federation)(?:\/([^/]+))?\/?$/);
+  let section = workspace.startsWith(division + '-') ? workspace.slice(division.length + 1) : menuRoute?.[2];
+  if (!section && menuRoute) section = division === 'plazas' ? 'explorer' : 'command';
+  if (division === 'plazas' && section === 'messages') section = 'conversations';
+  if (division === 'plazas' && section === 'home') section = 'explorer';
+  const key = division + ':' + section;
+  return Object.hasOwn(OTHER_TAB_GUIDES, key) ? key : '';
+}
+
+function tabGuideDefinition(name) {
+  return Object.hasOwn(ACADEMY_GUIDES, name) ? ACADEMY_GUIDES[name] :
+    Object.hasOwn(OTHER_TAB_GUIDES, name) ? OTHER_TAB_GUIDES[name] : null;
 }
 
 function academyGuideStorageKey(name) {
@@ -1646,6 +1888,10 @@ function academyGuideStorageKey(name) {
 }
 
 const ACADEMY_GUIDE_API = API_URL + '/academy-guides';
+function tabGuideApi(name) {
+  const [division, guide] = name.split(':');
+  return guide ? { url: API_URL + '/tab-guides/' + division, division, guide } : { url: ACADEMY_GUIDE_API, division: 'academy', guide: name };
+}
 let academyGuideSaving = null;
 
 function academyGuideDone(name) {
@@ -1659,11 +1905,12 @@ function academyGuideCompletedLocally(key) {
 }
 
 async function saveAcademyGuideCompletion(name, method, key) {
-  const result = await tutorialFetch(ACADEMY_GUIDE_API + '/' + encodeURIComponent(name), {
+  const { url, guide } = tabGuideApi(name);
+  const result = await tutorialFetch(url + '/' + encodeURIComponent(guide), {
     method: 'PATCH',
     body: JSON.stringify({ completionMethod: method })
   });
-  if (result?.success !== true || result.guide !== name || !result.entry?.completedAt) {
+  if (result?.success !== true || result.guide !== guide || !result.entry?.completedAt) {
     throw new Error('Tutorial completion was not saved.');
   }
   if (key !== academyGuideStorageKey(name)) return false;
@@ -1699,12 +1946,15 @@ async function completeAcademyGuide(method) {
 }
 
 function drawAcademyGuide() {
-  const d = academyGuideDialog, g = ACADEMY_GUIDES[academyGuideName];
+  const d = academyGuideDialog, g = tabGuideDefinition(academyGuideName);
   if (!d || !g) return;
   const step = g.steps[academyGuideStep];
   const put = (selector, value) => {
     d.querySelector(selector).textContent = value;
   };
+  const { division } = tabGuideApi(academyGuideName);
+  const label = division === 'academy' ? 'THE ACADEMY' : division === 'plazas' ? 'THE PLAZAS' : 'THE FEDERATION';
+  put('[data-guide-kicker]', label + ' · HOW IT WORKS');
   put('[data-guide-count]', 'STEP ' + (academyGuideStep + 1) + ' OF ' + g.steps.length);
   put('[data-guide-title]', g.title);
   put('[data-guide-heading]', step[0]);
@@ -1722,7 +1972,7 @@ function academyGuideElement() {
   d.setAttribute('aria-labelledby','yh-academy-context-title');
 
   d.innerHTML =
-    '<div class="yh-academy-guide-inner"><div class="yh-academy-guide-kicker">THE ACADEMY · HOW IT WORKS</div>' +
+    '<div class="yh-academy-guide-inner"><div class="yh-academy-guide-kicker" data-guide-kicker></div>' +
     '<p data-guide-count aria-live="polite"></p><h2 id="yh-academy-context-title" data-guide-title></h2>' +
     '<h3 data-guide-heading></h3><p data-guide-body></p><p class="yh-academy-guide-example" data-guide-example></p>' +
     '<p class="yh-academy-guide-save-status" data-guide-save-status role="status"></p>' +
@@ -1735,7 +1985,7 @@ function academyGuideElement() {
 
     if (act === 'skip') return void completeAcademyGuide('skip');
     if (act === 'back') academyGuideStep = Math.max(0,academyGuideStep - 1);
-    else if (academyGuideStep === ACADEMY_GUIDES[academyGuideName].steps.length - 1)
+    else if (academyGuideStep === tabGuideDefinition(academyGuideName).steps.length - 1)
       return void completeAcademyGuide('finish');
     else academyGuideStep += 1;
 
@@ -1753,9 +2003,10 @@ function academyGuideElement() {
 }
 
 function showAcademyGuide(name) {
-  if (!ACADEMY_GUIDES[name] || currentAcademyGuide() !== name || activeDivision || academyGuideDialog?.open) return false;
+  if (!tabGuideDefinition(name) || currentTabGuide() !== name || activeDivision || academyGuideDialog?.open) return false;
   const d = academyGuideElement();
   d.dataset.academyGuide = name;
+  d.dataset.yhuAccountGuide = 'true';
   d.querySelector('[data-guide-save-status]').textContent = '';
   academyGuideName = name;
   academyGuideStep = 0;
@@ -1768,29 +2019,33 @@ function showAcademyGuide(name) {
 async function openAcademyGuide(name) {
   // The Video Lounge guide is available to all approved members on their
   // first visit, including members who completed onboarding before it existed.
-  const legacyGuideEligible = name === 'roadmap' || name === 'video' || (isAcademyMissionGuideEligible() && academyOverviewCompleted());
-  if (!ACADEMY_GUIDES[name] || !legacyGuideEligible ||
+  const { url, division, guide } = tabGuideApi(name);
+  if (!tabGuideDefinition(name) ||
       academyGuideDone(name) || academyGuideDialog?.open || academyGuideLoading ||
-      activeDivision || currentAcademyGuide() !== name) return false;
+      activeDivision || currentTabGuide() !== name) return false;
 
   academyGuideLoading = true;
   try {
     const key = academyGuideStorageKey(name);
-    if (!(await verifyDivisionAccessApproved('academy')) || academyGuideDone(name)) return false;
-    const result = await tutorialFetch(ACADEMY_GUIDE_API, { method: 'GET', cache: 'no-store' });
+    if (!(await verifyDivisionAccessApproved(division)) || academyGuideDone(name)) return false;
+    if (name === 'plazas:patron-desk') {
+      const patron = await tutorialFetch('/api/plaza/patron-application-status', { cache: 'no-store' });
+      if (patron?.success !== true || String(patron.status || '').trim().toLowerCase() !== 'approved') return false;
+    }
+    const result = await tutorialFetch(url, { method: 'GET', cache: 'no-store' });
     if (result?.success !== true || !result.guides || key !== academyGuideStorageKey(name)) return false;
-    if (result.guides[name]?.completedAt) {
+    if (result.guides[guide]?.completedAt) {
       academyGuidesDoneThisSession.add(key);
       return false;
     }
     // Import prior browser-only completion when that same account revisits this tab.
-    if (academyGuideCompletedLocally(key)) {
+    if (division === 'academy' && academyGuideCompletedLocally(key)) {
       await saveAcademyGuideCompletion(name, 'legacy', key);
       return false;
     }
     return showAcademyGuide(name);
   } catch (error) {
-    console.warn('Academy tutorial account state unavailable:', error?.message);
+    console.warn('Tab tutorial account state unavailable:', error?.message);
     return false;
   } finally {
     academyGuideLoading = false;
@@ -1869,12 +2124,12 @@ function scheduleCurrentEntry(
 
                 standaloneRetryCount = 0;
 
-                if (academyGuideDialog?.open && (division !== 'academy' || currentAcademyGuide() !== academyGuideName))
+                if (academyGuideDialog?.open && currentTabGuide() !== academyGuideName)
                     closeAcademyGuide();
 
                 const overviewOpened = await openTutorial(division);
-                if (division === 'academy' && !overviewOpened) {
-                  const name = currentAcademyGuide();
+                if (!overviewOpened) {
+                  const name = currentTabGuide();
                   if (name) void openAcademyGuide(name);
                 }
             },

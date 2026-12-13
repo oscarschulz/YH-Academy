@@ -865,9 +865,11 @@ function preserveCanonicalDivisionApplications(payload, existing) {
         if (Number(entry?.completedVersion) > 0) tutorials[division] = entry;
     }
     if (Object.keys(tutorials).length) payload.raw_data.divisionTutorials = tutorials;
-    // A legacy profile sync must not reset completed Academy guides.
-    const academyGuides = { ...payload.raw_data.academyGuideTutorials, ...canonical.academyGuideTutorials };
-    if (Object.keys(academyGuides).length) payload.raw_data.academyGuideTutorials = academyGuides;
+    // A legacy profile sync must not reset completed tab guides.
+    for (const key of ['academyGuideTutorials', 'plazaGuideTutorials', 'federationGuideTutorials']) {
+        const guides = { ...payload.raw_data[key], ...canonical[key] };
+        if (Object.keys(guides).length) payload.raw_data[key] = guides;
+    }
     payload.data = payload.raw_data;
     payload.data_hash = hashJson(payload.raw_data);
 }

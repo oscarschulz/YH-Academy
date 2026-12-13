@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import vm from 'node:vm'
+import { ACADEMY_NAVIGATION } from '../frontend/src/features/academy/academyNavigation.js'
+import { PLAZA_TABS, FEDERATION_TABS } from '../frontend/src/app/memberDivisionNavigation.js'
 
 const server = readFileSync(new URL('../academyControllers.js', import.meta.url), 'utf8')
 const helpers = server.slice(server.indexOf('/* PATCH: Universe division tutorial persistence v2 */'), server.indexOf('/* END PATCH: Universe division tutorial persistence v2 */'))
@@ -11,7 +13,7 @@ const guides = web.slice(web.indexOf('const ACADEMY_GUIDES = Object.freeze'), we
 
 function accounts() {
   const rows = new Map(['first','second','pending'].map(uid => [uid,{
-    data_hash:'0',data:{hasAcademyAccess:uid!=='pending'}
+    data_hash:'0',data:{hasAcademyAccess:uid!=='pending',hasPlazaAccess:uid==='first'||uid==='second',hasFederationAccess:uid==='first'}
   }]))
   const legacy = new Map([['legacy-only',{hasAcademyAccess:true}]])
   const ctx = {exports:{},sanitize:v=>String(v??'').trim(),getAcademyAuthUid:req=>req.user?.id,isLocalSuperdevIdentity:()=>false,
@@ -31,9 +33,9 @@ function accounts() {
     console:{error(){},warn(){}}
   }
   vm.runInNewContext(helpers,ctx)
-  return async(uid,guide,method='finish')=>{
+  return async(uid,guide,method='finish',division='academy')=>{
     const res={code:200,headers:{},status(code){this.code=code;return this},set(k,v){this.headers[k]=v;return this},json(data){this.body=data;return this}}
-    await ctx.exports[guide===undefined?'getAcademyGuideTutorials':'completeAcademyGuideTutorial']({user:uid?{id:uid}:null,params:{guide},body:{completionMethod:method}},res)
+    await ctx.exports[guide===undefined?'getAcademyGuideTutorials':'completeAcademyGuideTutorial']({user:uid?{id:uid}:null,params:{guide,guideDivision:division},body:{completionMethod:method}},res)
     return JSON.parse(JSON.stringify(res))
   }
 }
@@ -62,25 +64,26 @@ test('approved legacy-only Academy member can finish or skip without a mirrored 
   assert.equal((await api('legacy-only')).body.guides.video.completionMethod,'skip')
 })
 
-function browser(api,{uid='first',workspace='academy-roadmap',local={},unavailable=false}={}) {
+function browser(api,{uid='first',workspace='academy-roadmap',division='academy',local={},unavailable=false,patronApproved=true}={}) {
   const nodes=new Map()
   const selector=k=>{if(!nodes.has(k))nodes.set(k,{textContent:'',disabled:false,focus(){}});return nodes.get(k)}
   const dialog={isConnected:true,open:false,dataset:{},setAttribute(){},addEventListener(){},querySelector:selector,querySelectorAll:()=>['skip','back','next'].map(k=>selector('[data-guide-action="'+k+'"]')),showModal(){this.open=true},close(){this.open=false}}
-  const ctx={document:{body:{appendChild(){}},createElement:()=>dialog},location:{pathname:'/academy/'+workspace.slice(8)},
+  const ctx={document:{body:{appendChild(){}},createElement:()=>dialog},location:{pathname:'/'+(division==='plazas'?'plaza':division)+'/'+workspace.slice(division.length+1)},
     localStorage:{getItem:k=>local[k]},console:{warn(){}},
-    getCurrentDivision:()=> 'academy',getCurrentWorkspace:()=>workspace,getAccountScope:()=>uid,
+    getCurrentDivision:()=>division,getCurrentWorkspace:()=>workspace,getAccountScope:()=>uid,
     isAcademyMissionGuideEligible:()=>true,getLocalKey:()=>'',verifyDivisionAccessApproved:async()=>true,
     tutorialStateCache:{},readLocalRecord:()=>({state:{},pending:{}}),academyDismissedScopes:new Set([uid]),DIVISION_CONFIG:{academy:{version:1}},activeDivision:'',
     API_URL:'/api/universe/tutorials',
     tutorialFetch:async(url,options)=>{
       if(unavailable)throw Error('network unavailable')
-      const result=await api(uid, options.method==='PATCH'?url.split('/').at(-1):undefined,options.body?JSON.parse(options.body).completionMethod:undefined)
+      if(url==='/api/plaza/patron-application-status')return {success:true,status:patronApproved?'approved':'pending'}
+      const result=await api(uid, options.method==='PATCH'?url.split('/').at(-1):undefined,options.body?JSON.parse(options.body).completionMethod:undefined,division)
       if(result.code!==200)throw Error('request failed')
       return result.body
     }
   }
   vm.runInNewContext(guides,ctx)
-  return {open:()=>ctx.openAcademyGuide(ctx.currentAcademyGuide()),finish:()=>ctx.completeAcademyGuide('finish'),dialog,selector,setOffline:()=>{unavailable=true},setOnline:()=>{unavailable=false}}
+  return {open:()=>ctx.openAcademyGuide(ctx.currentTabGuide()),finish:()=>ctx.completeAcademyGuide('finish'),dialog,selector,setOffline:()=>{unavailable=true},setOnline:()=>{unavailable=false}}
 }
 
 test('Roadmap shows independently, completion suppresses it in a fresh browser, and another account still sees it',async()=>{
@@ -123,3 +126,41 @@ test('profile mirror cannot overwrite a saved Academy completion',()=>{
   assert.deepEqual(payload.raw_data.academyGuideTutorials.roadmap,stored)
   assert.deepEqual(payload.data.academyGuideTutorials.voice,stored)
 })
+
+test('all 22 member tabs launch their own guide, then stay completed in a fresh browser',async()=>{
+  const api=accounts();
+  const tabSets=[
+    ['academy',[...ACADEMY_NAVIGATION.map(tab=>tab.key),'academy-video']],
+    ['plazas',PLAZA_TABS.map(tab=>tab[2])],
+    ['federation',FEDERATION_TABS.map(tab=>'federation-'+tab.id)]
+  ];
+  assert.equal(tabSets.flatMap(([,tabs])=>tabs).length,22);
+  for(const [division,tabs] of tabSets) {
+    const labels=new Set();
+    for(const workspace of tabs){
+      const first=browser(api,{division,workspace});
+      assert.equal(await first.open(),true,workspace);
+      const title=first.selector('[data-guide-title]').textContent;
+      assert.ok(title&&!labels.has(title),workspace);
+      labels.add(title);
+      await first.finish();
+      assert.equal(first.dialog.open,false,workspace);
+      assert.equal(await browser(api,{division,workspace}).open(),false,workspace);
+    }
+    assert.equal(Object.keys((await api('first',undefined,undefined,division)).body.guides).length,tabs.length);
+  }
+});
+
+test('division access, conditional Patron Desk, and separate Directory completion',async()=>{
+  const api=accounts();
+  const plaza=browser(api,{division:'plazas',workspace:'plazas-directory'});
+  assert.equal(await plaza.open(),true);
+  await plaza.finish();
+  assert.equal(await browser(api,{division:'federation',workspace:'federation-directory'}).open(),true);
+  assert.equal((await api('second','connect','finish','federation')).code,403);
+  assert.equal((await api('pending',undefined,undefined,'plazas')).code,403);
+  assert.equal((await api('first','roadmap','finish','plazas')).code,400);
+  assert.equal((await api('first',undefined,undefined,'constructor')).code,400);
+  assert.equal(await browser(api,{division:'plazas',workspace:'plazas-patron-desk',patronApproved:false}).open(),false);
+  assert.equal((await api('first',undefined,undefined,'plazas')).body.guides['patron-desk'],undefined);
+});
