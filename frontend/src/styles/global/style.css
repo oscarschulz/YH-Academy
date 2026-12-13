@@ -28646,15 +28646,49 @@ aspect-ratio: 8 / 3;
     font-size: 0.82rem;
 }
 
-.yh-dashboard-my-contacts-tab.is-active {
-    border-color: var(--yhu-web-edge);
-    background: var(--yhu-web-hover);
-    color: var(--yhu-web-text);
+.yh-dashboard-my-contacts-tabs {
+    --yh-contact-tab-selected-fill: #e7bd65;
+    --yh-contact-tab-selected-text: #241704;
 }
 
-.yh-dashboard-my-contacts-tab.is-active span {
-    background: var(--yhu-web-hover);
-    color: var(--yhu-web-text);
+:root[data-yhu-appearance="bright"] .yh-dashboard-my-contacts-tabs {
+    --yh-contact-tab-selected-fill: #805500;
+    --yh-contact-tab-selected-text: #fff9eb;
+}
+
+.yh-dashboard-my-contacts-tabs > .yh-dashboard-my-contacts-tab[aria-selected="true"] {
+    position: relative;
+    border-color: var(--yh-contact-tab-selected-fill);
+    background: var(--yh-contact-tab-selected-fill);
+    color: var(--yh-contact-tab-selected-text);
+}
+
+.yh-dashboard-my-contacts-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 38%;
+    inset-block-end: 3px;
+    block-size: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    pointer-events: none;
+}
+
+.yh-dashboard-my-contacts-tab[aria-selected="true"] span {
+    background: var(--yh-contact-tab-selected-text);
+    color: var(--yh-contact-tab-selected-fill);
+}
+
+.yh-dashboard-my-contacts-tab:focus-visible {
+    outline: 2px solid var(--yhu-web-text);
+    outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+    .yh-dashboard-my-contacts-tab[aria-selected="true"]::after {
+        forced-color-adjust: none;
+        background: Highlight;
+    }
 }
 
 .yh-dashboard-my-contacts-toolbar {

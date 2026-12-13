@@ -3640,7 +3640,7 @@ gap: 20px;
     )
     :is(
         .yhu-member-secondary,
-        button:not([type="submit"])
+        button:not([type="submit"], .yh-dashboard-my-contacts-tab[aria-selected="true"])
     ) {
         border-color: var(--yhu-web-edge);
 

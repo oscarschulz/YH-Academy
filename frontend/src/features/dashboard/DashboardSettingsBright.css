@@ -63,7 +63,7 @@
 :is(.yh-dashboard-settings-card, .yh-dashboard-delete-account-card, .yh-badge-unsubscribe-dialog)
 :is(.btn-secondary, .btn-primary),
 :root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
-:is(.yh-dashboard-my-contacts-tab, .yh-row-actions-trigger, .yh-row-actions-menu button,
+:is(.yh-dashboard-my-contacts-tab:not([aria-selected="true"]), .yh-row-actions-trigger, .yh-row-actions-menu button,
     .yhu-wallet-inline-tab, .yhu-wallet-refresh, .yhu-wallet-submit) {
   color: var(--yhu-web-text);
   background: var(--yhu-web-surface);
@@ -71,7 +71,7 @@
   box-shadow: none;
 }
 :root[data-yhu-appearance="bright"] .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
-:is(.yh-dashboard-my-contacts-tab, .yhu-wallet-inline-tab).is-active {
+.yhu-wallet-inline-tab.is-active {
   color: var(--yhu-web-text);
   border-color: transparent;
   background: linear-gradient(var(--yhu-web-hover), var(--yhu-web-hover)) padding-box,
