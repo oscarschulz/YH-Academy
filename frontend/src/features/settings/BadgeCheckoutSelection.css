@@ -1,0 +1,26 @@
+/* Scoped to the YHA/YHF checkout: selection stays visible even when another card is hovered. */
+:root[data-yhu-appearance="bright"] .yh-badge-avail-modal {
+  --yhu-badge-selected-fill: #fff1c9;
+  --yhu-badge-selected-accent: #825200;
+}
+
+:root[data-yhu-appearance="dark"] .yh-badge-avail-modal {
+  --yhu-badge-selected-fill: #403117;
+  --yhu-badge-selected-accent: #efc56d;
+}
+
+.yh-badge-avail-modal .yh-badge-payment-options > .yh-badge-payment-option[aria-pressed="true"]:not(:disabled) {
+  background: var(--yhu-badge-selected-fill, var(--yhu-web-hover));
+  box-shadow: inset 4px 0 var(--yhu-badge-selected-accent, currentColor);
+}
+
+.yh-badge-avail-modal .yh-badge-payment-options > .yh-badge-payment-option:focus-visible {
+  outline: 2px solid var(--yhu-badge-selected-accent, currentColor);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .yh-badge-avail-modal .yh-badge-payment-options > .yh-badge-payment-option[aria-pressed="true"]:not(:disabled) {
+    border-inline-start: 4px solid Highlight !important;
+  }
+}

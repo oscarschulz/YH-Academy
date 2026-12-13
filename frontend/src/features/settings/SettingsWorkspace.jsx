@@ -11,6 +11,7 @@ import { apiFetch } from '../../services/api/apiClient'
 import { createPortal } from 'react-dom'
 import StripeBadgeReturnStatus from './StripeBadgeReturnStatus.jsx'
 import BadgeUnsubscribeDialog from './BadgeUnsubscribeDialog.jsx'
+import './BadgeCheckoutSelection.css'
 
 function SubscriptionCard({
   item,
