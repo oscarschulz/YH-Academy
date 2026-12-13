@@ -856,6 +856,15 @@ function preserveCanonicalDivisionApplications(payload, existing) {
         payload.public_meta[accessFlag] = canonical[accessFlag] === true;
     }
     if (Object.keys(overrides).length) payload.raw_data.divisionApplicationOverrides = overrides;
+    const tutorials = { ...payload.raw_data.divisionTutorials };
+    for (const division of ['plazas', 'federation']) {
+        const primary = canonical.divisionTutorials?.[division];
+        const entry = division === 'plazas' && !Number(primary?.completedVersion)
+            ? canonical.divisionTutorials?.plaza
+            : primary;
+        if (Number(entry?.completedVersion) > 0) tutorials[division] = entry;
+    }
+    if (Object.keys(tutorials).length) payload.raw_data.divisionTutorials = tutorials;
     payload.data = payload.raw_data;
     payload.data_hash = hashJson(payload.raw_data);
 }

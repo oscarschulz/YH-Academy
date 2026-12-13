@@ -19,6 +19,7 @@
     }
     const LOCAL_KEY_PREFIX = 'yh_division_tutorials_v1';
     const PARENT_MESSAGE_TYPE = 'yh:division-tutorial-entry-v1';
+    const LIFETIME_TUTORIALS = new Set(['plazas', 'federation']);
 
     const DIVISION_CONFIG = Object.freeze({
         academy: {
@@ -566,7 +567,7 @@
         if (!config) return true;
 
         const normalized = normalizeState(state || {});
-        return normalized[cleanDivision].completedVersion >= config.version;
+        return normalized[cleanDivision].completedVersion >= (LIFETIME_TUTORIALS.has(cleanDivision) ? 1 : config.version);
     }
 
     function markDivisionCompletedLocally(division = '', method = 'finish') {
@@ -659,12 +660,10 @@
                 cleanDivision
             ];
 
-            tutorialStateCache =
-                normalizeState(
-                    result?.tutorials ||
-                    result?.state ||
-                    {}
-                );
+            const returned = normalizeState(result?.tutorials || result?.state || {});
+            tutorialStateCache = LIFETIME_TUTORIALS.has(cleanDivision)
+                ? { ...normalizeState(tutorialStateCache || record.state), [cleanDivision]: returned[cleanDivision] }
+                : returned;
 
             writeLocalRecord(
                 tutorialStateCache,
@@ -1140,6 +1139,52 @@ function currentWorkspaceBelongsToDivision(
         return true;
     }
 
+
+    const lifetimeClaims = new Map();
+
+    async function claimLifetimeTutorial(division) {
+        const account = getAccountScope();
+        const key = account + ':' + division;
+        if (lifetimeClaims.has(key)) return false;
+
+        lifetimeClaims.set(key, true);
+        try {
+            if (isLocalFederationTutorialPreview()) {
+                if (isDivisionCompleted(division, readLocalRecord().state)) return false;
+                markDivisionCompletedLocally(division, 'seen');
+                await persistDivisionCompletion(division, 'seen');
+                return true;
+            }
+
+            const result = await tutorialFetch(
+                API_URL + '/' + encodeURIComponent(division) + '/claim', {
+                    method: 'PATCH',
+                    keepalive: true,
+                    body: JSON.stringify({ completionMethod: 'seen' })
+                }
+            );
+            if (account !== getAccountScope() || result?.success !== true ||
+                typeof result.alreadyCompleted !== 'boolean') return false;
+
+            const entry = normalizeStateEntry(result.tutorials?.[division]);
+            if (!entry.completedVersion) return false;
+
+            const record = readLocalRecord();
+            const state = normalizeState(tutorialStateCache || record.state);
+            state[division] = entry;
+            const pending = { ...record.pending };
+            delete pending[division];
+            tutorialStateCache = state;
+            writeLocalRecord(state, pending);
+            return !result.alreadyCompleted;
+        } catch (error) {
+            console.warn('Tutorial display claim unavailable:', error?.message);
+            return false;
+        } finally {
+            lifetimeClaims.delete(key);
+        }
+    }
+
     const plazaDismissedScopes = new Set();
 
     async function openTutorial(
@@ -1160,6 +1205,8 @@ function currentWorkspaceBelongsToDivision(
         if (!config) {
             return false;
         }
+        const lifetime = LIFETIME_TUTORIALS.has(cleanDivision);
+        if (lifetime && isDivisionCompleted(cleanDivision, readLocalRecord().state)) return false;
 
         /* YHU_ACADEMY_CONTEXT_FIX_20261029 */
         const attemptEpoch = academyOpenEpoch;
@@ -1266,11 +1313,8 @@ function currentWorkspaceBelongsToDivision(
         }
 
         if (
-            options.force !== true &&
-            isDivisionCompleted(
-                cleanDivision,
-                state
-            )
+            (lifetime || options.force !== true) &&
+            isDivisionCompleted(cleanDivision, state)
         ) {
             /*
              * Tutorial already completed.
@@ -1326,6 +1370,12 @@ function currentWorkspaceBelongsToDivision(
             )
         ) {
             return false;
+        }
+
+        if (lifetime) {
+            if (getCurrentDivision() !== cleanDivision || activeDivision) return false;
+            if (!(await claimLifetimeTutorial(cleanDivision))) return false;
+            if (getCurrentDivision() !== cleanDivision || activeDivision || openingEpoch !== tutorialCloseEpoch) return false;
         }
 
         activeDivision = cleanDivision;
@@ -1419,6 +1469,7 @@ function currentWorkspaceBelongsToDivision(
             );
         }
 
+        if (LIFETIME_TUTORIALS.has(division)) return; // Already recorded before displaying.
         markDivisionCompletedLocally(division, method);
         if (division === 'academy') scheduleCurrentEntry(240);
 

@@ -34,5 +34,20 @@
   background: var(--yhu-web-canvas); overflow-wrap: anywhere;
 }
 .yhu-conversation-review li span { color: var(--yhu-web-muted); font-size: .87rem; }
+.yhu-conversation-review .yhu-conversation-recipient {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  justify-content: normal;
+  column-gap: 10px;
+}
+.yhu-conversation-recipient-avatar {
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--yhu-web-surface);
+}
+.yhu-conversation-recipient-name { display: grid; gap: 2px; }
 .yhu-conversation-form .yhu-conversation-error { color: var(--yhu-web-danger); overflow-wrap: anywhere; }
 .yhu-conversation-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }

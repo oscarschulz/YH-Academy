@@ -959,7 +959,7 @@ export default function MessagesWorkspace({
       }
     >
       {dialogKind && (
-        <ConversationDialog kind={dialogKind} returnFocus={dialogOpener.current} onCreate={openConversation} onClose={() => setDialogKind('')} />
+        <ConversationDialog kind={dialogKind} showRecipientAvatar={universal && dialogKind === 'dm'} returnFocus={dialogOpener.current} onCreate={openConversation} onClose={() => setDialogKind('')} />
       )}
       <div className="yh-dashboard-system-workspace-content">
         <section

@@ -56,6 +56,7 @@ test('a profile sync cannot erase newly submitted Plaza or Federation applicatio
     federationApplicationStatus: 'Under Review',
     hasFederationAccess: false,
     divisionApplicationOverrides: { plaza: { unlocked: true, reason: 'fixture' } },
+    divisionTutorials: { plazas: { completedVersion: 1, completionMethod: 'seen' }, federation: { completedVersion: 1, completionMethod: 'seen' } },
   })
   const fresh = await repo.upsertFromFirestoreUser('member', {
     authSessionVersion: 0,
@@ -70,6 +71,8 @@ test('a profile sync cannot erase newly submitted Plaza or Federation applicatio
   assert.equal(fresh.data.federationApplication.id, federation.id)
   assert.equal(fresh.raw_data.plazaMembershipStatus, undefined)
   assert.equal(fresh.raw_data.divisionApplicationOverrides.plaza.unlocked, true)
+  assert.equal(fresh.data.divisionTutorials.plazas.completionMethod, 'seen')
+  assert.equal(fresh.data.divisionTutorials.federation.completionMethod, 'seen')
   assert.equal(fresh.public_meta.hasPlazaAccess, false)
   assert.equal(fresh.public_meta.hasFederationAccess, false)
   assert.equal(fresh.data_hash, createHash('sha256').update(JSON.stringify(fresh.raw_data)).digest('hex'))

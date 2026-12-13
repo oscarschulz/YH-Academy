@@ -2,14 +2,15 @@ import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
 import { useEffect, useRef, useState } from 'react'
+import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { getCurrentUserId, getMemberId, messagesOwner, searchMessageMember } from './messagesUtils'
 import './ConversationDialog.css'
 
 function displayName(member) {
-  return member.displayName || member.fullName || member.full_name || member.name || member.username || 'Universe member'
+  return member.displayName || member.display_name || member.fullName || member.full_name || member.name || member.username || 'Universe member'
 }
 
-export default function ConversationDialog({ kind, onClose, onCreate, returnFocus }) {
+export default function ConversationDialog({ kind, onClose, onCreate, returnFocus, showRecipientAvatar = false }) {
   const yhuReviewedCopy = useYhuReviewedCopy()
 
   const isGroup = kind === 'group'
@@ -106,9 +107,22 @@ export default function ConversationDialog({ kind, onClose, onCreate, returnFocu
             {isGroup && <p><YHUText value={"Group name: "} /><strong>{name.trim()}</strong></p>}
             <ul>
               {review.map(member => (
-                <li key={getMemberId(member)}>
-                  <strong>{displayName(member)}</strong>
-                  {member.username && <span>@{String(member.username).replace(/^@/, '')}</span>}
+                <li key={getMemberId(member)} className={showRecipientAvatar ? 'yhu-conversation-recipient' : undefined}>
+                  {showRecipientAvatar ? <>
+                    <div className="yhu-conversation-recipient-avatar">
+                      <MemberAvatar src={member.avatar} sources={[
+                        member.avatarUrl, member.avatar_url, member.profilePhoto, member.profile_photo,
+                        member.photoURL, member.photo_url
+                      ]} />
+                    </div>
+                    <div className="yhu-conversation-recipient-name">
+                      <strong>{displayName(member)}</strong>
+                      {member.username && <span>@{String(member.username).replace(/^@/, '')}</span>}
+                    </div>
+                  </> : <>
+                    <strong>{displayName(member)}</strong>
+                    {member.username && <span>@{String(member.username).replace(/^@/, '')}</span>}
+                  </>}
                 </li>
               ))}
             </ul>

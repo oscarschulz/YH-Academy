@@ -71,6 +71,12 @@ router.get(
 );
 
 router.patch(
+    '/universe/tutorials/:division/claim',
+    auth,
+    academyControllers.updateDivisionTutorial
+);
+
+router.patch(
     '/universe/tutorials/:division',
     auth,
     academyControllers.updateDivisionTutorial

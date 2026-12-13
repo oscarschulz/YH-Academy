@@ -8556,6 +8556,80 @@ function isYHDivisionTutorialEntryValid(
     return false;
 }
 
+
+const LIFETIME_DIVISION_TUTORIALS = new Set(['plazas', 'federation']);
+
+function getLifetimeDivisionTutorialEntry(userData, division) {
+    const source = userData?.divisionTutorials || {};
+    const entry = normalizeYHDivisionTutorialEntry(source[division]);
+    return division === 'plazas' && !hasLifetimeDivisionTutorial(entry)
+        ? normalizeYHDivisionTutorialEntry(source.plaza)
+        : entry;
+}
+
+function hasLifetimeDivisionTutorial(entry) {
+    return entry.completedVersion > 0 && (
+        Boolean(entry.approvalToken) ||
+        (['seen', 'skip', 'finish'].includes(entry.completionMethod) && Number.isFinite(Date.parse(entry.completedAt)))
+    );
+}
+
+function canonicalTutorialUser(row) {
+    // Canonical division decisions live with the canonical application.
+    return { ...row?.public_meta, ...row?.raw_data, ...row?.data };
+}
+
+async function claimLifetimeDivisionTutorial(uid, division, completionMethod) {
+    let legacyEntry = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+        const row = await yhuUsersSupabaseRepo.getByUid(uid);
+        if (!row) return { status: 404, message: 'User account not found.' };
+
+        const userData = canonicalTutorialUser(row);
+        const approval = getYHDivisionTutorialApprovalSnapshot(userData, division, uid);
+        if (!approval.approved) {
+            return { status: 403, message: 'Division approval is required before completing this tutorial.' };
+        }
+
+        const current = getLifetimeDivisionTutorialEntry(userData, division);
+        if (hasLifetimeDivisionTutorial(current)) {
+            return { entry: current, alreadyCompleted: true };
+        }
+
+        if (attempt === 0) {
+            // Honor prior account-level completions without depending on the legacy
+            // profile store for current Plaza/Federation approval or new writes.
+            try {
+                const snapshot = await firestore.collection('users').doc(uid).get();
+                const entry = getLifetimeDivisionTutorialEntry(snapshot.data(), division);
+                if (hasLifetimeDivisionTutorial(entry)) legacyEntry = entry;
+            } catch (error) {
+                console.warn('Legacy division tutorial lookup unavailable:', error?.message);
+            }
+        }
+
+        const entry = legacyEntry || {
+            completedVersion: YH_DIVISION_TUTORIAL_VERSIONS[division],
+            completedAt: new Date().toISOString(),
+            completionMethod,
+            approvalToken: approval.approvalToken
+        };
+
+        try {
+            await yhuUsersSupabaseRepo.patchByUid(uid, {
+                divisionTutorials: { ...userData.divisionTutorials, [division]: entry }
+            }, {
+                source: 'server:division-tutorial-lifetime',
+                expectedDataHash: row.data_hash
+            });
+            return { entry, alreadyCompleted: Boolean(legacyEntry) };
+        } catch (error) {
+            if (error.statusCode !== 409) throw error;
+        }
+    }
+    return { status: 409, message: 'Tutorial state changed. Please try again.' };
+}
+
 function buildYHDivisionTutorialState(
     userData = {},
     uid = ''
@@ -8594,6 +8668,10 @@ function buildYHDivisionTutorialState(
     Object.keys(
         YH_DIVISION_TUTORIAL_VERSIONS
     ).forEach((division) => {
+        if (LIFETIME_DIVISION_TUTORIALS.has(division)) {
+            if (!hasLifetimeDivisionTutorial(state[division])) state[division] = normalizeYHDivisionTutorialEntry({});
+            return;
+        }
         const approval =
             getYHDivisionTutorialApprovalSnapshot(
                 userData,
@@ -8672,38 +8750,29 @@ async (req, res) => {
                 });
         }
 
-        const {
-            userSnapshot
-        } =
-            await getYHDivisionTutorialUserSnapshot(
-                uid
-            );
-
-        if (!userSnapshot.exists) {
-            return res
-                .status(404)
-                .json({
-                    success: false,
-                    message:
-                        'User account not found.'
-                });
+        res.set('Cache-Control', 'private, no-store');
+        const [legacy, canonical] = await Promise.allSettled([
+            getYHDivisionTutorialUserSnapshot(uid),
+            yhuUsersSupabaseRepo.getByUid(uid)
+        ]);
+        const legacySnapshot = legacy.value?.userSnapshot;
+        const row = canonical.value;
+        if (!legacySnapshot?.exists && !row) {
+            if (legacy.status === 'rejected') throw legacy.reason;
+            if (canonical.status === 'rejected') throw canonical.reason;
+            return res.status(404).json({ success: false, message: 'User account not found.' });
         }
 
-        const userData =
-            userSnapshot.data() || {};
-
-        return res.json({
-            success: true,
-
-            versions:
-                YH_DIVISION_TUTORIAL_VERSIONS,
-
-            tutorials:
-                buildYHDivisionTutorialState(
-                    userData,
-                    uid
-                )
-        });
+        const canonicalUser = canonicalTutorialUser(row);
+        const userData = legacySnapshot?.exists ? legacySnapshot.data() || {} : canonicalUser;
+        const tutorials = buildYHDivisionTutorialState(userData, uid);
+        for (const division of LIFETIME_DIVISION_TUTORIALS) {
+            const entry = getLifetimeDivisionTutorialEntry(canonicalUser, division);
+            const legacyEntry = getLifetimeDivisionTutorialEntry(userData, division);
+            if (hasLifetimeDivisionTutorial(entry)) tutorials[division] = entry;
+            else if (hasLifetimeDivisionTutorial(legacyEntry)) tutorials[division] = legacyEntry;
+        }
+        return res.json({ success: true, versions: YH_DIVISION_TUTORIAL_VERSIONS, tutorials });
     } catch (error) {
         console.error(
             'getDivisionTutorials error:',
@@ -8782,10 +8851,15 @@ async (req, res) => {
                 'finish'
             ).toLowerCase();
 
-        const completionMethod =
-            requestedMethod === 'skip'
-                ? 'skip'
-                : 'finish';
+        if (LIFETIME_DIVISION_TUTORIALS.has(division)) {
+            const method = ['seen', 'skip', 'finish'].includes(requestedMethod) ? requestedMethod : 'finish';
+            const result = await claimLifetimeDivisionTutorial(uid, division, method);
+            if (result.status) return res.status(result.status).json({ success: false, message: result.message });
+            return res.json({ success: true, division, alreadyCompleted: result.alreadyCompleted,
+                versions: YH_DIVISION_TUTORIAL_VERSIONS, tutorials: { [division]: result.entry } });
+        }
+
+        const completionMethod = requestedMethod === 'skip' ? 'skip' : 'finish';
 
         const {
             userRef,
