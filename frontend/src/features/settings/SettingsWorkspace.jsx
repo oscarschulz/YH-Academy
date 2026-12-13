@@ -115,6 +115,12 @@ function SubscriptionCard({
       'federation',
     ].includes(division)
 
+  const formattedPrice = formatMoney(amount, currency)
+  const isThirtyDayBadge = verifiedBadge && amount > 0 && interval === '30_days'
+  const priceDescription = isThirtyDayBadge
+    ? formattedPrice.replace(/^USD /, '$') + ' for 30 days'
+    : formattedPrice + (amount ? ' / ' + interval : '')
+
   const renewalOff = verifiedBadge && active && item.cancelAtPeriodEnd === true
   const canUnsubscribe =
     active &&
@@ -157,15 +163,7 @@ function SubscriptionCard({
               {title}
             </strong>
 
-            <p>
-              {formatMoney(
-                amount,
-                currency,
-              )}
-              {amount
-                ? ` / ${interval}`
-                : ''}
-            </p>
+            <p>{priceDescription}</p>
           </div>
 
           {badgeStatusLabel && (
