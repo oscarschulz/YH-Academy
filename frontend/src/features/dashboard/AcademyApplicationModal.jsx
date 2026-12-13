@@ -198,7 +198,7 @@ export default function AcademyApplicationModal({
     },
     {
       key: 'referredByUsername',
-      label: 'Who referred you? (username from the database)',
+      label: 'Who referred you? (username of the member)',
       type: 'text',
       placeholder: '@username',
     },

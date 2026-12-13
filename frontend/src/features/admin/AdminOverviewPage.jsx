@@ -218,9 +218,8 @@ export default function AdminOverviewPage() {
       >
         <div className="admin-bootstrap-card">
           <div className="admin-bootstrap-identity">
-            <span className="admin-bootstrap-mark" aria-hidden="true">
-              YH
-            </span>
+            <img className="admin-bootstrap-mark" src="/pwa/yhu-gold-64.png"
+              alt="" width={42} height={42} />
             <span>YH Admin</span>
           </div>
 

@@ -1661,6 +1661,7 @@ async function openAcademyGuide(name) {
     if (currentAcademyGuide() !== name || activeDivision || academyGuideDone(name)) return false;
 
     const d = academyGuideElement();
+    d.dataset.academyGuide = name;
     academyGuideName = name;
     academyGuideStep = 0;
     drawAcademyGuide();
