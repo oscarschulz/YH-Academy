@@ -1,3 +1,4 @@
+import ApplicationQuestionProgress from '../../app/ApplicationQuestionProgress.jsx'
 import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
 import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { YHUText } from "../../app/YHUText.jsx"
@@ -1627,9 +1628,19 @@ export default function PlazaApplicationModal({
           step
         }
       >
-        <label className="form-group">
+        <div className="yh-one-question-head yh-plaza-academy-head">
+          <div className="yh-one-question-meta">
+            <ApplicationQuestionProgress current={questionIndex + 1} total={questionFlow.length} />
+          </div>
+          <div className="yh-one-question-title">{label}</div>
+          <div className="yh-one-question-progress-track" aria-hidden="true">
+            <span className="yh-one-question-progress-bar" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+
+        <label className="form-group yh-plaza-academy-field">
           <span>
-            {questionIndex + 1}.{' '}
+            <span className="yh-plaza-legacy-question-number">{questionIndex + 1}. </span>
             {label}
           </span>
 
@@ -1765,12 +1776,16 @@ export default function PlazaApplicationModal({
         </label>
 
         <div className="yh-federation-form-actions yh-dashboard-plaza-step-actions">
-          {activeIndex > 0 && (
+          {activeIndex > 0 ? (
             <button
               type="button"
               className="btn-secondary yh-dashboard-plaza-back"
               onClick={back}
             ><YHUText value={"← Back"} /></button>
+          ) : (
+            <button type="button" className="btn-secondary yh-plaza-academy-back" disabled>
+              <YHUText value={"Back"} />
+            </button>
           )}
 
           <button
@@ -1951,7 +1966,7 @@ export default function PlazaApplicationModal({
                 next()
               }}
             >
-              <div className="yh-dashboard-plaza-progress">
+              <div className="yh-dashboard-plaza-progress yh-plaza-legacy-progress">
                 <div className="yh-dashboard-plaza-progress-copy">
                   <span id="dashboardPlazaProgressText">
                     {step === 'submit'
@@ -1974,6 +1989,14 @@ export default function PlazaApplicationModal({
                 </div>
               </div>
 
+              {step === 'submit' && (
+                <div className="yh-one-question-head yh-plaza-academy-head">
+                  <div className="yh-one-question-title"><YHUStaticCopy value={"Ready to submit"} /></div>
+                  <div className="yh-one-question-progress-track" aria-hidden="true">
+                    <span className="yh-one-question-progress-bar" style={{ width: '100%' }} />
+                  </div>
+                </div>
+              )}
               {renderField()}
             </form>
           </>

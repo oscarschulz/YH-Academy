@@ -1,0 +1,83 @@
+/* Academy is the Bright Mode reference; leave the other modes and form logic unchanged. */
+.yh-dashboard-plaza-typeform :is(.yh-plaza-academy-head, .yh-plaza-academy-back) {
+  display: none;
+}
+
+:root[data-yhu-appearance="bright"] :is(#form-plaza-apply, #form-federation-apply) {
+  gap: 18px;
+}
+
+:root[data-yhu-appearance="bright"] .yh-dashboard-division-apply-card:has(#form-plaza-apply, #form-federation-apply) .yh-federation-apply-head {
+  padding-right: 0;
+  margin: 0 44px 24px 0;
+  text-align: left;
+}
+
+:root[data-yhu-appearance="bright"] .yh-dashboard-division-apply-card:has(#form-plaza-apply, #form-federation-apply) .yh-dashboard-federation-kicker {
+  font-family: var(--yh-font-subheader);
+  max-width: 100%;
+}
+
+:root[data-yhu-appearance="bright"] .yh-dashboard-division-apply-card:has(#form-plaza-apply, #form-federation-apply) .yh-federation-apply-head h2 {
+  margin: 0 0 4px;
+  color: var(--yhu-web-text);
+  font-family: var(--yhu-web-body-font);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+:root[data-yhu-appearance="bright"] .yh-dashboard-division-apply-card:has(#form-plaza-apply, #form-federation-apply) .yh-federation-apply-head p {
+  font-size: inherit;
+  line-height: 1.7;
+}
+
+:root[data-yhu-appearance="bright"] #form-plaza-apply :is(.yh-plaza-legacy-progress, .yh-plaza-legacy-question-number) {
+  display: none;
+}
+
+:root[data-yhu-appearance="bright"] #form-plaza-apply .yh-plaza-academy-head {
+  display: grid;
+}
+
+:root[data-yhu-appearance="bright"] #form-plaza-apply .yh-plaza-academy-back {
+  display: block;
+}
+
+:root[data-yhu-appearance="bright"] #form-plaza-apply .yh-dashboard-plaza-step {
+  gap: 18px;
+}
+
+:root[data-yhu-appearance="bright"] #form-plaza-apply .yh-plaza-academy-field {
+  display: grid;
+  width: 100%;
+  gap: 8px;
+  margin-bottom: 0;
+}
+
+:root[data-yhu-appearance="bright"] #form-plaza-apply .yh-plaza-academy-field > span {
+  margin-bottom: 0;
+}
+
+:root[data-yhu-appearance="bright"] #form-plaza-apply .yh-dashboard-plaza-step-actions {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 12px;
+  margin: 0;
+}
+
+:root[data-yhu-appearance="bright"] #form-plaza-apply .yh-dashboard-plaza-step-actions > button {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+}
+
+@media (max-width: 560px) {
+  :root[data-yhu-appearance="bright"] #form-plaza-apply .yh-dashboard-plaza-step-actions {
+    grid-template-columns: 1fr;
+  }
+
+  :root[data-yhu-appearance="bright"] .yh-dashboard-division-apply-card:has(#form-plaza-apply, #form-federation-apply) .yh-federation-apply-head {
+    margin-right: 0;
+  }
+}

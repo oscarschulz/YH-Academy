@@ -10,6 +10,7 @@ import './features/plaza/PlazaWorkspace.css'
 import '../../public/css/yhu-metallic-lining.css'
 import './app/BrightModeControls.css'
 import './app/DarkModeControls.css'
+import './features/dashboard/BrightApplicationForms.css'
 
 captureYhuLegionSignup(window, import.meta.env.VITE_YHU_LEGION_SIGNUPS === 'true')
 
