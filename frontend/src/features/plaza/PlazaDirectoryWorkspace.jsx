@@ -251,6 +251,54 @@ function directoryActionLabel(
   return 'Request Connection'
 }
 
+export function PlazaDirectoryRequestDialog({ member, message, busy, onChange, onClose, onSubmit }) {
+  const dialogRef = useRef(null)
+  const requestField = useRef(null)
+  const yhuReviewedCopy = useYhuReviewedCopy()
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    const opener = document.activeElement
+    dialog.showModal()
+    requestField.current?.focus({ preventScroll: true })
+    return () => {
+      if (dialog.open) dialog.close()
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
+    }
+  }, [])
+
+  return (
+    <dialog ref={dialogRef} className="yh-plaza-directory-request-dialog"
+      aria-labelledby="yh-plaza-request-title" onCancel={event => { event.preventDefault(); if (!busy) onClose() }}>
+      <form className="yh-plaza-directory-request-modal" onSubmit={onSubmit} aria-busy={busy}>
+        <header className="yh-plaza-directory-request-header">
+          <span className="yh-plaza-react-kicker"><YHUText value="Plaza Request" /></span>
+          <h2 id="yh-plaza-request-title">{directoryActionLabel(member)}</h2>
+        </header>
+        <div className="yh-plaza-directory-request-summary">
+          <small><YHUText value="Target" /></small>
+          <strong>{member.name}</strong>
+          <span>{[member.role, member.region].filter(Boolean).join(' · ')}</span>
+        </div>
+        <label>
+          <span><YHUText value="Request" /></span>
+          <textarea ref={requestField} className="yh-plaza-directory-request-field" required maxLength={1800}
+            rows={5} value={message} onChange={event => onChange(event.target.value)} />
+        </label>
+        <footer className="yh-plaza-directory-request-actions">
+          <button type="button" className="yh-plaza-directory-request-button" disabled={busy} onClick={onClose}>
+            <YHUText value="Cancel" />
+          </button>
+          <button type="submit" className="yh-plaza-directory-request-button yh-plaza-directory-request-submit" disabled={busy}>
+            {busy ? yhuReviewedCopy('Submitting...') : directoryActionLabel(member)}
+          </button>
+        </footer>
+      </form>
+    </dialog>
+  )
+}
+
 export default function PlazaDirectoryWorkspace({
   onToast,
 }) {
@@ -1637,95 +1685,11 @@ export default function PlazaDirectoryWorkspace({
       </div>
 
       {requestMember && (
-        <div
-          className="modal-overlay"
-          role="dialog"
-          aria-modal="true"
-        >
-          <form
-            className="modal-content yh-plaza-directory-request-modal"
-            onSubmit={
-              submitRequest
-            }
-          >
-            <span className="yh-plaza-react-kicker"><YHUText value={"Plaza Request"} /></span>
-
-            <h2>
-              {directoryActionLabel(
-                requestMember,
-              )}
-            </h2>
-
-            <div className="yh-plaza-directory-request-summary">
-              <small><YHUText value={"Target"} /></small>
-
-              <strong>
-                {
-                  requestMember.name
-                }
-              </strong>
-
-              <span>
-                {
-                  requestMember.role
-                }{' '}
-                •{' '}
-                {
-                  requestMember.region
-                }
-              </span>
-            </div>
-
-            <label>
-              <span>
-                Request
-              </span>
-
-              <textarea
-                className="yh-plaza-field-control"
-                required
-                maxLength={1800}
-                rows="5"
-                value={
-                  requestMessage
-                }
-                onChange={event => setRequestMessage(event.target.value)}
-              />
-            </label>
-
-            <div className="roadmap-mission-actions">
-              <button
-                type="button"
-                className="yh-plaza-button--secondary"
-                disabled={
-                  requestBusy
-                }
-                onClick={() => {
-                  setRequestMember(
-                    null,
-                  )
-
-                  requestIdRef.current =
-                    ''
-                }}
-              ><YHUText value={"Cancel"} /></button>
-
-              <button
-                type="submit"
-                className="yh-plaza-button--primary"
-                disabled={
-                  requestBusy
-                }
-              >
-                {requestBusy
-                  ? yhuReviewedCopy("Submitting...")
-                  : directoryActionLabel(
-                      requestMember,
-                    )}
-              </button>
-            </div>
-          </form>
-        </div>
+        <PlazaDirectoryRequestDialog member={requestMember} message={requestMessage} busy={requestBusy}
+          onChange={setRequestMessage} onSubmit={submitRequest} onClose={() => {
+            setRequestMember(null)
+            requestIdRef.current = ''
+          }} />
       )}
     </section>
   )
