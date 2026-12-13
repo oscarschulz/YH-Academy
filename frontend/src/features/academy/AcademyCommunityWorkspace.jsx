@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import {
@@ -935,9 +936,7 @@ function CommentNode({
     >
       <div className="academy-feed-comment-head">
         <strong>
-          {getAuthorName(
-            comment,
-          )}
+          <MemberProfileLink memberId={isMine(comment) ? '' : authorId(comment)} name={getAuthorName(comment)}>{getAuthorName(comment)}</MemberProfileLink>
         </strong>
 
         <small>
@@ -3792,13 +3791,13 @@ export default function AcademyCommunityWorkspace({
                         }
                       >
                         <div className="academy-feed-card-head">
-                          <div className="academy-feed-card-author">
+                          <MemberProfileLink memberId={isMine(post) ? '' : authorId(post)} name={getAuthorName(post)} fallbackTag="div" className="academy-feed-card-author">
                             <span className="academy-feed-author-photo"><MemberAvatar src={post.avatar} /></span>
                             <div className="academy-feed-author-copy">
                               <strong>{getAuthorName(post)}</strong>
                               {feedAuthorRole(post) && <span>{feedAuthorRole(post)}</span>}
                             </div>
-                          </div>
+                          </MemberProfileLink>
 
                           <small>
                             {getDateLabel(

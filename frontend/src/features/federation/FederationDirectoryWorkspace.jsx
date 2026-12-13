@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { clean, safeObject, normalizeMember, buildRedactedName, redactMember, getVisibilityMode } from './federationDirectoryUtils.js'
 import {
@@ -672,7 +673,7 @@ export default function FederationDirectoryWorkspace({
                       member.id
                     }
                   >
-                    <div className="yh-federation-directory-member-head">
+                    <MemberProfileLink memberId={member.__redacted ? '' : member.userId} name={member.name} fallbackTag="div" className="yh-federation-directory-member-head">
                       <div className="yh-federation-directory-avatar">
                         <MemberAvatar src={member.__redacted ? '' : member.avatar} />
                       </div>
@@ -704,7 +705,7 @@ export default function FederationDirectoryWorkspace({
                           member.badge
                         }
                       </b>
-                    </div>
+                    </MemberProfileLink>
 
                     <div className="yh-federation-directory-meta">
                       <span>

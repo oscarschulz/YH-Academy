@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import UniverseLoading from '../../app/UniverseLoading'
@@ -2768,9 +2769,9 @@ export default function PlazaRequestsWorkspace({
                       {item.routedToPatron && (
                         <span>
                           Patron:{' '}
-                          {item.patronName ||
-                            item.patronRegion ||
-                            'Routed'}
+                          <MemberProfileLink memberId={item.patronName ? item.patronUserId : ''} name={item.patronName}>
+                            {item.patronName || item.patronRegion || 'Routed'}
+                          </MemberProfileLink>
                         </span>
                       )}
                     </div>

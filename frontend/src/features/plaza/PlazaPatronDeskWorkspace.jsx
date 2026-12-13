@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import {
   useCallback,
   useEffect,
@@ -726,11 +727,9 @@ export default function PlazaPatronDeskWorkspace({
 
                           <div className="yh-plaza-patron-desk-chips">
                             <span>
-                              {clean(
-                                item.name ||
-                                  item.authorName,
-                              ) ||
-                                'Requester'}
+                              <MemberProfileLink memberId={item.authorId || item.requesterId} name={item.authorName || item.name}>
+                                {clean(item.name || item.authorName) || 'Requester'}
+                              </MemberProfileLink>
                             </span>
 
                             <span>
@@ -802,11 +801,9 @@ export default function PlazaPatronDeskWorkspace({
                           </div>
 
                           <h3>
-                            {clean(
-                              item.memberName ||
-                                item.memberId,
-                            ) ||
-                              'Federation candidate'}
+                            <MemberProfileLink memberId={item.memberName ? item.memberId : ''} name={item.memberName}>
+                              {clean(item.memberName) || 'Federation candidate'}
+                            </MemberProfileLink>
                           </h3>
 
                           <p>

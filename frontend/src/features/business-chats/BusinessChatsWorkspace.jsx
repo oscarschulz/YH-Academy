@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
@@ -833,7 +834,7 @@ export default function BusinessChatsWorkspace({
                             member.id
                           }
                         >
-                          <div className="yh-business-chat-member-main">
+                          <MemberProfileLink memberId={member.userId || member.id} name={member.name} fallbackTag="div" className="yh-business-chat-member-main">
                             <div className="yh-business-chat-avatar">
                               <MemberAvatar src={member.avatar} />
                             </div>
@@ -867,7 +868,7 @@ export default function BusinessChatsWorkspace({
                                 </p>
                               )}
                             </div>
-                          </div>
+                          </MemberProfileLink>
 
                           <button
                             type="button"
@@ -1131,7 +1132,7 @@ export default function BusinessChatsWorkspace({
                             >
                               <strong>
                                 {
-                                  message.sender
+                                  <MemberProfileLink memberId={message.type === 'system' || message.sender === 'You' ? '' : message.authorId || message.senderId} name={message.sender}>{message.sender}</MemberProfileLink>
                                 }
                               </strong>
 

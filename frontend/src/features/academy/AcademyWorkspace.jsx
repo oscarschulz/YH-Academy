@@ -201,24 +201,6 @@ if (
 
           onWorkspaceOpen?.(destination)
         }}
-        onOpenMessages={(
-          roomId,
-        ) => {
-          try {
-            if (roomId) {
-              sessionStorage.setItem(
-                'yh_academy_open_message_room_id',
-                String(
-                  roomId,
-                ),
-              )
-            }
-          } catch { /* Session storage may be unavailable; continue navigation. */ }
-
-          onWorkspaceOpen?.(
-            'academy-messages',
-          )
-        }}
       />
     )
   }

@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import { useSearchParams } from 'react-router-dom'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
@@ -2138,9 +2139,8 @@ export default function AcademyMessagesWorkspace({
 
             {filteredRooms.map(
               (room) => (
-                <button
-                  type="button"
-                  className={`academy-messages-inbox-card ${
+                <div
+                  className={`academy-messages-inbox-card yhu-room-card-with-profile ${
                     activeRoomId ===
                     room.roomId
                       ? 'is-active'
@@ -2149,17 +2149,18 @@ export default function AcademyMessagesWorkspace({
                   key={
                     room.roomId
                   }
-                  onClick={() =>
-                    void openRoom(
-                      room,
-                    )
-                  }
                 >
-                  <AcademyInboxAvatar sources={room.avatarSources} />
+                  <button type="button" className="yhu-open-thread-hit-area"
+                    aria-label={memberUiCopy("Open conversation") + ": " + room.name} onClick={() => void openRoom(room)} />
+                  <MemberProfileLink memberId={room.type === 'dm' ? room.recipientId : ''} name={room.name}
+                    returnTo={'/academy/messages?messagesRoomId=' + encodeURIComponent(room.roomId)}>
+                    <AcademyInboxAvatar sources={room.avatarSources} />
+                  </MemberProfileLink>
 
                   <span className="academy-messages-inbox-copy">
                     <strong>
-                      {room.name}
+                      <MemberProfileLink memberId={room.type === 'dm' ? room.recipientId : ''} name={room.name}
+                        returnTo={'/academy/messages?messagesRoomId=' + encodeURIComponent(room.roomId)}>{room.name}</MemberProfileLink>
                     </strong>
 
                     <small>
@@ -2193,7 +2194,7 @@ export default function AcademyMessagesWorkspace({
                       </strong>
                     )}
                   </span>
-                </button>
+                </div>
               ),
             )}
           </div>
@@ -2237,9 +2238,12 @@ export default function AcademyMessagesWorkspace({
                 ><YHUText value={"← Inbox"} /></button>
 
                 <div className="academy-messages-thread-identity">
-                  <strong>
-                    {activeRoom.name}
-                  </strong>
+                  <MemberProfileLink memberId={activeRoom.type === 'dm' ? activeRoom.recipientId : ''} name={activeRoom.name}
+                    returnTo={'/academy/messages?messagesRoomId=' + encodeURIComponent(activeRoom.roomId)}
+                    className="yhu-member-profile-link--message-person">
+                    {activeRoom.type === 'dm' && <AcademyInboxAvatar sources={activeRoom.avatarSources} />}
+                    <strong>{activeRoom.name}</strong>
+                  </MemberProfileLink>
                   {' '}
                   <small>
                     {activeRoom.type ===
@@ -2375,9 +2379,10 @@ export default function AcademyMessagesWorkspace({
                       >
                         {!own && (
                           <strong>
-                            {getMessageAuthor(
-                              message,
-                            )}
+                            <MemberProfileLink memberId={message.authorId || message.author_id || message.senderId || message.sender_id}
+                              name={getMessageAuthor(message)} returnTo={'/academy/messages?messagesRoomId=' + encodeURIComponent(activeRoom.roomId)}>
+                              {getMessageAuthor(message)}
+                            </MemberProfileLink>
                           </strong>
                         )}
 
@@ -2608,10 +2613,10 @@ export default function AcademyMessagesWorkspace({
 
                     return (
                       <li key={id} className="academy-messages-member-result">
-                        <span className="academy-messages-member-identity">
+                        <MemberProfileLink memberId={id} name={name} className="academy-messages-member-identity">
                           <AcademyInboxAvatar sources={academyInboxAvatarSources(member)} />
                           <strong dir="auto">{name}</strong>
-                        </span>
+                        </MemberProfileLink>
                         <button
                           type="button"
                           className="academy-ui-button academy-ui-button--secondary academy-messages-member-select"

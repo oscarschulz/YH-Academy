@@ -1,6 +1,8 @@
 import { startTransition, useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import DashboardHeader from './DashboardHeader'
+import MessagesWorkspace from '../messages/MessagesWorkspace.jsx'
+import { memberProfilePath, memberProfileReturn, universalInboxPath } from '../../app/memberNavigation.js'
 import YhuToast from '../../app/YhuToast.jsx'
 import './DashboardHeader.css'
 import DashboardOverview, { DashboardIdentityProvider, DashboardTopStrip } from './DashboardOverview'
@@ -71,7 +73,7 @@ function WorkspaceSurface({ workspace, onToast, onWorkspaceOpen }) {
 /* YHU_DASHBOARD_FINISH_V2 */
 const DASHBOARD_RESOURCE_KEYS = new Set([
   'wallet', 'referral', 'my-contacts',
-  'resources', 'profile', 'business-chats',
+  'resources', 'profile', 'business-chats', 'universal-inbox',
 ])
 
 function dashboardResourceState(key, params = new URLSearchParams()) {
@@ -82,6 +84,7 @@ function dashboardResourceState(key, params = new URLSearchParams()) {
     ...(key === 'profile'
       ? { memberId: params.get('memberId') || '', messagesReturnRoomId: params.get('messagesReturnRoomId') || '' }
       : {}),
+    ...(key === 'universal-inbox' ? { roomId: params.get('inboxRoomId') || '' } : {}),
     ...(key === 'business-chats'
       ? { conversationId: params.get('conversationId') || '' }
       : {}),
@@ -470,8 +473,7 @@ export default function DashboardPage() {
 
     body.setAttribute(
       'data-yh-unified-workspace',
-      activeWorkspace?.key ||
-        'overview',
+      activeWorkspace?.key === 'universal-inbox' ? 'messages' : activeWorkspace?.key || 'overview',
     )
 
     body.setAttribute(
@@ -1127,10 +1129,6 @@ export default function DashboardPage() {
     )
   }
 
-  const handleProfileMessageOpen = (roomId = '') => {
-    navigate(academyMessagesPath(roomId))
-  }
-
   const handleLogout = async () => {
     try {
       await fetch('/api/logout', {
@@ -1273,6 +1271,13 @@ export default function DashboardPage() {
       onToast={showToast}
       onLogout={handleLogout}
     />
+              ) : activeWorkspace.key === 'universal-inbox' ? (
+                <MessagesWorkspace variant="universal" initialRoomId={activeWorkspace.roomId} onToast={showToast}
+                  onProfileOpen={room => {
+                    const target = memberProfilePath(room.recipientId)
+                    if (target) navigate(target, { state: { memberProfileFrom: universalInboxPath(room.id) } })
+                  }}
+                />
               ) : activeWorkspace.key === 'profile' ? (
                 <ProfileWorkspace
                   memberId={
@@ -1281,13 +1286,11 @@ export default function DashboardPage() {
                   onToast={showToast}
                   backLabel={activeWorkspace.messagesReturnRoomId ? 'Back to Messages' : 'Back'}
                   onBack={() => {
-                    if (activeWorkspace.messagesReturnRoomId) {
+                    const returnPath = memberProfileReturn(location.state)
+                    if (returnPath) navigate(returnPath)
+                    else if (activeWorkspace.messagesReturnRoomId) {
                       navigate(academyMessagesPath(activeWorkspace.messagesReturnRoomId))
                     } else handleDashboardOpen()
-                  }}
-                  onOpenMessages={(roomId) => {
-                    /* YHU_PROFILE_DM_HANDOFF_PATCH09 */
-                    handleProfileMessageOpen(roomId)
                   }}
                 />
               ) : activeWorkspace?.division === 'academy' ? (

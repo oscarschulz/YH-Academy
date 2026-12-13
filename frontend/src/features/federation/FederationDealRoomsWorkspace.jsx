@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
 import UniverseLoading from '../../app/UniverseLoading'
@@ -1065,6 +1066,11 @@ export default function FederationDealRoomsWorkspace({
                           room.title
                         }
                       </h3>
+                      {room.creatorName && room.creatorUid && (
+                        <small><YHUText value={"Hosted by"} />{' '}
+                          <MemberProfileLink memberId={room.creatorUid} name={room.creatorName}>{room.creatorName}</MemberProfileLink>
+                        </small>
+                      )}
                     </div>
 
                     <b>

@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import AcademyLoungeDialog from './AcademyLoungeDialog.jsx'
 import AcademyEndLiveDialog from './AcademyEndLiveDialog.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
@@ -2284,9 +2285,7 @@ export default function AcademyVoiceWorkspace({
                         </span>
 
                         <span className="academy-mission-playbook-meta"><YHUText value={"Hosted by"} />{' '}
-                          {hostName(
-                            room,
-                          )}{' '}
+                          <MemberProfileLink memberId={room.host_user_id || room.hostUserId} name={hostName(room)}>{hostName(room)}</MemberProfileLink>{' '}
                           •{' '}
                           {participantCount(
                             room,
@@ -2401,9 +2400,7 @@ export default function AcademyVoiceWorkspace({
                   </h3>
 
                   <p><YHUText value={"Hosted by"} />{' '}
-                    {hostName(
-                      activeRoom,
-                    )}
+                    <MemberProfileLink memberId={activeRoom?.host_user_id || activeRoom?.hostUserId} name={hostName(activeRoom)}>{hostName(activeRoom)}</MemberProfileLink>
                   </p>
 
                   <div className="academy-mission-playbook-badges">

@@ -1,0 +1,11 @@
+.yhu-member-profile-link { color: inherit; text-decoration: none; }
+.yhu-member-profile-link:hover { text-decoration: underline; text-underline-offset: .2em; }
+.yhu-member-profile-link:focus-visible { border-radius: .25rem; outline: 2px solid var(--yhu-web-text); outline-offset: 2px; }
+.yhu-member-profile-link--message-person { display: inline-flex; align-items: center; gap: .75rem; min-width: 0; }
+
+.yhu-room-card-with-profile { position: relative; text-align: start; }
+.yhu-room-card-with-profile > .yhu-open-thread-hit-area {
+  position: absolute; inset: 0; z-index: 1; border: 0; border-radius: inherit; background: transparent; cursor: pointer;
+}
+.yhu-room-card-with-profile > .yhu-open-thread-hit-area:focus-visible { outline: 2px solid var(--yhu-web-text); outline-offset: -2px; }
+.yhu-room-card-with-profile .yhu-member-profile-link { position: relative; z-index: 2; }

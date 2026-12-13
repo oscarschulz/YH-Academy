@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import {
   useCallback,
   useEffect,
@@ -1570,6 +1571,11 @@ export default function FederationRequestsWorkspace({
                               request.opportunityTitle
                             }
                           </h3>
+                          {request.requesterName && request.requesterUid && (
+                            <small><YHUText value={"Requested by"} />{' '}
+                              <MemberProfileLink memberId={request.requesterUid} name={request.requesterName}>{request.requesterName}</MemberProfileLink>
+                            </small>
+                          )}
                         </div>
 
                         <b>

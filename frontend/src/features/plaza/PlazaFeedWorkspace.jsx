@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
@@ -1311,7 +1312,7 @@ onToast?.(
                       </small>
                     </div>
 
-                    <div className="yh-plaza-feed-react-author">
+                    <MemberProfileLink memberId={item.userId} name={item.authorName} fallbackTag="div" className="yh-plaza-feed-react-author">
                       <div className="yh-plaza-feed-react-avatar">
                         <MemberAvatar src={item.authorAvatar} />
                       </div>
@@ -1329,7 +1330,7 @@ onToast?.(
                           )}
                         </small>
                       </div>
-                    </div>
+                    </MemberProfileLink>
 
                     <PublishedPostCopy item={item} />
 

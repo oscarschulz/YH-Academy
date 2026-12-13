@@ -1,4 +1,6 @@
 import MemberAvatar from '../../app/MemberAvatar.jsx'
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
+import { universalInboxPath } from '../../app/memberNavigation.js'
 import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
@@ -22,12 +24,14 @@ export default function MessagesWorkspace({
   onToast,
   onProfileOpen,
   initialRoomId = '',
+  variant = 'messages',
 }) {
   const yhuReviewedCopy = useYhuReviewedCopy()
 
   const memberUiCopy = useUiCopy()
 
   const navigate = useNavigate()
+  const universal = variant === 'universal'
   const [dialogKind, setDialogKind] = useState('')
   const dialogOpener = useRef(null)
   function showConversationDialog(kind, event) {
@@ -126,7 +130,7 @@ export default function MessagesWorkspace({
     setActiveRoomId('')
     setLoadingThread(false)
     setActionsOpen(false)
-    if (initialRoomId) navigate('/messages', { replace: true })
+    if (initialRoomId) navigate(universal ? universalInboxPath() : '/messages', { replace: true })
   }
 
   const changeRoomFilter = filter => {
@@ -592,6 +596,11 @@ export default function MessagesWorkspace({
     activeMessages.length,
   ])
 
+  function openThread(roomId) {
+    if (universal && normalizeId(initialRoomId) !== roomId) navigate(universalInboxPath(roomId))
+    else void selectRoom(roomId)
+  }
+
   const openConversation = async (kind, name, members, owner) => {
     if (!mountedRef.current || owner !== messagesOwner()) return false
     const isGroup = kind === "group"
@@ -609,7 +618,8 @@ export default function MessagesWorkspace({
     const normalized = normalizeRoom(result.room, isGroup ? undefined : member)
     setRooms(current => [normalized, ...current.filter(entry => entry.id !== normalized.id)])
     setRoomFilter(kind)
-    await selectRoom(normalized.id)
+    if (universal) openThread(normalized.id)
+    else await selectRoom(normalized.id)
     void loadRooms(true).catch(() => {})
     return true
   }
@@ -938,7 +948,7 @@ export default function MessagesWorkspace({
     <section
       id="yh-dashboard-messages-workspace"
       className="yh-dashboard-system-workspace"
-      aria-label={yhuReviewedCopy("Direct Messages workspace")}
+      aria-label={yhuReviewedCopy(universal ? "Universal Inbox" : "Direct Messages workspace")}
       data-yh-dm-thread-open={
         activeRoom
           ? 'true'
@@ -957,9 +967,9 @@ export default function MessagesWorkspace({
             <div>
               <small><YHUText value={"YH DIRECT MESSAGES"} /></small>
 
-              <h2><YHUText value={"Messages"} /></h2>
+              <h2><YHUText value={universal ? "Universal Inbox" : "Messages"} /></h2>
 
-              <p><YHUText value={"Private one-to-one conversations with YH Universe members."} /></p>
+              <p><YHUText value={universal ? "Private messages and groups with YH Universe members." : "Private one-to-one conversations with YH Universe members."} /></p>
             </div>
 
             <span className="yh-dashboard-dm-unread-summary">
@@ -1091,32 +1101,30 @@ export default function MessagesWorkspace({
               <div className="yh-dashboard-dm-room-list">
                 {filteredRooms.map(
                   (room) => (
-                    <button
+                    <div
                       key={
                         room.id
                       }
-                      type="button"
-                      className={`yh-dashboard-dm-room ${
+                      className={`yh-dashboard-dm-room yhu-room-card-with-profile ${
                         room.id ===
                         activeRoomId
                           ? 'is-active'
                           : ''
                       }`}
-                      onClick={() =>
-                        selectRoom(
-                          room.id,
-                        )
-                      }
                     >
+                      <button type="button" className="yhu-open-thread-hit-area"
+                        aria-label={memberUiCopy("Open conversation") + ": " + room.name} onClick={() => openThread(room.id)} />
                       <span className="yh-dashboard-dm-room-avatar">
-                        <MemberAvatar src={room.avatar} />
+                        <MemberProfileLink memberId={room.roomType === 'dm' ? room.recipientId : ''} name={room.name}
+                          returnTo={universal ? universalInboxPath(room.id) : undefined}>
+                          <MemberAvatar src={room.avatar} />
+                        </MemberProfileLink>
                       </span>
 
                       <span className="yh-dashboard-dm-room-copy">
                         <strong>
-                          {
-                            room.name
-                          }
+                          <MemberProfileLink memberId={room.roomType === 'dm' ? room.recipientId : ''} name={room.name}
+                            returnTo={universal ? universalInboxPath(room.id) : undefined}>{room.name}</MemberProfileLink>
                         </strong>
 
                         <span>
@@ -1137,7 +1145,7 @@ export default function MessagesWorkspace({
                             : room.unreadCount}
                         </span>
                       )}
-                    </button>
+                    </div>
                   ),
                 )}
               </div>
@@ -1166,6 +1174,9 @@ export default function MessagesWorkspace({
                     </button>
 
                     <div className="yh-dashboard-dm-thread-person">
+                      <MemberProfileLink memberId={activeRoom.roomType === 'dm' ? activeRoom.recipientId : ''} name={activeRoom.name}
+                        fallbackTag="div" className="yhu-member-profile-link--message-person"
+                        returnTo={universal ? universalInboxPath(activeRoom.id) : undefined}>
                       <div className="yh-dashboard-dm-thread-avatar">
                         <MemberAvatar src={activeRoom.avatar} />
                       </div>
@@ -1187,6 +1198,7 @@ export default function MessagesWorkspace({
                               : <YHUStaticCopy value={"YH Universe member"} />}
                         </span>
                       </div>
+                      </MemberProfileLink>
                     </div>
 
                     {activeRoom.roomType ===
@@ -1342,8 +1354,10 @@ export default function MessagesWorkspace({
                                 <span className="yh-dashboard-dm-message-author">
                                   {mine
                                     ? <YHUStaticCopy value={"You"} />
-                                    : message.author ||
-                                      activeRoom.name}
+                                    : <MemberProfileLink memberId={message.authorId} name={message.author || activeRoom.name}
+                                        returnTo={universal ? universalInboxPath(activeRoom.id) : undefined}>
+                                        {message.author || activeRoom.name}
+                                      </MemberProfileLink>}
                                 </span>
 
                                 {formatMessageTime(

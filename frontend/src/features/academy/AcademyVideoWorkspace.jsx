@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import AcademyLoungeDialog from './AcademyLoungeDialog.jsx'
 import AcademyEndLiveDialog from './AcademyEndLiveDialog.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
@@ -1153,7 +1154,7 @@ export default function AcademyVideoWorkspace({
                         </span>
 
                         <span className="academy-mission-playbook-meta"><YHUText value={"Hosted by"} />{' '}
-                          {hostName(room)}
+                          <MemberProfileLink memberId={room.host_user_id || room.hostUserId} name={hostName(room)}>{hostName(room)}</MemberProfileLink>
                           {room.host_connected === true && (
                             <> {' · '}{participantCount(room)} connected</>
                           )}

@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
@@ -1025,7 +1026,7 @@ export default function DashboardOverview({
                         {Number(entry.position || 0)}
                       </span>
                       <div>
-                        <strong>{safeLeaderboardName(entry)}</strong>
+                        <strong><MemberProfileLink memberId={entry.userId} name={safeLeaderboardName(entry)}>{safeLeaderboardName(entry)}</MemberProfileLink></strong>
                         <small>{entry.rank || <YHUStaticCopy value={"Initiate"} />}
                           {<YHUStaticCopy value={" • Level "} />}{entry.level || 1}
                           {entry.stale ? <YHUStaticCopy value={" • Stale"} /> : ''}</small>

@@ -698,7 +698,6 @@ export default function WorkspaceRoute({
               : targetMemberId ? '/academy/community' : '/dashboard')
           }}
           onToast={showToast}
-          onOpenMessages={roomId => navigate(academyMessagesPath(roomId))}
         />
 
         <YhuToast

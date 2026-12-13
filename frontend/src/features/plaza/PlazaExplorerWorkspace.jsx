@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
 import UniverseLoading from '../../app/UniverseLoading'
@@ -749,7 +750,7 @@ export default function PlazaExplorerWorkspace({
                             >
                               <strong>
                                 {
-                                  member.name
+                                  <MemberProfileLink memberId={member.userId} name={member.name}>{member.name}</MemberProfileLink>
                                 }
                               </strong>
 
@@ -944,7 +945,7 @@ export default function PlazaExplorerWorkspace({
 
                             <span>
                               {
-                                item.authorName
+                                <MemberProfileLink memberId={item.userId || item.authorId || item.ownerUid || item.createdByUserId} name={item.authorName}>{item.authorName}</MemberProfileLink>
                               }
                             </span>
                           </article>

@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
 import UniverseLoading from '../../app/UniverseLoading'
@@ -108,6 +109,7 @@ function normalizeMeetup(
       item.featuredByPatron ===
       true,
 
+    hostId: clean(item.hostId),
     hostName:
       clean(item.hostName) ||
       'Hustler',
@@ -1238,8 +1240,7 @@ export default function PlazaMeetupsWorkspace({
                     <strong>
                       Host:
                     </strong>{' '}
-                    {meetup.hostName ||
-                      'Hustler'}
+                    <MemberProfileLink memberId={meetup.hostId} name={meetup.hostName}>{meetup.hostName || 'Hustler'}</MemberProfileLink>
                   </div>
 
                   {meetup.isOfficial && (

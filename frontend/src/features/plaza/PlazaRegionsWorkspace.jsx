@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
 import UniverseLoading from '../../app/UniverseLoading'
@@ -1451,7 +1452,7 @@ export default function PlazaRegionsWorkspace({
                           {isPatronActive(
                             region,
                           )
-                            ? region.patronName
+                            ? <MemberProfileLink memberId={region.patronUserId} name={region.patronName}>{region.patronName}</MemberProfileLink>
                             : 'Open for approved applicant'}
                         </strong>
                       </div>
@@ -1537,7 +1538,7 @@ export default function PlazaRegionsWorkspace({
                             {isPatronActive(
                               region,
                             )
-                              ? region.patronName
+                              ? <MemberProfileLink memberId={region.patronUserId} name={region.patronName}>{region.patronName}</MemberProfileLink>
                               : 'Open for approved applicant'}
                           </strong>
                         </div>
@@ -1662,7 +1663,7 @@ export default function PlazaRegionsWorkspace({
                   {isPatronActive(
                     selectedRegion,
                   )
-                    ? selectedRegion.patronName
+                    ? <MemberProfileLink memberId={selectedRegion.patronUserId} name={selectedRegion.patronName}>{selectedRegion.patronName}</MemberProfileLink>
                     : yhuReviewedCopy("Open")}
                 </strong>
               </div>

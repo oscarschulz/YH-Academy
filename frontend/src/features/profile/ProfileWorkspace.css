@@ -719,3 +719,6 @@ button[data-yhu-profile-close-compact="true"] {
     --yhu-profile-cover-max-height: 136px;
   }
 }
+
+/* Make the visitor action layout distinct without adding a visitor label. */
+[data-profile-layout="visited"] .yhu-profile-direct-message { order: -1; }

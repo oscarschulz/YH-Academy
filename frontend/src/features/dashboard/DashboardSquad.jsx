@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
 import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
@@ -1110,8 +1111,9 @@ export default function DashboardSquad({
                                       </span>
                                       <div>
                                         <strong>
-                                          {contributor.displayName ||
-                                            <YHUStaticCopy value={"YH Member"} />}
+                                          <MemberProfileLink memberId={contributor.userId} name={contributor.displayName}>
+                                            {contributor.displayName || <YHUStaticCopy value={"YH Member"} />}
+                                          </MemberProfileLink>
                                         </strong>
                                         <small>
                                           {contributor.role || <YHUStaticCopy value={"member"} />}
@@ -1294,8 +1296,9 @@ export default function DashboardSquad({
                                 <span>{numeric(entry.position)}</span>
                                 <div>
                                   <strong>
-                                    {entry.displayName ||
-                                      entry.username || <YHUStaticCopy value={"YH Member"} />}
+                                    <MemberProfileLink memberId={entry.userId} name={entry.displayName || entry.username}>
+                                      {entry.displayName || entry.username || <YHUStaticCopy value={"YH Member"} />}
+                                    </MemberProfileLink>
                                   </strong>
                                   <small>
                                     {numeric(entry.contributionCount)}
@@ -1354,9 +1357,11 @@ export default function DashboardSquad({
                           return (
                             <div className="yh-game-squad-member-row"
                               key={member.userId || index}>
-                              <span><MemberAvatar src={member.avatar || member.avatarUrl || member.avatar_url || member.photoURL} /></span>
+                              <span><MemberProfileLink memberId={member.userId} name={name}>
+                                <MemberAvatar src={member.avatar || member.avatarUrl || member.avatar_url || member.photoURL} />
+                              </MemberProfileLink></span>
                               <div>
-                                <strong>{name}</strong>
+                                <strong><MemberProfileLink memberId={member.userId} name={name}>{name}</MemberProfileLink></strong>
                                 <small>{member.role || <YHUStaticCopy value={"member"} />}</small>
                               </div>
                               {isOwner && !owner && member.userId && (

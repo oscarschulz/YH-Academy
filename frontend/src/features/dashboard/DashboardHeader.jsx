@@ -1,7 +1,8 @@
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import { useWebLanguage } from '../../app/webLanguage'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { universalInboxPath } from '../../app/memberNavigation.js'
 import {
   getCachedDivisionAccessState,
   verifyDivisionAccess,
@@ -18,6 +19,8 @@ export default function DashboardHeader({
 
   const { code, dir, t } = useWebLanguage()
   const navigate = useNavigate()
+  const location = useLocation()
+  const inboxActive = location.pathname === '/dashboard' && new URLSearchParams(location.search).get('workspace') === 'universal-inbox'
   const [
     busyDivision,
     setBusyDivision,
@@ -325,6 +328,11 @@ export default function DashboardHeader({
             <YHUText value={label} />
           </button>
         ))}
+
+        <button type="button" className="yhu-nav-link" aria-current={inboxActive ? 'page' : undefined} onClick={() => {
+          setMobileOpen(false)
+          navigate(universalInboxPath())
+        }}><YHUText value={"Universal Inbox"} /></button>
 
         <button
           type="button"

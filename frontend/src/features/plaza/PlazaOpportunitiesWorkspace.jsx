@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
@@ -2922,7 +2923,7 @@ export default function PlazaOpportunitiesWorkspace({
                       </span>
                     </div>
 
-                    <div className="yh-plaza-feed-react-author">
+                    <MemberProfileLink memberId={item.userId} name={item.authorName} fallbackTag="div" className="yh-plaza-feed-react-author">
                       <div className="yh-plaza-feed-react-avatar">
                         <MemberAvatar src={item.authorAvatar} />
                       </div>
@@ -2940,7 +2941,7 @@ export default function PlazaOpportunitiesWorkspace({
                           }
                         </small>
                       </div>
-                    </div>
+                    </MemberProfileLink>
 
                     <h3>
                       {item.title}

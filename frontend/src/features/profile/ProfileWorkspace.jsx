@@ -15,6 +15,7 @@ import { startTransition,
 } from 'react'
 import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
 import { useNavigate } from 'react-router-dom'
+import { universalInboxPath } from '../../app/memberNavigation.js'
 import { createPortal } from 'react-dom'
 import ProfilePostActions from './ProfilePostActions.jsx'
 import { getProfilePostActions, isUsableProfileCover } from './profilePostActions.mjs'
@@ -403,7 +404,6 @@ export default function ProfileWorkspace({
   onBack,
   backLabel = 'Back',
   onToast,
-  onOpenMessages,
 }) {
   const yhuReviewedCopy = useYhuReviewedCopy()
 
@@ -1293,9 +1293,11 @@ export default function ProfileWorkspace({
     }
   }
 
+  const openingMessageRef = useRef(false)
   const openMessage =
     async () => {
-      if (!profile?.id || messageBusy) return
+      if (!profile?.id || isSelf || openingMessageRef.current) return
+      openingMessageRef.current = true
 
       setMessageBusy(true)
       const owner = messagesOwner()
@@ -1327,7 +1329,7 @@ export default function ProfileWorkspace({
         rememberMessageProfile(profile)
         const room = normalizeRoom(result.room, profile)
         updateMessagesInbox(current => [room, ...current.filter(item => item.id !== room.id)])
-        onOpenMessages?.(room.id)
+        navigate(universalInboxPath(room.id))
       } catch (messageError) {
         onToast?.(
           messageError?.message ||
@@ -1335,6 +1337,7 @@ export default function ProfileWorkspace({
           'error',
         )
       } finally {
+        openingMessageRef.current = false
         setMessageBusy(false)
       }
     }
@@ -1539,7 +1542,7 @@ export default function ProfileWorkspace({
 
                 {!isSelf && (
                 <div className="yhu-profile-member-actions">
-                  <button type="button" className="yhu-profile-button is-primary"
+                  <button type="button" className="yhu-profile-button"
                     disabled={followBusy} onClick={toggleFollow}>
                     {followBusy ? <YHUStaticCopy value={"Updating..."} />
                       : profile.followedByMe ? yhuReviewedCopy("Following") : <YHUStaticCopy value={"Follow"} />}
@@ -1571,7 +1574,7 @@ export default function ProfileWorkspace({
                           : friendBusy ? yhuReviewedCopy("Sending...") : <YHUStaticCopy value={"Add Friend"} />}
                   </button>
 
-                  <button type="button" className="yhu-profile-button"
+                  <button type="button" className="yhu-profile-button is-primary yhu-profile-direct-message"
                     disabled={messageBusy} onClick={openMessage}>
                     {messageBusy ? <YHUStaticCopy value={"Opening..."} /> : yhuReviewedCopy("Message")}
                   </button>

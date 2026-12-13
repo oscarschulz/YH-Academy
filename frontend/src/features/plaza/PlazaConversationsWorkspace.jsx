@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
 import UniverseLoading from '../../app/UniverseLoading'
@@ -1401,7 +1402,7 @@ export default function PlazaConversationsWorkspace({
                       >
                         <strong>
                           {
-                            message.sender
+                            <MemberProfileLink memberId={message.type === 'system' || message.sender === 'You' ? '' : message.authorId || message.senderId} name={message.sender}>{message.sender}</MemberProfileLink>
                           }
                         </strong>
 

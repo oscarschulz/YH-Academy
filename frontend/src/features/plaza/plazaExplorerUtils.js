@@ -18,6 +18,7 @@ export function normalizeFeed(item = {}, index = 0) {
       clean(item.type) ||
       'introduction',
 
+    userId: clean(item.userId || item.authorId || item.createdByUserId),
     authorName:
       clean(
         item.authorName ||
@@ -53,6 +54,8 @@ export function normalizeOpportunity(
       clean(item.id) ||
       `plaza-opportunity-${index}`,
 
+    userId: clean(item.userId || item.authorId || item.ownerUid || item.createdByUserId),
+    authorName: clean(item.authorName || item.ownerName),
     title:
       clean(item.title) ||
       'Plaza Opportunity',
@@ -106,6 +109,7 @@ export function normalizeDirectory(
       ) ||
       `plaza-member-${index}`,
 
+    userId: clean(item.userId || item.authorId),
     name:
       clean(
         item.displayName ||

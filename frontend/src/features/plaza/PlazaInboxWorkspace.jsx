@@ -1,3 +1,4 @@
+import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
 import UniverseLoading from '../../app/UniverseLoading'
 import {
@@ -252,6 +253,7 @@ function normalizeInboxItem(
     summary:
       clean(item.summary),
 
+    senderUserId: clean(item.senderUserId),
     senderName:
       clean(
         item.senderName,
@@ -430,6 +432,7 @@ export default function PlazaInboxWorkspace({
           request.summary ||
           request.description ||
           request.message,
+        senderUserId: request.authorId || request.requesterId,
         senderName: request.authorName,
         targetLabel: request.targetLabel,
         region: request.region,
@@ -1002,9 +1005,7 @@ export default function PlazaInboxWorkspace({
 
                   <div className="yh-plaza-inbox-meta-react">
                     <span>
-                      {
-                        item.senderName
-                      }
+                      <MemberProfileLink memberId={item.senderUserId} name={item.senderName}>{item.senderName}</MemberProfileLink>
                     </span>
 
                     <span>
