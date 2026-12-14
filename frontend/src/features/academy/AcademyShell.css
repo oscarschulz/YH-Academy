@@ -2551,6 +2551,30 @@ line-height: 1.45;
     border-color: var(--yhu-web-edge);
   }
   [data-yh-react-academy-shell="standalone"] .academy-mobile-nav-menu .academy-mobile-nav-item-main { gap: 8px; }
+  /* Anchor the panel to the full header, not the narrow trigger column. */
+  .dashboard-layout.yhu-academy-p1[data-yh-react-academy-shell="standalone"] > nav.yh-top-nav.yhu-academy-native-header .academy-header-progress {
+    position: static;
+  }
+  .dashboard-layout.yhu-academy-p1[data-yh-react-academy-shell="standalone"] > nav.yh-top-nav.yhu-academy-native-header .academy-header-progress > .academy-sidebar-progress {
+    inset: calc(100% + 6px) max(12px, env(safe-area-inset-right)) auto max(12px, env(safe-area-inset-left));
+    width: auto;
+    max-width: 360px;
+    margin-inline: auto;
+    padding: 14px 16px;
+    max-height: min(65dvh, calc(100dvh - 84px));
+  }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] .academy-header-progress .action-steps-compact:empty {
+    display: none;
+  }
+
+  /* Only the outer content frame is decorative. Keep the individual cards and controls. */
+  body[data-yh-view="academy"] .yhu-academy-p1[data-yh-react-academy-shell="standalone"] > #academy-wrapper {
+    padding: 0;
+  }
+  body[data-yh-view="academy"] .yhu-academy-p1[data-yh-react-academy-shell="standalone"] > #academy-wrapper > main.yh-main-chat {
+    border: 0;
+    clip-path: none;
+  }
   .yhu-academy-p1[data-yh-react-academy-shell="standalone"] { --yhu-academy-bottom-nav-space: 16px; }
 }
 
