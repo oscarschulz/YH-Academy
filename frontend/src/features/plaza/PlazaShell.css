@@ -7729,6 +7729,8 @@ color: var(--yhu-web-text);
   object-fit: contain;
 }
 
+.yhu-plaza-spa-tab-icon--plain { display: none; }
+
 .yhu-plaza-spa-tab:hover,
 .yhu-plaza-spa-tab.is-active {
   border-color: var(--yhu-web-edge);
@@ -7854,6 +7856,15 @@ color: var(--yhu-web-text);
     padding: 6px 9px;
     white-space: normal;
     text-align: start;
+  }
+
+  .yhu-plaza-spa-tabs img.yhu-plaza-spa-tab-icon { display: none; }
+
+  .yhu-plaza-spa-tabs .yhu-plaza-spa-tab-icon--plain {
+    display: block;
+    color: var(--yhu-web-link);
+    filter: none;
+    box-shadow: none;
   }
 
   .yhu-plaza-spa-navigation-panel {

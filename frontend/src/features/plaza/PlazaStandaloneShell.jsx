@@ -21,6 +21,19 @@ export function PlazaLoadingBar({ failed = false }) {
   />
 }
 
+// Plain line icons keep the mobile menu free of the halo in the illustrated assets.
+const MOBILE_TAB_PATHS = {
+  explorer: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3a15 15 0 0 1 0 18m0-18a15 15 0 0 0 0 18",
+  opportunities: "M5 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Zm4 0V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18m-11 0v2h4v-2",
+  directory: "M15 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2m14-6a4 4 0 0 1 4 4v2M12 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm4-3a3 3 0 0 1 0 6",
+  regions: "M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 0 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
+  meetups: "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm3-2v4m8-4v4M3 10h18m-12 5h2m3 0h2m-7 3h2",
+  messages: "M19 10a5 5 0 0 1-5 5H8l-5 3V9a4 4 0 0 1 4-4h7a5 5 0 0 1 5 5Zm2 2a4 4 0 0 1 1 3v5l-4-2h-4",
+  inbox: "M3 13l3-8h12l3 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0h6l1 3h4l1-3h6",
+  patron: "M12 22s7-3 7-9V6l-7-3-7 3v7c0 6 7 9 7 9Zm-3-10 2 2 4-4",
+  "patron-desk": "M12 22s7-3 7-9V6l-7-3-7 3v7c0 6 7 9 7 9Zm-3-10 2 2 4-4",
+}
+
 const isApprovedPatron = result => result?.success === true &&
   String(result.status || '').trim().toLowerCase() === 'approved'
 
@@ -259,6 +272,10 @@ function PlazaStandaloneShell({ sectionId, onNavigate, children }) {
                   }}
                 >
                   <img className="yhu-plaza-spa-tab-icon" src={`/assets/academy/plaza icons/${icon}`} alt="" />
+                  <svg className="yhu-plaza-spa-tab-icon yhu-plaza-spa-tab-icon--plain" viewBox="0 0 24 24" aria-hidden="true"
+                    fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                    <path d={MOBILE_TAB_PATHS[key]} />
+                  </svg>
                   <span><YHUText value={title} /></span>
                 </button>
               )
