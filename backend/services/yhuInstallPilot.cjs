@@ -1,6 +1,7 @@
 'use strict';
 const {prepareYhuPilot}=require('./yhuPilotRuntime.cjs');
 const {createYhuAccountErasure}=require('./yhuAccountErasure.cjs');
+const {cancelStripeBillingBeforeAccountRemoval}=require('./yhuAccountRecurringBilling');
 function makeCanonicalAccountAdapters({users,profiles,academy,mirror}={}){
  for(const [api,method] of [[users,'getByUid'],[users,'deleteByUidAndEmail'],[profiles,'deleteByUidAndEmail'],[academy,'deleteAllCoreRecordsByUserId'],[mirror,'deleteUserMirror']]){
   if(typeof api?.[method]!=='function')throw Error('YHU account repositories missing');
@@ -48,7 +49,13 @@ async function installYhuPilot(app,options={}){
  const pilot=await prepareYhuPilot({...options,env,readControl:readPilotControl,lookupLegacyCanonical:a.lookupLegacyCanonical,
   verifyLegacyUid:async uid=>(await a.lookupLegacyCanonical(uid))?.accountDeleted===false});
  try{
-  const service=createYhuAccountErasure({accounts:pilot.erasure,cleanup:a.cleanup,clearAuthCookie:options.clearAuthCookie,onRevoked:options.onRevoked});
+  const stopBilling=options.stopRecurringBilling || cancelStripeBillingBeforeAccountRemoval;
+  const cleanup={...a.cleanup,profile:async context=>{
+   if(await stopBilling(context)!==true) return false;
+   if(options.deleteVerifiedBadges) await options.deleteVerifiedBadges(context.uid);
+   return a.cleanup.profile(context);
+  }};
+  const service=createYhuAccountErasure({accounts:pilot.erasure,cleanup,clearAuthCookie:options.clearAuthCookie,onRevoked:options.onRevoked,runPending:options.runPendingErasure});
   const bound=Object.freeze({yhuNewAuthGate:pilot.gate,yhuCheckSealedAccountSession:pilot.checkAccountSession,
    yhuSealedReferralReads:pilot.referralReads,yhuAccountErasure:service});
   if(!app?.locals||Object.keys(bound).some(key=>key in app.locals))throw Error('YHU private auth already configured');

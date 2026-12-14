@@ -18,6 +18,7 @@ const { verifyStripeBadgeCheckout } = require('./backend/services/yhuStripeBadge
 const { verifyStripeBadgeRenewal } = require('./backend/services/yhuStripeBadgeRenewal');
 const { supportsStripeReferralAdjustment, reconcileStripeReferralAdjustment } = require('./backend/services/yhuStripeReferralEvents');
 const verifiedBadgeSupabaseRepo = require('./backend/repositories/verifiedBadgeSupabaseRepo');
+const { runWithAccountBillingLock } = require('./backend/services/yhuAccountRecurringBilling');
 const academyFirestoreRepo = require('./backend/repositories/academyFirestoreRepo');
 const academyCommunityRepo = require('./backend/repositories/academyCommunityFirestoreRepo');
 const { attachFeedCountWatch, signalFeedCountChange } = require('./backend/services/academyFeedCountEvents');
@@ -877,7 +878,22 @@ async function resolveYHLearnFromPaymentFromWebhook(paymentId = '', trackId = ''
     return null;
 }
 
+async function forExistingBillingAccount(uid, run, ifMissing = null) {
+    if (!uid) return ifMissing;
+    return runWithAccountBillingLock({ firestore, uid, waitMs: 2000, run: async () => {
+        const account = await yhuUsersSupabaseRepo.getByUid(uid);
+        if (!account || account.is_deleted === true ||
+            ['deleted', 'disabled', 'deactivated', 'removed', 'archived'].includes(account.account_status)) return ifMissing;
+        return run();
+    } });
+}
+
 async function syncYHVerifiedBadgePaymentStatus(payment = {}, status = 'pending', context = {}) {
+    const uid = sanitizeText(payment.payerUid || payment.metadata?.userId || context.userId);
+    return forExistingBillingAccount(uid, () => applyYHVerifiedBadgePaymentStatus(payment, status, context));
+}
+
+async function applyYHVerifiedBadgePaymentStatus(payment, status, context) {
     const cleanStatus = sanitizeText(status || 'pending').toLowerCase();
     const sourceDivision = normalizeYHVerifiedBadgeDivision(
         payment.sourceDivision ||
@@ -1023,6 +1039,11 @@ async function syncYHVerifiedBadgePaymentStatus(payment = {}, status = 'pending'
 }
 
 async function syncYHLearnFromAccessPaymentStatus(payment = {}, status = 'pending', context = {}) {
+    const uid = sanitizeText(payment.payerUid || payment.metadata?.userId || context.userId);
+    return forExistingBillingAccount(uid, () => applyYHLearnFromAccessPaymentStatus(payment, status, context));
+}
+
+async function applyYHLearnFromAccessPaymentStatus(payment, status, context) {
     const cleanStatus = sanitizeText(status || 'pending').toLowerCase();
     const payerUid = sanitizeText(payment.payerUid || payment.metadata?.userId || context.userId);
 
@@ -7330,6 +7351,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
                 // The browser return is optional. A verified Stripe event uses the
                 // same current-checkout and entitlement checks as a signed-in return.
                 const result = await reconcileCurrentStripeBadgeCheckout({ userId, division, paymentId, requestedSession });
+                if (result.accountMissing) return res.json({ received: true });
                 if (result.status !== 200) {
                     // Do not acknowledge a paid checkout until the ledger/commission has
                     // posted. Stripe can retry if records or dependencies are catching up.
@@ -15557,7 +15579,12 @@ app.post('/api/payments/badges/:division/sync-paid-stripe-checkout', requireApiU
     }
 });
 
-async function reconcileCurrentStripeBadgeCheckout({ userId, division, paymentId, requestedSession }) {
+async function reconcileCurrentStripeBadgeCheckout(input) {
+    return forExistingBillingAccount(input.userId, () => applyCurrentStripeBadgeCheckout(input),
+        { status: 410, accountMissing: true });
+}
+
+async function applyCurrentStripeBadgeCheckout({ userId, division, paymentId, requestedSession }) {
     const outcome = (status, body = null) => ({ status, body });
     try {
         const read = () => Promise.all([
@@ -15760,7 +15787,12 @@ async function startYhuHttpServer() {
             users:yhuUsersSupabaseRepo, profiles:academyMemberProfileSupabaseRepo,
             academy:require('./backend/repositories/academySupabaseRepo'), mirror:yhuSupabaseMirrorRepo,
             clearAuthCookie:res=>res.setHeader('Set-Cookie',buildExpiredServerAuthCookie()),
-            onRevoked:disconnect
+            onRevoked:disconnect,
+            runPendingErasure:(uid,run)=>runWithAccountBillingLock({firestore,uid,run}),
+            deleteVerifiedBadges:async uid=>{
+                await verifiedBadgeSupabaseRepo.deleteVerifiedBadgeRecord(uid,'academy');
+                await verifiedBadgeSupabaseRepo.deleteVerifiedBadgeRecord(uid,'federation');
+            }
         });
         console.info('[YHU auth] private pilot runtime installed');
     }

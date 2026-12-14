@@ -17,6 +17,8 @@ const academySupabaseRepo = require('./backend/repositories/academySupabaseRepo'
 const yhuSupabaseMirrorRepo = require('./backend/repositories/yhuSupabaseMirrorRepo');
 const yhuUsersSupabaseRepo = require('./backend/repositories/yhuUsersSupabaseRepo');
 const supportTicketsSupabaseRepo = require('./backend/repositories/supportTicketsSupabaseRepo');
+const verifiedBadgeSupabaseRepo = require('./backend/repositories/verifiedBadgeSupabaseRepo');
+const { cancelStripeBillingBeforeAccountRemoval } = require('./backend/services/yhuAccountRecurringBilling');
 /* YHU_PRODUCTION_SAFE_ACADEMY_SUPERDEV_V1 */
 let isLocalSuperdevIdentity = () => false;
 
@@ -11045,19 +11047,23 @@ async function hardDeleteUserAccountFromFirestore(userRef) {
     };
 }
 
-async function cleanupYHUSupabaseAccountArtifacts({ uid = '', email = '' } = {}) {
+async function cleanupYHUSupabaseAccountArtifacts({ uid = '' } = {}) {
     const cleanUid = sanitize(uid);
-    const cleanEmail = sanitize(email).toLowerCase();
 
-    if (!cleanUid && !cleanEmail) {
-        return { cleaned: false, skipped: true, reason: 'missing_uid_or_email' };
+
+    if (!cleanUid) {
+        return { cleaned: false, skipped: true, reason: 'missing_uid' };
     }
 
     const tasks = [
-        ['yhu_users', () => yhuUsersSupabaseRepo.deleteByUidAndEmail({ uid: cleanUid, email: cleanEmail })],
-        ['yhu_academy_member_profiles', () => academyMemberProfileSupabaseRepo.deleteByUidAndEmail({ uid: cleanUid, email: cleanEmail })],
+        ['yhu_verified_badges', async () => {
+            await verifiedBadgeSupabaseRepo.deleteVerifiedBadgeRecord(cleanUid, 'academy');
+            await verifiedBadgeSupabaseRepo.deleteVerifiedBadgeRecord(cleanUid, 'federation');
+        }],
+        ['yhu_academy_member_profiles', () => academyMemberProfileSupabaseRepo.deleteByUidAndEmail({ uid: cleanUid })],
         ['yhu_academy_core_records', () => academySupabaseRepo.deleteAllCoreRecordsByUserId(cleanUid)],
-        ['yhu_supabase_mirror', () => yhuSupabaseMirrorRepo.deleteUserMirror({ uid: cleanUid, email: cleanEmail })]
+        ['yhu_supabase_mirror', () => yhuSupabaseMirrorRepo.deleteUserMirror({ uid: cleanUid })],
+        ['yhu_users', () => yhuUsersSupabaseRepo.deleteByUidAndEmail({ uid: cleanUid })]
     ];
 
     const results = [];
@@ -11125,44 +11131,12 @@ exports.deleteCurrentAccount = async (req, res) => {
             });
         }
 
+        // Stop provider billing first. Keep the canonical auth record until the
+        // other erasure steps report success, so failures can be retried.
+        await cancelStripeBillingBeforeAccountRemoval({ uid });
         const userRef = firestore.collection('users').doc(uid);
-        let userSnapshot = await userRef.get();
-
-        if (!userSnapshot.exists) {
-            userSnapshot = await getAcademyMemberProfileSupabaseSnapshot(uid, userRef);
-        }
-
-        if (!userSnapshot.exists) {
-            res.setHeader('Set-Cookie', buildExpiredAuthCookie());
-
-            return res.json({
-                success: true,
-                deleted: true,
-                alreadyDeleted: true,
-                accountDeleted: true,
-                uid,
-                message: 'Account already deleted.'
-            });
-        }
-
-        const userData = userSnapshot.data() || {};
-        const email = userData.email || userData.emailLower || userData.userEmail || '';
-
-        let supabaseCleanupResult = {
-            cleaned: false,
-            skipped: true,
-            reason: 'not_started'
-        };
-
-        supabaseCleanupResult = await cleanupYHUSupabaseAccountArtifacts({
-            uid,
-            email
-        });
-
-        const deletionResult =
-            await hardDeleteUserAccountFromFirestore(
-                userRef
-            );
+        const deletionResult = await hardDeleteUserAccountFromFirestore(userRef);
+        const supabaseCleanupResult = await cleanupYHUSupabaseAccountArtifacts({ uid });
 
         res.setHeader('Set-Cookie', buildExpiredAuthCookie());
 
@@ -11177,6 +11151,14 @@ exports.deleteCurrentAccount = async (req, res) => {
             message: 'Account deleted successfully.'
         });
     } catch (error) {
+        if (error?.code === 'account_deletion_billing_unconfirmed') {
+            return res.status(503).json({
+                success: false,
+                retryable: true,
+                code: error.code,
+                message: 'We could not confirm that all Stripe renewals stopped. Your account was not deleted. Please try again.'
+            });
+        }
         console.error('deleteCurrentAccount error:', error);
         return res.status(500).json({
             success: false,

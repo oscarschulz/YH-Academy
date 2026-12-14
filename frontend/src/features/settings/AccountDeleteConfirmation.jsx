@@ -44,7 +44,7 @@ export default function AccountDeleteConfirmation({ returnFocusTo, onCancel, onC
         <div>
           <div className="yh-dashboard-profile-modal-kicker is-danger">Final confirmation</div>
           <h3 id="yh-account-delete-final-title">Permanently delete your account?</h3>
-          <p id="yh-account-delete-final-copy">Your YH Universe account will be permanently deleted and you will be signed out. This cannot be undone.</p>
+          <p id="yh-account-delete-final-copy">Your YH Universe account will be permanently deleted and you will be signed out. This cannot be undone. Stripe renewals stop during deletion. If you subscribed through an app store, cancel in that store to stop future charges.</p>
         </div>
       </header>
       {error && <p className="yh-account-delete-final-error" role="alert">{error}</p>}

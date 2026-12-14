@@ -1,6 +1,6 @@
 'use strict';
 // Operator-injected adapters only. Returning "deleted" requires all four verified UID-only cleanup steps.
-function createYhuAccountErasure({accounts,cleanup,clearAuthCookie,onRevoked=()=>{}}={}){
+function createYhuAccountErasure({accounts,cleanup,clearAuthCookie,onRevoked=()=>{},runPending=(_uid,run)=>run()}={}){
  const steps=['profile','academyRecords','mirror','identity'];
  if(typeof accounts?.beginAccountErasure!=='function'||typeof accounts?.finishAccountErasure!=='function'||
     typeof accounts?.pendingAccountErasures!=='function'||typeof clearAuthCookie!=='function'||
@@ -23,7 +23,7 @@ function createYhuAccountErasure({accounts,cleanup,clearAuthCookie,onRevoked=()=
   const pending=await accounts.pendingAccountErasures();
   let completed=0,failed=0;
   for(const uid of pending){
-   try{await finish(uid);completed++;}catch{failed++;}
+   try{await runPending(uid,()=>finish(uid));completed++;}catch{failed++;}
   }
   return {completed,failed};
  }

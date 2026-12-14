@@ -41,6 +41,11 @@ function route(f) {
       set:(_ref,props)=>{badge=props.verificationBadges[f.division];writes++}
     })},syncServerYhuUserToSupabase:async()=>{},syncYHVerifiedBadgeStatusToSupabase:async x=>{stored=x.badge}
   };
+  const guardStart = source.indexOf('async function forExistingBillingAccount(');
+  const guardEnd = source.indexOf('async function syncYHVerifiedBadgePaymentStatus(', guardStart);
+  context.runWithAccountBillingLock = async ({run}) => run();
+  context.yhuUsersSupabaseRepo = {getByUid:async()=>f.accountDeleted ? null : {account_status:'active'}};
+  runInNewContext(source.slice(guardStart,guardEnd),context);
   runInNewContext(source.slice(start,end),context);
   const hookStart = source.indexOf("app.post('/api/stripe/webhook'");
   const hookEnd = source.indexOf("\napp.post('/api/oxapay/webhook'",hookStart);
@@ -120,6 +125,15 @@ test('signed event with a refunded charge never activates or posts accounting',a
     const f=fixture('federation');f.charge.amount_refunded=100;f.charge.refunded=true;
     const harness=route(f);
     assert.equal((await harness.event()).statusCode,500);
+    assert.equal(harness.writes,0);
+    assert.equal(harness.accountingCalls,0);
+});
+
+test('signed paid checkout retry cannot reactivate a deleted account', async () => {
+    const f=fixture('federation');f.accountDeleted=true;
+    const harness=route(f);
+    assert.equal((await harness.event()).statusCode,200);
+    assert.equal((await harness.handle()).statusCode,410);
     assert.equal(harness.writes,0);
     assert.equal(harness.accountingCalls,0);
 });
