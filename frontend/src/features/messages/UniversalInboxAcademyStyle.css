@@ -1,9 +1,6 @@
 /* Academy Messages visual treatment, scoped to the Universal Inbox. */
 #yh-dashboard-messages-workspace[data-yhu-universal-inbox] {
   --inbox-gold: #bf913e;
-  --inbox-cut: 16px;
-  --inbox-rule: linear-gradient(var(--inbox-gold), var(--inbox-gold));
-  --inbox-card-cutout: polygon(var(--inbox-cut) 0, calc(100% - var(--inbox-cut)) 0, 100% var(--inbox-cut), 100% calc(100% - var(--inbox-cut)), calc(100% - var(--inbox-cut)) 100%, var(--inbox-cut) 100%, 0 calc(100% - var(--inbox-cut)), 0 var(--inbox-cut));
   color: var(--yhu-web-text);
 }
 
@@ -153,20 +150,13 @@ body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="me
   min-height: 74px;
   gap: 10px;
   padding: 11px 12px;
-  border: 0;
-  border-radius: 0;
+  border: 1px solid var(--inbox-gold);
+  border-radius: 14px;
   color: var(--yhu-web-text);
-  --inbox-room-fill: var(--yhu-web-canvas);
-  background:
-    var(--inbox-rule) center top / calc(100% - 2 * var(--inbox-cut)) 1px no-repeat,
-    var(--inbox-rule) center bottom / calc(100% - 2 * var(--inbox-cut)) 1px no-repeat,
-    var(--inbox-rule) left center / 1px calc(100% - 2 * var(--inbox-cut)) no-repeat,
-    var(--inbox-rule) right center / 1px calc(100% - 2 * var(--inbox-cut)) no-repeat,
-    var(--inbox-room-fill);
-  clip-path: var(--inbox-card-cutout);
+  background: var(--yhu-web-canvas);
 }
 body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-room:is(:hover, :focus-within, .is-active) {
-  --inbox-room-fill: var(--yhu-web-hover);
+  background: var(--yhu-web-hover);
 }
 /* The card-wide click target must not cover the preview and timestamp. */
 body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-room > .yhu-open-thread-hit-area {

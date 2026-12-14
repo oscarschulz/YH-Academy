@@ -3862,3 +3862,14 @@ body[data-yh-view="academy"] .yhu-academy-assistant-launcher > img {
     grid-area: 1 / 1;
   }
 }
+
+/* The conversation card owns a single continuous outline in both themes. */
+body[data-yh-view="academy"][data-yh-page="academy"] .yhu-academy-p1 [data-yh-dashboard-react-surface="academy-messages"] .academy-messages-inbox-card {
+  border: 1px solid #bf913e;
+  border-radius: 14px;
+  clip-path: none;
+  background: var(--yhu-web-canvas);
+}
+body[data-yh-view="academy"][data-yh-page="academy"] .yhu-academy-p1 [data-yh-dashboard-react-surface="academy-messages"] .academy-messages-inbox-card:is(:hover, :focus-within, .is-active) {
+  background: var(--yhu-web-hover);
+}
