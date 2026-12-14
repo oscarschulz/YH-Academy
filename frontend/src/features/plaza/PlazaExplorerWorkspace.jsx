@@ -733,7 +733,7 @@ export default function PlazaExplorerWorkspace({
                     )}
                   </article>
 
-                  <article className="yh-plaza-react-panel">
+                  <article className="yh-plaza-react-panel yh-plaza-explorer-member-preview">
                     <span className="yh-plaza-react-kicker"><YHUText value={"Network"} /></span>
 
                     <h2><YHUText value={"Visible Members"} /></h2>

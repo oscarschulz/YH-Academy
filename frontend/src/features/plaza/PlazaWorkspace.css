@@ -322,8 +322,12 @@ white-space: nowrap;
   }
 }
 
-/* Separate the Network card from the Plaza Home shortcuts on phones. */
+/* Keep the mobile Explorer centered on opportunities and the Directory shortcut. */
 @media (max-width: 768px) {
+  .yhu-plaza-spa-main .yh-plaza-explorer-member-preview {
+    display: none;
+  }
+
   .yhu-plaza-spa-main .yh-plaza-react-shell > .yh-plaza-react-grid-2 + .yh-plaza-open-world-lanes-v1 {
     margin-block-start: 12px;
   }
