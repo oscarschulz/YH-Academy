@@ -221,6 +221,7 @@ export default function DashboardHeader({
         return
       }
 
+      setMobileOpen(false)
       await resolveAccess(
         division,
         defaultWorkspace,
@@ -236,10 +237,14 @@ export default function DashboardHeader({
 
   const [mobileOpen, setMobileOpen] = useState(false)
   const rootRef = useRef(null)
+  const triggerRef = useRef(null)
 
   useEffect(() => {
     const close = event => {
       if (event.type === 'keydown' && event.key === 'Escape') {
+        if (mobileOpen && rootRef.current?.contains(document.activeElement)) {
+          triggerRef.current?.focus()
+        }
         setMobileOpen(false)
       } else if (
         event.type === 'pointerdown' &&
@@ -257,7 +262,7 @@ export default function DashboardHeader({
       document.removeEventListener('keydown', close)
       document.removeEventListener('pointerdown', close)
     }
-  }, [])
+  }, [mobileOpen])
 
   const nav = [
     ['academy', 'Academy'],
@@ -298,7 +303,9 @@ export default function DashboardHeader({
 
       <button
         type="button"
+        ref={triggerRef}
         className="yhu-nav-trigger"
+        aria-controls="yhu-global-nav-links"
         aria-label={memberUiCopy("Toggle navigation")}
         aria-expanded={mobileOpen}
         onClick={() => setMobileOpen(value => !value)}
@@ -306,7 +313,7 @@ export default function DashboardHeader({
         ☰
       </button>
 
-      <div className={
+      <div id="yhu-global-nav-links" className={
         "yhu-nav-primary" + (mobileOpen ? ' is-open' : '')
       }>
         <button
@@ -342,6 +349,7 @@ export default function DashboardHeader({
           disabled={businessChatsDisabled}
           title={businessChatsTitle}
           onClick={async () => {
+            setMobileOpen(false)
             try {
               const state = await verifyDivisionAccess('plazas')
 

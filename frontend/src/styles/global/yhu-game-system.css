@@ -222,6 +222,10 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 }
 
 body[data-yh-view="hub"][data-yh-page="dashboard"]
+.yh-game-division-mobile-summary {
+    display: none;
+}
+
 .yh-game-division-card[data-yh-game-division="plaza"] {
     background:
         radial-gradient(

@@ -341,10 +341,13 @@ const GAME_IMAGES = ["/images/YHA/photo_2026-04-23_11-11-56.webp","/images/YHA/p
 
 const GAME_DIVISIONS = [
   { id: 'academy', access: 'academy', title: 'Academy', mode: 'Solo',
+    mobileSummary: 'Complete missions, build skills, and earn XP.',
     kicker: 'Solo Progression', icon: '✦', workspace: 'academy-roadmap' },
   { id: 'plaza', access: 'plazas', title: 'Plazas', mode: 'Open World',
+    mobileSummary: 'Find opportunities, meet members, and build reputation.',
     kicker: 'Open World', icon: '◎', workspace: 'plazas-explorer' },
   { id: 'federation', access: 'federation', title: 'Federation', mode: 'Strategic',
+    mobileSummary: 'Build alliances, join deal rooms, and grow your influence.',
     kicker: 'Strategic Endgame', icon: '⬡', workspace: 'federation-command' }
 ]
 
@@ -638,7 +641,8 @@ function GameDivisionCard({ config, data, access, payload, busy, onOpen }) {
 
   return (
     <article className="yh-game-division-card"
-      data-yh-game-division={config.id}>
+      data-yh-game-division={config.id}
+      data-yh-has-progression={persistent || undefined}>
       <div className="yh-game-division-top">
         <span className="yh-game-division-icon" aria-hidden="true">
           {config.icon}
@@ -652,6 +656,8 @@ function GameDivisionCard({ config, data, access, payload, busy, onOpen }) {
           {copy(access?.approved ? 'Active' : normalizeOverviewStatus(access))}
         </span>
       </div>
+
+      <p className="yh-game-division-mobile-summary"><YHUText value={config.mobileSummary} /></p>
 
       <div className="yh-game-rank-row">
         <div><small><YHUText value={"Current Rank"} /></small><strong>{copy(data.rank)}</strong></div>
@@ -963,6 +969,12 @@ export default function DashboardOverview({
             onScroll={event => {
               const track = event.currentTarget
               const cards = [...track.children]
+              const maxScroll = track.scrollWidth - track.clientWidth
+              // On wider phones the last card can fully fit without reaching the start edge.
+              if (maxScroll > 0 && track.scrollLeft >= maxScroll - 2) {
+                setCarouselIndex(cards.length - 1)
+                return
+              }
               const index = cards.reduce((best, card, i) =>
                 Math.abs(card.offsetLeft - track.offsetLeft -
                   track.scrollLeft) <
