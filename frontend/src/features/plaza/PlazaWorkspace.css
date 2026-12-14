@@ -321,3 +321,10 @@ white-space: nowrap;
     border-radius: 14px;
   }
 }
+
+/* Separate the Network card from the Plaza Home shortcuts on phones. */
+@media (max-width: 768px) {
+  .yhu-plaza-spa-main .yh-plaza-react-shell > .yh-plaza-react-grid-2 + .yh-plaza-open-world-lanes-v1 {
+    margin-block-start: 12px;
+  }
+}

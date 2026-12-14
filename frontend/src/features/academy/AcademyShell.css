@@ -3784,3 +3784,81 @@ body[data-yh-view="academy"] .yhu-academy-assistant-launcher > img {
     grid-column: 1 / -1;
   }
 }
+
+.academy-roadmap-setup-kicker { display: none; }
+
+@media (max-width: 768px) {
+  [data-yh-react-academy-shell="standalone"] .academy-roadmap-setup-card {
+    box-sizing: border-box;
+    width: min(100%, 520px);
+    margin-inline: auto;
+    padding: clamp(14px, 4.4vw, 20px);
+    gap: 10px;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    background: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
+    color: var(--yhu-web-text);
+    box-shadow: var(--yhu-web-shadow);
+  }
+
+  [data-yh-react-academy-shell="standalone"] .academy-roadmap-setup-kicker {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: .75rem;
+    font-weight: 760;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+  }
+
+  .academy-roadmap-setup-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 36px;
+    border: 1px solid var(--yhu-web-edge);
+    border-radius: 9px;
+    background: var(--yhu-web-hover);
+    color: var(--yhu-web-text);
+  }
+
+  [data-yh-react-academy-shell="standalone"] .academy-roadmap-setup-card h2 {
+    margin: 0;
+    font-size: clamp(1.25rem, 5.8vw, 1.625rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  [data-yh-react-academy-shell="standalone"] .academy-roadmap-setup-card p {
+    margin: 0;
+    color: var(--yhu-web-muted);
+    font-size: .9375rem;
+    line-height: 1.48;
+    overflow-wrap: anywhere;
+  }
+
+  [data-yh-react-academy-shell="standalone"] .academy-roadmap-setup-card .academy-roadmap-setup-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    margin-top: 4px;
+    reading-flow: grid-rows;
+  }
+
+  [data-yh-react-academy-shell="standalone"] .academy-roadmap-setup-card .academy-roadmap-setup-actions > button {
+    justify-self: stretch;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  [data-yh-react-academy-shell="standalone"] .academy-roadmap-setup-card .academy-roadmap-setup-actions > button {
+    grid-column: 1;
+  }
+
+  [data-yh-react-academy-shell="standalone"] .academy-roadmap-setup-actions .academy-roadmap-setup-primary {
+    grid-area: 1 / 1;
+  }
+}

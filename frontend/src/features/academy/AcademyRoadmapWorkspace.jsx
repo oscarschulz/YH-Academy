@@ -2033,7 +2033,9 @@ export default function AcademyRoadmapWorkspace({
     const firstSetup = clean(home.roadmapRepair?.reason) === 'initial_personalization_required'
     const needsRebuild = !firstSetup && (home.requiresRoadmapRebuild === true ||
       clean(home.roadmapRepair?.reason) === 'missing_personalization_input')
-    const builderMode = firstSetup ? 'build' : needsRebuild ? 'rebuild' : ''
+    const builderMode = firstSetup ? "build" : needsRebuild ? "rebuild" : ""
+    const setupTitle = firstSetup ? "Build your Academy Roadmap" : needsRebuild ? "Your Roadmap needs a one-time rebuild" : "Preparing your Academy Roadmap"
+    const setupCopy = firstSetup ? "Start with your goals to create your first personalized missions." : needsRebuild ? "Refresh your Roadmap personalization answers." : "Your personalized missions are being restored."
 
     return (
       <section className="yh-dashboard-react-workspace"
@@ -2041,36 +2043,40 @@ export default function AcademyRoadmapWorkspace({
         data-yh-academy-native-section="roadmap-pending"
         aria-live="polite">
         <div className="roadmap-clean-shell">
-          <div className="roadmap-clean-main">
-            <h2>
-              {memberUiCopy(firstSetup ? 'Build your Academy Roadmap' : needsRebuild ? 'Your Roadmap needs a one-time rebuild' : 'Preparing your Academy Roadmap')}
-            </h2>
-            <p>
-              {clean(home.message) || memberUiCopy(firstSetup ? 'Start with your goals to create your first personalized missions.' : needsRebuild ? 'Refresh your Roadmap personalization answers.' : 'Your personalized missions are being restored.')}
-            </p>
+          <div className="roadmap-clean-main academy-roadmap-setup-card">
+            <div className="academy-roadmap-setup-kicker">
+              <span className="academy-roadmap-setup-icon" aria-hidden="true">
+                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15" />
+                </svg>
+              </span>
+              <YHUText value="Academy Roadmap" />
+            </div>
+            <h2>{memberUiCopy(setupTitle)}</h2>
+            <p>{clean(home.message) || memberUiCopy(setupCopy)}</p>
             <div className="academy-roadmap-setup-actions">
               <button type="button" className="academy-ui-button academy-ui-button--secondary"
-                disabled={refreshing}
+                disabled={refreshing} aria-busy={refreshing}
                 onClick={() => { void load() }}>
-                {refreshing ? 'Refreshing...' : 'Refresh Roadmap'}
+                {memberUiCopy(refreshing ? "Refreshing..." : "Refresh Roadmap")}
               </button>
-              {needsRebuild && (
-                <button type="button" className="academy-ui-button academy-ui-button--primary"
-                  onClick={() => setRoadmapBuilderMode('rebuild')}>
-                  Rebuild Personalized Roadmap
+              {builderMode && (
+                <button type="button" className="academy-ui-button academy-ui-button--primary academy-roadmap-setup-primary"
+                  onClick={() => setRoadmapBuilderMode(builderMode)}>
+                  {memberUiCopy(firstSetup ? "Build Roadmap" : "Rebuild Personalized Roadmap")}
                 </button>
               )}
             </div>
-            {needsRebuild && roadmapBuilderMode === 'rebuild' && (
-              <AcademyRoadmapBuilder
-                mode={builderMode}
-                onToast={onToast}
-                onClose={() => setRoadmapBuilderMode('')}
-                onComplete={handleRoadmapBuilderComplete}
-              />
-            )}
           </div>
         </div>
+        {builderMode && roadmapBuilderMode === builderMode && (
+          <AcademyRoadmapBuilder
+            mode={builderMode}
+            onToast={onToast}
+            onClose={() => setRoadmapBuilderMode("")}
+            onComplete={handleRoadmapBuilderComplete}
+          />
+        )}
       </section>
     )
   }
