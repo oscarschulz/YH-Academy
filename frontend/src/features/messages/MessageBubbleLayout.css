@@ -158,3 +158,16 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-dashboard-dm-message-list
 }
 .yhu-universal-action-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .yhu-universal-action-dialog .yhu-universal-action-error { color: var(--yhu-web-danger); }
+
+/* Align the mobile Universal Inbox with the Dashboard content gutter. */
+@media (max-width: 768px) {
+  #yh-dashboard-messages-workspace[data-yhu-universal-inbox][data-yh-dm-thread-open="false"] {
+    padding-inline: 0;
+  }
+
+  #yh-dashboard-messages-workspace[data-yhu-universal-inbox][data-yh-dm-thread-open="false"]
+  .yh-dashboard-dm-shell {
+    inline-size: 100%;
+    margin-inline: 0;
+  }
+}

@@ -1009,6 +1009,7 @@ export default function MessagesWorkspace({
   return (
     <section
       id="yh-dashboard-messages-workspace"
+      data-yhu-universal-inbox={universal || undefined}
       className="yh-dashboard-system-workspace"
       aria-label={yhuReviewedCopy(universal ? "Universal Inbox" : "Direct Messages workspace")}
       data-yh-dm-thread-open={

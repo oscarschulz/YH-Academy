@@ -1,4 +1,5 @@
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { getCurrentUserId } from '../messages/messagesUtils.js'
 import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
@@ -531,12 +532,29 @@ export default function PlazaConversationsWorkspace({
 }) {
   const yhuReviewedCopy = useYhuReviewedCopy()
   const location = useLocation()
+  const navigate = useNavigate()
   const requestedId = clean(new URLSearchParams(location.search).get('conversationId'))
   const [serverViewerId, setServerViewerId] = useState('')
   const viewerId = serverViewerId || getCurrentUserId()
-  const peerTitle = conversation => conversation.conversationType !== 'directory_dm'
-    ? conversation.title
-    : (viewerId === conversation.requesterId ? conversation.directoryPeerName : conversation.authorName) || conversation.title
+  const peerDetails = conversation => {
+    const requesterId = clean(conversation.requesterId || conversation.authorId)
+    const targetId = clean(conversation.targetUserId || conversation.businessMemberId)
+    const participantIds = [...new Set([...safeArray(conversation.participantIds), ...conversation.participants]
+      .map(clean).filter(Boolean))]
+    const peerId = viewerId && conversation.conversationType === 'directory_dm'
+      ? (viewerId === requesterId ? targetId : viewerId === targetId ? requesterId : '')
+      : (participantIds.length === 2 && participantIds.includes(viewerId)
+        ? participantIds.find(id => id !== viewerId) : '')
+    const peerMessage = peerId && [...conversation.messages].reverse().find(message =>
+      message.type !== 'system' && clean(message.authorId || message.senderId) === peerId)
+    const storedName = peerId && (peerId === requesterId ? conversation.authorName
+      : peerId === targetId ? conversation.directoryPeerName : '')
+    return {
+      name: clean(storedName || peerMessage?.sender) || conversation.title,
+      avatar: clean(peerMessage?.authorAvatar || peerMessage?.senderAvatar || peerMessage?.avatar),
+      id: peerId || '',
+    }
+  }
   const isOwnMessage = message => message.type !== 'system' &&
     (message.sender === 'You' || Boolean(viewerId && viewerId === clean(message.authorId || message.senderId)))
 
@@ -597,10 +615,33 @@ export default function PlazaConversationsWorkspace({
     setRefreshing,
   ] = useState(false)
 
-  const [
-    reply,
-    setReply,
-  ] = useState('')
+  const [drafts, setDrafts] = useState(() => new Map())
+  const reply = drafts.get(activeId) || ''
+  const writeDraft = (id, value) => setDrafts(previous => {
+    const next = new Map(previous)
+    if (value) next.set(id, value)
+    else next.delete(id)
+    return next
+  })
+  const [listQuery, setListQuery] = useState('')
+  const [actionsOpen, setActionsOpen] = useState(false)
+  const threadRef = useRef(null)
+  const actionRef = useRef(null)
+  const actionButtonRef = useRef(null)
+  const backButtonRef = useRef(null)
+  const searchRef = useRef(null)
+  const lastListButton = useRef(null)
+  const keepLatest = useRef(true)
+  const lastThreadId = useRef('')
+
+  useEffect(() => {
+    if (!actionsOpen) return undefined
+    const dismiss = event => {
+      if (!actionRef.current?.contains(event.target)) setActionsOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [actionsOpen])
 
   const [
     sending,
@@ -931,16 +972,46 @@ export default function PlazaConversationsWorkspace({
       isUnread,
     ).length
 
-  const openConversation =
-    (conversation) => {
-      setActiveId(
-        conversation.id,
-      )
+  const currentPeer = activeConversation ? peerDetails(activeConversation) : null
+  const searchTerm = listQuery.trim().toLocaleLowerCase()
+  const listedConversations = conversations.map(conversation => ({
+    conversation, peer: peerDetails(conversation), last: conversation.messages.at(-1),
+  })).filter(({ conversation, peer, last }) => !searchTerm || [
+    peer.name, conversation.title, conversation.contextTitle, last?.text || conversation.preview,
+  ].some(value => clean(value).toLocaleLowerCase().includes(searchTerm)))
 
-      markSeen(
-        conversation,
-      )
+  useEffect(() => {
+    const thread = threadRef.current
+    if (!thread || !activeConversationId) return
+    const switched = lastThreadId.current !== activeConversationId
+    if (switched || keepLatest.current) thread.scrollTop = thread.scrollHeight
+    if (switched) keepLatest.current = true
+    lastThreadId.current = activeConversationId
+  }, [activeConversationId, activeConversation?.messages])
+
+  const openConversation = (conversation, event) => {
+    lastListButton.current = event.currentTarget
+    setActiveId(conversation.id)
+    setActionsOpen(false)
+    markSeen(conversation)
+    requestAnimationFrame(() => {
+      if (backButtonRef.current?.getClientRects().length) backButtonRef.current.focus()
+    })
+  }
+
+  const backToConversations = () => {
+    setActiveId('')
+    setActionsOpen(false)
+    if (requestedId) {
+      const params = new URLSearchParams(location.search)
+      params.delete('conversationId')
+      navigate({ pathname: location.pathname, search: params.toString(), hash: location.hash }, { replace: true })
     }
+    requestAnimationFrame(() => {
+      if (lastListButton.current?.isConnected) lastListButton.current.focus()
+      else searchRef.current?.focus()
+    })
+  }
 
   /* YHU_PLAZA_PHASE2_SERVER_CONFIRMED_REPLIES */
   const sendReply = async (event) => {
@@ -989,7 +1060,7 @@ export default function PlazaConversationsWorkspace({
       }
 
       upsertServer(result.conversation)
-      setReply('')
+      writeDraft(conversation.id, '')
       onToast?.('Plaza reply saved to the server.', 'success')
     } catch (error) {
       onToast?.(
@@ -1137,7 +1208,7 @@ export default function PlazaConversationsWorkspace({
       className="yh-dashboard-react-workspace yh-plaza-conversations-react-workspace"
       data-yh-dashboard-react-surface="plazas-conversations"
     >
-      <div className="yh-plaza-conversations-shell">
+      <div className="yh-plaza-conversations-shell" data-thread-open={Boolean(activeConversation)}>
         <aside className="yh-plaza-conversation-list-pane">
           <header>
             <div>
@@ -1176,123 +1247,48 @@ export default function PlazaConversationsWorkspace({
             </div>
           </header>
 
-          <div className="yh-plaza-conversation-summary">
-            <span>
-              {serverConversations.length}{' '}
-              server conversations
-            </span>
-
-            <span>
-              {unreadCount
-                ? `${unreadCount} unread`
-                : 'All caught up'}
-            </span>
+          <div className="yh-plaza-inbox-filter">
+            <input ref={searchRef} type="search" value={listQuery}
+              className="yh-plaza-field-control"
+              aria-label={yhuReviewedCopy("Search conversations")}
+              placeholder={yhuReviewedCopy("Search conversations...")}
+              onChange={event => setListQuery(event.target.value)} />
+            <div className="yh-plaza-conversation-summary" aria-live="polite">
+              <span>{listedConversations.length} <YHUText value={listedConversations.length === 1 ? "conversation" : "conversations"} /></span>
+              {unreadCount > 0 && <strong>{unreadCount} <YHUText value="unread" /></strong>}
+            </div>
           </div>
 
-          {loading && (
-            <UniverseLoading title="Loading Conversations…" inline />
+          {loading && !conversations.length && <UniverseLoading title="Loading Conversations." inline />}
+
+          {!loading && !listedConversations.length && (
+            <div className="yh-plaza-react-state">
+              <YHUText value={searchTerm ? "No matching conversations." : "No conversation is open yet."} />
+            </div>
           )}
 
-          {!loading &&
-            !conversations.length && (
-              <div className="yh-plaza-react-state"><YHUText value={"No conversation is open yet."} /></div>
-            )}
-
           <div className="yh-plaza-conversation-list">
-            {conversations.map(
-              (conversation) => {
-                const messages =
-                  conversation.messages
-
-                const last =
-                  messages[
-                    messages.length -
-                      1
-                  ]
-
-                const unread =
-                  isUnread(
-                    conversation,
-                  )
-
-                const business =
-                  clean(
-                    conversation.scope,
-                  ).toLowerCase() ===
-                    'cross_division_business' ||
-                  clean(
-                    conversation.contextRoute,
-                  )
-                    .toLowerCase()
-                    .includes(
-                      'cross-division',
-                    )
-
-                return (
-                  <button
-                    type="button"
-                    key={
-                      conversation.id
-                    }
-                    className={[
-                      'yh-plaza-conversation-list-card',
-                      activeId ===
-                      conversation.id
-                        ? 'is-active'
-                        : '',
-                      unread
-                        ? 'is-unread'
-                        : '',
-                      business
-                        ? 'is-business'
-                        : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    onClick={() =>
-                      openConversation(
-                        conversation,
-                      )
-                    }
-                  >
-                    <div>
-                      <span>
-                        {queueLabel(
-                          conversation.queueRole,
-                        )}
-                      </span>
-
-                      {unread && (
-                        <b><YHUText value={"New"} /></b>
-                      )}
-                    </div>
-
-                    <strong>
-                      {
-                        peerTitle(conversation)
-                      }
-                    </strong>
-
-                    {Boolean(clean(last?.text)) && (
-                      <p>{last.text}</p>
-                    )}
-
-                    <small>
-                      {
-                        conversation.targetLabel
-                      }
-                      {' • '}
-                      {conversation.contextRoute ||
-                        'Plaza conversation'}
-                    </small>
-                  </button>
-                )
-              },
-            )}
+            {listedConversations.map(({ conversation, peer, last }) => {
+              const unread = isUnread(conversation) && activeId !== conversation.id
+              const selected = activeId === conversation.id
+              return (
+                <button type="button" key={conversation.id}
+                  className={"yh-plaza-conversation-list-card" + (selected ? " is-active" : "") + (unread ? " is-unread" : "")}
+                  aria-current={selected ? "true" : undefined}
+                  onClick={event => openConversation(conversation, event)}>
+                  <span className="yh-plaza-inbox-avatar"><MemberAvatar src={peer.avatar} /></span>
+                  <span className="yh-plaza-inbox-item-copy">
+                    <strong>{peer.name}</strong>
+                    <span>{last?.text || conversation.preview || conversation.subject || conversation.targetLabel}</span>
+                  </span>
+                  {unread && <b><YHUText value="New" /></b>}
+                </button>
+              )
+            })}
           </div>
         </aside>
 
-        <main className="yh-plaza-conversation-thread-pane">
+        <div className="yh-plaza-conversation-thread-pane" role="region" aria-label={yhuReviewedCopy("Plaza conversation")}>
           {!activeConversation ? (
             <div className="yh-plaza-conversation-empty">
               <span className="yh-plaza-react-kicker"><YHUText value={"Plaza Messaging"} /></span>
@@ -1304,93 +1300,48 @@ export default function PlazaConversationsWorkspace({
           ) : (
             <>
               <header className="yh-plaza-conversation-thread-head">
-                <div>
-                  <span className="yh-plaza-react-kicker">
-                    {queueLabel(
-                      activeConversation.queueRole,
-                    )}
-                  </span>
-
-                  <h2>
-                    {
-                      peerTitle(activeConversation)
-                    }
-                  </h2>
-
-                  <p>
-                    {
-                      activeConversation.targetLabel
-                    }
-                    {' • '}
-                    {activeConversation.contextRoute}
-                  </p>
+                <button type="button" ref={backButtonRef} className="yh-plaza-inbox-icon yh-plaza-inbox-back"
+                  aria-label={yhuReviewedCopy("Back to conversations")} onClick={backToConversations}>
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="m12 5-7 7 7 7M5 12h14" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+                <div className="yh-plaza-inbox-thread-identity">
+                  <span className="yh-plaza-inbox-avatar"><MemberAvatar src={currentPeer.avatar} /></span>
+                  <div>
+                    <h2><MemberProfileLink memberId={currentPeer.id} name={currentPeer.name}>{currentPeer.name}</MemberProfileLink></h2>
+                    <p>{queueLabel(activeConversation.queueRole)} · {activeConversation.targetLabel}</p>
+                  </div>
                 </div>
 
-                <div className="yh-plaza-conversation-safety">
-                  <button
-                    type="button"
-                    className="yh-plaza-button--secondary"
-                    disabled={
-                      Boolean(
-                        safetyBusy,
-                      )
-                    }
-                    onClick={() =>
-                      setReportOpen(
-                        true,
-                      )
-                    }
-                  ><YHUText value={"Report"} /></button>
-
-                  <button
-                    type="button"
-                    className="yh-plaza-button--secondary"
-                    disabled={
-                      Boolean(
-                        safetyBusy,
-                      ) ||
-                      isLocked(
-                        activeConversation,
-                      )
-                    }
-                    onClick={() =>
-                      void runSafetyAction(
-                        'close',
-                      )
-                    }
-                  >
-                    {safetyBusy ===
-                    'close'
-                      ? 'Closing...'
-                      : yhuReviewedCopy("Close")}
+                <div className="yh-plaza-conversation-safety" ref={actionRef}
+                  onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setActionsOpen(false) }}
+                  onKeyDown={event => { if (event.key === "Escape" && actionsOpen) {
+                    event.stopPropagation(); setActionsOpen(false); actionButtonRef.current?.focus()
+                  } }}>
+                  <button type="button" ref={actionButtonRef} className="yh-plaza-inbox-icon"
+                    aria-label={yhuReviewedCopy("Conversation actions")} aria-expanded={actionsOpen}
+                    aria-controls="yh-plaza-conversation-actions" onClick={() => setActionsOpen(open => !open)}>
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <circle cx="5" cy="12" r="1.65" /><circle cx="12" cy="12" r="1.65" /><circle cx="19" cy="12" r="1.65" />
+                    </svg>
                   </button>
-
-                  <button
-                    type="button"
-                    className="yh-plaza-button--secondary"
-                    disabled={
-                      Boolean(
-                        safetyBusy,
-                      ) ||
-                      isLocked(
-                        activeConversation,
-                      )
-                    }
-                    onClick={() =>
-                      void runSafetyAction(
-                        'block',
-                      )
-                    }
-                  >
-                    {safetyBusy ===
-                    'block'
-                      ? 'Blocking...'
-                      : 'Block'}
-                  </button>
+                  {actionsOpen && <div id="yh-plaza-conversation-actions" className="yh-plaza-inbox-actions">
+                    <button type="button" disabled={Boolean(safetyBusy)} onClick={() => { setActionsOpen(false); setReportOpen(true) }}>
+                      <YHUText value="Report" />
+                    </button>
+                    <button type="button" disabled={Boolean(safetyBusy) || isLocked(activeConversation)} onClick={() => {
+                      setActionsOpen(false); actionButtonRef.current?.focus(); void runSafetyAction("close")
+                    }}><YHUText value="Close" /></button>
+                    <button type="button" disabled={Boolean(safetyBusy) || isLocked(activeConversation)} onClick={() => {
+                      setActionsOpen(false); actionButtonRef.current?.focus(); void runSafetyAction("block")
+                    }}><YHUText value="Block" /></button>
+                  </div>}
                 </div>
               </header>
 
-              <div className="yh-plaza-conversation-thread">
+              <div className="yh-plaza-conversation-thread" ref={threadRef}
+                onScroll={event => { const node = event.currentTarget; keepLatest.current = node.scrollHeight - node.clientHeight - node.scrollTop < 72 }}>
                 {activeConversation.messages.length ? (
                   activeConversation.messages.map(
                     (
@@ -1456,7 +1407,8 @@ export default function PlazaConversationsWorkspace({
                 <textarea
                   className="yh-plaza-field-control"
                   required
-                  rows="3"
+                  rows="1"
+                  aria-label={yhuReviewedCopy("Write a message")}
                   disabled={
                     isLocked(activeConversation) ||
                     sending ||
@@ -1472,15 +1424,12 @@ export default function PlazaConversationsWorkspace({
                       activeConversation,
                     )
                       ? 'This Plaza conversation is closed or blocked.'
-                      : 'Write a contextual reply inside Plaza.'
+                      : yhuReviewedCopy("Write a message...")
                   }
                   onChange={(
                     event,
                   ) =>
-                    setReply(
-                      event.target
-                        .value,
-                    )
+                    writeDraft(activeConversation.id, event.target.value)
                   }
                 />
 
@@ -1488,7 +1437,7 @@ export default function PlazaConversationsWorkspace({
                   type="submit"
                   className="yh-plaza-button--primary"
                   disabled={
-                    sending ||
+                    sending || !reply.trim() ||
                     isLocked(activeConversation) ||
                     !serverConversations.some(
                       item => item.id === activeConversation.id
@@ -1497,12 +1446,12 @@ export default function PlazaConversationsWorkspace({
                 >
                   {sending
                     ? yhuReviewedCopy("Sending...")
-                    : 'Send Reply'}
+                    : yhuReviewedCopy("Send")}
                 </button>
               </form>
             </>
           )}
-        </main>
+        </div>
       </div>
 
       {reportOpen &&
