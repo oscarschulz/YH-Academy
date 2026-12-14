@@ -518,7 +518,27 @@ async function findUserByIdentifier(identifier = '') {
     const byEmail = await findUserByEmail(normalizedEmail);
     if (byEmail) return byEmail;
 
-    return findUserByUsername(normalizedUsername);
+    if (!normalizedUsername) return null;
+    const exact = await usersCollection().where('username', '==', normalizedUsername).limit(10).get();
+    if (exact.docs.length) {
+        // Exact legacy aliases take priority. A shared name must use email
+        // instead of silently choosing whichever account was returned first.
+        if (exact.docs.length >= 10) return null;
+        const active = exact.docs.map(doc => ({ ...doc.data(), id: doc.id }))
+            .filter(candidate => !isDeletedAccountRecord(candidate));
+        return active.length === 1 ? active[0] : null;
+    }
+
+    // Match registration's stored spelling without rewriting email addresses
+    // or remapping an exact legacy username, including deleted ones.
+    const canonicalUsername = normalizeRegistrationUsername(normalizedUsername);
+    if (normalizedUsername.includes('@') || !canonicalUsername ||
+        canonicalUsername === normalizedUsername) return null;
+    const candidates = await usersCollection().where('username', '==', canonicalUsername).limit(2).get();
+    if (candidates.docs.length !== 1) return null;
+    const [doc] = candidates.docs;
+    const candidate = { ...doc.data(), id: doc.id };
+    return isDeletedAccountRecord(candidate) ? null : candidate;
 }
 
 async function findDeletedUserByIdentifier(identifier = '') {
