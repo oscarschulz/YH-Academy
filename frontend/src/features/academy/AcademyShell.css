@@ -3552,3 +3552,10 @@ body[data-yh-view="academy"] .yhu-academy-assistant-launcher > img {
 }
 
 .yhu-academy-p1 .academy-feed-card-head { align-items: center; }
+
+/* Only the signed-in member's AI Coach message avatar changes. */
+.academy-ai-coach-rect-bubble-avatar.academy-ai-coach-member-avatar {
+  border-radius: 50%;
+  background: var(--yhu-web-hover);
+  color: var(--yhu-web-text);
+}

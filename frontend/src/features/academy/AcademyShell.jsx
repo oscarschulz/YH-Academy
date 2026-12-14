@@ -248,6 +248,62 @@ export function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
   const previousFocus = useRef(null)
   const busyRef = useRef(false)
 
+  // Use the signed-in member’s own profile for user bubbles, never message metadata.
+  const [coachPhoto, setCoachPhoto] = useState(null)
+  const coachMemberPhoto = coachPhoto?.token === getStoredAuthToken() ? coachPhoto?.src : ''
+
+  useEffect(() => {
+    if (!open) return undefined
+    let active = true
+    let revision = 0
+    let owner = ''
+
+    async function syncPhoto(event) {
+      const token = getStoredAuthToken()
+      const request = ++revision
+      if (token !== owner) {
+        owner = token
+        setCoachPhoto(null)
+      }
+      if (!token) return
+      const stillCurrent = () => active && request === revision && token === getStoredAuthToken()
+      const confirmed = event?.detail?.confirmedIdentity
+      if (confirmed) {
+        setCoachPhoto({ token, src: selectProfileAvatar(confirmed) })
+        return
+      }
+
+      let academy
+      try {
+        academy = (await readOwnProfile('academy'))?.profile
+      } catch { /* The Universe profile is still available for legacy or partial Academy accounts. */ }
+      if (!stillCurrent()) return
+      const avatar = selectProfileAvatar(academy)
+      if (avatar || academy?.profile_avatar_removed === true || academy?.profileAvatarRemoved === true) {
+        setCoachPhoto({ token, src: avatar })
+        return
+      }
+      try {
+        const universe = (await readOwnProfile('universe'))?.profile
+        if (stillCurrent()) setCoachPhoto({ token, src: selectProfileAvatar(academy, universe) })
+      } catch {
+        if (stillCurrent()) setCoachPhoto(null)
+      }
+    }
+
+    const onStorage = event => {
+      if (event.key === null || ['yh_token', 'token', 'yh_user_avatar'].includes(event.key)) void syncPhoto()
+    }
+    void syncPhoto()
+    window.addEventListener('yh:profile-updated', syncPhoto)
+    window.addEventListener('storage', onStorage)
+    return () => {
+      active = false
+      window.removeEventListener('yh:profile-updated', syncPhoto)
+      window.removeEventListener('storage', onStorage)
+    }
+  }, [open])
+
   useEffect(() => {
     busyRef.current = sending
   }, [sending])
@@ -556,8 +612,8 @@ export function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
                 }
                 key={item.id || index}
               >
-                <div className="academy-ai-coach-rect-bubble-avatar">
-                  {user ? 'Y' : (
+                <div className={`academy-ai-coach-rect-bubble-avatar${user ? ' academy-ai-coach-member-avatar' : ''}`}>
+                  {user ? <MemberAvatar src={coachMemberPhoto} /> : (
                     <img src="/assets/yh-ai-robot-avatar.png" alt="" />
                   )}
                 </div>
