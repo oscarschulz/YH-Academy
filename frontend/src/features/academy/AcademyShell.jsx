@@ -517,36 +517,41 @@ export function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
               <div className="academy-ai-coach-rect-quick-section-label"><YHUText value={"Learn from"} /></div>
 
               <div className="academy-ai-coach-rect-learn-wrap">
-                <label><YHUText value={"Learn from"} /></label>
-                <details
-                  className={
-                    'academy-ai-coach-learn-menu' +
-                    (!badgeActive ? ' is-locked' : '')
-                  }
-                >
+                <details className="academy-ai-coach-learn-menu">
                   <summary
                     className="academy-ai-coach-learn-trigger"
                     aria-label="Choose Learn From mentor"
                   >
-                    {YH_COACH_LEARN_FROM.find(
+                    <span>{YH_COACH_LEARN_FROM.find(
                       ([key]) => key === learnFrom
-                    )?.[1] || 'Learn from'}
-                    <span>⌄</span>
+                    )?.[1] || 'Learn from'}</span>
+                    <svg className="academy-ai-coach-learn-trigger-arrow" aria-hidden="true"
+                      width="14" height="14" viewBox="0 0 16 16" fill="none">
+                      <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
                   </summary>
 
-                  <div className="academy-ai-coach-learn-options hide-scrollbar">
+                  <div className="academy-ai-coach-learn-options">
                     {YH_COACH_LEARN_FROM.map(([key, label]) => (
                       <button
                         key={key || 'default'}
                         type="button"
-                        className={
-                          'academy-ai-coach-learn-option' +
-                          (key === learnFrom ? ' is-selected' : '')
-                        }
-                        aria-current={key === learnFrom ? 'true' : 'false'}
-                        onClick={() => chooseMentor(key)}
+                        className={'academy-ai-coach-learn-option' + (key === learnFrom ? ' is-selected' : '')}
+                        aria-pressed={key === learnFrom}
+                        onClick={event => {
+                          chooseMentor(key)
+                          if (!key || badgeActive) {
+                            const menu = event.currentTarget.closest('details')
+                            menu.open = false
+                            menu.querySelector('summary')?.focus()
+                          }
+                        }}
                       >
-                        {label}
+                        <span>{label}</span>
+                        {key === learnFrom && <svg aria-hidden="true" width="12" height="12"
+                          viewBox="0 0 16 16" fill="none">
+                          <path d="m3.5 8 3 3 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>}
                       </button>
                     ))}
                   </div>

@@ -34280,7 +34280,7 @@ body[data-yh-view="academy"][data-yh-roadmap-tab="coach"]
 
     width: min(320px, calc(100vw - 32px));
     max-width: 100%;
-    max-height: none;
+    max-height: min(29rem, max(7rem, calc(72dvh - 10rem)));
 
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -34289,12 +34289,10 @@ body[data-yh-view="academy"][data-yh-roadmap-tab="coach"]
 
     padding: 10px;
 
-    overflow: visible;
+    overflow: auto;
 
-    overscroll-behavior: auto;
+    overscroll-behavior: contain;
 
-    scrollbar-width: none;
-    -ms-overflow-style: none;
 
     border-radius: 16px;
 
@@ -34320,11 +34318,6 @@ body[data-yh-view="academy"][data-yh-roadmap-tab="coach"]
     -webkit-backdrop-filter: blur(18px);
 }
 
-.academy-ai-coach-rect-quick-panel::-webkit-scrollbar {
-    display: none;
-    width: 0;
-    height: 0;
-}
 }
 
 
@@ -34484,335 +34477,113 @@ body[data-yh-view="academy"][data-yh-roadmap-tab="coach"]
 }
 
 
-/* ========================================================= */
-/* CUSTOM LEARN FROM DROPDOWN                                */
-/* ========================================================= */
-
+/* Academy Assistant: Learn From stays inside the scrollable Actions panel. */
 @layer yhu-foundation {
-
 .academy-ai-coach-learn-menu {
-    position: relative;
-
+    --coach-mentor-surface: #191919;
+    --coach-mentor-row: #242424;
+    --coach-mentor-hover: #342a1d;
+    --coach-mentor-selected: #47351f;
+    --coach-mentor-edge: #ad7d35;
+    --coach-mentor-accent: #f5ca7c;
     width: 100%;
-    max-width: 100%;
-
+    min-width: 0;
     margin: 0;
-
-    overflow: visible;
 }
 
-
-.academy-ai-coach-learn-menu
-> summary {
-    list-style: none;
+:root[data-yhu-appearance="bright"] .academy-ai-coach-learn-menu {
+    --coach-mentor-surface: #ffffff;
+    --coach-mentor-row: #faf8f3;
+    --coach-mentor-hover: #f9efd9;
+    --coach-mentor-selected: #f3e0b8;
+    --coach-mentor-edge: #99671f;
+    --coach-mentor-accent: #754b0d;
 }
 
-
-.academy-ai-coach-learn-menu
-> summary::-webkit-details-marker {
-    display: none;
-}
-}
-
-
-/*
- * Visible Learn From button.
- */
-@layer yhu-foundation {
 .academy-ai-coach-learn-trigger {
     width: 100%;
-    max-width: 100%;
-
     min-height: 44px;
-
     display: flex;
     align-items: center;
     justify-content: space-between;
-
-    gap: 10px;
-
-    padding:
-        10px
-        12px;
-
-    border:
-        1px solid
-        rgba(
-            56,
-            189,
-            248,
-            0.32
-        );
-
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--coach-mentor-edge);
     border-radius: 12px;
-
-    background:
-        linear-gradient(
-            135deg,
-            rgba(
-                14,
-                165,
-                233,
-                0.10
-            ),
-            rgba(
-                56,
-                189,
-                248,
-                0.12
-            )
-        ),
-        rgba(
-            2,
-            6,
-            23,
-            0.88
-        );
-
+    background: var(--coach-mentor-surface);
     color: var(--yhu-web-text);
-
-    font-size: 0.9rem;
-    font-weight: 800;
-
-    line-height: 1.2;
-
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 750;
+    line-height: 1.3;
+    list-style: none;
     cursor: pointer;
-
-    outline: none;
 }
 
-
-.academy-ai-coach-learn-trigger:focus-visible {
-    border-color:
-        rgba(
-            125,
-            211,
-            252,
-            0.68
-        );
-
-    box-shadow:
-        0 0 0 3px
-        rgba(
-            14,
-            165,
-            233,
-            0.10
-        );
+.academy-ai-coach-learn-trigger::-webkit-details-marker {
+    display: none;
 }
-
-
-.academy-ai-coach-learn-menu.is-locked
-.academy-ai-coach-learn-trigger {
-    border-color:
-        rgba(
-            251,
-            191,
-            36,
-            0.5
-        );
-
-    box-shadow:
-        0 0 0 3px
-        rgba(
-            251,
-            191,
-            36,
-            0.08
-        );
-}
-
 
 .academy-ai-coach-learn-trigger-arrow {
-    flex:
-        0
-        0
-        auto;
-
-    transition:
-        transform
-        0.18s
-        ease;
+    flex: none;
+    transition: transform .18s ease;
 }
 
-
-.academy-ai-coach-learn-menu[open]
-.academy-ai-coach-learn-trigger-arrow {
-    transform:
-        rotate(
-            180deg
-        );
-}
+.academy-ai-coach-learn-menu[open] .academy-ai-coach-learn-trigger-arrow {
+    transform: rotate(180deg);
 }
 
-
-/*
- * IMPORTANT:
- *
- * The options card is deliberately inset by
- * 6px on both sides.
- *
- * Therefore:
- *
- * options card width
- * =
- * trigger width - 12px
- *
- * It can never become wider than the
- * Learn From trigger.
- */
-@layer yhu-foundation {
 .academy-ai-coach-learn-options {
-    position: absolute;
-
-    top:
-        calc(
-            100% +
-            6px
-        );
-
-    left: 6px;
-    right: 6px;
-
-    z-index: 160;
-
-    width: auto;
-
-    max-width:
-        calc(
-            100% -
-            12px
-        );
-    max-height: none;
-
     display: grid;
-    grid-template-columns:
-        repeat(
-            2,
-            minmax(
-                0,
-                1fr
-            )
-        );
-
-    align-items: stretch;
-
-    gap: 3px;
-
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 8px;
     padding: 6px;
-
-    overflow: visible;
-
-    overscroll-behavior:
-        auto;
-
-    border:
-        1px solid
-        rgba(
-            56,
-            189,
-            248,
-            0.24
-        );
-
+    border: 1px solid var(--coach-mentor-edge);
     border-radius: 12px;
-
-    background:
-        rgba(
-            3,
-            12,
-            27,
-            0.98
-        );
-
-    box-shadow:
-        0 18px 40px
-        rgba(
-            0,
-            0,
-            0,
-            0.42
-        );
+    background: var(--coach-mentor-surface);
 }
-
 
 .academy-ai-coach-learn-option {
-    width: 100%;
-    min-width: 0;
-
-    min-height: 36px;
-
     display: flex;
     align-items: center;
-
-    padding:
-        7px
-        8px;
-
-    border: 0;
-
-    border-radius: 8px;
-
-    background:
-        transparent;
-
-    color:
-        var(--yhu-web-text);
-
-    font-size:
-        0.78rem;
-
-    font-weight: 600;
-
-    line-height: 1.22;
-
-    text-align: left;
-
-    cursor: pointer;
-
-    overflow: visible;
-}
-
-
-.academy-ai-coach-learn-option
-span {
+    justify-content: space-between;
+    gap: 4px;
+    width: 100%;
     min-width: 0;
-
-    overflow: visible;
-
-    text-overflow: clip;
-
-    white-space: normal;
-
+    min-height: 40px;
+    padding: 7px 8px;
+    border: 1px solid var(--yhu-web-edge);
+    border-radius: 8px;
+    background: var(--coach-mentor-row);
+    color: var(--yhu-web-text);
+    font-size: .8rem;
+    font-weight: 650;
+    line-height: 1.25;
+    text-align: start;
     overflow-wrap: anywhere;
+    cursor: pointer;
 }
 
+.academy-ai-coach-learn-trigger:hover,
+.academy-ai-coach-learn-option:hover {
+    background: var(--coach-mentor-hover);
+}
 
-.academy-ai-coach-learn-option:hover,
+.academy-ai-coach-learn-trigger:focus-visible,
 .academy-ai-coach-learn-option:focus-visible {
-    background:
-        rgba(
-            56,
-            189,
-            248,
-            0.10
-        );
-
-    outline: none;
+    outline: 2px solid var(--coach-mentor-accent);
+    outline-offset: -3px;
 }
-
 
 .academy-ai-coach-learn-option.is-selected {
-    background:
-        rgba(
-            56,
-            189,
-            248,
-            0.16
-        );
+    border-color: var(--coach-mentor-edge);
+    background: var(--coach-mentor-selected);
+}
 
-    color:
-        var(--yhu-web-text);
+.academy-ai-coach-learn-option svg {
+    flex: none;
+    color: var(--coach-mentor-accent);
 }
 }
 
@@ -34847,10 +34618,6 @@ span {
     .academy-ai-coach-rect-quick-panel {
         width: 100%;
         max-width: 100%;
-
-        max-height: none;
-
-        overflow: visible;
     }
 }
 }
