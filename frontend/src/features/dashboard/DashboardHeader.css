@@ -67,7 +67,7 @@
       box-sizing: border-box;
       flex-direction: column;
       align-items: stretch;
-      gap: 2px;
+      gap: 4px;
       max-height: min(55dvh, calc(100dvh - 80px));
       overflow: auto;
       overscroll-behavior: contain;
@@ -100,6 +100,23 @@
 
   body:has(.yhu-dashboard-global-header .yhu-appearance-toggle--header) .yhu-appearance-toggle:not(.yhu-appearance-toggle--header) {
     display: none;
+  }
+
+  /* Use the same individual gold edges as the division mobile menus. */
+  .yhu-dashboard-global-header #yhu-global-nav-links > .yhu-nav-link {
+    --yhu-dashboard-menu-fill: var(--yhu-web-surface);
+    min-height: 42px;
+    padding: 7px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: linear-gradient(var(--yhu-dashboard-menu-fill), var(--yhu-dashboard-menu-fill)) padding-box, var(--yhu-web-gold-edge) border-box;
+    box-shadow: none;
+    color: var(--yhu-web-text);
+    text-align: start;
+  }
+
+  .yhu-dashboard-global-header #yhu-global-nav-links > .yhu-nav-link:is(:hover:not(:disabled), [aria-current="page"]) {
+    --yhu-dashboard-menu-fill: var(--yhu-web-hover);
   }
 
   /* Contain the legacy search dropdown beneath the mobile header menu. */
