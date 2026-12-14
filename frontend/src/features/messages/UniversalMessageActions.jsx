@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { positionAcademyMessageActions } from '../academy/academyMessageActions.js'
 import { useUiCopy, YHUText } from '../../app/YHUText.jsx'
@@ -7,6 +7,7 @@ const ACTION_LABELS = { edit: 'Edit', 'delete-for-me': 'Delete for Me', 'delete-
 
 export default function UniversalMessageActions({ message, onAction }) {
   const copy = useUiCopy()
+  const menuId = useId()
   const triggerRef = useRef(null)
   const menuRef = useRef(null)
   const [placement, setPlacement] = useState(null)
@@ -38,7 +39,7 @@ export default function UniversalMessageActions({ message, onAction }) {
       if (event.type === 'pointerdown' && !menuRef.current?.contains(event.target) && !triggerRef.current?.contains(event.target)) setMenuOpen(false)
       if (event.key === 'Escape') {
         setMenuOpen(false)
-        triggerRef.current?.focus()
+        triggerRef.current?.focus({ preventScroll: true })
       }
     }
     function closeOnMove(event) { if (!menuRef.current?.contains(event.target)) setMenuOpen(false) }
@@ -93,13 +94,19 @@ export default function UniversalMessageActions({ message, onAction }) {
 
   return <>
     <button ref={triggerRef} type="button" className="yhu-universal-message-actions" aria-expanded={menuOpen}
+      aria-controls={menuOpen ? menuId : undefined}
       aria-label={copy("Message actions")} title={copy("Message actions")} onClick={() => { setPlacement(null); setMenuOpen(open => !open) }}>
-      <span aria-hidden="true">⋯</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+        <circle cx="5" cy="12" r="1.85" />
+        <circle cx="12" cy="12" r="1.85" />
+        <circle cx="19" cy="12" r="1.85" />
+      </svg>
     </button>
     {menuOpen && createPortal(
-      <div ref={menuRef} className="yhu-universal-message-actions-list" style={placement || { visibility: "hidden" }}>
+      <div ref={menuRef} id={menuId} className="yhu-universal-message-actions-list" role="group"
+        aria-label={copy("Message actions")} style={placement || { visibility: "hidden" }}>
         {Object.entries(ACTION_LABELS).map(([option,label]) => (
-          <button key={option} type="button" onClick={() => choose(option)}><YHUText value={label} /></button>
+          <button key={option} type="button" className={option === 'delete-for-everyone' ? 'is-danger' : undefined} onClick={() => choose(option)}><YHUText value={label} /></button>
         ))}
       </div>, document.body
     )}

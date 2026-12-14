@@ -48,58 +48,82 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-dashboard-dm-message-list
   object-fit: cover;
 }
 
-/* Own messages in Universal Inbox only. */
+/* Own messages in Universal Inbox only. The body portal inherits the chosen appearance. */
+.yhu-universal-message-actions,
+.yhu-universal-message-actions-list {
+  --yhu-inbox-action-gold: var(--yhu-action-edge-dark, #c89343);
+}
+
+:root[data-yhu-appearance="bright"] :is(.yhu-universal-message-actions, .yhu-universal-message-actions-list) {
+  --yhu-inbox-action-gold: var(--yhu-action-edge-bright, #946315);
+}
+
 #yh-dashboard-messages-workspace .yh-dashboard-dm-message:has(.yhu-universal-message-actions) {
   position: relative;
-  min-width: 84px;
-  padding-right: 42px;
+  min-width: 94px;
+  min-height: 52px;
+  padding-right: 54px;
 }
 
 .yhu-universal-message-actions {
   position: absolute;
-  top: 5px;
-  right: 5px;
+  top: 7px;
+  right: 8px;
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid var(--yhu-web-edge);
-  border-radius: 8px;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--yhu-inbox-action-gold);
+  border-radius: 9px;
   background: var(--yhu-web-surface);
   color: var(--yhu-web-text);
-  font: 700 20px/1 var(--yhu-web-body-font);
   cursor: pointer;
 }
+
 .yhu-universal-message-actions-list {
   position: fixed;
   z-index: 300;
   box-sizing: border-box;
   overflow: auto;
-  width: min(168px, calc(100vw - 36px));
-  padding: 4px;
+  width: max-content;
+  min-width: min(174px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 5px;
   display: grid;
+  gap: 4px;
   border: 1px solid var(--yhu-web-edge);
   border-radius: 10px;
   background: var(--yhu-web-surface);
   box-shadow: var(--yhu-web-shadow);
 }
-.yhu-universal-message-actions-list button {
-  display: block;
+
+.yhu-universal-message-actions-list > button {
+  box-sizing: border-box;
   width: 100%;
-  min-height: 36px;
-  padding: 6px 9px;
+  min-height: 38px;
+  padding: 7px 10px;
   text-align: start;
-  border: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--yhu-inbox-action-gold);
   border-radius: 6px;
-  background: transparent;
+  background: var(--yhu-web-surface);
   color: var(--yhu-web-text);
-  font: 600 .79rem/1.25 var(--yhu-web-body-font);
+  font: 650 .8rem/1.25 var(--yhu-web-body-font);
   cursor: pointer;
 }
-.yhu-universal-message-actions-list button:last-child { color: var(--yhu-web-danger); }
-.yhu-universal-message-actions-list button:hover,
+
+.yhu-universal-message-actions-list > button.is-danger { color: var(--yhu-web-danger); }
+.yhu-universal-message-actions-list > button:hover,
 .yhu-universal-message-actions:hover { background: var(--yhu-web-hover); }
+.yhu-universal-message-actions-list > button:focus-visible,
+.yhu-universal-message-actions:focus-visible {
+  outline: 2px solid var(--yhu-web-link);
+  outline-offset: -3px;
+}
 
 .yhu-universal-action-dialog {
   box-sizing: border-box;
