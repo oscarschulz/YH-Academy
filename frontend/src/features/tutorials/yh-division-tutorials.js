@@ -2124,14 +2124,8 @@ function scheduleCurrentEntry(
 
                 standaloneRetryCount = 0;
 
-                if (academyGuideDialog?.open && currentTabGuide() !== academyGuideName)
-                    closeAcademyGuide();
-
-                const overviewOpened = await openTutorial(division);
-                if (!overviewOpened) {
-                  const name = currentTabGuide();
-                  if (name) void openAcademyGuide(name);
-                }
+                // Keep the consolidated overview; individual tab guides no longer auto-open.
+                await openTutorial(division);
             },
             Math.max(
                 0,
@@ -2497,9 +2491,8 @@ function scheduleCurrentEntry(
                         0
                     ),
 
-            isAcademyMissionGuideEligible:
-                () =>
-                    isAcademyMissionGuideEligible(),
+            // The separate playbook walkthrough is retired with the tab guides.
+            isAcademyMissionGuideEligible: () => false,
 
             getConfig:
                 () =>

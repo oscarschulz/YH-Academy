@@ -1,4 +1,5 @@
 import MemberAvatar from '../../app/MemberAvatar.jsx'
+import WebAppearanceToggle from '../../app/WebAppearanceToggle.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { useWebLanguage } from "../../app/webLanguage"
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
@@ -1190,6 +1191,8 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, onToast, childre
   const memberUiCopy = useUiCopy()
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const mobileMenuRef = useRef(null)
+  const mobileMenuButtonRef = useRef(null)
   const [lastSectionId, setLastSectionId] = useState(sectionId)
 
   if (lastSectionId !== sectionId) {
@@ -1256,10 +1259,19 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, onToast, childre
   useEffect(() => {
     if (!mobileMenuOpen) return undefined
     const onEscape = event => {
-      if (event.key === 'Escape') setMobileMenuOpen(false)
+      if (event.key !== 'Escape') return
+      setMobileMenuOpen(false)
+      mobileMenuButtonRef.current?.focus()
+    }
+    const onPointerDown = event => {
+      if (!mobileMenuRef.current?.contains(event.target)) setMobileMenuOpen(false)
     }
     document.addEventListener('keydown', onEscape)
-    return () => document.removeEventListener('keydown', onEscape)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      document.removeEventListener('keydown', onEscape)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
   }, [mobileMenuOpen])
 
   const open = section => {
@@ -1295,18 +1307,6 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, onToast, childre
       )
     }
 
-    if (location === 'bottom') {
-      return (
-        <button key={item.id} type="button" onClick={() => open(item.section)}
-          data-academy-target={item.id}
-          aria-current={isActive ? 'page' : undefined}
-          className={`academy-mobile-bottom-nav-item academy-mobile-nav-item${isActive ? ' is-active' : ''}`}>
-          <span className="academy-mobile-bottom-nav-icon">{image}</span>
-          <span className="academy-mobile-bottom-nav-label"><YHUText value={item.short || item.label} /></span>
-        </button>
-      )
-    }
-
     return (
       <button key={item.id} type="button" onClick={() => open(item.section)}
         data-academy-target={item.id} aria-current={isActive ? 'page' : undefined}
@@ -1320,19 +1320,9 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, onToast, childre
     <div className="dashboard-layout fade-in yhu-academy-p1" data-yh-react-academy-shell="standalone" data-yhu-live-section={liveSection || undefined}>
       <nav className="yh-top-nav yhu-academy-native-header" aria-label={memberUiCopy("Academy header")}>
         <div className="nav-brand">
-          <div className="academy-mobile-nav-drawer academy-mobile-nav-drawer-top" id="academy-mobile-nav-drawer">
-            <button type="button" id="academy-mobile-nav-toggle" className="academy-mobile-nav-toggle"
-              aria-expanded={mobileMenuOpen} aria-controls="academy-mobile-nav-menu"
-              aria-label={memberUiCopy("Open Academy menu")} onClick={() => setMobileMenuOpen(value => !value)}>☰</button>
-            <div id="academy-mobile-nav-menu" className={`academy-mobile-nav-menu${mobileMenuOpen ? '' : ' hidden-step'}`}>
-              {standaloneNavigation.map(item => navItem(item, 'mobile'))}
-              <div className="academy-mobile-nav-divider" aria-hidden="true" />
-              <button type="button" className="academy-mobile-nav-item academy-mobile-nav-item-secondary"
-                onClick={() => open('dashboard')}><span aria-hidden="true">{"\u2190 "}</span><YHUText value="Dashboard" /></button>
-            </div>
-          </div>
           <img src="/images/newlogojpg.jpg" alt="YH Logo" />
           <span>UNIVERSE</span>
+          <WebAppearanceToggle inHeader />
         </div>
         <div className="nav-actions academy-universe-return-actions">
           <button type="button" className="btn-secondary academy-back-universe-btn academy-top-universe-btn"
@@ -1354,14 +1344,28 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, onToast, childre
             </div>
           </div>
         </div>
+        <div ref={mobileMenuRef} className="academy-mobile-nav-drawer academy-mobile-nav-drawer-top" id="academy-mobile-nav-drawer">
+          <button ref={mobileMenuButtonRef} type="button" id="academy-mobile-nav-toggle" className="academy-mobile-nav-toggle"
+            aria-expanded={mobileMenuOpen} aria-controls="academy-mobile-nav-menu"
+            aria-label={memberUiCopy("Open Academy menu")}
+            onClick={event => {
+              const progress = event.currentTarget.closest('nav')?.querySelector('details.academy-header-progress')
+              if (progress) progress.open = false
+              setMobileMenuOpen(value => !value)
+            }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none"
+              stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <div id="academy-mobile-nav-menu" className={"academy-mobile-nav-menu" + (mobileMenuOpen ? "" : " hidden-step")} hidden={!mobileMenuOpen}>
+            {standaloneNavigation.map(item => navItem(item, 'mobile'))}
+            <div className="academy-mobile-nav-divider" aria-hidden="true" />
+            <button type="button" className="academy-mobile-nav-item academy-mobile-nav-item-secondary"
+              onClick={() => open("dashboard")}><YHUText value="Dashboard" /></button>
+          </div>
+        </div>
       </nav>
       <div className="dashboard-core" id="academy-wrapper">
 
-        {!liveSection && (
-          <nav className="academy-mobile-bottom-nav" id="academy-mobile-bottom-nav" aria-label={memberUiCopy("Academy mobile navigation")}>
-            {ACADEMY_NAVIGATION.slice(0, 4).map(item => navItem(item, 'bottom'))}
-          </nav>
-        )}
         <main
           className="yh-main-chat hide-scrollbar"
           id={sectionId === 'community' ? 'academy-feed-view' : undefined}
