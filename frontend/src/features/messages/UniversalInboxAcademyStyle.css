@@ -1,0 +1,260 @@
+/* Academy Messages visual treatment, scoped to the Universal Inbox. */
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] {
+  --inbox-gold: #bf913e;
+  --inbox-cut: 16px;
+  --inbox-rule: linear-gradient(var(--inbox-gold), var(--inbox-gold));
+  --inbox-card-cutout: polygon(var(--inbox-cut) 0, calc(100% - var(--inbox-cut)) 0, 100% var(--inbox-cut), 100% calc(100% - var(--inbox-cut)), calc(100% - var(--inbox-cut)) 100%, var(--inbox-cut) 100%, 0 calc(100% - var(--inbox-cut)), 0 var(--inbox-cut));
+  color: var(--yhu-web-text);
+}
+
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-shell {
+  width: 100%;
+  max-width: 1760px;
+}
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-layout {
+  grid-template-columns: minmax(290px,350px) minmax(0,1fr);
+  min-height: 0;
+  height: min(780px, calc(100dvh - 145px));
+  border: 1px solid var(--inbox-gold);
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--yhu-web-canvas);
+}
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-inbox {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: var(--yhu-web-surface);
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 14px 12px;
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-heading small {
+  color: var(--yhu-web-muted);
+  font-size: .9rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-heading h2,
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-empty strong {
+  margin: 4px 0;
+  font: 700 1.55rem/1.08 var(--yhu-web-title-font);
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-heading p {
+  margin: 7px 0 0;
+  font-size: .85rem;
+  color: var(--yhu-web-text);
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-heading-actions {
+  display: flex;
+  flex: none;
+  gap: 7px;
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-create {
+  position: relative;
+}
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--inbox-gold);
+  border-radius: 10px;
+  color: var(--yhu-web-text);
+  background: var(--yhu-web-surface);
+  cursor: pointer;
+}
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-icon:not(:disabled):hover {
+  background: var(--yhu-web-hover);
+}
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-icon:disabled { opacity: .5; }
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-create-panel {
+  position: absolute;
+  z-index: 8;
+  top: calc(100% + 6px);
+  right: 0;
+  width: max-content;
+  display: grid;
+  padding: 5px;
+  border: 1px solid var(--inbox-gold);
+  border-radius: 10px;
+  background: var(--yhu-web-surface);
+  box-shadow: var(--yhu-web-shadow);
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-create-panel button {
+  min-height: 42px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--yhu-web-text);
+  text-align: start;
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-create-panel button:is(:hover, :focus-visible) {
+  background: var(--yhu-web-hover);
+}
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-filter-row {
+  flex: none;
+  gap: 8px;
+  padding: 4px;
+  margin: 4px 14px 12px;
+  border-radius: 14px;
+  background: var(--yhu-web-canvas);
+}
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-filter-row > button {
+  height: 35px;
+  min-height: 35px;
+  padding-block: 4px;
+  border: 1px solid var(--inbox-gold);
+  border-radius: 11px;
+  color: var(--yhu-web-text);
+  background: var(--yhu-web-canvas);
+}
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-filter-row > button:is(.is-active, :hover) {
+  background: var(--yhu-web-hover);
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-search {
+  display: flex;
+  gap: 6px;
+  margin: 0 14px 10px;
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-search input {
+  flex: 1;
+  min-width: 0;
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-status:not([hidden]) {
+  margin: 0 14px 10px;
+  color: var(--yhu-web-muted);
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-status[hidden] { display: none; }
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-room-list {
+  display: grid;
+  align-content: start;
+  flex: 1;
+  gap: 8px;
+  min-height: 0;
+  max-height: none;
+  padding: 0 10px 14px;
+  overflow: auto;
+}
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-room {
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  min-height: 74px;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 0;
+  color: var(--yhu-web-text);
+  --inbox-room-fill: var(--yhu-web-canvas);
+  background:
+    var(--inbox-rule) center top / calc(100% - 2 * var(--inbox-cut)) 1px no-repeat,
+    var(--inbox-rule) center bottom / calc(100% - 2 * var(--inbox-cut)) 1px no-repeat,
+    var(--inbox-rule) left center / 1px calc(100% - 2 * var(--inbox-cut)) no-repeat,
+    var(--inbox-rule) right center / 1px calc(100% - 2 * var(--inbox-cut)) no-repeat,
+    var(--inbox-room-fill);
+  clip-path: var(--inbox-card-cutout);
+}
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-room:is(:hover, :focus-within, .is-active) {
+  --inbox-room-fill: var(--yhu-web-hover);
+}
+/* The card-wide click target must not cover the preview and timestamp. */
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-room > .yhu-open-thread-hit-area {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-room-avatar {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-room-copy {
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-room-copy > :is(strong, span) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-room-copy > span {
+  color: var(--yhu-web-muted);
+  font-size: .84rem;
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-room-time {
+  flex: 0 0 auto;
+  max-width: 72px;
+  color: var(--yhu-web-muted);
+  font-size: .69rem;
+  line-height: 1.28;
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-room-time:empty { display: none; }
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-thread {
+  min-height: 0;
+  padding: 0;
+  background: var(--yhu-web-canvas);
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-empty {
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 20px;
+  text-align: center;
+  color: var(--yhu-web-muted);
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-empty strong {
+  font-size: 1.15rem;
+  color: var(--yhu-web-text);
+}
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-empty span { max-width: 385px; }
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] :is(.yh-dashboard-dm-thread-head, .yh-dashboard-dm-composer) {
+  background: var(--yhu-web-surface);
+}
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-message {
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: 15px;
+  background: var(--yhu-web-canvas);
+}
+body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-message.is-mine {
+  background: var(--yhu-web-hover);
+}
+@media (max-width: 768px) {
+  body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-layout {
+    height: max(240px, calc(100dvh - 160px));
+    border-radius: 14px;
+  }
+  body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox][data-yh-dm-thread-open="false"] .yh-dashboard-dm-inbox {
+    height: 100%;
+    border: 0;
+  }
+  body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox][data-yh-dm-thread-open="true"] .yh-dashboard-dm-inbox {
+    display: none;
+  }
+  body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox][data-yh-dm-thread-open="true"] .yh-dashboard-dm-layout {
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+  #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-room-time {
+    max-width: 64px;
+  }
+}
+@media (max-width: 360px) {
+  #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-heading h2 { font-size: 1.38rem; }
+  body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"] #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-room { gap: 8px; }
+  #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yhu-inbox-room-time { max-width: 58px; }
+}

@@ -9,6 +9,8 @@ import UniversalMessageActions from './UniversalMessageActions.jsx'
 import { applyUniversalMessageMutation, storeUniversalMessageMutation, universalMessageEvents } from './universalMessageMutation.js'
 import '../../app/MemberWorkspaces.css'
 import './MessageBubbleLayout.css'
+import './UniversalInboxAcademyStyle.css'
+import UniversalInboxHeading from './UniversalInboxHeading.jsx'
 import { conversationHistoryState } from './conversationHistoryState.js'
 import { getStoredAuthToken, getCurrentUserId, normalizeId, getMemberId, normalizeRoom, normalizeMessage, formatMessageTime, isRoomBlocked, isRoomRestricted, useMessagesInbox, getMessagesInbox, updateMessagesInbox, loadMessagesInbox, rememberMessageProfile, hydrateMessageProfile, mergeMessageHistory, messageTimeIso, messagesOwner, verifyUniversalMessaging } from './messagesUtils.js'
 import { startTransition,
@@ -36,6 +38,30 @@ export default function MessagesWorkspace({
   const universal = variant === 'universal'
   const [dialogKind, setDialogKind] = useState('')
   const dialogOpener = useRef(null)
+  const inboxMenuRef = useRef(null)
+  const inboxSearchRef = useRef(null)
+  const [inboxMenuOpen, setInboxMenuOpen] = useState(false)
+  const [inboxSearchOpen, setInboxSearchOpen] = useState(false)
+  useEffect(() => {
+    if (!inboxMenuOpen) return undefined
+    const dismiss = event => {
+      if (event.key === 'Escape') {
+        inboxMenuRef.current?.querySelector('button')?.focus()
+        setInboxMenuOpen(false)
+      } else if (event.type === 'pointerdown' && !inboxMenuRef.current?.contains(event.target)) {
+        setInboxMenuOpen(false)
+      }
+    }
+    document.addEventListener('keydown', dismiss)
+    document.addEventListener('pointerdown', dismiss)
+    return () => {
+      document.removeEventListener('keydown', dismiss)
+      document.removeEventListener('pointerdown', dismiss)
+    }
+  }, [inboxMenuOpen])
+  useEffect(() => {
+    if (inboxSearchOpen) inboxSearchRef.current?.focus()
+  }, [inboxSearchOpen])
   function showConversationDialog(kind, event) {
     dialogOpener.current = event.currentTarget
     setDialogKind(kind)
@@ -1026,7 +1052,7 @@ export default function MessagesWorkspace({
           className="yh-dashboard-dm-shell"
           aria-label={yhuReviewedCopy("YH Direct Messages")}
         >
-          <header className="yh-dashboard-dm-head">
+          {!universal && <header className="yh-dashboard-dm-head">
             <div>
               <small><YHUText value={"YH DIRECT MESSAGES"} /></small>
 
@@ -1040,10 +1066,25 @@ export default function MessagesWorkspace({
                 ? <YHUStaticCopy value={"99+ unread"} />
                 : `${unreadTotal} unread`}
             </span>
-          </header>
+          </header>}
 
           <div className="yh-dashboard-dm-layout">
             <aside className="yh-dashboard-dm-inbox">
+              {universal ? (
+                <UniversalInboxHeading menuRef={inboxMenuRef} menuOpen={inboxMenuOpen}
+                  setMenuOpen={setInboxMenuOpen} loading={loadingRooms} unreadTotal={unreadTotal} copy={memberUiCopy}
+                  onRefresh={() => void loadRooms(true)}
+                  onNew={kind => {
+                    dialogOpener.current = inboxMenuRef.current?.querySelector('button')
+                    setInboxMenuOpen(false)
+                    setDialogKind(kind)
+                  }}
+                  onSearch={() => {
+                    setInboxMenuOpen(false)
+                    setInboxSearchOpen(true)
+                    inboxSearchRef.current?.focus()
+                  }} />
+              ) : <>
               <div className="yh-dashboard-dm-inbox-head">
                 <div>
                   <small><YHUText value={"INBOX"} /></small>
@@ -1086,6 +1127,8 @@ export default function MessagesWorkspace({
                   </span>{' '}<YHUText value={"Create Group"} /></button>
               </div>
 
+              </>}
+
               <div className="yh-dashboard-dm-filter-row">
                 <button
                   type="button"
@@ -1095,6 +1138,7 @@ export default function MessagesWorkspace({
                       ? 'is-active'
                       : ''
                   }`}
+                  aria-pressed={roomFilter === 'dm'}
                   onClick={() => changeRoomFilter('dm')}
                 ><YHUText value={"DMs"} /></button>
 
@@ -1106,11 +1150,12 @@ export default function MessagesWorkspace({
                       ? 'is-active'
                       : ''
                   }`}
+                  aria-pressed={roomFilter === 'group'}
                   onClick={() => changeRoomFilter('group')}
                 ><YHUText value={"Groups"} /></button>
               </div>
 
-              <form
+              {(!universal || inboxSearchOpen) && <form
                 className="yh-dashboard-dm-search"
                 role="search"
                 onSubmit={(
@@ -1120,6 +1165,7 @@ export default function MessagesWorkspace({
                 }
               >
                 <input
+                  ref={inboxSearchRef}
                   type="search"
                   placeholder={memberUiCopy("Search conversations...")}
                   aria-label={memberUiCopy("Search conversations")}
@@ -1136,9 +1182,16 @@ export default function MessagesWorkspace({
                     )
                   }
                 />
-              </form>
+                {universal && <button type="button" className="yhu-inbox-icon" aria-label={memberUiCopy("Close conversation search")}
+                  onClick={() => {
+                    setSearchQuery('')
+                    setInboxSearchOpen(false)
+                    inboxMenuRef.current?.querySelector('button')?.focus()
+                  }}>×</button>}
+              </form>}
 
-              <div className="yh-dashboard-dm-status" aria-busy={loadingRooms}>
+              <div className="yh-dashboard-dm-status" aria-busy={loadingRooms}
+                hidden={universal && filteredRooms.length > 0 && !inboxSearchOpen}>
                 {loadingRooms && !rooms.length
                   ? <YHUText value={"Loading conversations"} />
                   : filteredRooms.length
@@ -1163,7 +1216,11 @@ export default function MessagesWorkspace({
 
               <div className="yh-dashboard-dm-room-list">
                 {filteredRooms.map(
-                  (room) => (
+                  (room) => {
+                    const preview = getMessageMutations().get(room.id)?.get(room.last_message_id)?.removed ? "" : room.lastMessage
+                    const author = universal && (room.last_message_author || room.lastMessageAuthor)
+                    const timestamp = universal ? messageTimeIso(room.lastMessageAt) : undefined
+                    return (
                     <div
                       key={
                         room.id
@@ -1191,14 +1248,17 @@ export default function MessagesWorkspace({
                         </strong>
 
                         <span>
-                          {(getMessageMutations().get(room.id)?.get(room.last_message_id)?.removed ? '' : room.lastMessage) ||
+                          {(preview && (author ? author + ': ' + preview : preview)) ||
                             (room.roomType ===
                             'group'
                               ? <YHUStaticCopy value={"Group conversation"} />
-                              : <YHUStaticCopy value={"Start the conversation."} />)}
+                              : <YHUStaticCopy value={universal ? "Direct message" : "Start the conversation."} />)}
                         </span>
                       </span>
 
+                      {timestamp && <time className="yhu-inbox-room-time" dateTime={timestamp}>
+                        {new Date(timestamp).toLocaleString()}
+                      </time>}
                       {room.unreadCount >
                         0 && (
                         <span className="yh-dashboard-dm-room-unread">
@@ -1209,7 +1269,8 @@ export default function MessagesWorkspace({
                         </span>
                       )}
                     </div>
-                  ),
+                    )
+                  },
                 )}
               </div>
             </aside>
@@ -1220,9 +1281,9 @@ export default function MessagesWorkspace({
             >
               {!activeRoom ? (
                 <div className="yh-dashboard-dm-empty">
-                  <strong><YHUText value={"Messages Inbox"} /></strong>
+                  <strong><YHUText value={universal ? "Your inbox" : "Messages Inbox"} /></strong>
 
-                  <span><YHUText value={"Choose a DM or Group from the inbox, or start a new conversation."} /></span>
+                  <span><YHUText value={universal ? "Select a conversation from the inbox to open that private thread." : "Choose a DM or Group from the inbox, or start a new conversation."} /></span>
                 </div>
               ) : (
                 <div className="yh-dashboard-dm-active">
