@@ -151,3 +151,21 @@
     box-shadow: none;
   }
 }
+
+/* Only application wizard close controls change in Bright Mode. */
+:root[data-yhu-appearance="bright"] .yh-dashboard-division-apply-card:has(
+  #form-academy-apply, #form-plaza-apply, #form-federation-apply
+) :is(.yh-dashboard-division-apply-close, .yh-federation-apply-close) {
+  background: var(--yhu-web-canvas);
+  color: var(--yhu-web-text);
+  border: 1px solid var(--yhu-action-edge-bright, #946315);
+  border-radius: 9px;
+  box-shadow: none;
+}
+
+:root[data-yhu-appearance="bright"] .yh-dashboard-division-apply-card:has(
+  #form-academy-apply, #form-plaza-apply, #form-federation-apply
+) :is(.yh-dashboard-division-apply-close, .yh-federation-apply-close):hover:not(:disabled) {
+  background: #fff1d2;
+  color: var(--yhu-web-text);
+}

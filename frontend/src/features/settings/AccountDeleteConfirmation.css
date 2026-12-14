@@ -1,0 +1,27 @@
+.yh-account-delete-final.yh-dashboard-profile-modal-card {
+  color-scheme: var(--yhu-web-scheme);
+  background: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;
+  border: 1px solid transparent;
+}
+.yh-account-delete-final::backdrop { background: var(--yhu-web-overlay); }
+.yh-account-delete-final-error {
+  color: var(--yhu-web-danger);
+  border-inline-start: 3px solid currentColor;
+  margin: 1rem 1.5rem 0;
+  padding-inline-start: .75rem;
+}
+.yh-account-delete-final footer > button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: 9px;
+  background: var(--yhu-web-canvas);
+  color: var(--yhu-web-text);
+  font: 700 .88rem/1.3 var(--yhu-web-body-font);
+  cursor: pointer;
+}
+.yh-account-delete-final footer > button:hover:not(:disabled) { background: var(--yhu-web-hover); }
+.yh-account-delete-final footer > .yh-account-delete-final-confirm { border-color: #b02d38; background: #a32733; color: #fff; }
+.yh-account-delete-final footer > .yh-account-delete-final-confirm:hover:not(:disabled) { background: #871d26; }
+.yh-account-delete-final footer > button:disabled { opacity: .7; cursor: wait; }
+.yh-account-delete-final footer > button:focus-visible { outline: 2px solid var(--yhu-web-link); outline-offset: 2px; }

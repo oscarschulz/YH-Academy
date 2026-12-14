@@ -11,6 +11,7 @@ import { apiFetch } from '../../services/api/apiClient'
 import { createPortal } from 'react-dom'
 import StripeBadgeReturnStatus, { readBadgeCheckoutReturn, showConfirmedBadgeReturn } from './StripeBadgeReturnStatus.jsx'
 import BadgeUnsubscribeDialog from './BadgeUnsubscribeDialog.jsx'
+import AccountDeleteConfirmation from './AccountDeleteConfirmation.jsx'
 import './BadgeCheckoutSelection.css'
 
 function SubscriptionCard({
@@ -324,10 +325,7 @@ export default function SettingsWorkspace({
     setDeleteConfirmation,
   ] = useState('')
 
-  const [
-    deleteBusy,
-    setDeleteBusy,
-  ] = useState(false)
+  const [deleteFinalTrigger, setDeleteFinalTrigger] = useState(null)
 
   const [
     badgePlan,
@@ -418,13 +416,9 @@ export default function SettingsWorkspace({
 
   const closeDeleteDialog =
     useCallback(() => {
-      if (deleteBusy) return
-
       setDeleteConfirmation('')
       setDeleteOpen(false)
-    }, [
-      deleteBusy,
-    ])
+    }, [])
 
   const loadSettings =
     useCallback(
@@ -704,7 +698,7 @@ export default function SettingsWorkspace({
 
         if (
           deleteOpen &&
-          !deleteBusy
+          !document.querySelector('.yh-account-delete-final[open]')
         ) {
           event.preventDefault()
           closeDeleteDialog()
@@ -733,7 +727,6 @@ export default function SettingsWorkspace({
     passwordOpen,
     deleteOpen,
     passwordBusy,
-    deleteBusy,
     closePasswordDialog,
     closeDeleteDialog,
   ])
@@ -1500,79 +1493,21 @@ returnTo:
       }
     }
 
-  const deleteAccount =
-    async () => {
-      if (
-        deleteConfirmation !==
-        'DELETE'
-      ) {
-        onToast?.(
-          'Type DELETE to confirm account deletion.',
-          'error',
-        )
+  const deleteAccount = async () => {
+    if (deleteConfirmation !== 'DELETE') throw new Error('Type DELETE to confirm account deletion.')
 
-        return
-      }
-
-      if (
-        !window.confirm(
-          'Delete your YH Universe account? Your account will be permanently deleted and you will be logged out.',
-        )
-      ) {
-        return
-      }
-
-      setDeleteBusy(true)
-
-      try {
-        const result =
-          await apiFetch(
-            '/api/account?confirmation=DELETE',
-            {
-              method:
-                'DELETE',
-
-              headers: {
-                'X-YH-Delete-Confirmation':
-                  'DELETE',
-              },
-
-              body:
-                JSON.stringify({
-                  confirmation:
-                    'DELETE',
-
-                  deleteConfirmation:
-                    'DELETE',
-                }),
-            },
-          )
-
-        if (
-          result?.success ===
-          false
-        ) {
-          throw new Error(
-            result?.message ||
-              'Failed to delete account.',
-          )
-        }
-
-        clearClientAuth()
-
-        window.location.replace(
-          '/?accountDeleted=1',
-        )
-      } catch (actionError) {
-        onToast?.(
-          actionError?.message ||
-            'Failed to delete account.',
-          'error',
-        )
-      } finally {
-        setDeleteBusy(false)
-      }
+    const result = await apiFetch('/api/account?confirmation=DELETE', {
+      method: 'DELETE',
+      headers: { 'X-YH-Delete-Confirmation': 'DELETE' },
+      body: JSON.stringify({ confirmation: 'DELETE', deleteConfirmation: 'DELETE' }),
+    })
+    if (result?.success !== true || result.deleted !== true) {
+      throw new Error(result?.message || 'Failed to delete account.')
     }
+
+    clearClientAuth()
+    window.location.replace('/?accountDeleted=1')
+  }
 
   return (
     <section
@@ -2014,12 +1949,7 @@ returnTo:
               <button
                 type="button"
                 className="btn-secondary"
-                disabled={
-                  deleteBusy
-                }
-                onClick={
-                  closeDeleteDialog
-                }
+                onClick={closeDeleteDialog}
               >
                 Cancel
               </button>
@@ -2027,20 +1957,22 @@ returnTo:
               <button
                 type="button"
                 className="btn-secondary academy-profile-danger-btn"
-                disabled={
-                  deleteBusy
-                }
-                onClick={
-                  deleteAccount
-                }
+                disabled={deleteConfirmation !== 'DELETE'}
+                onClick={event => setDeleteFinalTrigger(event.currentTarget)}
               >
-                {deleteBusy
-                  ? 'Deleting Account...'
-                  : 'Delete Account'}
+                Delete Account
               </button>
             </div>
           </div>
         </div>
+      )}
+
+      {deleteFinalTrigger && createPortal(
+        <AccountDeleteConfirmation
+          returnFocusTo={deleteFinalTrigger}
+          onCancel={() => setDeleteFinalTrigger(null)}
+          onConfirm={deleteAccount}
+        />, document.body
       )}
 
       {badgePlan && createPortal(
