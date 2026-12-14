@@ -1,0 +1,207 @@
+.yhu-mission-dialog {
+  --mission-bg: #151515;
+  --mission-raised: #232323;
+  --mission-gold: #edc77e;
+  --mission-edge: #91652c;
+  --mission-dim: rgb(0 0 0 / .36);
+  margin: auto;
+  padding: 0;
+  width: min(680px, calc(100% - 32px));
+  max-width: none;
+  max-height: min(840px, calc(100dvh - 32px));
+  box-sizing: border-box;
+  color: var(--yhu-web-text);
+  color-scheme: var(--yhu-web-scheme);
+  background: var(--mission-bg);
+  border: 1px solid var(--mission-edge);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgb(0 0 0 / .38);
+  font-family: var(--yhu-web-body-font);
+  text-align: start;
+}
+
+.yhu-mission-dialog[data-yh-academy-mission-action-modal] {
+  width: min(500px, calc(100% - 32px));
+}
+
+:root[data-yhu-appearance="bright"] .yhu-mission-dialog {
+  --mission-bg: #fff;
+  --mission-raised: #f7f4ee;
+  --mission-gold: #784e16;
+  --mission-edge: #a77735;
+  --mission-dim: rgb(24 18 9 / .22);
+}
+
+.yhu-mission-dialog::backdrop {
+  background: var(--mission-dim);
+  backdrop-filter: blur(8px);
+}
+
+.yhu-mission-dialog__panel {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  max-height: min(838px, calc(100dvh - 34px));
+}
+
+.yhu-mission-dialog__header,
+.yhu-mission-dialog__body,
+.yhu-mission-dialog__footer {
+  padding: 20px 26px;
+}
+
+.yhu-mission-dialog__header {
+  flex: none;
+  border-bottom: 1px solid var(--yhu-web-edge);
+}
+
+.yhu-mission-dialog__header > span {
+  color: var(--mission-gold);
+  font-size: .74rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.yhu-mission-dialog__header h2 {
+  margin: 5px 0 0;
+  color: var(--yhu-web-text);
+  font: 700 clamp(1.2rem, 3.6vw, 1.85rem)/1.18 var(--yhu-web-title-font);
+  overflow-wrap: anywhere;
+}
+
+.yhu-mission-dialog__header h2:focus {
+  outline: none;
+}
+
+.yhu-mission-dialog__body {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  overflow-wrap: anywhere;
+}
+
+.yhu-mission-dialog__body p,
+.yhu-mission-dialog__body small {
+  margin: 0;
+  color: var(--yhu-web-muted);
+  line-height: 1.48;
+}
+
+.yhu-mission-dialog__details,
+.yhu-mission-dialog__review {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: 12px;
+  background: var(--mission-raised);
+}
+
+.yhu-mission-dialog__details ol,
+.yhu-mission-dialog__review ul {
+  margin: 0;
+  padding-inline-start: 22px;
+  line-height: 1.42;
+}
+
+.yhu-mission-dialog__details ol { list-style: decimal; }
+.yhu-mission-dialog__review ul { list-style: disc; }
+.yhu-mission-dialog__review[data-yh-mission-verification="approved"] > strong { color: var(--yhu-web-success); }
+
+.yhu-mission-dialog__field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.yhu-mission-dialog__field label {
+  font-size: .9rem;
+  font-weight: 750;
+}
+
+.yhu-mission-dialog .yhu-mission-dialog__field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 82px;
+  padding: 10px 12px;
+  border: 1px solid var(--mission-edge);
+  border-radius: 10px;
+  background: var(--mission-bg);
+  color: var(--yhu-web-text);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.yhu-mission-dialog .yhu-mission-dialog__field textarea::placeholder {
+  color: var(--yhu-web-muted);
+  opacity: 1;
+}
+
+.yhu-mission-dialog :is(button, textarea):focus-visible {
+  outline: 2px solid var(--mission-gold);
+  outline-offset: 2px;
+}
+
+.yhu-mission-dialog__footer {
+  flex: none;
+  display: grid;
+  gap: 10px;
+  padding-block: 14px;
+  border-top: 1px solid var(--yhu-web-edge);
+}
+
+.yhu-mission-dialog__notice {
+  margin: 0;
+  color: var(--yhu-web-text);
+  font-size: .85rem;
+  line-height: 1.4;
+}
+
+.yhu-mission-dialog__notice[data-tone="error"] { color: var(--yhu-web-danger); }
+.yhu-mission-dialog__notice[data-tone="success"] { color: var(--yhu-web-success); }
+
+.yhu-mission-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.yhu-mission-dialog .yhu-mission-dialog__actions > button {
+  min-height: 42px;
+  padding: 8px 13px;
+  border: 1px solid var(--mission-edge);
+  border-radius: 9px;
+  background: var(--mission-raised);
+  color: var(--yhu-web-text);
+  font: inherit;
+  font-size: .83rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.yhu-mission-dialog .yhu-mission-dialog__actions > button[data-primary] {
+  background: #eac279;
+  color: #231603;
+}
+
+.yhu-mission-dialog .yhu-mission-dialog__actions > button:not(:disabled):hover { filter: brightness(1.08); }
+.yhu-mission-dialog .yhu-mission-dialog__actions > button:disabled { opacity: .55; cursor: wait; }
+
+@media (max-width: 560px) {
+  .yhu-mission-dialog__header,
+  .yhu-mission-dialog__body,
+  .yhu-mission-dialog__footer { padding: 13px 15px; }
+  .yhu-mission-dialog__actions { display: grid; grid-template-columns: 1fr 1fr; }
+  [data-yh-academy-mission-journal-modal] .yhu-mission-dialog__actions > button[data-primary] { grid-column: 1 / -1; }
+}
+

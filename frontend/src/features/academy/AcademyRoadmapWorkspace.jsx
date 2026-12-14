@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import AcademyRoadmapBuilder from './AcademyRoadmapBuilder'
+import AcademyMissionDialog from './AcademyMissionDialog'
 import UniverseLoading from '../../app/UniverseLoading'
 
 const CACHE_KEY =
@@ -431,6 +432,8 @@ export default function AcademyRoadmapWorkspace({
     useState('')
 
   const [roadmapAccessRequired, setRoadmapAccessRequired] = useState(false)
+  const [missionModalNotice, setMissionModalNotice] = useState(null)
+  const notifyMissionDialog = (text, tone) => setMissionModalNotice({ text, tone })
   const [
     missionAction,
     setMissionAction,
@@ -460,6 +463,13 @@ export default function AcademyRoadmapWorkspace({
     missionJournalVerification,
     setMissionJournalVerification,
   ] = useState(null)
+
+  const missionReviewStatus = clean(missionJournalVerification?.decision || missionJournalVerification?.status)
+  const missionReviewMissing = Array.isArray(missionJournalVerification?.missingItems)
+    ? missionJournalVerification.missingItems : []
+  const showMissionReview = Boolean(missionReviewStatus || clean(missionJournalVerification?.feedback)
+    || clean(missionJournalVerification?.evidenceSummary) || missionReviewMissing.length)
+  const missionProofRequirement = clean(missionJournal?.mission?.proofOfCompletion || missionJournal?.mission?.doneLooksLike)
 
   const [
     checkinDraft,
@@ -1129,6 +1139,7 @@ export default function AcademyRoadmapWorkspace({
       return
     }
 
+    setMissionModalNotice(null)
     setMissionJournal({
       missionId,
 
@@ -1251,7 +1262,7 @@ export default function AcademyRoadmapWorkspace({
         getMissionJournalPayload()
 
       if (!missionId) {
-        onToast?.(
+        notifyMissionDialog(
           'Mission data is unavailable.',
           'error',
         )
@@ -1264,7 +1275,7 @@ export default function AcademyRoadmapWorkspace({
         !journal.proofNote &&
         !journal.reflectionNote
       ) {
-        onToast?.(
+        notifyMissionDialog(
           'Write at least one Mission Journal entry before saving.',
           'error',
         )
@@ -1272,6 +1283,7 @@ export default function AcademyRoadmapWorkspace({
         return false
       }
 
+      setMissionModalNotice(null)
       setMissionJournalBusy(
         'save',
       )
@@ -1344,14 +1356,14 @@ export default function AcademyRoadmapWorkspace({
           verification,
         )
 
-        onToast?.(
+        notifyMissionDialog(
           'Mission Journal saved. No XP was awarded.',
           'success',
         )
 
         return true
       } catch (saveError) {
-        onToast?.(
+        notifyMissionDialog(
           saveError?.message ||
             'Mission Journal save failed.',
           'error',
@@ -1374,7 +1386,7 @@ export default function AcademyRoadmapWorkspace({
         getMissionJournalPayload()
 
       if (!missionId) {
-        onToast?.(
+        notifyMissionDialog(
           'Mission data is unavailable.',
           'error',
         )
@@ -1386,7 +1398,7 @@ export default function AcademyRoadmapWorkspace({
         journal.workingNote.length <
         20
       ) {
-        onToast?.(
+        notifyMissionDialog(
           'Add a more concrete Working Note before AI review.',
           'error',
         )
@@ -1398,7 +1410,7 @@ export default function AcademyRoadmapWorkspace({
         journal.proofNote.length <
         30
       ) {
-        onToast?.(
+        notifyMissionDialog(
           'Add a specific Proof / Result before AI review.',
           'error',
         )
@@ -1410,7 +1422,7 @@ export default function AcademyRoadmapWorkspace({
         journal.reflectionNote
           .length < 20
       ) {
-        onToast?.(
+        notifyMissionDialog(
           'Add a specific Reflection before AI review.',
           'error',
         )
@@ -1418,6 +1430,7 @@ export default function AcademyRoadmapWorkspace({
         return false
       }
 
+      setMissionModalNotice(null)
       setMissionJournalBusy(
         'review',
       )
@@ -1548,7 +1561,7 @@ export default function AcademyRoadmapWorkspace({
           verification.status ===
             'review_delayed'
 
-        onToast?.(
+        notifyMissionDialog(
           delayed
             ? 'Mission Journal saved. AI review is delayed; no XP was awarded.'
             : 'The Academy AI needs a stronger submission. No XP was awarded.',
@@ -1559,7 +1572,7 @@ export default function AcademyRoadmapWorkspace({
 
         return false
       } catch (reviewError) {
-        onToast?.(
+        notifyMissionDialog(
           reviewError?.message ||
             'Academy AI mission review failed.',
           'error',
@@ -1589,6 +1602,7 @@ export default function AcademyRoadmapWorkspace({
       return
     }
 
+    setMissionModalNotice(null)
     setMissionAction({
       missionId,
       status,
@@ -1636,7 +1650,7 @@ export default function AcademyRoadmapWorkspace({
           'stuck',
         ].includes(status)
       ) {
-        onToast?.(
+        notifyMissionDialog(
           'Mission action is missing required data.',
           'error',
         )
@@ -1645,7 +1659,7 @@ export default function AcademyRoadmapWorkspace({
       }
 
       if (!note) {
-        onToast?.(
+        notifyMissionDialog(
           'Please add a short note before continuing.',
           'error',
         )
@@ -1653,6 +1667,7 @@ export default function AcademyRoadmapWorkspace({
         return
       }
 
+      setMissionModalNotice(null)
       setMissionActionBusy(
         true,
       )
@@ -1684,7 +1699,7 @@ export default function AcademyRoadmapWorkspace({
         setMissionAction(null)
         setMissionActionNote('')
       } catch (actionError) {
-        onToast?.(
+        notifyMissionDialog(
           actionError?.message ||
             'Mission update failed.',
           'error',
@@ -3474,453 +3489,112 @@ export default function AcademyRoadmapWorkspace({
       )}
 
       {missionJournal && (
-        <div
-          className="modal-overlay"
+        <AcademyMissionDialog
           data-yh-academy-mission-journal-modal
-          role="dialog"
-          aria-modal="true"
-          aria-label={yhuReviewedCopy("Mission Journal")}
-          onMouseDown={(event) => {
-            if (
-              event.target ===
-              event.currentTarget
-            ) {
-              closeMissionJournal()
-            }
-          }}
+          title={missionJournal.title || 'Mission Note'}
+          kicker="Mission Note"
+          busy={missionJournalBusy}
+          onCancel={closeMissionJournal}
+          announcement={missionModalNotice}
+          actions={<>
+            <button type="button" disabled={Boolean(missionJournalBusy)} onClick={closeMissionJournal}>
+              <YHUText value="Cancel" />
+            </button>
+            <button type="button" disabled={Boolean(missionJournalBusy)} aria-busy={missionJournalBusy === 'save'}
+              onClick={() => void saveMissionJournal()}>
+              {missionJournalBusy === 'save' ? yhuReviewedCopy('Saving...') : 'Save Note'}
+            </button>
+            <button type="button" data-primary disabled={Boolean(missionJournalBusy)}
+              aria-busy={missionJournalBusy === 'review'} onClick={() => void submitMissionForReview()}>
+              {missionJournalBusy === 'review' ? 'Academy AI Reviewing...' : 'Submit for AI Review'}
+            </button>
+          </>}
         >
-          <div className="modal-content">
-            <div>
-              <h2>
-                {missionJournal.title ||
-                  'Mission Note'}
-              </h2>
-
-              <p>
-                {clean(
-                  missionJournal
-                    ?.mission
-                    ?.missionObjective ||
-                    missionJournal
-                      ?.mission
-                      ?.description,
-                ) ||
-                  'Record what you did, the result you produced, and what you learned.'}
-              </p>
-              {clean(missionJournal.mission?.doneLooksLike) && (
-                <p><strong>Completion:</strong> {clean(missionJournal.mission.doneLooksLike)}</p>
-              )}
-              {Array.isArray(missionJournal.mission?.microActions) && missionJournal.mission.microActions.length > 0 && (
-                <ol aria-label="Mission steps">
-                  {missionJournal.mission.microActions.map((action, index) => <li key={index}>{clean(action)}</li>)}
-                </ol>
-              )}
-              {clean(missionJournal.mission?.difficultyLevel) && (
-                <p><strong>Difficulty:</strong> {clean(missionJournal.mission.difficultyLevel)}</p>
-              )}
-              {Array.isArray(missionJournal.mission?.lifeAreaImpact) && missionJournal.mission.lifeAreaImpact.length > 0 && (
-                <p><strong>Life areas:</strong> {missionJournal.mission.lifeAreaImpact.map(clean).filter(Boolean).join(', ')}</p>
-              )}
-            </div>
-
-            {missionJournalVerification &&
-              (
-                clean(
-                  missionJournalVerification
-                    .status,
-                ) ||
-                clean(
-                  missionJournalVerification
-                    .decision,
-                ) ||
-                clean(
-                  missionJournalVerification
-                    .feedback,
-                ) ||
-                (
-                  Array.isArray(
-                    missionJournalVerification
-                      .missingItems,
-                  ) &&
-                  missionJournalVerification
-                    .missingItems
-                    .length > 0
-                )
-              ) && (
-                <div
-                  className="roadmap-transform-card"
-                  data-yh-mission-verification={
-                    clean(
-                      missionJournalVerification
-                        .decision ||
-                        missionJournalVerification
-                          .status,
-                    ) ||
-                    'review'
-                  }
-                >
-                  <strong>
-                    {clean(
-                      missionJournalVerification
-                        .decision ||
-                        missionJournalVerification
-                          .status,
-                    ) ===
-                    'approved'
-                      ? 'Academy AI Review: Approved'
-                      : clean(
-                            missionJournalVerification
-                              .decision ||
-                              missionJournalVerification
-                                .status,
-                          ) ===
-                          'verification_pending'
-                        ? 'Academy AI Review: Checking'
-                        : 'Academy AI Review'}
-                  </strong>
-
-                  {clean(
-                    missionJournalVerification
-                      .feedback,
-                  ) && (
-                    <p>
-                      {
-                        missionJournalVerification
-                          .feedback
-                      }
-                    </p>
-                  )}
-
-                  {Array.isArray(
-                    missionJournalVerification
-                      .missingItems,
-                  ) &&
-                    missionJournalVerification
-                      .missingItems
-                      .length > 0 && (
-                      <ul>
-                        {missionJournalVerification
-                          .missingItems
-                          .map(
-                            (
-                              item,
-                              index,
-                            ) => (
-                              <li
-                                key={
-                                  `${item}-${index}`
-                                }
-                              >
-                                {String(
-                                  item,
-                                )}
-                              </li>
-                            ),
-                          )}
-                      </ul>
-                    )}
-
-                  {clean(
-                    missionJournalVerification
-                      .evidenceSummary,
-                  ) && (
-                    <small>
-                      {
-                        missionJournalVerification
-                          .evidenceSummary
-                      }
-                    </small>
-                  )}
-                </div>
-              )}
-
-            <label>
-              Working Note
-            </label>
-
-            <textarea
-              value={
-                missionJournal
-                  .workingNote
-              }
-              disabled={
-                Boolean(
-                  missionJournalBusy,
-                )
-              }
-              onChange={(event) =>
-                setMissionJournal(
-                  (current) => ({
-                    ...current,
-                    workingNote:
-                      event.target
-                        .value,
-                  }),
-                )
-              }
-              placeholder="Describe what you actually worked on."
-            />
-
-            <label>
-              Proof / Result
-            </label>
-
-            <textarea
-              value={
-                missionJournal
-                  .proofNote
-              }
-              disabled={
-                Boolean(
-                  missionJournalBusy,
-                )
-              }
-              onChange={(event) =>
-                setMissionJournal(
-                  (current) => ({
-                    ...current,
-                    proofNote:
-                      event.target
-                        .value,
-                  }),
-                )
-              }
-              placeholder="Describe the result or proof you produced."
-            />
-
-            <small>
-              {clean(
-                missionJournal
-                  ?.mission
-                  ?.proofOfCompletion ||
-                  missionJournal
-                    ?.mission
-                    ?.doneLooksLike,
-              )
-                ? `Required proof: ${clean(
-                    missionJournal
-                      ?.mission
-                      ?.proofOfCompletion ||
-                      missionJournal
-                        ?.mission
-                        ?.doneLooksLike,
-                  )}`
-                : 'The Academy AI checks this against the mission’s proof requirement.'}
-            </small>
-
-            <label><YHUText value={"Reflection"} /></label>
-            {clean(missionJournal.mission?.reflectionPrompt) && (
-              <small>{clean(missionJournal.mission.reflectionPrompt)}</small>
-            )}
-
-            <textarea
-              value={
-                missionJournal
-                  .reflectionNote
-              }
-              disabled={
-                Boolean(
-                  missionJournalBusy,
-                )
-              }
-              onChange={(event) =>
-                setMissionJournal(
-                  (current) => ({
-                    ...current,
-                    reflectionNote:
-                      event.target
-                        .value,
-                  }),
-                )
-              }
-              placeholder="Write the lesson, friction point, or correction."
-            />
-
-            <small>
-              {clean(
-                missionJournal
-                  ?.mission
-                  ?.reflectionPrompt,
-              )
-                ? `Reflection prompt: ${clean(
-                    missionJournal
-                      ?.mission
-                      ?.reflectionPrompt,
-                  )}`
-                : 'Answer with a specific lesson, friction point, or correction.'}
-            </small>
-
-            <div className="roadmap-mission-actions">
-              <button
-                type="button"
-                className="academy-ui-button academy-ui-button--secondary"
-                disabled={
-                  Boolean(
-                    missionJournalBusy,
-                  )
-                }
-                onClick={
-                  closeMissionJournal
-                }
-              ><YHUText value={"Cancel"} /></button>
-
-              <button
-                type="button"
-                className="academy-ui-button academy-ui-button--secondary"
-                disabled={
-                  Boolean(
-                    missionJournalBusy,
-                  )
-                }
-                aria-busy={
-                  missionJournalBusy ===
-                  'save'
-                    ? 'true'
-                    : 'false'
-                }
-                onClick={() =>
-                  void saveMissionJournal()
-                }
-              >
-                {missionJournalBusy ===
-                'save'
-                  ? yhuReviewedCopy("Saving...")
-                  : 'Save Note'}
-              </button>
-
-              <button
-                type="button"
-                className="academy-ui-button academy-ui-button--primary"
-                disabled={
-                  Boolean(
-                    missionJournalBusy,
-                  )
-                }
-                aria-busy={
-                  missionJournalBusy ===
-                  'review'
-                    ? 'true'
-                    : 'false'
-                }
-                onClick={() =>
-                  void submitMissionForReview()
-                }
-              >
-                {missionJournalBusy ===
-                'review'
-                  ? 'Academy AI Reviewing...'
-                  : 'Submit for AI Review'}
-              </button>
-            </div>
+          <div className="yhu-mission-dialog__details">
+            <p>{clean(missionJournal.mission?.missionObjective || missionJournal.mission?.description)
+              || 'Record what you did, the result you produced, and what you learned.'}</p>
+            {clean(missionJournal.mission?.doneLooksLike) &&
+              <p><strong>Completion:</strong> {clean(missionJournal.mission.doneLooksLike)}</p>}
+            {Array.isArray(missionJournal.mission?.microActions) && missionJournal.mission.microActions.length > 0 &&
+              <ol aria-label="Mission steps">{missionJournal.mission.microActions.map(
+                (action, index) => <li key={index}>{clean(action)}</li>
+              )}</ol>}
+            {clean(missionJournal.mission?.difficultyLevel) &&
+              <p><strong>Difficulty:</strong> {clean(missionJournal.mission.difficultyLevel)}</p>}
+            {Array.isArray(missionJournal.mission?.lifeAreaImpact) && missionJournal.mission.lifeAreaImpact.length > 0 &&
+              <p><strong>Life areas:</strong> {missionJournal.mission.lifeAreaImpact.map(clean).filter(Boolean).join(', ')}</p>}
           </div>
-        </div>
+
+          {showMissionReview && <div className="yhu-mission-dialog__review" data-yh-mission-verification={missionReviewStatus || 'review'}>
+            <strong>{missionReviewStatus === 'approved' ? 'Academy AI Review: Approved'
+              : missionReviewStatus === 'verification_pending' ? 'Academy AI Review: Checking' : 'Academy AI Review'}</strong>
+            {clean(missionJournalVerification?.feedback) && <p>{missionJournalVerification.feedback}</p>}
+            {missionReviewMissing.length > 0 && <ul>{missionReviewMissing.map(
+              (item, index) => <li key={index}>{String(item)}</li>
+            )}</ul>}
+            {clean(missionJournalVerification?.evidenceSummary) && <small>{missionJournalVerification.evidenceSummary}</small>}
+          </div>}
+
+          {[
+            { key: 'workingNote', label: 'Working Note', placeholder: 'Describe what you actually worked on.' },
+            {
+              key: 'proofNote', label: 'Proof / Result', placeholder: 'Describe the result or proof you produced.',
+              hint: missionProofRequirement ? 'Required proof: ' + missionProofRequirement
+                : "The Academy AI checks this against the mission's proof requirement."
+            },
+            {
+              key: 'reflectionNote', label: <YHUText value="Reflection" />,
+              placeholder: 'Write the lesson, friction point, or correction.',
+              hint: clean(missionJournal.mission?.reflectionPrompt) || 'Answer with a specific lesson, friction point, or correction.'
+            }
+          ].map(({ key, label, placeholder, hint }) => (
+            <div key={key} className="yhu-mission-dialog__field">
+              <label htmlFor={'mission-note-' + key}>{label}</label>
+              {hint && <small id={'mission-note-' + key + '-hint'}>{hint}</small>}
+              <textarea id={'mission-note-' + key} aria-describedby={hint ? 'mission-note-' + key + '-hint' : undefined}
+                value={missionJournal[key]} disabled={Boolean(missionJournalBusy)}
+                onChange={event => {
+                  const value = event.target.value
+                  setMissionJournal(current => ({ ...current, [key]: value }))
+                }} placeholder={placeholder} />
+            </div>
+          ))}
+        </AcademyMissionDialog>
       )}
 
       {missionAction && (
-        <div
-          className="modal-overlay"
+        <AcademyMissionDialog
           data-yh-academy-mission-action-modal
-          role="dialog"
-          aria-modal="true"
-          aria-label={
-            missionAction.status ===
-            'skipped'
-              ? 'Skip Mission'
-              : 'Mark Mission as Stuck'
-          }
-          onMouseDown={(event) => {
-            if (
-              event.target ===
-              event.currentTarget
-            ) {
-              closeMissionAction()
-            }
-          }}
+          title={missionAction.status === 'skipped' ? 'Skip Mission' : 'Mark as Stuck'}
+          kicker="Mission Update"
+          busy={missionActionBusy}
+          onCancel={closeMissionAction}
+          onSubmit={submitMissionAction}
+          announcement={missionModalNotice}
+          actions={<>
+            <button type="button" disabled={missionActionBusy} onClick={closeMissionAction}>
+              <YHUText value="Cancel" />
+            </button>
+            <button type="submit" data-primary disabled={missionActionBusy} aria-busy={missionActionBusy}>
+              {missionActionBusy
+                ? missionAction.status === 'skipped' ? 'Skipping...' : 'Marking as Stuck...'
+                : missionAction.status === 'skipped' ? 'Skip Mission' : 'Mark as Stuck'}
+            </button>
+          </>}
         >
-          <form
-            className="modal-content"
-            onSubmit={
-              submitMissionAction
-            }
-          >
-            <h2>
-              {missionAction.status ===
-              'skipped'
-                ? 'Skip Mission'
-                : 'Mark as Stuck'}
-            </h2>
-
-            <p>
-              {missionAction.status ===
-              'skipped'
-                ? `Add a short reason for why you are skipping "${missionAction.title}".`
-                : `Add a short reason for why you are stuck on "${missionAction.title}".`}
-            </p>
-
-            <label>
-              {missionAction.status ===
-              'skipped'
-                ? 'Why are you skipping it?'
-                : 'What is blocking you?'}
-            </label>
-
-            <textarea
-              value={
-                missionActionNote
-              }
-              disabled={
-                missionActionBusy
-              }
-              onChange={(event) =>
-                setMissionActionNote(
-                  event.target.value,
-                )
-              }
-              placeholder={
-                missionAction.status ===
-                'skipped'
-                  ? 'Example: This is not aligned with todays priority, or I need to move it to tomorrow.'
-                  : 'Example: I am missing clarity, time, energy, or the next step.'
-              }
-            />
-
-            <div className="roadmap-mission-actions">
-              <button
-                type="button"
-                className="academy-ui-button academy-ui-button--secondary"
-                disabled={
-                  missionActionBusy
-                }
-                onClick={
-                  closeMissionAction
-                }
-              ><YHUText value={"Cancel"} /></button>
-
-              <button
-                type="submit"
-                className="academy-ui-button academy-ui-button--primary"
-                disabled={
-                  missionActionBusy
-                }
-                aria-busy={
-                  missionActionBusy
-                    ? 'true'
-                    : 'false'
-                }
-              >
-                {missionActionBusy
-                  ? missionAction.status ===
-                    'skipped'
-                    ? 'Skipping...'
-                    : 'Marking as Stuck...'
-                  : missionAction.status ===
-                      'skipped'
-                    ? 'Skip Mission'
-                    : 'Mark as Stuck'}
-              </button>
-            </div>
-          </form>
-        </div>
+          <p>{missionAction.status === 'skipped'
+            ? 'Add a short reason for why you are skipping "' + missionAction.title + '".'
+            : 'Add a short reason for why you are stuck on "' + missionAction.title + '".'}</p>
+          <div className="yhu-mission-dialog__field">
+            <label htmlFor="mission-action-reason">{missionAction.status === 'skipped'
+              ? 'Why are you skipping it?' : 'What is blocking you?'}</label>
+            <textarea id="mission-action-reason" value={missionActionNote} disabled={missionActionBusy}
+              onChange={event => setMissionActionNote(event.target.value)}
+              placeholder={missionAction.status === 'skipped'
+                ? 'Example: This is not aligned with today’s priority, or I need to move it to tomorrow.'
+                : 'Example: I am missing clarity, time, energy, or the next step.'} />
+          </div>
+        </AcademyMissionDialog>
       )}
 
     </section>
