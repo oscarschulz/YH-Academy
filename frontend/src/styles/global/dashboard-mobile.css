@@ -3433,7 +3433,7 @@ gap: 20px;
         .yh-wallet-division-card
     ),
     body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
-    #yh-dashboard-messages-workspace
+    #yh-dashboard-messages-workspace:not([data-yhu-universal-inbox])
     :is(
         article,
         section,
