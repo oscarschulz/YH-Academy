@@ -220,7 +220,11 @@ function PlazaStandaloneShell({ sectionId, onNavigate, children }) {
             aria-controls="yhu-plaza-spa-tabs"
             aria-expanded={mobileMenuOpen}
             aria-label={memberUiCopy("Plaza Menu")}
-            onClick={() => setMobileMenuOpen(current => !current)}
+            onClick={event => {
+              const details = event.currentTarget.closest('.yhu-plaza-spa-header')?.querySelector('details.yhu-plaza-spa-signals[open]')
+              if (details) details.open = false
+              setMobileMenuOpen(current => !current)
+            }}
           >
             <span aria-hidden="true">☰</span>
             <span><YHUText value={"Plaza Menu"} /></span>

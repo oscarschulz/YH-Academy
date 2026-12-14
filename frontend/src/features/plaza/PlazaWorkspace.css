@@ -225,3 +225,99 @@ white-space: nowrap;
 :root[data-yhu-appearance="bright"] .yh-plaza-react-hero > button.yh-plaza-button--secondary:hover:not(:disabled) {
   background: var(--yhu-web-hover);
 }
+
+/* Standalone Plaza uses one mobile gutter and denser content cards. */
+@media (max-width: 768px) {
+  .yhu-plaza-spa-main .yh-plaza-react-shell {
+    padding-block: 10px 32px;
+  }
+
+  .yhu-plaza-spa-main .yh-plaza-react-hero {
+    gap: 10px;
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .yhu-plaza-spa-main .yh-plaza-react-hero h1 {
+    margin-block: 3px 5px;
+    font-size: clamp(1.4rem, 5.8vw, 1.65rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .yhu-plaza-spa-main .yh-plaza-react-hero p {
+    font-size: .875rem;
+    line-height: 1.45;
+  }
+
+  .yhu-plaza-spa-main .yh-plaza-open-world-actions-v1 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .yhu-plaza-spa-main .yh-plaza-open-world-actions-v1 .yh-plaza-btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 8px;
+    font-size: .875rem;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .yhu-plaza-spa-main .yh-plaza-react-hero .yh-plaza-button--secondary {
+    min-height: 44px;
+  }
+
+  .yhu-plaza-spa-main .yh-plaza-react-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .yhu-plaza-spa-main .yh-plaza-react-metrics article {
+    min-width: 0;
+    gap: 4px;
+    overflow-wrap: anywhere;
+  }
+
+  .yhu-plaza-spa-main .yh-plaza-react-metrics strong {
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+
+  .yhu-plaza-spa-main .yh-plaza-react-metrics :is(span, small) {
+    font-size: .8125rem;
+    line-height: 1.35;
+  }
+
+  .yhu-plaza-spa-main :is(.yh-plaza-react-section, .yh-plaza-react-grid-2) {
+    margin-top: 14px;
+  }
+
+  .yhu-plaza-spa-main :is(.yh-plaza-react-grid-2, .yh-plaza-react-zone-grid, .yh-plaza-react-signal-grid) {
+    gap: 10px;
+  }
+
+  .yhu-plaza-spa-main :is(
+    .yh-plaza-react-metrics article,
+    .yh-plaza-react-panel,
+    .yh-plaza-react-zone,
+    .yh-plaza-react-signal-grid article,
+    .yh-plaza-directory-card-react,
+    .yh-plaza-feed-react-card,
+    .yh-plaza-opportunity-card-react,
+    .yh-plaza-inbox-card-react,
+    .yh-plaza-meetup-card-react,
+    .yh-plaza-region-card-react,
+    .yh-plaza-atlas-card-react,
+    .yh-plaza-bridge-card-react,
+    .yh-plaza-request-card-react
+  ) {
+    padding: 12px;
+    border-radius: 14px;
+  }
+}
