@@ -35581,14 +35581,14 @@ textarea.academy-header-search-input {
 }
 /* END PATCH: Academy search autofill fix v4 */
 
-/* PATCH: Academy AI Coach full browser height v2 */
+/* PATCH: Academy AI Coach viewport spacing */
 body[data-yh-view="academy"]
     .academy-ai-coach-rect-modal:not(.is-inline-tab),
 body[data-yh-page="academy"]
     .academy-ai-coach-rect-modal:not(.is-inline-tab) {
     align-items: stretch;
     justify-content: flex-end;
-    padding-top: 0;
+    padding-top: clamp(16px, 3.5vh, 32px);
     padding-bottom: 0;
 }
 body[data-yh-view="academy"]
@@ -35597,17 +35597,9 @@ body[data-yh-view="academy"]
 body[data-yh-page="academy"]
     .academy-ai-coach-rect-modal:not(.is-inline-tab)
     .academy-ai-coach-rect-card {
-    height: 100vh;
-    height: 100svh;
-    height: 100dvh;
-
-    min-height: 100vh;
-    min-height: 100svh;
-    min-height: 100dvh;
-
-    max-height: 100vh;
-    max-height: 100svh;
-    max-height: 100dvh;
+    height: auto;
+    min-height: 0;
+    max-height: 100%;
 }
 body[data-yh-view="academy"]
     .academy-ai-coach-rect-history,
