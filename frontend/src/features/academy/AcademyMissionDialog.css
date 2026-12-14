@@ -208,10 +208,7 @@
 
 .yhu-mission-dialog[data-yh-academy-focus-confirmation] {
   width: min(440px, calc(100% - 32px));
-  inset-inline: 0;
-  inset-block-start: auto;
-  inset-block-end: max(24px, calc(env(safe-area-inset-bottom) + 16px));
-  margin: 0 auto;
+  inset: 0;
   --mission-dim: rgb(0 0 0 / .18);
 }
 
