@@ -812,7 +812,6 @@ export default function ProfileWorkspace({
 
   const editorDeepLinkConsumedRef = useRef(false)
 
-  /* YHU_ACADEMY_PROFILE_EDITOR_ENTRY_PARITY */
   useEffect(() => {
     if (!isSelf || !profile || editorDeepLinkConsumedRef.current) return
 
@@ -821,11 +820,6 @@ export default function ProfileWorkspace({
     try {
       const params = new URLSearchParams(window.location.search)
 
-      const academyHandoff =
-        sessionStorage.getItem(
-          'yh_react_academy_profile_edit_once_v1'
-        ) === '1'
-
       const originalHandoff =
         sessionStorage.getItem(
           'yh_open_dashboard_profile_editor_v1'
@@ -833,16 +827,9 @@ export default function ProfileWorkspace({
 
       /* YHU_ORIGINAL_PROFILE_EDITOR_DEEPLINK_PARITY */
       shouldOpen =
-        academyHandoff ||
         originalHandoff ||
         params.get('profile') === 'edit' ||
         params.get('open') === 'profile-editor'
-
-      if (academyHandoff) {
-        sessionStorage.removeItem(
-          'yh_react_academy_profile_edit_once_v1'
-        )
-      }
 
       if (originalHandoff) {
         sessionStorage.removeItem(

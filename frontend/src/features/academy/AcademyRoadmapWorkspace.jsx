@@ -2242,13 +2242,8 @@ export default function AcademyRoadmapWorkspace({
                       <button
                         type="button"
                         className="academy-ui-button academy-ui-button--secondary academy-home-readiness-profile-btn"
-                        data-academy-dashboard-profile-edit="true"
                         onClick={() => {
                           try {
-                            sessionStorage.setItem(
-                              'yh_react_academy_profile_edit_once_v1',
-                              '1',
-                            )
                             sessionStorage.setItem(
                               'yh_react_academy_profile_return_v1',
                               'academy-roadmap',
