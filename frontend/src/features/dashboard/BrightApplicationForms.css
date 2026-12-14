@@ -169,3 +169,19 @@
   background: #fff1d2;
   color: var(--yhu-web-text);
 }
+
+/* Compact the shared mobile wizard in both form and submission states. */
+@media (max-width: 768px) {
+  :is(#academy-apply-modal, #plaza-apply-modal, #federation-apply-modal).yh-dashboard-division-apply-modal {
+    --yhu-application-top-gap: max(12px, env(safe-area-inset-top));
+    --yhu-application-bottom-gap: max(12px, env(safe-area-inset-bottom));
+    align-items: center;
+    padding-block: var(--yhu-application-top-gap) var(--yhu-application-bottom-gap);
+  }
+  :is(#academy-apply-modal, #plaza-apply-modal, #federation-apply-modal) > .yh-dashboard-division-apply-card {
+    height: auto;
+    min-height: 0;
+    max-height: calc(100dvh - var(--yhu-application-top-gap) - var(--yhu-application-bottom-gap));
+    padding-bottom: 18px;
+  }
+}

@@ -109,44 +109,6 @@
   }
   .yhu-dashboard-global-header #yh-dashboard-top-search-btn { display: none; }
 
-  .yhu-dashboard-global-header #yh-dashboard-top-search-form .yh-dashboard-search-dropdown[data-yhu-member-search-loading="true"] {
-    top: calc(100% + 8px);
-    border: 1px solid var(--yhu-web-edge);
-    border-radius: 12px;
-    background: var(--yhu-web-surface);
-    color: var(--yhu-web-text);
-    box-shadow: 0 8px 22px rgba(0, 0, 0, .2);
-  }
-
-  .yhu-dashboard-global-header [data-yhu-member-search-loading="true"] > .yh-dashboard-search-dropdown-state {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 8px 12px;
-    font-size: .875rem;
-    line-height: 1.35;
-  }
-
-  .yhu-dashboard-global-header [data-yhu-member-search-loading="true"] > .yh-dashboard-search-dropdown-state::before {
-    content: "";
-    box-sizing: border-box;
-    flex: 0 0 16px;
-    width: 16px;
-    height: 16px;
-    border: 2px solid currentColor;
-    border-inline-end-color: transparent;
-    border-radius: 50%;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .yhu-dashboard-global-header [data-yhu-member-search-loading="true"] > .yh-dashboard-search-dropdown-state::before {
-      animation: yhu-member-search-spin .85s linear infinite;
-    }
-  }
-
-  @keyframes yhu-member-search-spin { to { transform: rotate(1turn); } }
-
   body[data-yh-view="hub"][data-yh-page="dashboard"] .yhu-dashboard-global-header #notif-bell #notif-dropdown {
     inset-inline-start: auto;
     inset-inline-end: calc(-1 * (var(--yhu-mobile-trigger-size) + var(--yhu-mobile-header-gap)));
@@ -156,6 +118,44 @@
 @media (max-width: 360px) {
   .yhu-dashboard-global-header { --yhu-mobile-header-gap: 6px; }
 }
+
+.yhu-dashboard-global-header #yh-dashboard-top-search-form .yh-dashboard-search-dropdown[data-yhu-member-search-loading="true"] {
+  top: calc(100% + 8px);
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: 12px;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .2);
+}
+
+.yhu-dashboard-global-header [data-yhu-member-search-loading="true"] > .yh-dashboard-search-dropdown-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: .875rem;
+  line-height: 1.35;
+}
+
+.yhu-dashboard-global-header [data-yhu-member-search-loading="true"] > .yh-dashboard-search-dropdown-state::before {
+  content: "";
+  box-sizing: border-box;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .yhu-dashboard-global-header [data-yhu-member-search-loading="true"] > .yh-dashboard-search-dropdown-state::before {
+    animation: yhu-member-search-spin .85s linear infinite;
+  }
+}
+
+@keyframes yhu-member-search-spin { to { transform: rotate(1turn); } }
 
 /* Match the borderless Universe masthead used in Academy. Keep the button's
    navigation and visible keyboard focus; this isn't an outlined action. */

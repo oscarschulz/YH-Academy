@@ -891,10 +891,9 @@ export default function DashboardUniverseSearch({
           : 'btn-secondary yh-dashboard-profile-search-btn yh-dashboard-top-search-btn'}
         id={mobile ? 'yh-dashboard-mobile-search-btn' : 'yh-dashboard-top-search-btn'}
         disabled={loading}
+        aria-busy={loading}
       >
-        {loading
-          ? <YHUStaticCopy value={"Searching..."} />
-          : yhuReviewedCopy("Search")}
+        {yhuReviewedCopy("Search")}
       </button>
 
       {open && (
@@ -997,7 +996,7 @@ export default function DashboardUniverseSearch({
                             )
                           }
                         >
-                         <YHUStaticCopy value={"View"} />w
+                         <YHUStaticCopy value={"View"} />
                         </button>
 
                         {!isSelf && (
