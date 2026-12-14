@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef } from 'react'
 import './AcademyMissionDialog.css'
 
 export default function AcademyMissionDialog({ title, kicker, onCancel, onSubmit, busy, children, actions,
-  announcement, ...attributes }) {
+  announcement, focusCancel = false, ...attributes }) {
   const ref = useRef(null)
   const heading = useRef(null)
   const titleId = useId()
@@ -12,12 +12,13 @@ export default function AcademyMissionDialog({ title, kicker, onCancel, onSubmit
     const dialog = ref.current
     const previous = document.activeElement
     if (!dialog.open) dialog.showModal()
-    heading.current.focus({ preventScroll: true })
+    const initial = focusCancel ? dialog.querySelector('[data-dialog-cancel]') : heading.current
+    initial?.focus({ preventScroll: true })
     return () => {
       if (dialog.open) dialog.close()
       if (previous?.isConnected) previous.focus({ preventScroll: true })
     }
-  }, [])
+  }, [focusCancel])
 
   const cancel = () => { if (!busy) onCancel() }
 

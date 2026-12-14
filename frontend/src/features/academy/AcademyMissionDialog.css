@@ -146,7 +146,7 @@
   opacity: 1;
 }
 
-.yhu-mission-dialog :is(button, textarea):focus-visible {
+.yhu-mission-dialog :is(button, textarea, input, select):focus-visible {
   outline: 2px solid var(--mission-gold);
   outline-offset: 2px;
 }
@@ -203,5 +203,47 @@
   .yhu-mission-dialog__footer { padding: 13px 15px; }
   .yhu-mission-dialog__actions { display: grid; grid-template-columns: 1fr 1fr; }
   [data-yh-academy-mission-journal-modal] .yhu-mission-dialog__actions > button[data-primary] { grid-column: 1 / -1; }
+}
+
+
+.yhu-mission-dialog[data-yh-academy-focus-confirmation] {
+  width: min(440px, calc(100% - 32px));
+  inset-inline: 0;
+  inset-block-start: auto;
+  inset-block-end: max(24px, calc(env(safe-area-inset-bottom) + 16px));
+  margin: 0 auto;
+  --mission-dim: rgb(0 0 0 / .18);
+}
+
+.yhu-mission-dialog[data-yh-academy-focus-confirmation]::backdrop {
+  backdrop-filter: blur(3px);
+}
+
+.yhu-checkin-scores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.yhu-checkin-scores > small { grid-column: 1 / -1; }
+
+.yhu-mission-dialog .yhu-mission-dialog__field :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--mission-edge);
+  border-radius: 10px;
+  background: var(--mission-bg);
+  color: var(--yhu-web-text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.yhu-mission-dialog .yhu-mission-dialog__field input::placeholder {
+  color: var(--yhu-web-muted);
+  opacity: 1;
 }
 

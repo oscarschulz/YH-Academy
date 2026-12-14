@@ -433,6 +433,8 @@ export default function AcademyRoadmapWorkspace({
 
   const [roadmapAccessRequired, setRoadmapAccessRequired] = useState(false)
   const [missionModalNotice, setMissionModalNotice] = useState(null)
+  const [checkinNotice, setCheckinNotice] = useState(null)
+  const [confirmFocusChange, setConfirmFocusChange] = useState(false)
   const notifyMissionDialog = (text, tone) => setMissionModalNotice({ text, tone })
   const [
     missionAction,
@@ -873,7 +875,10 @@ export default function AcademyRoadmapWorkspace({
       )
     }
 
+  const updateCheckin = (key, value) => setCheckinDraft(current => ({ ...current, [key]: value }))
+
   const openCheckin = () => {
+    setCheckinNotice(null)
     setCheckinDraft({
       energyScore: '7',
       moodScore: '7',
@@ -966,14 +971,12 @@ export default function AcademyRoadmapWorkspace({
         !completedSummary ||
         !tomorrowFocus
       ) {
-        onToast?.(
-          'Please complete the required check-in fields.',
-          'error',
-        )
+        setCheckinNotice({ text: 'Please complete the required check-in fields.', tone: 'error' })
 
         return
       }
 
+      setCheckinNotice(null)
       setCheckinBusy(true)
 
       try {
@@ -1114,11 +1117,7 @@ export default function AcademyRoadmapWorkspace({
           'success',
         )
       } catch (checkinError) {
-        onToast?.(
-          checkinError?.message ||
-            'Check-in failed.',
-          'error',
-        )
+        setCheckinNotice({ text: checkinError?.message || 'Check-in failed.', tone: 'error' })
       } finally {
         setCheckinBusy(false)
       }
@@ -2147,20 +2146,7 @@ export default function AcademyRoadmapWorkspace({
                   <button
                     type="button"
                     className="academy-ui-button academy-ui-button--secondary"
-                    onClick={() => {
-                      const confirmed =
-                        window.confirm(
-                          'Change Main Focus? Your completed missions, XP, check-ins, and previous Roadmap will stay saved. A new Roadmap cycle will be built around your new focus.',
-                        )
-
-                      if (
-                        confirmed
-                      ) {
-                        setRoadmapBuilderMode(
-                          'new-cycle',
-                        )
-                      }
-                    }}
+                    onClick={() => setConfirmFocusChange(true)}
                   >
                     Change Main Focus
                   </button>
@@ -3131,357 +3117,101 @@ export default function AcademyRoadmapWorkspace({
         />
       )}
 
-      {checkinDraft && (
-        <div
-          className="modal-overlay"
-          data-yh-academy-checkin-modal
-          role="dialog"
-          aria-modal="true"
-          aria-label={memberUiCopy("Daily Check-In")}
-          onMouseDown={(event) => {
-            if (
-              event.target ===
-              event.currentTarget
-            ) {
-              closeCheckin()
-            }
-          }}
+      {confirmFocusChange && (
+        <AcademyMissionDialog
+          data-yh-academy-focus-confirmation
+          role="alertdialog"
+          title="Change Main Focus?"
+          kicker="Academy Roadmap"
+          aria-describedby="academy-focus-confirmation-details"
+          focusCancel
+          onCancel={() => setConfirmFocusChange(false)}
+          actions={<>
+            <button type="button" data-dialog-cancel onClick={() => setConfirmFocusChange(false)}>
+              <YHUText value="Cancel" />
+            </button>
+            <button type="button" data-primary onClick={() => {
+              setConfirmFocusChange(false)
+              setRoadmapBuilderMode('new-cycle')
+            }}>Continue</button>
+          </>}
         >
-          <form
-            className="modal-content academy-checkin-form"
-            onSubmit={
-              submitCheckin
-            }
-          >
-            <div>
-              <h2><YHUText value={"Daily Check-In"} /></h2>
-
-              <p>
-                Give the Academy an honest snapshot of today so your roadmap can adapt.
-              </p>
-            </div>
-
-            <div className="roadmap-clean-grid">
-              <label>
-                Energy
-                <input
-                  type="number"
-                  min="0"
-                  max="10"
-                  step="1"
-                  required
-                  value={
-                    checkinDraft.energyScore
-                  }
-                  disabled={
-                    checkinBusy
-                  }
-                  onChange={(event) =>
-                    setCheckinDraft(
-                      (current) => ({
-                        ...current,
-                        energyScore:
-                          event.target
-                            .value,
-                      }),
-                    )
-                  }
-                />
-              </label>
-
-              <label>
-                Mood
-                <input
-                  type="number"
-                  min="0"
-                  max="10"
-                  step="1"
-                  required
-                  value={
-                    checkinDraft.moodScore
-                  }
-                  disabled={
-                    checkinBusy
-                  }
-                  onChange={(event) =>
-                    setCheckinDraft(
-                      (current) => ({
-                        ...current,
-                        moodScore:
-                          event.target
-                            .value,
-                      }),
-                    )
-                  }
-                />
-              </label>
-            </div>
-
-            <label>
-              What did you complete today?
-              <textarea
-                required
-                value={
-                  checkinDraft
-                    .completedSummary
-                }
-                disabled={
-                  checkinBusy
-                }
-                placeholder="Finished a task, stuck to plan, trained, shipped work."
-                onChange={(event) =>
-                  setCheckinDraft(
-                    (current) => ({
-                      ...current,
-                      completedSummary:
-                        event.target
-                          .value,
-                    }),
-                  )
-                }
-              />
-            </label>
-
-            <label>
-              What blocked you?
-              <textarea
-                value={
-                  checkinDraft
-                    .blockerText
-                }
-                disabled={
-                  checkinBusy
-                }
-                placeholder="Distractions, late sleep, unclear plan, low energy."
-                onChange={(event) =>
-                  setCheckinDraft(
-                    (current) => ({
-                      ...current,
-                      blockerText:
-                        event.target
-                          .value,
-                    }),
-                  )
-                }
-              />
-            </label>
-
-            <div className="roadmap-clean-grid">
-              <label>
-                Completed your main work today?
-                <select
-                  value={
-                    checkinDraft
-                      .completedToday
-                      ? 'true'
-                      : 'false'
-                  }
-                  disabled={
-                    checkinBusy
-                  }
-                  onChange={(event) =>
-                    setCheckinDraft(
-                      (current) => ({
-                        ...current,
-                        completedToday:
-                          event.target
-                            .value ===
-                          'true',
-                      }),
-                    )
-                  }
-                >
-                  <option value="true">
-                    Yes
-                  </option>
-
-                  <option value="false">
-                    No
-                  </option>
-                </select>
-              </label>
-
-              <label>
-                Discipline
-                <input
-                  type="number"
-                  min="0"
-                  max="10"
-                  step="1"
-                  value={
-                    checkinDraft
-                      .disciplineScore
-                  }
-                  disabled={
-                    checkinBusy
-                  }
-                  onChange={(event) =>
-                    setCheckinDraft(
-                      (current) => ({
-                        ...current,
-                        disciplineScore:
-                          event.target
-                            .value,
-                      }),
-                    )
-                  }
-                />
-              </label>
-            </div>
-
-            <label>
-              Avoidance category
-              <input
-                type="text"
-                value={
-                  checkinDraft
-                    .avoidanceCategory
-                }
-                disabled={
-                  checkinBusy
-                }
-                placeholder={memberUiCopy("Optional")}
-                onChange={(event) =>
-                  setCheckinDraft(
-                    (current) => ({
-                      ...current,
-                      avoidanceCategory:
-                        event.target
-                          .value,
-                    }),
-                  )
-                }
-              />
-            </label>
-
-            <label>
-              What did you say no to?
-              <input
-                type="text"
-                value={
-                  checkinDraft
-                    .avoidanceNote
-                }
-                disabled={
-                  checkinBusy
-                }
-                placeholder="e.g. I avoided scrolling before work."
-                onChange={(event) =>
-                  setCheckinDraft(
-                    (current) => ({
-                      ...current,
-                      avoidanceNote:
-                        event.target
-                          .value,
-                    }),
-                  )
-                }
-              />
-            </label>
-
-            <label><YHUText value={"Reflection"} /><textarea
-                value={
-                  checkinDraft
-                    .reflectionText
-                }
-                disabled={
-                  checkinBusy
-                }
-                placeholder="What small action did you take today that your future self will respect?"
-                onChange={(event) =>
-                  setCheckinDraft(
-                    (current) => ({
-                      ...current,
-                      reflectionText:
-                        event.target
-                          .value,
-                    }),
-                  )
-                }
-              />
-            </label>
-
-            <label>
-              Correction for tomorrow
-              <textarea
-                value={
-                  checkinDraft
-                    .correctionForTomorrow
-                }
-                disabled={
-                  checkinBusy
-                }
-                placeholder="Keep it simple. One honest correction is enough."
-                onChange={(event) =>
-                  setCheckinDraft(
-                    (current) => ({
-                      ...current,
-                      correctionForTomorrow:
-                        event.target
-                          .value,
-                    }),
-                  )
-                }
-              />
-            </label>
-
-            <label>
-              Tomorrow focus
-              <textarea
-                required
-                value={
-                  checkinDraft
-                    .tomorrowFocus
-                }
-                disabled={
-                  checkinBusy
-                }
-                placeholder="What is the one thing you want to push next?"
-                onChange={(event) =>
-                  setCheckinDraft(
-                    (current) => ({
-                      ...current,
-                      tomorrowFocus:
-                        event.target
-                          .value,
-                    }),
-                  )
-                }
-              />
-            </label>
-
-            <div className="roadmap-mission-actions">
-              <button
-                type="button"
-                className="academy-ui-button academy-ui-button--secondary"
-                disabled={
-                  checkinBusy
-                }
-                onClick={
-                  closeCheckin
-                }
-              ><YHUText value={"Cancel"} /></button>
-
-              <button
-                type="submit"
-                className="academy-ui-button academy-ui-button--primary"
-                disabled={
-                  checkinBusy
-                }
-                aria-busy={
-                  checkinBusy
-                    ? 'true'
-                    : 'false'
-                }
-              >
-                {checkinBusy
-                  ? 'Saving Check-In...'
-                  : 'Save Check-In'}
-              </button>
-            </div>
-          </form>
-        </div>
+          <p id="academy-focus-confirmation-details">
+            Your completed missions, XP, check-ins, and previous Roadmap will stay saved.
+            A new Roadmap cycle will be built around your new focus.
+          </p>
+        </AcademyMissionDialog>
       )}
+
+      {checkinDraft && (
+        <AcademyMissionDialog
+          data-yh-academy-checkin-modal
+          title={<YHUText value="Daily Check-In" />}
+          kicker="Academy Roadmap"
+          busy={checkinBusy}
+          onCancel={closeCheckin}
+          onSubmit={submitCheckin}
+          announcement={checkinNotice}
+          actions={<>
+            <button type="button" disabled={checkinBusy} onClick={closeCheckin}>
+              <YHUText value="Cancel" />
+            </button>
+            <button type="submit" data-primary disabled={checkinBusy} aria-busy={checkinBusy}>
+              {checkinBusy ? 'Saving Check-In...' : 'Save Check-In'}
+            </button>
+          </>}
+        >
+          <p>Give the Academy an honest snapshot of today so your roadmap can adapt.</p>
+          <div className="yhu-checkin-scores">
+            {[
+              ['energyScore', 'Energy', true],
+              ['moodScore', 'Mood', true],
+              ['disciplineScore', 'Discipline', false],
+            ].map(([key, label, required]) => (
+              <div className="yhu-mission-dialog__field" key={key}>
+                <label htmlFor={'academy-checkin-' + key}>{label}</label>
+                <input id={'academy-checkin-' + key} type="number" min="0" max="10" step="1"
+                  required={required} disabled={checkinBusy} value={checkinDraft[key]}
+                  aria-describedby="academy-checkin-score-scale"
+                  onChange={event => updateCheckin(key, event.target.value)} />
+              </div>
+            ))}
+            <small id="academy-checkin-score-scale">Rate each from 0 to 10.</small>
+          </div>
+
+          <div className="yhu-mission-dialog__field">
+            <label htmlFor="academy-checkin-main-work">Completed your main work today?</label>
+            <select id="academy-checkin-main-work" value={String(checkinDraft.completedToday)}
+              disabled={checkinBusy} onChange={event => updateCheckin('completedToday', event.target.value === 'true')}>
+              <option value="true">Yes</option>
+              <option value="false">No</option>
+            </select>
+          </div>
+
+          {[
+            { key: 'completedSummary', label: 'What did you complete today?', required: true,
+              placeholder: 'Finished a task, stuck to plan, trained, shipped work.' },
+            { key: 'blockerText', label: 'What blocked you?', placeholder: 'Distractions, late sleep, unclear plan, low energy.' },
+            { key: 'avoidanceCategory', label: 'Avoidance category', input: true, placeholder: memberUiCopy('Optional') },
+            { key: 'avoidanceNote', label: 'What did you say no to?', input: true, placeholder: 'e.g. I avoided scrolling before work.' },
+            { key: 'reflectionText', label: <YHUText value="Reflection" />,
+              placeholder: 'What small action did you take today that your future self will respect?' },
+            { key: 'correctionForTomorrow', label: 'Correction for tomorrow', placeholder: 'Keep it simple. One honest correction is enough.' },
+            { key: 'tomorrowFocus', label: 'Tomorrow focus', required: true, placeholder: 'What is the one thing you want to push next?' },
+          ].map(({ key, label, placeholder, required, input }) => {
+            const Control = input ? 'input' : 'textarea'
+            return (
+              <div className="yhu-mission-dialog__field" key={key}>
+                <label htmlFor={'academy-checkin-' + key}>{label}</label>
+                <Control id={'academy-checkin-' + key} type={input ? 'text' : undefined}
+                  value={checkinDraft[key]} required={required} disabled={checkinBusy}
+                  placeholder={placeholder} onChange={event => updateCheckin(key, event.target.value)} />
+              </div>
+            )
+          })}
+        </AcademyMissionDialog>
+      )}
+
 
       {missionJournal && (
         <AcademyMissionDialog
