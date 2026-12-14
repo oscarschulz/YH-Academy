@@ -1,8 +1,8 @@
 import { YHUText as YHUStaticCopy } from "./YHUText.jsx"
 import UniverseLoading from './UniverseLoading'
 import { legacyDashboardMessagesTarget } from './academyMessagesPath.js'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { lazy, Suspense } from 'react'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Component, lazy, Suspense } from 'react'
 
 const AiNurturePage = lazy(() =>
   import('../features/ai-nurture/AiNurturePage')
@@ -50,10 +50,29 @@ function DashboardOrAcademyMessagesRoute() {
   return target ? <Navigate to={target} replace /> : <WorkspaceRoute workspaceId="dashboard" />
 }
 
+class PlazaRouteBoundary extends Component {
+  state = { failed: false }
+
+  static getDerivedStateFromError() { return { failed: true } }
+
+  render() {
+    if (!this.state.failed) return this.props.children
+    return <UniverseLoading title="Unable to load Plaza" error
+      description="Try reloading Plaza, or return to the Dashboard."
+      action={<div className="yhu-loading-recovery-actions">
+        <button className="yhu-member-primary" type="button" onClick={() => window.location.reload()}>Reload Plaza</button>
+        <Link className="yhu-member-secondary" to="/dashboard">Back to Dashboard</Link>
+      </div>} />
+  }
+}
+
 export default function AppRouter() {
+  const { pathname } = useLocation()
+  const isPlaza = /^\/plaza(?:\/|$)/i.test(pathname)
+  const plazaRoute = <PlazaRouteBoundary key={pathname}><WorkspaceRoute workspaceId="plaza" /></PlazaRouteBoundary>
   return (
     <Suspense
-      fallback={<UniverseLoading />}
+      fallback={<UniverseLoading title={isPlaza ? 'Loading Plaza' : undefined} />}
     >
     <Routes>
       <Route
@@ -98,11 +117,11 @@ export default function AppRouter() {
 
       <Route
         path="/plaza"
-        element={<WorkspaceRoute workspaceId="plaza" />}
+        element={plazaRoute}
       />
       <Route
         path="/plaza/:sectionId"
-        element={<WorkspaceRoute workspaceId="plaza" />}
+        element={plazaRoute}
       />
 
       <Route

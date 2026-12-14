@@ -488,12 +488,10 @@ export default function WorkspaceRoute({
         if (target) {
           params.delete(key)
           const rest = params.toString()
-          return (
-            <Navigate
-              to={`/plaza/${target}${rest ? '?' + rest : ''}`}
-              replace
-            />
-          )
+          return <>
+            <PlazaLoadingBar />
+            <Navigate to={`/plaza/${target}${rest ? '?' + rest : ''}`} replace />
+          </>
         }
       }
       if (workspaceId === 'academy') {
@@ -524,25 +522,17 @@ export default function WorkspaceRoute({
         }
       }
 
-      return (
-        <Navigate
-          to={getDefaultWorkspacePath(
-            workspaceId,
-          )}
-          replace
-        />
-      )
+      return <>
+        {workspaceId === 'plaza' && <PlazaLoadingBar />}
+        <Navigate to={getDefaultWorkspacePath(workspaceId)} replace />
+      </>
     }
 
     if (!section) {
-      return (
-        <Navigate
-          to={getDefaultWorkspacePath(
-            workspaceId,
-          )}
-          replace
-        />
-      )
+      return <>
+        {workspaceId === 'plaza' && <PlazaLoadingBar />}
+        <Navigate to={getDefaultWorkspacePath(workspaceId)} replace />
+      </>
     }
 
     if (currentAccessState.checking) {

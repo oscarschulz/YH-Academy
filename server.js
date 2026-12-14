@@ -11229,6 +11229,9 @@ app.get('/api/federation/me', requireApiUser, async (req, res) => {
     }
 });
 
+const { buildFederationDirectoryFilter } = require('./backend/services/federationDirectoryFilter');
+const isVisibleFederationDirectoryCard = buildFederationDirectoryFilter();
+
 app.get('/api/federation/directory', requireApiUser, requireFederationApiAccess, async (req, res) => {
     try {
         const canonicalUsers =
@@ -11236,10 +11239,7 @@ app.get('/api/federation/directory', requireApiUser, requireFederationApiAccess,
 
         const members =
             canonicalUsers
-                .filter(
-                    ({ user }) =>
-                        user.hasFederationAccess === true
-                )
+                .filter(isVisibleFederationDirectoryCard)
                 .slice(0, 200)
                 .map(
                     ({ uid, user }) =>

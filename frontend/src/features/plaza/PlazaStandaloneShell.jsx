@@ -13,7 +13,10 @@ export function PlazaLoadingBar({ failed = false }) {
     title={failed ? "Unable to load Plaza" : "Loading Plaza"}
     description={failed ? <YHUText value={"The page styles could not be loaded. You can return to the Dashboard and try again."} /> : undefined}
     error={failed}
-    action={failed ? <PlazaDashboardLink to="/dashboard"><YHUText value={"Back to Dashboard"} /></PlazaDashboardLink> : undefined}
+    action={failed ? <div className="yhu-loading-recovery-actions">
+      <button className="yhu-member-primary" type="button" onClick={() => window.location.reload()}><YHUText value="Reload Plaza" /></button>
+      <PlazaDashboardLink className="yhu-member-secondary" to="/dashboard"><YHUText value="Back to Dashboard" /></PlazaDashboardLink>
+    </div> : undefined}
   />
 }
 
@@ -43,25 +46,15 @@ function PlazaStandaloneShell({ sectionId, onNavigate, children }) {
     link.setAttribute('data-yh-plaza-original-css', '1')
 
     let active = true
-    let readyTimer = null
-    const startedAt = performance.now()
-
-    link.onload = () => {
-      if (!active) return
-
-      const remaining = Math.max(
-        0,
-        450 - (performance.now() - startedAt)
-      )
-
-      readyTimer = window.setTimeout(() => {
-        if (active) setStylesheetState('ready')
-      }, remaining)
-    }
-
-    link.onerror = () => {
+    const styleTimeout = window.setTimeout(() => {
       if (active) setStylesheetState('error')
+    }, 12_000)
+    const finish = (state) => {
+      window.clearTimeout(styleTimeout)
+      if (active) setStylesheetState(state)
     }
+    link.onload = () => finish('ready')
+    link.onerror = () => finish('error')
 
     body.classList.add('yh-plaza-page')
     body.setAttribute('data-yh-page', 'plaza')
@@ -70,7 +63,7 @@ function PlazaStandaloneShell({ sectionId, onNavigate, children }) {
 
     return () => {
       active = false
-      if (readyTimer !== null) window.clearTimeout(readyTimer)
+      window.clearTimeout(styleTimeout)
       link.onload = null
       link.onerror = null
       link.remove()

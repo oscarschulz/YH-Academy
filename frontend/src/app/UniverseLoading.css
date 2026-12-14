@@ -106,3 +106,10 @@
 :root[data-yhu-appearance="bright"] .yhu-universe-loading.yhu-universe-loading--stage {
   background: transparent;
 }
+
+.yhu-loading-recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
