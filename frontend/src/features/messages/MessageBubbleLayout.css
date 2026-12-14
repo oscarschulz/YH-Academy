@@ -171,3 +171,76 @@ body[data-yh-view="hub"][data-yh-page="dashboard"] .yh-dashboard-dm-message-list
     margin-inline: 0;
   }
 }
+
+/* Keep the full mobile thread width for the name and username. */
+#yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-actions-menu > .yh-dashboard-dm-menu-profile {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  #yh-dashboard-messages-workspace[data-yhu-universal-inbox][data-yh-dm-thread-open='true'] .yh-dashboard-dm-thread-head {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  #yh-dashboard-messages-workspace[data-yhu-universal-inbox][data-yh-dm-thread-open='true'] .yh-dashboard-dm-thread-head:has(.yh-dashboard-dm-thread-actions) {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  }
+
+  #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-thread-person > .yhu-member-profile-link--message-person {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-thread-identity {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 1;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-thread-identity > :is(strong, span) {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-thread-identity > strong {
+    font-size: .95rem;
+    line-height: 1.25;
+  }
+
+  #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-thread-identity > span {
+    font-size: .78rem;
+    line-height: 1.25;
+  }
+
+  #yh-dashboard-messages-workspace[data-yhu-universal-inbox] :is(.yh-dashboard-dm-mobile-back, .yh-dashboard-dm-more-toggle) {
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-view-profile-btn {
+    display: none;
+  }
+
+  #yh-dashboard-messages-workspace[data-yhu-universal-inbox] .yh-dashboard-dm-actions-menu > .yh-dashboard-dm-menu-profile {
+    display: block;
+    min-height: 44px;
+  }
+}
+
+/* Keep the Support launcher out of the active Universal Inbox composer. */
+body:has(#yh-dashboard-messages-workspace[data-yhu-universal-inbox][data-yh-dm-thread-open='true']) .yh-dashboard-assistant-launcher {
+  display: none;
+}

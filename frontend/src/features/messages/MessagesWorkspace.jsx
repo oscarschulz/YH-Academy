@@ -1245,7 +1245,7 @@ export default function MessagesWorkspace({
                       </div>
 
                       <div className="yh-dashboard-dm-thread-identity">
-                        <strong>
+                        <strong title={activeRoom.name}>
                           {
                             activeRoom.name
                           }
@@ -1303,6 +1303,15 @@ export default function MessagesWorkspace({
                               className="yh-dashboard-dm-actions-menu"
                               role="menu"
                             >
+                              {universal && (
+                                <button type="button" role="menuitem" className="yh-dashboard-dm-menu-profile"
+                                  onClick={() => {
+                                    setActionsOpen(false)
+                                    onProfileOpen?.(activeRoom)
+                                  }}>
+                                  <YHUText value="View Profile" />
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 role="menuitem"
