@@ -2892,9 +2892,9 @@ export default function LandingAuthPage({
         <div
           id={{"verify":"step-2","forgot":"step-3","forgot-verify":"step-4","reset":"step-5","reset-done":"step-6"}[mode]}
           className={
-            'step-container fade-in' +
-            (isPasswordRecovery ? ' yh-password-recovery-overlay' : '') +
-            (mode === 'verify' ? ' yh-account-verify-modal-panel' : '')
+            mode === 'verify'
+              ? 'yh-account-verify-modal'
+              : 'step-container fade-in' + (isPasswordRecovery ? ' yh-password-recovery-overlay' : '')
           }
           role="dialog"
           aria-modal="true"
@@ -2903,7 +2903,7 @@ export default function LandingAuthPage({
           <div
             className={
               mode === 'verify'
-                ? 'yh-account-verify-card yh-react-auth-card'
+                ? 'yh-account-verify-card'
                 : 'card text-center py-large yh-react-auth-card'
             }
           >
@@ -2920,31 +2920,31 @@ export default function LandingAuthPage({
 
             {mode ===
             'verify' && (
-            <form id="form-verify-otp" className="w-full yh-account-verify-form"
+            <form id="form-verify-otp" className="yh-account-verify-form"
               onSubmit={
                 submitOtp
               }
             >
-              <div className="yh-account-verify-head text-center">
+              <div className="yh-account-verify-head">
       <img
-        src="/images/newlogojpg.jpg"
+        src="/pwa/yhu-gold-64.png"
         alt={yhuAccountUiCopy("YH Logo")}
         className="yh-account-verify-logo"
       />
       <h1
         id="yh-account-verify-title"
-        className="main-title step1-title"
+        className="yh-account-verify-title"
       >
         YOUNG HUSTLERS UNIVERSE
       </h1>
-      <p className="subtitle step1-subtitle"><YHUText value={"Enter the verification code sent to your email."} /></p>
+      <p className="yh-account-verify-description"><YHUText value={"Enter the verification code sent to your email."} /></p>
     </div>
 
-    <label className="form-group w-full">
+    <label className="yh-account-verify-label">
                 <span><YHUText value={"Verification Code"} /></span>
 
                 <input
-                  id="otp-input" className="input-field yh-account-verify-input"
+                  id="otp-input" className="yh-account-verify-input"
                   value={otp}
                   maxLength={6}
                   inputMode="numeric"
@@ -2975,7 +2975,7 @@ export default function LandingAuthPage({
 
               <div
                 className={
-                  'yh-react-otp-time yh-account-verify-timer ' +
+                  'yh-account-verify-timer ' +
                   (
                     otpSeconds <=
                     0
@@ -2996,7 +2996,7 @@ export default function LandingAuthPage({
 
               <button
                 type="submit"
-                id="btn-verify-otp" className="btn-primary btn-large yh-account-verify-submit"
+                id="btn-verify-otp" className="yh-account-verify-submit"
                 disabled={
                   busy ===
                     'verify' ||
@@ -3012,7 +3012,7 @@ export default function LandingAuthPage({
 
               <button
                 type="button"
-                id="btn-resend-otp" className="btn-resend"
+                id="btn-resend-otp" className="yh-account-verify-resend"
                 disabled={busy === 'resend' || otpSeconds > 0}
                 onClick={() =>
                   void resendOtp()
