@@ -1,4 +1,5 @@
 import './AcademyRoadmapBuilder.css'
+import { roadmapCheckpointKeys, readRoadmapCheckpoint, writeRoadmapCheckpoint, clearRoadmapCheckpoint } from './academyRoadmapCheckpoint.mjs'
 import { YHUText } from "../../app/YHUText.jsx"
 
 import {
@@ -28,9 +29,6 @@ const REBUILD_KEY =
 const NEW_CYCLE_KEY =
   'yh_academy_new_roadmap_cycle_v1'
 
-const DRAFT_PREFIX =
-  'yh_academy_roadmap_builder_draft_v1'
-
 function clean(value = '') {
   return String(value ?? '').trim()
 }
@@ -47,22 +45,12 @@ function stored(key = '') {
   }
 }
 
-function draftKey() {
-  const owner =
-    clean(
-      stored('yh_user_email') ||
-      stored('yh_user_username') ||
-      stored('yh_user_name') ||
-      'current-user',
-    )
-      .toLowerCase()
-      .replace(
-        /[^a-z0-9@._-]+/g,
-        '_',
-      )
-      .slice(0, 160)
-
-  return `${DRAFT_PREFIX}:${owner}`
+function checkpointKeys(mode) {
+  return roadmapCheckpointKeys(mode, {
+    id: stored('yh_user_id') || stored('yh_user_uid'),
+    email: stored('yh_user_email'),
+    username: stored('yh_user_username'),
+  })
 }
 
 const DEFAULT_FORM = {
@@ -182,53 +170,6 @@ const BOTTLENECK_CHIPS = [
   ['Distractions','I get distracted easily and waste time on low-value activities.'],
   ['Too many ideas','I have too many ideas and need help focusing on one clear path.'],
 ]
-
-function readDraft(mode) {
-  try {
-    const parsed =
-      JSON.parse(
-        localStorage.getItem(
-          draftKey(),
-        ) || 'null',
-      )
-
-    return (
-      parsed &&
-      parsed.mode === mode &&
-      parsed.form
-    )
-      ? parsed.form
-      : null
-  } catch {
-    return null
-  }
-}
-
-function writeDraft(
-  mode,
-  form,
-) {
-  try {
-    localStorage.setItem(
-      draftKey(),
-      JSON.stringify({
-        version: 1,
-        mode,
-        form,
-        savedAt:
-          new Date().toISOString(),
-      }),
-    )
-  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
-}
-
-function clearDraft() {
-  try {
-    localStorage.removeItem(
-      draftKey(),
-    )
-  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
-}
 
 function weak(value = '') {
   const text =
@@ -462,21 +403,22 @@ export default function AcademyRoadmapBuilder({
   onComplete,
   onToast,
 }) {
-  const [
-    form,
-    setForm,
-  ] = useState(() => ({
-    ...DEFAULT_FORM,
-    ...(readDraft(mode) || {}),
-  }))
+  const [checkpoint] = useState(() => {
+    const keys = checkpointKeys(mode)
+    const draft = readRoadmapCheckpoint(keys, mode)
+    return { keys, form: { ...DEFAULT_FORM, ...draft?.form }, phase: draft?.phase || 1 }
+  })
+  const [form, setForm] = useState(checkpoint.form)
 
   const [
     busy,
     setBusy,
   ] = useState(false)
 
-  const [phase, setPhase] = useState(1)
+  const [phase, setPhase] = useState(() => checkpoint.phase >= 3 &&
+    !Object.hasOwn(ROADMAP_SCOPE_CONFIG, checkpoint.form.focusAreaKey) ? 2 : checkpoint.phase)
   const formRef = useRef(null)
+  const finishedRef = useRef(false)
 
   useLayoutEffect(() => {
     if (formRef.current) formRef.current.scrollTop = 0
@@ -502,21 +444,26 @@ export default function AcademyRoadmapBuilder({
     )
 
   useEffect(() => {
-    const timer =
-      window.setTimeout(
-        () =>
-          writeDraft(
-            mode,
-            form,
-          ),
-        180,
-      )
+    function save() {
+      if (!finishedRef.current && checkpointKeys(mode).current === checkpoint.keys.current) {
+        writeRoadmapCheckpoint(checkpoint.keys, mode, form, phase)
+      }
+    }
+    const timer = window.setTimeout(save, 180)
+    window.addEventListener('pagehide', save)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('pagehide', save)
+    }
+  }, [checkpoint, mode, form, phase])
 
-    return () =>
-      window.clearTimeout(
-        timer,
-      )
-  }, [mode, form])
+  function closeBuilder() {
+    if (busy) return
+    if (!finishedRef.current && checkpointKeys(mode).current === checkpoint.keys.current) {
+      writeRoadmapCheckpoint(checkpoint.keys, mode, form, phase)
+    }
+    onClose?.()
+  }
 
   const setValue =
     (key, value) =>
@@ -918,7 +865,8 @@ export default function AcademyRoadmapBuilder({
           NEW_CYCLE_KEY,
         )
 
-        clearDraft()
+        finishedRef.current = true
+        clearRoadmapCheckpoint(checkpoint.keys, mode)
 
         onToast?.(
           newCycle
@@ -971,7 +919,7 @@ export default function AcademyRoadmapBuilder({
   return createPortal(
     <div id="academy-roadmap-modal" className="modal-overlay yhu-academy-p1" role="dialog" aria-modal="true" aria-label="Academy Roadmap Builder">
       <div className="modal-content roadmap-builder-surface">
-        <button type="button" id="close-academy-roadmap" aria-label="Close Roadmap Builder" disabled={busy} onClick={onClose}><span aria-hidden="true">×</span></button>
+        <button type="button" id="close-academy-roadmap" aria-label="Close Roadmap Builder" disabled={busy} onClick={closeBuilder}><span aria-hidden="true">×</span></button>
         <form id="form-academy-roadmap" ref={formRef} className="roadmap-builder-form" onSubmit={event => {
           if (phase !== 5) {event.preventDefault();return}
           void submit(event)
