@@ -1,0 +1,172 @@
+/* Compact mobile page layouts. Only page containers, content cards and grids:
+   landing, headers, dialogs, forms' controls, and chat message geometry keep their own styles. */
+@media (max-width: 768px) {
+  #root {
+    --yhu-mobile-page-gutter: 12px;
+    --yhu-mobile-panel-padding: 14px;
+    --yhu-mobile-card-padding: 12px;
+    --yhu-mobile-content-gap: 10px;
+  }
+
+  #root :is(.yhu-academy-embed .yhae-shell, .nurture-shell) {
+    padding-inline: max(var(--yhu-mobile-page-gutter), env(safe-area-inset-left))
+      max(var(--yhu-mobile-page-gutter), env(safe-area-inset-right));
+  }
+
+  #root :is(.yhu-fed-spa-main, .yhu-react-wallet) {
+    padding-block-start: 8px;
+  }
+
+  #root :is(
+    .yh-business-chats-shell,
+    .yh-federation-command-shell,
+    .yh-federation-connect-shell,
+    .yh-federation-deal-shell,
+    .yh-federation-directory-shell,
+    .yh-federation-referrals-shell,
+    .yh-federation-requests-shell
+  ) {
+    padding-block-start: 10px;
+  }
+
+  #root .yhu-academy-p1 :is(
+    [data-yh-dashboard-react-surface="academy-roadmap"],
+    .academy-lead-missions-scroll
+  ) {
+    padding-inline: var(--yhu-mobile-page-gutter);
+    padding-block-start: var(--yhu-mobile-page-gutter);
+  }
+
+  #root :is(
+    .yh-game-operator-panel,
+    .yh-dashboard-dm-head,
+    .yh-dashboard-settings-section,
+    .yh-resources-inline-view,
+    .yhu-wallet-panel,
+    .academy-roadmap-overview,
+    .academy-lead-missions-hero,
+    .academy-mission-playbook-detail-hero,
+    .academy-community-hero,
+    .academy-home-readiness-panel,
+    .yhu-academy-embed .yhae-hero,
+    .yh-plaza-notifications-hero,
+    .yh-plaza-conversation-thread-head,
+    .yhu-voice-chat-header,
+    .academy-messages-react-inbox-head,
+    .yh-plaza-patron-desk-section,
+    .yh-federation-access-hero,
+    .yh-federation-command-hero-copy,
+    .yh-federation-strategic-profile,
+    .yh-federation-connect-hero,
+    .yh-federation-deal-hero,
+    .yh-federation-directory-hero,
+    .yh-federation-referrals-hero,
+    .yh-federation-requests-hero,
+    .yhu-collections .collections-login-card,
+    .admin-auth-card,
+    .admin-shell .analytics-hero-card,
+    .nurture-shell .card,
+    .yhu-legal-doc article,
+    .yhu-legal-doc .card
+  ) {
+    padding: var(--yhu-mobile-panel-padding);
+  }
+
+  #root :is(
+    .yh-game-division-card,
+    .yh-game-leaderboard-card,
+    .yh-game-side-card,
+    .yh-game-squad-card,
+    .yh-business-chats-card,
+    .yh-business-chats-hero,
+    .yh-business-chat-thread-list,
+    .yh-dashboard-my-contacts-card,
+    .yh-dashboard-my-contact-card,
+    .yh-universe-referral-card,
+    .yh-resource-mini-card,
+    .yh-dashboard-settings-subscription-card,
+    .yhu-profile-card,
+    .yhu-wallet-stat-card,
+    .yhu-wallet-ledger-card,
+    .yhu-wallet-method-card,
+    .yhu-wallet-division-card,
+    .academy-feed-card,
+    .academy-feed-composer-card,
+    .academy-home-panel,
+    .academy-member-card,
+    .academy-niche-card,
+    .academy-profile-card,
+    .academy-lead-info-card,
+    .academy-mission-playbook-card,
+    .academy-mission-playbook-detail-card,
+    .academy-mission-playbook-section,
+    .roadmap-transform-card:not(.roadmap-mission-board),
+    .roadmap-mission-day-card,
+    .yhu-academy-embed .yhae-mission-track-card,
+    .yh-plaza-notification-card,
+    .yh-plaza-conversation-list-card,
+    .yh-plaza-patron-status,
+    .yhu-academy-p1 .announcement-empty,
+    .academy-messages-react-empty,
+    .yh-federation-referrals-state,
+    .yh-plaza-patron-desk-card,
+    .yh-federation-command-card,
+    .yh-federation-connect-card,
+    .yh-federation-connect-request-card,
+    .yh-federation-deal-card,
+    .yh-federation-directory-card,
+    .yh-federation-referral-panel,
+    .yh-federation-referral-code-card,
+    .yh-federation-request-card,
+    .yh-fed-strategic-card,
+    .yhu-collections .collections-stat-card,
+    .admin-shell .panel-card:not(.analytics-hero-card)
+  ) {
+    padding: var(--yhu-mobile-card-padding);
+  }
+
+  #root :is(
+    .yh-game-division-grid,
+    .yh-game-meta-grid,
+    .yh-business-chat-member-grid,
+    .yhu-profile-identity-grid,
+    .academy-feed-shell,
+    .academy-niche-grid,
+    .academy-champions-grid,
+    .academy-mission-playbook-grid,
+    .academy-mission-playbook-sections-grid,
+    .academy-home-readiness-grid,
+    .yh-plaza-patron-desk-grid,
+    .yh-plaza-patron-benefit-grid,
+    .yh-federation-command-hero-grid,
+    .yh-federation-connect-grid,
+    .yh-federation-directory-grid,
+    .yh-federation-region-grid,
+    .yh-federation-operation-grid,
+    .yh-federation-request-deal-grid,
+    .yh-federation-referral-profile-grid,
+    .admin-overview-primary-grid,
+    .admin-overview-detail-grid
+  ) {
+    gap: var(--yhu-mobile-content-gap);
+  }
+
+  #root :is(.academy-voice-actions, .yhu-voice-stage-grid, .yhu-video-room, .yhu-video-grid, .yh-plaza-conversation-list) {
+    gap: var(--yhu-mobile-content-gap);
+  }
+
+  #root .yhu-academy-p1 .academy-mission-playbook-card {
+    min-height: 0;
+  }
+
+  #root .yhu-legal-doc main {
+    width: min(900px, calc(100% - 24px));
+    padding-block: 24px 44px;
+  }
+
+  /* Keep authentication changes on the standalone auth URLs, not the landing UI. */
+  :root[data-yhu-standalone-auth] #root :is(.yh-l09-login-card, .yh-l10-signup-card, .yh-react-auth-card) {
+    padding-inline: 16px;
+    padding-block: 18px;
+  }
+}

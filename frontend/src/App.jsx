@@ -13,6 +13,8 @@ export default function App() {
     const route = pathname.toLowerCase().replace(/\/+$/, '')
     const onDashboard = route === '/dashboard' || route === '/dashboard.html'
     document.documentElement.dataset.yhuDarkOutsideDashboard = String(!onDashboard)
+    document.documentElement.toggleAttribute('data-yhu-standalone-auth',
+      ['/login', '/register', '/forgot-password'].includes(route))
   }, [pathname])
   useLayoutEffect(() => {
     document.documentElement.lang = code
