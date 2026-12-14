@@ -512,4 +512,4 @@
   color: var(--yhu-web-muted);
 }
 
-.yhu-global-nav .yhu-nav-link[aria-current="page"] { background: var(--yhu-web-hover); text-decoration: underline; text-underline-offset: .3em; }
+.yhu-global-nav .yhu-nav-link[aria-current="page"] { background: var(--yhu-web-hover); }

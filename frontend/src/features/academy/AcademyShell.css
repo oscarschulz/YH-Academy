@@ -3873,3 +3873,33 @@ body[data-yh-view="academy"][data-yh-page="academy"] .yhu-academy-p1 [data-yh-da
 body[data-yh-view="academy"][data-yh-page="academy"] .yhu-academy-p1 [data-yh-dashboard-react-surface="academy-messages"] .academy-messages-inbox-card:is(:hover, :focus-within, .is-active) {
   background: var(--yhu-web-hover);
 }
+
+/* Keep the Academy composer clear while a conversation is open. */
+body[data-yh-view="academy"]:has([data-yh-dashboard-react-surface="academy-messages"] .academy-messages-react-thread.is-open) .yhu-academy-assistant-launcher {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .yhu-academy-p1 #academy-wrapper > .yh-main-chat:has(> [data-yh-dashboard-react-surface="academy-messages"] .academy-messages-react-thread.is-open) {
+    display: flex;
+    flex-direction: column;
+    padding-block-end: 0;
+    overflow: hidden;
+  }
+
+  .yhu-academy-p1 [data-yh-dashboard-react-surface="academy-messages"]:has(.academy-messages-react-thread.is-open) {
+    flex: 1 1 0;
+    min-height: 0;
+    padding-block-end: 0;
+  }
+
+  .yhu-academy-p1 [data-yh-dashboard-react-surface="academy-messages"] .academy-messages-react-shell:has(.academy-messages-react-thread.is-open) {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
+
+  .yhu-academy-p1 .academy-messages-react-thread.is-open .academy-messages-thread-composer {
+    padding-block-end: max(10px, env(safe-area-inset-bottom, 0px));
+  }
+}
