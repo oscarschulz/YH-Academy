@@ -20,6 +20,9 @@ export default function FederationStandaloneShell({ sectionId, children }) {
   const navigate = useNavigate()
   const location = useLocation()
   const navigationRef = useRef(null)
+  const menuButtonRef = useRef(null)
+  const pulseRef = useRef(null)
+  const focusMenuOnOpen = useRef(false)
   const routeScopeKey = JSON.stringify([
     location.pathname,
     location.search,
@@ -69,24 +72,44 @@ export default function FederationStandaloneShell({ sectionId, children }) {
   }, [])
 
   useEffect(() => {
-    if (!mobileMenuOpen) return undefined
-
-    const closeOnEscape = event => {
-      if (event.key === 'Escape') setMobileMenuOpen(false)
+    const mobile = window.matchMedia("(max-width: 768px)")
+    if (mobile.matches && mobileMenuOpen && focusMenuOnOpen.current) {
+      focusMenuOnOpen.current = false
+      navigationRef.current?.querySelector("a")?.focus()
     }
-
-    const closeOnOutside = event => {
-      if (!navigationRef.current?.contains(event.target)) {
+    const closeOnEscape = event => {
+      if (!mobile.matches || event.key !== "Escape") return
+      const pulse = pulseRef.current
+      if (mobileMenuOpen) {
         setMobileMenuOpen(false)
+        menuButtonRef.current?.focus()
+      } else if (pulse?.open) {
+        pulse.open = false
+        pulse.querySelector("summary")?.focus()
       }
     }
 
-    document.addEventListener('keydown', closeOnEscape)
-    document.addEventListener('pointerdown', closeOnOutside)
+    const closeOnOutside = event => {
+      if (!mobile.matches) return
+      if (mobileMenuOpen && !navigationRef.current?.contains(event.target) &&
+          !menuButtonRef.current?.contains(event.target)) {
+        setMobileMenuOpen(false)
+      }
+      const pulse = pulseRef.current
+      if (pulse?.open && !pulse.contains(event.target)) pulse.open = false
+    }
+
+    const closeOnDesktop = event => {
+      if (!event.matches) setMobileMenuOpen(false)
+    }
+    mobile.addEventListener("change", closeOnDesktop)
+    document.addEventListener("keydown", closeOnEscape)
+    document.addEventListener("pointerdown", closeOnOutside)
 
     return () => {
-      document.removeEventListener('keydown', closeOnEscape)
-      document.removeEventListener('pointerdown', closeOnOutside)
+      mobile.removeEventListener("change", closeOnDesktop)
+      document.removeEventListener("keydown", closeOnEscape)
+      document.removeEventListener("pointerdown", closeOnOutside)
     }
   }, [mobileMenuOpen, setMobileMenuOpen])
 
@@ -113,22 +136,10 @@ export default function FederationStandaloneShell({ sectionId, children }) {
 
         <div
           className="yhu-fed-spa-navigation"
+          id="yhu-fed-spa-navigation"
           ref={navigationRef}
           data-mobile-open={mobileMenuOpen ? 'true' : 'false'}
         >
-
-
-          <button
-            type="button"
-            className="yhu-fed-spa-menu-toggle"
-            aria-controls="yhu-fed-spa-tabs"
-            aria-expanded={mobileMenuOpen}
-            onClick={() => setMobileMenuOpen(open => !open)}
-          >
-            <span aria-hidden="true">☰</span>
-            <span><YHUText value={"More"} /></span>
-          </button>
-
           <nav
             id="yhu-fed-spa-tabs"
             className="yhu-fed-spa-tabs"
@@ -157,9 +168,25 @@ export default function FederationStandaloneShell({ sectionId, children }) {
               </Link>
             ))}
           </nav>
+          <button type="button" className="yhu-fed-spa-mobile-back" onClick={goBack}>
+            <span aria-hidden="true">{"\u2190 "}</span><YHUText value="Back to Dashboard" />
+          </button>
         </div>
 
-        <FederationNetworkPulse key={sectionId} />
+        <FederationNetworkPulse key={sectionId} detailsRef={pulseRef} onToggle={event => {
+          if (event.currentTarget.open) setMobileMenuOpen(false)
+        }} />
+        <button ref={menuButtonRef} type="button" className="yhu-fed-spa-menu-toggle"
+          aria-label={memberUiCopy("Federation sections")}
+          aria-controls="yhu-fed-spa-navigation" aria-expanded={mobileMenuOpen}
+          onClick={event => {
+            focusMenuOnOpen.current = !mobileMenuOpen && event.detail === 0
+            if (pulseRef.current?.open) pulseRef.current.open = false
+            setMobileMenuOpen(open => !open)
+          }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none"
+            stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+        </button>
         <button type="button" className="yhu-fed-spa-dashboard-link" onClick={goBack}><YHUText value={"← Back"} /></button>
       </header>
 

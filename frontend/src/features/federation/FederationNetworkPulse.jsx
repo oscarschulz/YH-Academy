@@ -3,10 +3,10 @@ import { YHUText } from '../../app/YHUText.jsx'
 import { useWebLanguage } from '../../app/webLanguage'
 import { FEDERATION_PULSE_CARDS, FEDERATION_PULSE_TAGS, federationPriorityRegions } from './federationNetworkPulseCopy.js'
 
-export default function FederationNetworkPulse() {
+export default function FederationNetworkPulse({ detailsRef, onToggle }) {
   const { code } = useWebLanguage()
   return (
-    <details className="yhu-fed-spa-signals">
+    <details ref={detailsRef} onToggle={onToggle} className="yhu-fed-spa-signals">
       <summary><YHUText value="Network Pulse" /></summary>
       <div className="yhu-fed-spa-signals-panel">
         {FEDERATION_PULSE_CARDS.map(([label, heading, detail]) => (
