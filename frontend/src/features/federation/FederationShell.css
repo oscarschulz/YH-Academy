@@ -241,7 +241,9 @@ color: var(--yhu-web-text);
   }
 }
 
-.yhu-fed-spa-mobile-back { display: none; }
+@media (min-width: 769px) {
+  .yhu-fed-spa-mobile-back { display: none; }
+}
 
 @media (max-width: 768px) {
   .yhu-fed-spa-header {
@@ -295,20 +297,7 @@ color: var(--yhu-web-text);
   }
 
   .yhu-fed-spa-header > .yhu-fed-spa-dashboard-link { display: none; }
-  .yhu-fed-spa-mobile-back {
-    display: flex;
-    min-height: 38px;
-    align-items: center;
-    justify-content: flex-start;
-    margin-top: 2px;
-    padding: 6px 9px;
-    border: 1px solid var(--yhu-web-edge);
-    border-radius: 9px;
-    background: var(--yhu-web-canvas);
-    color: var(--yhu-web-text);
-    font: 700 13px/1.2 var(--yhu-web-body-font);
-    cursor: pointer;
-  }
+  .yhu-fed-spa-mobile-back { text-decoration: none; }
 
   .yhu-fed-spa-signals {
     grid-area: 1 / 2;

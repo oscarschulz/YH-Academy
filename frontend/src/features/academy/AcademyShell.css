@@ -3688,3 +3688,99 @@ body[data-yh-view="academy"] .yhu-academy-assistant-launcher > img {
   background: var(--yhu-web-hover);
   color: var(--yhu-web-text);
 }
+
+/* Compact the populated Roadmap; keep full-width cards and reachable actions. */
+@media (max-width: 768px) {
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .roadmap-clean-main { gap: 10px; }
+
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-roadmap-overview {
+    gap: 10px;
+    padding: 12px;
+  }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-roadmap-overview h1 {
+    margin-block: 2px 4px;
+    font-size: clamp(1.35rem, 5.5vw, 1.6rem);
+    line-height: 1.15;
+  }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-roadmap-overview p {
+    margin-block: 0;
+    line-height: 1.45;
+  }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-roadmap-actions { gap: 6px; }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-roadmap-actions > button {
+    min-height: 44px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 6px 10px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-roadmap-metrics {
+    grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-roadmap-metrics > span {
+    min-width: 0;
+    padding: 8px;
+    gap: 3px;
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+  }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-roadmap-metrics > span > strong {
+    font-size: .875rem;
+    line-height: 1.25;
+  }
+
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-home-readiness-panel {
+    padding: 12px;
+    border-radius: 16px;
+    clip-path: none;
+  }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-home-readiness-hero {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 10px;
+  }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-home-readiness-summary { display: contents; }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-home-readiness-score-stack {
+    flex-direction: row;
+    gap: 6px;
+    min-width: 0;
+    min-height: 0;
+    padding: 7px 10px;
+  }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-home-readiness-score-value { font-size: 1.25rem; }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-home-readiness-score-copy { margin: 0; }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-home-readiness-badge {
+    justify-self: start;
+    margin: 0;
+    padding-inline: 9px;
+    min-height: 28px;
+    font-size: .8125rem;
+  }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-home-readiness-hero
+    :is(.academy-home-readiness-copy, .academy-home-readiness-action-row) {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-home-readiness-grid {
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-home-readiness-grid > * { padding: 8px; }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-home-readiness-profile-btn {
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 340px) {
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-roadmap-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .yhu-academy-p1[data-yh-react-academy-shell="standalone"] #academy-wrapper .academy-roadmap-metrics > :first-child {
+    grid-column: 1 / -1;
+  }
+}

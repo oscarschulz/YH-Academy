@@ -170,9 +170,9 @@ export default function FederationStandaloneShell({ sectionId, children }) {
               </Link>
             ))}
           </nav>
-          <button type="button" className="yhu-fed-spa-mobile-back" onClick={goBack}>
-            <span aria-hidden="true">{"\u2190 "}</span><YHUText value="Back to Dashboard" />
-          </button>
+          <Link to="/dashboard" replace className="yhu-fed-spa-tab yhu-fed-spa-mobile-back" onClick={() => setMobileMenuOpen(false)}>
+            <span aria-hidden="true">{"\u2190"}</span><YHUText value="Dashboard" />
+          </Link>
         </div>
 
         <FederationNetworkPulse key={sectionId} detailsRef={pulseRef} onToggle={event => {

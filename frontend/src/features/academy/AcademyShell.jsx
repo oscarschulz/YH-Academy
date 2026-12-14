@@ -1360,7 +1360,7 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, onToast, childre
             {standaloneNavigation.map(item => navItem(item, 'mobile'))}
             <div className="academy-mobile-nav-divider" aria-hidden="true" />
             <button type="button" className="academy-mobile-nav-item academy-mobile-nav-item-secondary"
-              onClick={() => open("dashboard")}><YHUText value="Dashboard" /></button>
+              onClick={() => open("dashboard")}><span className="academy-mobile-nav-item-main"><span aria-hidden="true">{"\u2190"}</span><YHUText value="Dashboard" /></span></button>
           </div>
         </div>
       </nav>
