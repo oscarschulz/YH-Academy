@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom'
 import StripeBadgeReturnStatus, { readBadgeCheckoutReturn, showConfirmedBadgeReturn } from './StripeBadgeReturnStatus.jsx'
 import BadgeUnsubscribeDialog from './BadgeUnsubscribeDialog.jsx'
 import AccountDeleteConfirmation from './AccountDeleteConfirmation.jsx'
+import { navigateToBadgeCheckout } from './badgeCheckoutNavigation.mjs'
 import './BadgeCheckoutSelection.css'
 
 function SubscriptionCard({
@@ -876,11 +877,8 @@ export default function SettingsWorkspace({
         )}`,
       )
 
-      const popup =
-        window.open(
-          '',
-          '_blank',
-        )
+      const sameTabBadge = planKey(item) === 'verified_badge' || /^\/api\/payments\/badges\/(academy|federation)\//.test(endpoint)
+      const popup = sameTabBadge ? null : window.open('', '_blank')
 
       try {
         const result =
@@ -903,6 +901,11 @@ export default function SettingsWorkspace({
           getCheckoutUrl(
             result,
           )
+
+        if (checkoutUrl && sameTabBadge) {
+          navigateToBadgeCheckout(checkoutUrl)
+          return
+        }
 
         if (
           checkoutUrl &&
@@ -1283,30 +1286,7 @@ export default function SettingsWorkspace({
                 division,
               )}/ledger`
 
-      const opensTab =
-        provider ===
-          'stripe' ||
-        provider ===
-          'oxapay'
-
-      const popup =
-        opensTab
-          ? window.open(
-              '',
-              '_blank',
-            )
-          : null
-
-      if (
-        opensTab &&
-        !popup
-      ) {
-        onToast?.(
-          'Your browser blocked the checkout tab. Allow popups and try again.',
-          'error',
-        )
-        return
-      }
+      const hostedCheckout = provider === 'stripe' || provider === 'oxapay'
 
       setBadgeBusy(true)
 
@@ -1332,42 +1312,17 @@ returnTo:
             },
           )
 
-        const checkoutUrl =
-          getCheckoutUrl(
-            result,
-          )
-
-        if (
-          checkoutUrl &&
-          popup
-        ) {
-          popup.opener =
-            null
-
-          popup.location.replace(
-            checkoutUrl,
-          )
-
-          onToast?.(
-            `${badgePlan.code} checkout opened in a new tab.`,
-            'success',
-          )
-        } else {
-          popup?.close?.()
-
-          onToast?.(
-            result?.message ||
-              `${badgePlan.code} payment request created.`,
-            'success',
-          )
+        if (hostedCheckout) {
+          navigateToBadgeCheckout(getCheckoutUrl(result))
+          return
         }
+
+        onToast?.(result?.message || `${badgePlan.code} payment request created.`, 'success')
 
         setBadgePlan(null)
 
         await refreshSettingsAfterMutation()
       } catch (actionError) {
-        popup?.close?.()
-
         onToast?.(
           actionError?.message ||
             'Badge payment request failed.',
