@@ -1221,6 +1221,12 @@ exports.getMembers = async (req, res) => {
         });
     } catch (error) {
         console.error('academyCommunityControllers.getMembers error:', error);
+        if (error?.code === 'ACADEMY_DIRECTORY_TIMEOUT') {
+            return res.status(503).json({
+                success: false,
+                message: 'Academy member search is temporarily unavailable. Please try again.'
+            });
+        }
         return sendError(res, error, 'Failed to load Academy members.');
     }
 };

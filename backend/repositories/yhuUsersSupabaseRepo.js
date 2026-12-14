@@ -200,6 +200,27 @@ async function getByUid(uid = '') {
     return null;
 }
 
+async function getSearchVisibilityByUids(uids) {
+    const matches = new Map();
+    let remaining = [...new Set(uids.map(cleanText).filter(Boolean))];
+
+    // Same lookup priority as getByUid; do not fall through past a deleted
+    // direct match or expose an account when two rows claim the same alias.
+    for (const column of ['user_id', 'firebase_uid', 'source_document_id', 'firebase_document_id']) {
+        if (!remaining.length) break;
+        const { data, error } = await yhuSupabaseAdmin.from(TABLE)
+            .select(column + ',is_deleted,account_status')
+            .in(column, remaining);
+        if (error) throw new Error('Academy account visibility lookup failed: ' + error.message);
+        for (const row of data || []) {
+            const uid = cleanText(row[column]);
+            matches.set(uid, matches.has(uid) ? null : row);
+        }
+        remaining = remaining.filter(uid => !matches.has(uid));
+    }
+    return matches;
+}
+
 function getCanonicalUidFromRow(row = {}) {
     if (
         !row ||
@@ -1007,6 +1028,7 @@ module.exports = {
     buildPayloadFromFirestoreUser,
     countUsers,
     getByUid,
+    getSearchVisibilityByUids,
     listCanonicalUsers,
     deleteByUidAndEmail,
     patchByUid,

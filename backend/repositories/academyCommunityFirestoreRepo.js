@@ -4144,6 +4144,73 @@ function isDiscoverableAcademySearchAccount(row = {}) {
     ].includes(status);
 }
 
+// Don't serialize entire migrated user records (including data URLs) to find a name.
+const MEMBER_SEARCH_META = ['data', 'public_meta', 'private_meta'];
+const MEMBER_SEARCH_FIELDS = ["id","uid","user_id","userId","firebaseUid","fullName","name","displayName","userName","display_name","username","handle","roleLabel","role_label","role","searchTags","search_tags","tags"];
+const MEMBER_PHOTO_FIELDS = ["avatar","photoURL","profilePhoto"];
+
+function memberDirectoryProjection(columns, fields) {
+    return [...columns, ...MEMBER_SEARCH_META.flatMap((source, i) =>
+        fields.map((field, j) => 'm' + i + '_' + j + ':' + source + '->' + field)
+    )].join(',');
+}
+
+function unpackMemberDirectoryRow(row, fields) {
+    const result = { ...row };
+    MEMBER_SEARCH_META.forEach((source, i) => {
+        result[source] = {};
+        fields.forEach((field, j) => {
+            const value = row['m' + i + '_' + j];
+            if (value !== null && value !== undefined) result[source][field] = value;
+        });
+    });
+    return result;
+}
+
+const MEMBER_SEARCH_PROJECTION = memberDirectoryProjection(
+    ["user_id","firebase_uid","source_document_id","full_name","display_name","username","role_label","search_tags"],
+    MEMBER_SEARCH_FIELDS
+);
+const MEMBER_PHOTO_PROJECTION = memberDirectoryProjection(
+    ['id', 'avatar', 'photo_url', 'profile_photo'], MEMBER_PHOTO_FIELDS
+);
+
+async function readMemberDirectory(run) {
+    let result = await run();
+    if (result.error?.code === '57014') {
+        await new Promise(resolve => setTimeout(resolve, 150));
+        result = await run();
+    }
+    if (result.error) {
+        const error = new Error('Academy members lookup failed: ' + result.error.message);
+        if (result.error.code === '57014') error.code = 'ACADEMY_DIRECTORY_TIMEOUT';
+        throw error;
+    }
+    return result.data || [];
+}
+
+async function readMemberDirectoryFollowerCounts(userIds) {
+    const counts = new Map();
+    const ids = [...new Set(userIds)];
+    for (let i = 0; i < ids.length; i += 50) {
+        let after = null;
+        const batch = ids.slice(i, i + 50);
+        while (true) {
+            const rows = await readMemberDirectory(() => {
+                const query = yhuSupabaseAdmin.from('yhu_academy_user_follows')
+                    .select('id,following_id').in('following_id', batch).order('id').limit(500);
+                return after === null ? query : query.gt('id', after);
+            });
+            for (const row of rows) {
+                counts.set(row.following_id, (counts.get(row.following_id) || 0) + 1);
+            }
+            if (rows.length < 500) break;
+            after = rows[rows.length - 1].id;
+        }
+    }
+    return counts;
+}
+
 async function listAcademyMembers({ viewerId, limit = 100, query = '' }) {
     const normalizedViewerId = normalizeUserId(viewerId);
     const normalizedLimit = Math.max(1, Math.min(toInt(limit, 100), 200));
@@ -4280,118 +4347,84 @@ async function listAcademyMembers({ viewerId, limit = 100, query = '' }) {
             .slice(0, normalizedLimit);
     }
 
-    const { data, error } = await yhuSupabaseAdmin
+    const candidates = await readMemberDirectory(() => yhuSupabaseAdmin
         .from('yhu_academy_member_profiles')
-        .select('*')
-        .limit(normalizedQuery ? 300 : normalizedLimit);
+        .select('id,' + MEMBER_SEARCH_PROJECTION)
+        .limit(normalizedQuery ? 300 : normalizedLimit));
 
-    if (error) throw new Error(`Academy members lookup failed: ${error.message}`);
+    const matches = [];
+    for (const row of candidates) {
+        const profile = mapProfileRow(unpackMemberDirectoryRow(row, MEMBER_SEARCH_FIELDS));
+        const userId = sanitizeText(profile.id);
+        if (!userId || userId === normalizedViewerId || blockedUserIds.has(userId)) continue;
 
-    const members = await Promise.all(
-        (Array.isArray(data) ? data : []).map(async (row) => {
-            const profile = mapProfileRow(row);
-            const userId = sanitizeText(profile.id);
+        const member = {
+            id: userId,
+            fullName: profile.fullName,
+            display_name: profile.display_name,
+            username: profile.username,
+            avatar: '',
+            role_label: profile.role_label || 'Academy Member',
+            followers_count: 0,
+            followed_by_me: followedIds.has(userId),
+            search_tags: profile.search_tags || [],
+            matched_hashtags: [],
+            matched_posts_count: 0,
+            matched_post_preview: ''
+        };
 
-            if (
-                !userId ||
-                userId ===
-                    normalizedViewerId ||
-                blockedUserIds.has(
-                    userId
-                )
-            ) {
-                return null;
+        if (normalizedQuery && ![
+            member.display_name, member.fullName, member.username,
+            member.role_label, member.search_tags.join(' ')
+        ].map(value => sanitizeText(value).toLowerCase()).join(' ').includes(normalizedQuery)) continue;
+
+        matches.push({ member, rowId: row.id });
+    }
+
+    matches.sort((a, b) => a.member.display_name.toLowerCase().localeCompare(b.member.display_name.toLowerCase()));
+
+    // Validate discoverability without fetching whole account records. Keep the
+    // existing canonical UID lookup and its legacy aliases; never show an unverified member.
+    const selected = [];
+    for (let i = 0; i < matches.length && selected.length < normalizedLimit; i += 50) {
+        const batch = matches.slice(i, i + 50);
+        const accounts = normalizedQuery && await yhuUsersSupabaseRepo
+            .getSearchVisibilityByUids(batch.map(({ member }) => member.id));
+        for (const candidate of batch) {
+            if (!accounts || isDiscoverableAcademySearchAccount(accounts.get(candidate.member.id) ?? null)) {
+                selected.push(candidate);
+                if (selected.length === normalizedLimit) break;
             }
+        }
+    }
 
-            const member = {
-                id: userId,
-                fullName: profile.fullName,
-                display_name: profile.display_name,
-                username: profile.username,
-                avatar: profile.avatar,
-                role_label:
-                    profile.role_label ||
-                    'Academy Member',
+    if (!selected.length) return [];
 
-                /*
-                 * Expensive count is intentionally
-                 * deferred until after matching.
-                 */
-                followers_count: 0,
+    const ids = [...new Set(selected.map(({ rowId }) => rowId))];
+    const [avatarRows, counts] = await Promise.all([
+        readMemberDirectory(() => yhuSupabaseAdmin.from('yhu_academy_member_profiles')
+            .select('id,avatar').in('id', ids)),
+        readMemberDirectoryFollowerCounts(selected.map(({ member }) => member.id))
+    ]);
+    const avatars = new Map(avatarRows.map(row => [row.id, sanitizeText(row.avatar)]));
+    const missingAvatars = ids.filter(id => !avatars.get(id));
+    if (missingAvatars.length) {
+        // Migrated profiles can store photos under older columns/metadata keys.
+        // Only fetch those copies when the primary avatar is absent.
+        const legacyPhotos = await readMemberDirectory(() => yhuSupabaseAdmin
+            .from('yhu_academy_member_profiles')
+            .select(MEMBER_PHOTO_PROJECTION)
+            .in('id', missingAvatars));
+        for (const row of legacyPhotos) {
+            avatars.set(row.id, mapProfileRow(unpackMemberDirectoryRow(row, MEMBER_PHOTO_FIELDS)).avatar);
+        }
+    }
 
-                followed_by_me:
-                    followedIds.has(userId),
-
-                search_tags:
-                    profile.search_tags ||
-                    [],
-
-                matched_hashtags: [],
-                matched_posts_count: 0,
-                matched_post_preview: ''
-            };
-
-            if (normalizedQuery) {
-                const haystack = [
-                    member.display_name,
-                    member.fullName,
-                    member.username,
-                    member.role_label,
-                    member.search_tags.join(' ')
-                ]
-                    .map(
-                        (value) =>
-                            sanitizeText(value)
-                                .toLowerCase()
-                    )
-                    .join(' ');
-
-                if (
-                    !haystack.includes(
-                        normalizedQuery
-                    )
-                ) {
-                    return null;
-                }
-
-                /*
-                 * A search result is discoverable
-                 * only if its canonical YHU account
-                 * still exists and is usable.
-                 */
-                const canonicalAccount =
-                    await yhuUsersSupabaseRepo
-                        .getByUid(
-                            userId
-                        )
-                        .catch(
-                            () => null
-                        );
-
-                if (
-                    !isDiscoverableAcademySearchAccount(
-                        canonicalAccount
-                    )
-                ) {
-                    return null;
-                }
-            }
-
-            return {
-                ...member,
-
-                followers_count:
-                    await getAcademyFollowerCount(
-                        userId
-                    )
-            };
-        })
-    );
-
-    return members
-        .filter(Boolean)
-        .sort((a, b) => String(a.display_name || a.fullName || '').toLowerCase().localeCompare(String(b.display_name || b.fullName || '').toLowerCase()))
-        .slice(0, normalizedLimit);
+    return selected.map(({ member, rowId }) => ({
+        ...member,
+        avatar: avatars.get(rowId) || '',
+        followers_count: counts.get(member.id) || 0
+    }));
 }
 
 async function getMemberSocialCounts({ userId, viewerId = '' }) {

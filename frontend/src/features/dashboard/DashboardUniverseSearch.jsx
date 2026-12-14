@@ -8,7 +8,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import { apiFetch } from '../../services/api/apiClient'
+import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
+import { verifyDivisionAccess } from './dashboardAccess'
 
 const MIN_SEARCH_HINT = 'Type at least 2 characters to search YH members.'
 
@@ -234,16 +235,18 @@ function rankMember(
   return 2
 }
 
-async function requestSearch(
-  query,
-) {
+const SEARCH_UNAVAILABLE = 'Member search is temporarily unavailable. Please try again.'
+const SEARCH_PARTIAL = 'Some member results may be missing. Please try again.'
+const PLAZA_ACCESS_TTL = 15_000
+
+async function requestSearch(query, checkPlazaAccess, clearPlazaAccess, signal) {
   const cleanQuery =
     clean(query)
 
   if (
     cleanQuery.length < 2
   ) {
-    return []
+    return { members: [], partial: false }
   }
 
   const params =
@@ -263,25 +266,29 @@ async function requestSearch(
     academyResult,
   ] =
     await Promise.allSettled([
-      apiFetch(
-        '/api/plaza/business-members?' +
-          params.toString(),
-        {
-          method: 'GET',
-        },
-      ),
+      (async () => {
+        if (!await checkPlazaAccess()) return null
+        signal.throwIfAborted()
+        try {
+          return await apiFetch('/api/plaza/business-members?' + params, { method: 'GET', signal })
+        } catch (error) {
+          if (error?.status === 403 && error.data?.plazaAccessRequired === true) {
+            clearPlazaAccess()
+            return null
+          }
+          throw error
+        }
+      })(),
 
       isEmail
-        ? Promise.resolve({
-            members: [],
-          })
+        ? Promise.resolve(null)
         : apiFetch(
             '/api/academy/community/members?limit=24&query=' +
               encodeURIComponent(
                 cleanQuery,
               ),
             {
-              method: 'GET',
+              method: 'GET', signal,
             },
           ),
     ])
@@ -308,20 +315,10 @@ async function requestSearch(
           .members
       : []
 
-  if (
-    universeResult.status ===
-      'rejected' &&
-    academyResult.status ===
-      'rejected'
-  ) {
-    throw new Error(
-      universeResult.reason
-        ?.message ||
-        academyResult.reason
-          ?.message ||
-        'Failed to search YH members.',
-    )
-  }
+  const sources = [universeResult, academyResult]
+  const failed = sources.some(result => result.status === 'rejected')
+  const succeeded = sources.some(result => result.status === 'fulfilled' && Array.isArray(result.value?.members))
+  if (!succeeded && failed) throw new Error(SEARCH_UNAVAILABLE)
 
   const academyById =
     new Map()
@@ -415,7 +412,7 @@ async function requestSearch(
     },
   )
 
-  return merged
+  const members = merged
     .sort((a, b) => {
       const rankDiff =
         rankMember(
@@ -436,6 +433,7 @@ async function requestSearch(
       )
     })
     .slice(0, 24)
+  return { members, partial: failed }
 }
 
 function getCurrentUserId() {
@@ -513,6 +511,20 @@ export default function DashboardUniverseSearch({
   const requestRef =
     useRef(0)
 
+  const searchAbortRef = useRef(null)
+  const plazaAccessRef = useRef(null)
+
+  const checkPlazaAccess = async () => {
+    const token = getStoredAuthToken()
+    const cached = plazaAccessRef.current
+    if (cached?.token === token && cached.expires > Date.now()) return cached.allowed
+    const state = await verifyDivisionAccess('plazas')
+    if (getStoredAuthToken() !== token) throw new Error(SEARCH_UNAVAILABLE)
+    const allowed = state?.snapshot?.canEnterPlaza === true
+    plazaAccessRef.current = { token, allowed, expires: Date.now() + PLAZA_ACCESS_TTL }
+    return allowed
+  }
+
   const currentUserId =
     getCurrentUserId()
 
@@ -544,6 +556,8 @@ export default function DashboardUniverseSearch({
       window.clearTimeout(
         debounceRef.current,
       )
+      searchAbortRef.current?.abort()
+      ++requestRef.current
     }
   }, [])
 
@@ -580,6 +594,7 @@ export default function DashboardUniverseSearch({
       debounceRef.current,
     )
 
+    searchAbortRef.current?.abort()
     const requestToken =
       ++requestRef.current
 
@@ -613,11 +628,13 @@ export default function DashboardUniverseSearch({
     debounceRef.current =
       window.setTimeout(
         async () => {
+          const controller = new AbortController()
+          searchAbortRef.current = controller
           try {
-            const members =
-              await requestSearch(
-                cleanQuery,
-              )
+            const { members, partial } = await requestSearch(
+              cleanQuery, checkPlazaAccess, () => { plazaAccessRef.current = null },
+              controller.signal,
+            )
 
             if (
               requestToken !==
@@ -640,7 +657,7 @@ export default function DashboardUniverseSearch({
             )
 
             setMessage(
-              members.length
+              partial ? (members.length ? SEARCH_PARTIAL : SEARCH_UNAVAILABLE) : members.length
                 ? ''
                 : `No YH members found for "${cleanQuery}".`,
             )
@@ -657,8 +674,7 @@ export default function DashboardUniverseSearch({
             setResults([])
 
             setMessage(
-              error?.message ||
-                'Failed to search YH members.',
+              error?.message || SEARCH_UNAVAILABLE,
             )
           } finally {
             if (
@@ -910,7 +926,7 @@ export default function DashboardUniverseSearch({
         >
           {message && (
             <div className="yh-dashboard-search-dropdown-state" role={loading || message === MIN_SEARCH_HINT ? "status" : undefined}>
-              {message}
+              {message === SEARCH_UNAVAILABLE || message === SEARCH_PARTIAL ? memberUiCopy(message) : message}
             </div>
           )}
 
