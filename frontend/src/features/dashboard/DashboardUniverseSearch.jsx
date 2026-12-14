@@ -900,13 +900,14 @@ export default function DashboardUniverseSearch({
       {open && (
         <div
           className="yh-dashboard-search-dropdown is-open"
+          data-yhu-member-search-loading={loading || undefined}
           data-yh-search-input-id={mobile ? 'yh-dashboard-mobile-search-input' : 'yh-dashboard-top-search-input'}
           aria-hidden="false"
           role="listbox"
           aria-label={yhuAccountUiCopy("YH member search results")}
         >
           {message && (
-            <div className="yh-dashboard-search-dropdown-state">
+            <div className="yh-dashboard-search-dropdown-state" role={loading ? "status" : undefined}>
               {message}
             </div>
           )}
