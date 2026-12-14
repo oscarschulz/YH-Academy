@@ -1,0 +1,174 @@
+
+/* The Roadmap Builder is rendered in a portal, so the theme is inherited from :root. */
+#academy-roadmap-modal {
+  --roadmap-gold: #ebbd66;
+  --roadmap-gold-hover: #f8d58d;
+  --roadmap-gold-line: var(--yhu-action-edge-dark, #c89343);
+  --roadmap-selected: #3a2b15;
+  --roadmap-button-ink: #201400;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(10px, 2vw, 20px);
+  background: var(--yhu-web-overlay);
+}
+
+:root[data-yhu-appearance="bright"] #academy-roadmap-modal {
+  --roadmap-gold: #dfae55;
+  --roadmap-gold-hover: #ebc376;
+  --roadmap-gold-line: var(--yhu-action-edge-bright, #946315);
+  --roadmap-selected: #fff1d2;
+}
+
+#academy-roadmap-modal .roadmap-builder-surface {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 720px;
+  max-height: 88dvh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 56px 0 0;
+  border: 1px solid var(--roadmap-gold-line);
+  border-radius: 20px;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
+  box-shadow: var(--yhu-web-shadow);
+  font-family: var(--yhu-web-body-font);
+}
+
+#academy-roadmap-modal .roadmap-builder-form {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  margin: 0;
+  padding: 2px clamp(14px, 5vw, 38px) clamp(18px, 4vw, 32px);
+}
+
+#academy-roadmap-modal #close-academy-roadmap {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--roadmap-gold-line);
+  border-radius: 10px;
+  background: var(--yhu-web-canvas);
+  color: var(--yhu-web-text);
+  font: 650 1.4rem/1 var(--yhu-web-body-font);
+  cursor: pointer;
+}
+
+#academy-roadmap-modal :is(.yh-title-small, .roadmap-scope-title) {
+  margin: 0 0 8px;
+  color: var(--yhu-web-text);
+}
+
+#academy-roadmap-modal :is(.yh-subtitle-small, .roadmap-scope-copy, .roadmap-smart-copy, .roadmap-dna-card p) {
+  color: var(--yhu-web-muted);
+}
+
+#academy-roadmap-modal :is(.roadmap-builder-hero, .roadmap-season-choice-panel, .roadmap-dna-card, .roadmap-commitment-card, .roadmap-answer-chip-panel) {
+  border-color: var(--yhu-web-edge);
+  background: var(--yhu-web-canvas);
+}
+
+#academy-roadmap-modal :is(.roadmap-builder-progress span.is-active, .roadmap-step-kicker, .roadmap-selected-scope-chip, .roadmap-commitment-strip span) {
+  border-color: var(--roadmap-gold-line);
+  background: var(--roadmap-selected);
+  color: var(--yhu-web-text);
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+#academy-roadmap-modal .roadmap-builder-card {
+  position: relative;
+  padding-inline-end: 36px;
+  border: 1px solid var(--roadmap-gold-line);
+  border-radius: 12px;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
+  box-shadow: none;
+  white-space: normal;
+  transform: none;
+}
+
+#academy-roadmap-modal .roadmap-builder-card > span:not(.roadmap-choice-indicator) {
+  color: var(--yhu-web-muted);
+}
+
+#academy-roadmap-modal .roadmap-builder-card:hover {
+  background: var(--yhu-web-hover);
+}
+
+#academy-roadmap-modal .roadmap-builder-card[aria-pressed="true"] {
+  background: var(--roadmap-selected);
+  box-shadow: inset 0 0 0 1px var(--roadmap-gold-line);
+}
+
+#academy-roadmap-modal .roadmap-builder-card .roadmap-choice-indicator {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 11px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  background: var(--roadmap-gold);
+  color: var(--roadmap-button-ink);
+  border-radius: 50%;
+  font: 800 13px/1 var(--yhu-web-body-font);
+}
+
+#academy-roadmap-modal .roadmap-builder-card[aria-pressed="true"] .roadmap-choice-indicator {
+  display: flex;
+}
+
+#academy-roadmap-modal :is(.roadmap-builder-primary, .roadmap-builder-secondary) {
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 1px solid var(--roadmap-gold-line);
+  border-radius: 10px;
+  color: var(--yhu-web-text);
+  background: var(--yhu-web-canvas);
+  font: 750 .94rem/1.3 var(--yhu-web-body-font);
+  text-align: center;
+  white-space: normal;
+  cursor: pointer;
+}
+
+#academy-roadmap-modal .roadmap-builder-primary {
+  background: var(--roadmap-gold);
+  color: var(--roadmap-button-ink);
+}
+
+#academy-roadmap-modal #btn-roadmap-start { width: 100%; }
+
+#academy-roadmap-modal .roadmap-builder-primary:hover:not(:disabled) { background: var(--roadmap-gold-hover); }
+#academy-roadmap-modal :is(.roadmap-builder-secondary, #close-academy-roadmap):hover:not(:disabled) { background: var(--yhu-web-hover); }
+
+#academy-roadmap-modal :is(.roadmap-builder-primary, .roadmap-builder-secondary, #close-academy-roadmap):disabled {
+  background: var(--yhu-web-hover);
+  color: var(--yhu-web-muted);
+  cursor: not-allowed;
+}
+
+#academy-roadmap-modal :is(.roadmap-builder-primary, .roadmap-builder-secondary, .roadmap-builder-card, .roadmap-answer-chip, #close-academy-roadmap):focus-visible {
+  outline: 2px solid var(--yhu-web-link);
+  outline-offset: 2px;
+}
+
+@media (max-width: 540px) {
+  #academy-roadmap-modal .roadmap-builder-card-grid { grid-template-columns: minmax(0, 1fr); }
+  #academy-roadmap-modal .roadmap-phase-actions > button { width: 100%; }
+}
+

@@ -1,7 +1,9 @@
+import './AcademyRoadmapBuilder.css'
 import { YHUText } from "../../app/YHUText.jsx"
 
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   useRef,
@@ -448,8 +450,8 @@ function RoadmapPhaseButtons({
 }) {
   return (
     <div className="roadmap-phase-actions roadmap-phase-actions-split">
-      <button type="button" className="btn-secondary" disabled={busy} onClick={() => onBack(back)}><YHUText value={"← Back"} /></button>
-      <button type="button" className="btn-primary" disabled={busy} onClick={forward}>{label}</button>
+      <button type="button" className="roadmap-builder-secondary" disabled={busy} onClick={() => onBack(back)}><YHUText value={"← Back"} /></button>
+      <button type="button" className="roadmap-builder-primary" disabled={busy} onClick={forward}>{label}</button>
     </div>
   )
 }
@@ -475,6 +477,10 @@ export default function AcademyRoadmapBuilder({
 
   const [phase, setPhase] = useState(1)
   const formRef = useRef(null)
+
+  useLayoutEffect(() => {
+    if (formRef.current) formRef.current.scrollTop = 0
+  }, [phase])
 
   const config =
     useMemo(
@@ -963,25 +969,23 @@ export default function AcademyRoadmapBuilder({
   const diagnosticRisk = clean(form.obstacleType || form.blockerText) || 'Not diagnosed'
 
   return createPortal(
-    <div id="academy-roadmap-modal" className="modal-overlay yhu-academy-p1" role="dialog" aria-modal="true" aria-label="Academy Roadmap Builder"
-      style={{zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center',padding:20}}>
-      <div className="modal-content hide-scrollbar" style={{position:'relative',maxWidth:720,width:'100%',maxHeight:'85vh',overflowY:'auto',padding:'3rem 2.5rem',borderRadius:20}}>
-        <button type="button" id="close-academy-roadmap" aria-label="Close Roadmap Builder" disabled={busy} onClick={onClose}
-          style={{position:'absolute',right:20,top:20,background:'rgba(255,255,255,.05)',border:0,color:'var(--text-muted)',padding:10,borderRadius:'50%'}}>✖</button>
+    <div id="academy-roadmap-modal" className="modal-overlay yhu-academy-p1" role="dialog" aria-modal="true" aria-label="Academy Roadmap Builder">
+      <div className="modal-content roadmap-builder-surface">
+        <button type="button" id="close-academy-roadmap" aria-label="Close Roadmap Builder" disabled={busy} onClick={onClose}><span aria-hidden="true">×</span></button>
         <form id="form-academy-roadmap" ref={formRef} className="roadmap-builder-form" onSubmit={event => {
           if (phase !== 5) {event.preventDefault();return}
           void submit(event)
         }}>
           <div className="roadmap-builder-progress" aria-label="Roadmap builder progress">
             {['Promise','Focus','Diagnosis','Preview','Commit'].map((label,index) => (
-              <span key={label} data-roadmap-progress-step={index + 1} className={phase===index+1?'is-active':phase>index+1?'is-complete':''}>{label}</span>
+              <span key={label} data-roadmap-progress-step={index + 1} aria-current={phase === index + 1 ? 'step' : undefined} className={phase===index+1?'is-active':phase>index+1?'is-complete':''}>{label}</span>
             ))}
           </div>
           {phase===1 && (
             <div id="roadmap-phase-1" className="roadmap-intake-phase">
               <div className="roadmap-builder-hero text-center mb-1-25">
                 <div className="roadmap-step-kicker">Step 1 of 5 · Foundation promise</div>
-                <h2 className="yh-title-small" style={{color:'var(--neon-blue)'}}><YHUText value={"Build your 28-Day Foundation"} /></h2>
+                <h2 className="yh-title-small"><YHUText value={"Build your 28-Day Foundation"} /></h2>
                 <p className="yh-subtitle-small">Your first 28 days are for discipline, direction, and a daily standard. After that, your Roadmap evolves month by month across the next 12 months.</p>
               </div>
               <div className="roadmap-season-choice-panel">
@@ -991,19 +995,19 @@ export default function AcademyRoadmapBuilder({
                     <button key={key} type="button" className={'roadmap-builder-card'+(form.roadmapEvolutionStyle===key?' is-selected':'')}
                       data-roadmap-evolution-value={key} aria-pressed={form.roadmapEvolutionStyle===key}
                       onClick={() => setForm(current => ({...current,roadmapEvolutionStyle:key,monthlyFocusMode:monthly}))}>
-                      <strong>{title}</strong><span>{copy}</span>
+                      <strong>{title}</strong><span>{copy}</span><span className="roadmap-choice-indicator" aria-hidden="true">✓</span>
                     </button>
                   ))}
                 </div>
               </div>
-              <div className="roadmap-phase-actions"><button type="button" id="btn-roadmap-start" className="btn-primary w-full" onClick={() => setPhase(2)}>Start Roadmap Builder ➔</button></div>
+              <div className="roadmap-phase-actions"><button type="button" id="btn-roadmap-start" className="roadmap-builder-primary" onClick={() => setPhase(2)}>Start Roadmap Builder ➔</button></div>
             </div>
           )}
           {phase===2 && (
             <div id="roadmap-phase-2" className="roadmap-intake-phase">
               <div className="text-center mb-1-25">
                 <div className="roadmap-step-kicker">Step 2 of 5 · First focus</div>
-                <h2 className="yh-title-small" style={{color:'var(--neon-blue)'}}><YHUText value={"What should your first Roadmap focus on?"} /></h2>
+                <h2 className="yh-title-small"><YHUText value={"What should your first Roadmap focus on?"} /></h2>
                 <p className="yh-subtitle-small">Month 1 will still build your 28-day foundation. This focus tells the AI what part of your life needs the most attention first.</p>
               </div>
               <select id="roadmap-focus-area" required className="input-field styled-select roadmap-hidden-native-select" value={form.focusAreaKey} aria-label="Choose Your Main Pillar"
@@ -1015,7 +1019,7 @@ export default function AcademyRoadmapBuilder({
                 {PILLAR_CARDS.map(([key,title,description]) => (
                   <button key={key} type="button" className={'roadmap-builder-card'+(form.focusAreaKey===key?' is-selected':'')} data-roadmap-pillar-value={key} aria-pressed={form.focusAreaKey===key}
                     onClick={() => setForm(current => ({...current,focusAreaKey:key,scopeAnswers:{}}))}>
-                    <strong>{title}</strong><span>{description}</span>
+                    <strong>{title}</strong><span>{description}</span><span className="roadmap-choice-indicator" aria-hidden="true">✓</span>
                   </button>
                 ))}
               </div>
@@ -1061,7 +1065,7 @@ export default function AcademyRoadmapBuilder({
             <div id="roadmap-phase-4" className="roadmap-intake-phase">
               <div className="text-center mb-1-25">
                 <div className="roadmap-step-kicker">Step 4 of 5 · Roadmap DNA</div>
-                <h2 className="yh-title-small" style={{color:'var(--neon-blue)'}}><YHUText value={"Preview your Roadmap DNA"} /></h2>
+                <h2 className="yh-title-small"><YHUText value={"Preview your Roadmap DNA"} /></h2>
                 <p className="yh-subtitle-small">This is the simple profile the AI will use to build your first 28 days and prepare your next 12 months.</p>
               </div>
               <div className="roadmap-dna-card">
@@ -1079,13 +1083,13 @@ export default function AcademyRoadmapBuilder({
             <div id="roadmap-phase-5" className="roadmap-intake-phase">
               <div className="roadmap-commitment-card text-center">
                 <div className="roadmap-step-kicker">Step 5 of 5 · Lock in</div>
-                <h2 className="yh-title-small" style={{color:'var(--neon-blue)'}}><YHUText value={"Your first 28 days start next Sunday."} /></h2>
+                <h2 className="yh-title-small"><YHUText value={"Your first 28 days start next Sunday."} /></h2>
                 <p className="yh-subtitle-small">The goal is not to fix everything today. The goal is to install a new standard, complete one honest mission at a time, then let your Roadmap evolve into monthly seasons.</p>
                 <div className="roadmap-commitment-strip"><span>28-Day Foundation</span><span>Monthly Seasons</span><span>12-Month Growth Path</span></div>
               </div>
               <div className="roadmap-phase-actions roadmap-phase-actions-split">
-                <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPhase(4)}><YHUText value={"← Back"} /></button>
-                <button type="submit" className="btn-primary" disabled={busy}>{busy?'Analyzing answers...':'Build My AI Roadmap ➔'}</button>
+                <button type="button" className="roadmap-builder-secondary" disabled={busy} onClick={() => setPhase(4)}><YHUText value={"← Back"} /></button>
+                <button type="submit" className="roadmap-builder-primary" disabled={busy}>{busy?'Analyzing answers...':'Build My AI Roadmap ➔'}</button>
               </div>
             </div>
           )}
