@@ -2,6 +2,7 @@ import { PLAZA_TABS } from '../../app/memberDivisionNavigation.js'
 import PlazaSignalsPanel from './PlazaSignalsPanel.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import UniverseLoading from '../../app/UniverseLoading'
+import WebAppearanceToggle from '../../app/WebAppearanceToggle.jsx'
 import { Link as PlazaDashboardLink } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
@@ -207,6 +208,7 @@ function PlazaStandaloneShell({ sectionId, onNavigate, children }) {
         <div className="yhu-plaza-spa-brand">
           <img src="/images/newlogojpg.jpg" alt="" />
           <strong>The Plaza</strong>
+          <WebAppearanceToggle inHeader />
         </div>
 
         <div

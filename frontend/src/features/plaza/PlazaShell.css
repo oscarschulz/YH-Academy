@@ -7836,7 +7836,7 @@ color: var(--yhu-web-text);
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 5px;
+    gap: 3px;
     width: 100%;
     height: auto;
     max-height: none;
@@ -7849,6 +7849,11 @@ color: var(--yhu-web-text);
   .yhu-plaza-spa-tab {
     justify-content: flex-start;
     width: 100%;
+    height: auto;
+    min-height: 38px;
+    padding: 6px 9px;
+    white-space: normal;
+    text-align: start;
   }
 
   .yhu-plaza-spa-navigation-panel {
@@ -7858,11 +7863,11 @@ color: var(--yhu-web-text);
     right: 12px;
     display: none;
     flex-direction: column;
-    gap: 8px;
-    width: min(300px,calc(100vw - 24px));
+    gap: 4px;
+    width: min(248px,calc(100vw - 24px));
     max-height: min(70dvh,500px);
     overflow-y: auto;
-    padding: 10px;
+    padding: 6px;
     border: 1px solid var(--yhu-web-edge);
     border-radius: 14px;
     background: var(--yhu-web-surface);
@@ -7878,6 +7883,8 @@ color: var(--yhu-web-text);
     grid-area: auto;
     justify-content: flex-start;
     width: 100%;
+    min-height: 38px;
+    padding: 6px 9px;
   }
 
   .yhu-plaza-spa-signals {
@@ -7930,13 +7937,6 @@ color: var(--yhu-web-text);
   }
 
   .yhu-plaza-spa-menu-toggle > span:last-child {
-    display: none;
-  }
-}
-
-@media (max-width: 340px) {
-
-  .yhu-plaza-spa-brand > img {
     display: none;
   }
 }

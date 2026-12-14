@@ -2,6 +2,7 @@ import FederationNetworkPulse from './FederationNetworkPulse.jsx'
 import { FEDERATION_TABS } from '../../app/memberDivisionNavigation.js'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import UniverseLoading from '../../app/UniverseLoading'
+import WebAppearanceToggle from '../../app/WebAppearanceToggle.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import federationCssUrl from './FederationShell.css?url'
@@ -132,6 +133,7 @@ export default function FederationStandaloneShell({ sectionId, children }) {
         <div className="yhu-fed-spa-brand">
           <img src="/images/newlogojpg.jpg" alt="Young Hustlers" />
           <strong>The Federation</strong>
+          <WebAppearanceToggle inHeader />
         </div>
 
         <div

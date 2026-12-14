@@ -78,6 +78,48 @@
   border-radius: 50%;
 }
 
+/* Standalone division headers reuse the same appearance state as the floating control. */
+:is(.yhu-plaza-spa-brand, .yhu-fed-spa-brand) > .yhu-appearance-toggle--header {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  :is(.yhu-plaza-spa-brand, .yhu-fed-spa-brand) { gap: 6px; }
+  :is(.yhu-plaza-spa-brand, .yhu-fed-spa-brand) > strong {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  :is(.yhu-plaza-spa-brand, .yhu-fed-spa-brand) > .yhu-appearance-toggle--header {
+    position: static;
+    inset: auto;
+    transform: none;
+    display: inline-flex;
+    inline-size: 36px;
+    block-size: 40px;
+    flex: 0 0 36px;
+    border-radius: .65rem;
+  }
+  #root:has(:is([data-yh-react-plaza-shell="standalone"], [data-yhu-federation-shell="standalone"]))
+    > .yhu-appearance-toggle:not(.yhu-appearance-toggle--header) {
+    display: none;
+  }
+}
+
+@media (max-width: 340px) {
+  :is(.yhu-plaza-spa-brand, .yhu-fed-spa-brand) { gap: 4px; }
+  :is(.yhu-plaza-spa-brand, .yhu-fed-spa-brand) > img {
+    display: block;
+    width: 20px;
+    height: 20px;
+    flex-basis: 20px;
+  }
+  :is(.yhu-plaza-spa-brand, .yhu-fed-spa-brand) > .yhu-appearance-toggle--header {
+    inline-size: 34px;
+    flex-basis: 34px;
+  }
+}
+
 .yhu-appearance-toggle:focus-visible {
   outline: 2px solid var(--yhu-web-text);
   outline-offset: 2px;
