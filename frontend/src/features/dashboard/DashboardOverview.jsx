@@ -1133,7 +1133,7 @@ export default function DashboardOverview({
           className="modal-overlay yh-universe-image-lightbox"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="yh-universe-image-lightbox-title"
+          aria-label={memberUiCopy("Full image preview")}
           onClick={event => {
             if (event.target === event.currentTarget) {
               setLightboxImage(null)
@@ -1159,12 +1159,6 @@ export default function DashboardOverview({
                 loading="eager"
                 decoding="async"
               />
-            </div>
-            <div
-              id="yh-universe-image-lightbox-title"
-              className="yh-universe-image-lightbox-caption"
-            >
-              {lightboxImage.alt}
             </div>
           </div>
         </div>,

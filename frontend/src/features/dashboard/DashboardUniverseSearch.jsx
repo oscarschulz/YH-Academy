@@ -10,6 +10,8 @@ import {
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 
+const MIN_SEARCH_HINT = 'Type at least 2 characters to search YH members.'
+
 function clean(value = '') {
   return String(value || '').trim()
 }
@@ -596,7 +598,7 @@ export default function DashboardUniverseSearch({
     ) {
       setResults([])
       setMessage(
-        'Type at least 2 characters to search YH members.',
+        MIN_SEARCH_HINT,
       )
       setLoading(false)
       return
@@ -900,13 +902,14 @@ export default function DashboardUniverseSearch({
         <div
           className="yh-dashboard-search-dropdown is-open"
           data-yhu-member-search-loading={loading || undefined}
+          data-yhu-member-search-hint={message === MIN_SEARCH_HINT || undefined}
           data-yh-search-input-id={mobile ? 'yh-dashboard-mobile-search-input' : 'yh-dashboard-top-search-input'}
           aria-hidden="false"
           role="listbox"
           aria-label={yhuAccountUiCopy("YH member search results")}
         >
           {message && (
-            <div className="yh-dashboard-search-dropdown-state" role={loading ? "status" : undefined}>
+            <div className="yh-dashboard-search-dropdown-state" role={loading || message === MIN_SEARCH_HINT ? "status" : undefined}>
               {message}
             </div>
           )}

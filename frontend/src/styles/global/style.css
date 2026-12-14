@@ -9747,14 +9747,6 @@ body.yh-resources-menu-open .yh-universe-side-nav {
     background: #020617;
 }
 
-.yh-universe-image-lightbox-caption {
-    min-height: 18px;
-    color: var(--text-muted);
-    font-size: 0.84rem;
-    line-height: 1.4;
-    text-align: center;
-    padding: 0 8px 2px;
-}
 }
 
 @media (max-width: 640px) {
@@ -9782,9 +9774,6 @@ body.yh-resources-menu-open .yh-universe-side-nav {
         border-radius: 14px;
     }
 
-    .yh-universe-image-lightbox-caption {
-        font-size: 0.78rem;
-    }
 }
 }
 
