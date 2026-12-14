@@ -1,5 +1,6 @@
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import { useWebLanguage } from '../../app/webLanguage'
+import WebAppearanceToggle from '../../app/WebAppearanceToggle.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { universalInboxPath } from '../../app/memberNavigation.js'
@@ -300,6 +301,8 @@ export default function DashboardHeader({
         <img src="/images/newlogojpg.jpg" alt="" />
         <span>UNIVERSE</span>
       </button>
+
+      <WebAppearanceToggle inHeader />
 
       <button
         type="button"

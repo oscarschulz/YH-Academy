@@ -30,6 +30,7 @@
 .yhu-header-profile{width:38px;height:38px;flex:0 0 38px;border-radius:50%;border:1px solid rgba(103,232,249,.25);background:var(--yhu-web-surface);color:var(--yhu-web-text);cursor:pointer;overflow:hidden;display:grid;place-items:center;border-color:var(--yhu-web-edge)}
 .yhu-header-profile img{width:100%;height:100%;object-fit:cover}
 .yhu-dashboard-header-layout > .yh-dashboard-react-main{flex:1 1 auto;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:clamp(14px,2vw,26px)}}
+.yhu-global-nav > .yhu-appearance-toggle--header{display:none}
 @media(max-width:1240px){@layer yhu-foundation{.yhu-global-nav{flex-basis:100%}.yhu-header-actions{flex-basis:100%}}}
 @media (max-width: 768px) {
   @layer yhu-foundation {
@@ -37,16 +38,16 @@
       --yhu-mobile-header-gap: 8px;
       --yhu-mobile-trigger-size: 42px;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto var(--yhu-mobile-trigger-size);
+      grid-template-columns: auto minmax(36px, 1fr) auto auto var(--yhu-mobile-trigger-size);
       gap: 16px var(--yhu-mobile-header-gap);
       padding: 10px 12px;
     }
     .yhu-global-nav, .yhu-header-actions { display: contents; }
     .yhu-global-nav > .yhu-nav-brand { grid-area: 1 / 1; justify-self: start; }
-    .yhu-header-actions > .yhu-header-profile { grid-area: 1 / 2; }
-    .yhu-header-actions > #notif-bell { grid-area: 1 / 3; z-index: 2; }
+    .yhu-header-actions > .yhu-header-profile { grid-area: 1 / 3; }
+    .yhu-header-actions > #notif-bell { grid-area: 1 / 4; z-index: 2; }
     .yhu-nav-trigger {
-      grid-area: 1 / 4;
+      grid-area: 1 / 5;
       display: inline-flex;
       width: 100%;
       margin: 0;
@@ -86,6 +87,21 @@
     .yhu-dashboard-header-layout > .yh-dashboard-react-main { padding: 12px; }
   }
 
+  .yhu-global-nav > .yhu-appearance-toggle--header {
+    grid-area: 1 / 2;
+    justify-self: start;
+    position: static;
+    transform: none;
+    display: inline-flex;
+    inline-size: 36px;
+    block-size: 42px;
+    border-radius: .65rem;
+  }
+
+  body:has(.yhu-dashboard-global-header .yhu-appearance-toggle--header) .yhu-appearance-toggle:not(.yhu-appearance-toggle--header) {
+    display: none;
+  }
+
   /* Contain the legacy search dropdown beneath the mobile header menu. */
   .yhu-dashboard-global-header #yh-dashboard-top-search-form {
     grid-template-columns: minmax(0, 1fr);
@@ -97,6 +113,10 @@
     inset-inline-start: auto;
     inset-inline-end: calc(-1 * (var(--yhu-mobile-trigger-size) + var(--yhu-mobile-header-gap)));
   }
+}
+
+@media (max-width: 360px) {
+  .yhu-dashboard-global-header { --yhu-mobile-header-gap: 6px; }
 }
 
 /* Match the borderless Universe masthead used in Academy. Keep the button's

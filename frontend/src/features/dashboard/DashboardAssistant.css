@@ -184,8 +184,7 @@
 @media (max-width: 640px) {
   @layer yhu-foundation {
   .yh-dashboard-assistant-launcher {
-    right: 14px;
-    bottom: calc(76px + env(safe-area-inset-bottom));
+    right: calc(14px + env(safe-area-inset-right));
   }
 
   .yh-dashboard-assistant-backdrop {
