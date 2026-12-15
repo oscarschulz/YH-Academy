@@ -5,7 +5,7 @@
 .yhu-react-wallet *{box-sizing:border-box}
 .yhu-react-wallet .yhu-wallet-surface{width:min(1360px,100%);min-width:0;min-height:65vh;margin:auto;padding:clamp(16px,2.4vw,32px);background:linear-gradient(145deg,#071222,#0b1d32);border:1px solid #20466d;border-radius:22px;box-shadow:0 15px 48px #0003}
 .yhu-react-wallet .yhu-wallet-header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}
-.yhu-react-wallet .yhu-wallet-eyebrow{margin:0;color:#65c9fc;font-size:11px;letter-spacing:.15em;font-weight:700}
+.yhu-react-wallet .yhu-wallet-eyebrow{margin:0;color:var(--yhu-bright-sky-text, #65c9fc);font-size:11px;letter-spacing:.15em;font-weight:700}
 .yhu-react-wallet .yhu-wallet-header h1{margin:2px 0;color:#fff;font-size:clamp(23px,2.4vw,34px)}
 .yhu-react-wallet .yhu-wallet-subtitle{color:#a9bed8;font-size:12px;margin:4px 0}
 .yhu-react-wallet .yhu-wallet-inline-tabs{display:flex;gap:7px;overflow-x:auto;padding:7px;margin-bottom:20px;background:#061529;border:1px solid #1d4468;border-radius:14px}
@@ -22,7 +22,7 @@
 .yhu-react-wallet .yhu-wallet-panel-head h3{margin:0;color:#fff;font-size:17px}
 .yhu-react-wallet .yhu-wallet-division-card,.yhu-react-wallet .yhu-wallet-division-card>div{display:grid;gap:9px}
 .yhu-react-wallet .yhu-wallet-division-card strong{font-size:20px;color:#fff}
-.yhu-react-wallet .yhu-wallet-division-card span{color:#7ec9fa}
+.yhu-react-wallet .yhu-wallet-division-card span{color:var(--yhu-bright-sky-text, #7ec9fa)}
 .yhu-react-wallet .yhu-wallet-division-card small{color:#a9bed8}
 .yhu-react-wallet .yhu-wallet-method-list,.yhu-react-wallet .yhu-wallet-ledger-list{display:grid;gap:11px}
 .yhu-react-wallet .yhu-wallet-method-card,.yhu-react-wallet .yhu-wallet-ledger-card{display:flex;align-items:flex-start;gap:15px}

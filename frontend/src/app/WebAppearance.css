@@ -39,6 +39,8 @@
   --yhu-web-canvas: #ffffff;
   --yhu-web-surface: #f3f3f3;
   --yhu-web-text: #000000;
+  /* Sky-blue foregrounds keep their original fallback in Dark Mode. */
+  --yhu-bright-sky-text: var(--yhu-web-text);
   --yhu-web-muted: #444444;
   --yhu-web-edge: #b6b6b6;
   --yhu-web-hover: #eaeaea;

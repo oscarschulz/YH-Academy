@@ -84,7 +84,7 @@
 }
 
 .yhu-academy-embed .yhae-kicker {
-    color: var(--ae-cyan);
+    color: var(--yhu-bright-sky-text, var(--ae-cyan));
     font-family: var(--ae-font-display);
     font-size: 0.76rem;
     font-weight: 800;
@@ -149,7 +149,7 @@
 }
 
 .yhu-academy-embed .yhae-hero aside strong {
-    color: var(--ae-cyan);
+    color: var(--yhu-bright-sky-text, var(--ae-cyan));
     font-family: var(--ae-font-display);
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -175,7 +175,7 @@
 }
 
 .yhu-academy-embed .yhae-card span {
-    color: var(--ae-cyan);
+    color: var(--yhu-bright-sky-text, var(--ae-cyan));
     font-family: var(--ae-font-display);
     font-size: 0.76rem;
     font-weight: 800;
@@ -259,7 +259,7 @@
 .yhu-academy-embed .yhae-real-card-head span,
 .yhu-academy-embed .yhae-playbook-card span,
 .yhu-academy-embed .yhae-checkin-list span {
-    color: var(--ae-cyan);
+    color: var(--yhu-bright-sky-text, var(--ae-cyan));
     font-family: var(--ae-font-display);
     font-size: 0.72rem;
     font-weight: 800;
@@ -620,7 +620,7 @@
 }
 
 .yhu-academy-embed .yhae-roadmap-ai-pending aside strong {
-    color: var(--ae-cyan);
+    color: var(--yhu-bright-sky-text, var(--ae-cyan));
 }
 }
 

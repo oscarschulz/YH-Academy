@@ -3119,7 +3119,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wa
 body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="wallet"]
 #yh-wallet-modal
 .yh-wallet-division-card span {
-    color: var(--yh-wallet-v201-cyan);
+    color: var(--yhu-bright-sky-text, var(--yh-wallet-v201-cyan));
 
     font-family: var(--yhu-web-body-font);
     font-size: 0.68rem;

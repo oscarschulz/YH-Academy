@@ -182,7 +182,7 @@ body[data-yh-view="academy"]
   border: 0;
   padding: .5rem .25rem;
   background: transparent;
-  color: var(--neon-blue);
+  color: var(--yhu-bright-sky-text, var(--neon-blue));
   text-align: left;
   font: inherit;
   cursor: pointer;

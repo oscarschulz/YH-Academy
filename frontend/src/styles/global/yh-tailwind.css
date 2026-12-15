@@ -1403,7 +1403,7 @@ body[data-yh-page=apply] #step-2.yh-account-verify-modal-panel .btn-resend {
   padding:0;
   border:0;
   background:transparent;
-  color:#38d9ff;
+  color:var(--yhu-bright-sky-text, #38d9ff);
   box-shadow:none;
   font-family:var(--yhu-web-body-font);
   font-size:.76rem;
@@ -7330,7 +7330,7 @@ body[data-yh-page=business-chats]::-webkit-scrollbar,body[data-yh-view=business-
 
   body[data-yh-view=hub][data-yh-page=dashboard] .yh-sidebar-division-status-pill.is-apply {
     border-color:rgba(103,232,249,.5);
-    color:#cffafe;
+    color:var(--yhu-bright-sky-text, #cffafe);
     background:rgba(14,116,144,.2);
     box-shadow:0 0 10px rgba(34,211,238,.1)
   }
@@ -7886,7 +7886,7 @@ body[data-yh-page=plaza].yh-plaza-page .yh-plaza-card-kicker,body[data-yh-page=p
   padding:5px 9px;
   border:1px solid var(--yhu-web-edge);
   border-radius:0;
-  color:var(--plaza-cyan);
+  color:var(--yhu-bright-sky-text, var(--plaza-cyan));
   background:var(--yhu-web-surface);
   font-family:var(--yh-font-label);
   font-size:.68rem;

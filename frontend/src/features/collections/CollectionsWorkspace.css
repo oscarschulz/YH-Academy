@@ -94,7 +94,7 @@
 }
 
 .collections-brand strong {
-    color: var(--yh-blue);
+    color: var(--yhu-bright-sky-text, var(--yh-blue));
     font-size: 0.72rem;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -102,7 +102,7 @@
 
 .collections-sidebar-label,
 .collections-kicker {
-    color: var(--yh-blue);
+    color: var(--yhu-bright-sky-text, var(--yh-blue));
     font-weight: 800;
     font-size: 0.72rem;
     text-transform: uppercase;
@@ -434,7 +434,7 @@
     border-radius: 999px;
     background: rgba(56, 189, 248, 0.08);
     border: 1px solid rgba(56, 189, 248, 0.18);
-    color: #bae6fd;
+    color: var(--yhu-bright-sky-text, #bae6fd);
     font-size: 0.66rem;
     font-weight: 900;
     text-transform: uppercase;
@@ -647,7 +647,7 @@
 
 .collections-inspector-head span {
     display: block;
-    color: var(--yh-blue);
+    color: var(--yhu-bright-sky-text, var(--yh-blue));
     font-size: 0.7rem;
     font-weight: 900;
     text-transform: uppercase;
@@ -867,7 +867,7 @@
         }
 
         .collections-login-brand small {
-            color: var(--yh-blue);
+            color: var(--yhu-bright-sky-text, var(--yh-blue));
             font-size: 0.72rem;
             letter-spacing: 0.16em;
             text-transform: uppercase;
