@@ -156,6 +156,7 @@ if (
   ) {
     return (
       <ProfileWorkspace
+        loadingVariant="line"
         memberId={profileMemberId}
         onToast={onToast}
         /* YHU_ACADEMY_PROFILE_FULL_RETURN_PARITY */

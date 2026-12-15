@@ -1426,14 +1426,7 @@ export default function AcademyEmbedPage() {
   return <div className="yhu-academy-embed"
     data-yh-page="academy-embed">
     <main className="yhae-shell" id="yhaeShell">
-      <section
-        className={`yhae-loader${loading.visible ? '' : ' is-hidden'}`}
-        id="yhaeLoader">
-        <AcademyLoadingScreen
-          text={loading.text}
-          embedded
-        />
-      </section>
+      {loading.visible && <AcademyLoadingScreen text={loading.text} />}
       <section className="yhae-stage" id="yhaeStage"
         aria-live="polite">
         <AcademyEmbedStage view={view} actions={actions} busy={busy}/>

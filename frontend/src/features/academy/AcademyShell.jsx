@@ -716,8 +716,8 @@ export function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
   )
 }
 
-export function AcademyLoadingScreen({ text = 'Loading Academy.', embedded = false }) {
-  return <UniverseLoading title="Loading Academy" description={text} embedded={embedded} />
+export function AcademyLoadingScreen({ text } = {}) {
+  return <UniverseLoading title="Loading Academy" description={text} variant="line" />
 }
 
 export default function AcademyShell({

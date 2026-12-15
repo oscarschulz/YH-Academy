@@ -408,6 +408,7 @@ function YHUProfileMediaCropper({ file, kind, onApply, onCancel, onToast }) {
 }
 
 export default function ProfileWorkspace({
+  loadingVariant,
   memberId = '',
   onBack,
   backLabel = 'Back',
@@ -1414,7 +1415,7 @@ export default function ProfileWorkspace({
   /* YHU_PROFILE_UI_REDESIGN_20261028 */
 
   // Match the app fallback so opening Profile keeps the original loader, without a second panel.
-  if (loading) return <UniverseLoading />
+  if (loading) return <UniverseLoading variant={loadingVariant} />
 
   if (error || !profile) {
     return (

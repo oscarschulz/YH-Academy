@@ -1941,11 +1941,7 @@ export default function AcademyRoadmapWorkspace({
         className="yh-dashboard-react-workspace academy-roadmap-loading"
         data-yh-dashboard-react-surface="academy-roadmap"
       >
-        <div className="academy-roadmap-loading-card" role="status">
-          <img src="/pwa/yhu-gold-64.png" alt="" width={42} height={42} />
-          <strong>Loading your Roadmap</strong>
-          <div className="academy-roadmap-loading-track" aria-hidden="true"><span /></div>
-        </div>
+        <UniverseLoading title="Loading your Roadmap" variant="line" />
       </section>
     )
   }

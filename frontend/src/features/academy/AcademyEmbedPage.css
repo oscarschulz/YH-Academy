@@ -40,20 +40,8 @@
   margin-inline: auto;
 }
 
-.yhu-academy-embed .yhae-loader {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    background: radial-gradient(ellipse at center, #102b48 0%, #071629 55%, #050f1d 100%);
-    transition: opacity 0.18s ease, visibility 0.18s ease;
-}
-
-.yhu-academy-embed .yhae-loader.is-hidden {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
+.yhu-academy-embed[data-yh-page="academy-embed"]:has(.yhu-universe-loading--line) {
+    background: var(--yhu-web-canvas);
 }
 
 .yhu-academy-embed .yhae-stage {

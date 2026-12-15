@@ -69,10 +69,13 @@ class PlazaRouteBoundary extends Component {
 export default function AppRouter() {
   const { pathname } = useLocation()
   const isPlaza = /^\/plaza(?:\/|$)/i.test(pathname)
+  const isAcademy = /^\/academy(?:\/|$|-embed(?:\.html)?$)/i.test(pathname)
   const plazaRoute = <PlazaRouteBoundary key={pathname}><WorkspaceRoute workspaceId="plaza" /></PlazaRouteBoundary>
   return (
     <Suspense
-      fallback={<UniverseLoading title={isPlaza ? 'Loading Plaza' : undefined} />}
+      fallback={isAcademy
+        ? <UniverseLoading title="Loading Academy" variant="line" />
+        : <UniverseLoading title={isPlaza ? 'Loading Plaza' : undefined} />}
     >
     <Routes>
       <Route
@@ -191,7 +194,7 @@ export default function AppRouter() {
         element={<Suspense fallback={null}><AiNurturePage /></Suspense>}
       />
       <Route path="/academy-embed" element={
-        <Suspense fallback={<div role="status" style={{ padding: 24 }}><YHUStaticCopy value={"Loading Academy..."} /></div>}>
+        <Suspense fallback={<UniverseLoading title="Loading Academy" variant="line" />}>
           <AcademyEmbedPage />
         </Suspense>
       } />
@@ -199,7 +202,7 @@ export default function AppRouter() {
       <Route
         path="/academy-embed.html"
         element={
-          <Suspense fallback={null}>
+          <Suspense fallback={<UniverseLoading title="Loading Academy" variant="line" />}>
             <AcademyEmbedPage />
           </Suspense>
         }
