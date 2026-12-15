@@ -28,7 +28,7 @@ import DashboardAssistant from './DashboardAssistant'
 import { clearClientAuthState } from '../../services/api/apiClient'
 
 
-function WorkspaceSurface({ workspace, onToast, onWorkspaceOpen }) {
+function WorkspaceSurface({ workspace, onToast, onWorkspaceOpen, onSupportSlot }) {
   if (
     workspace?.division === 'plazas' &&
     getDashboardWorkspace(workspace?.key)?.division === 'plazas'
@@ -59,6 +59,7 @@ function WorkspaceSurface({ workspace, onToast, onWorkspaceOpen }) {
     return (
       <BusinessChatsWorkspace
         onToast={onToast}
+        onSupportSlot={onSupportSlot}
         initialConversationId={workspace.conversationId || ''}
       />
     )
@@ -1251,6 +1252,8 @@ export default function DashboardPage() {
         ? 'messages'
         : undefined
 
+  const [businessSupportSlot, setBusinessSupportSlot] = useState(null)
+
   const workspaceMain = (
     <main
       id={academyMainId}
@@ -1330,6 +1333,7 @@ export default function DashboardPage() {
                   />
               ) : (
                 <WorkspaceSurface
+                  onSupportSlot={setBusinessSupportSlot}
                   onToast={showToast}
                   onWorkspaceOpen={handleUtilityOpen}
                   workspace={
@@ -1389,6 +1393,7 @@ export default function DashboardPage() {
 
           {workspaceMain}
           <DashboardAssistant
+                  inlineLauncherTarget={activeWorkspace?.key === 'business-chats' ? businessSupportSlot : null}
                   onToast={showToast}
                 />
         </>

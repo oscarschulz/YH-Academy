@@ -10,6 +10,7 @@ import {
 } from 'react'
 
 import { apiFetch } from '../../services/api/apiClient'
+import { createPortal } from 'react-dom'
 import './DashboardAssistant.css'
 
 const CONVERSATION_ID =
@@ -139,6 +140,7 @@ function messageText(item = {}) {
 }
 
 export default function DashboardAssistant({
+  inlineLauncherTarget,
   onToast,
 }) {
   const yhuReviewedCopy = useYhuReviewedCopy()
@@ -383,11 +385,11 @@ export default function DashboardAssistant({
       }
     }
 
-  return (
-    <>
+  function renderLauncher(variant) {
+    return (
       <button
         type="button"
-        className="yh-dashboard-assistant-launcher"
+        className={'yh-dashboard-assistant-launcher' + (variant ? ' ' + variant : '')}
         onClick={() =>
           setOpen(true)
         }
@@ -399,6 +401,16 @@ export default function DashboardAssistant({
         />
         <span><YHUText value={"Support"} /></span>
       </button>
+    )
+  }
+
+  return (
+    <>
+      {renderLauncher(inlineLauncherTarget ? 'has-inline-placement' : '')}
+      {inlineLauncherTarget && createPortal(
+        renderLauncher('is-inline'),
+        inlineLauncherTarget,
+      )}
 
       {open && (
         <div

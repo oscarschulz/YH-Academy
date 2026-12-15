@@ -16,6 +16,27 @@
   cursor: pointer;
 }
 
+.yh-dashboard-assistant-launcher.is-inline {
+  position: static;
+  z-index: auto;
+}
+
+.yh-business-chats-support-slot {
+  display: none;
+}
+
+@media (max-width: 360px) {
+  .yh-business-chats-support-slot:not(:empty) {
+    display: flex;
+    justify-content: flex-end;
+    margin-block: 10px;
+  }
+
+  .yh-dashboard-assistant-launcher.has-inline-placement {
+    display: none;
+  }
+}
+
 .yh-dashboard-assistant-launcher img {
   width: 32px;
   height: 32px;

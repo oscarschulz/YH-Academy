@@ -20,6 +20,7 @@ import './BusinessChatsWorkspace.css'
 export default function BusinessChatsWorkspace({
   onToast,
   initialConversationId = '',
+  onSupportSlot,
 }) {
   const yhuReviewedCopy = useYhuReviewedCopy()
 
@@ -549,6 +550,9 @@ export default function BusinessChatsWorkspace({
                 : yhuReviewedCopy("Refresh")}
             </button>
           </header>
+          {onSupportSlot && (
+            <div className="yh-business-chats-support-slot" ref={onSupportSlot} />
+          )}
 
           <nav className="yh-business-chats-tabs">
             {[
