@@ -3456,7 +3456,7 @@ gap: 20px;
         [class*="shell"],
         [class*="row"]
     ),
-    body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="settings"]
+    :root:not([data-yhu-appearance="bright"]) body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="settings"]
     #yh-dashboard-settings-workspace
     :is(
         article,

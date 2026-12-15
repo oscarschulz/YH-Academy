@@ -131,6 +131,59 @@
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
+.yhu-wallet-tab-menu-button {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .yhu-react-wallet .yhu-wallet-tab-navigation {
+    position: relative;
+    z-index: 2;
+    margin-bottom: 16px;
+  }
+
+  .yhu-react-wallet .yhu-wallet-tab-menu-button {
+    display: inline-flex;
+    max-width: 100%;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--yhu-web-edge);
+    border-radius: 12px;
+    background: var(--yhu-web-surface);
+    color: var(--yhu-web-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .yhu-react-wallet .yhu-wallet-tab-navigation .yhu-wallet-inline-tabs {
+    display: none;
+  }
+
+  .yhu-react-wallet .yhu-wallet-tab-navigation[data-menu-open="true"] .yhu-wallet-inline-tabs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    position: absolute;
+    inset-inline: 0;
+    top: calc(100% + 6px);
+    max-height: min(60dvh, 420px);
+    overflow: auto;
+    margin: 0;
+    background: var(--yhu-web-surface);
+    border-color: var(--yhu-web-edge);
+    box-shadow: var(--yhu-web-shadow);
+  }
+
+  .yhu-react-wallet .yhu-wallet-tab-navigation .yhu-wallet-inline-tab {
+    min-width: 0;
+    min-height: 44px;
+    text-align: start;
+    border-color: var(--yhu-web-edge);
+  }
+}
+
 @media (max-width: 600px) {
   .yhu-react-wallet .yhu-referral-money-intro {
     align-items: flex-start;

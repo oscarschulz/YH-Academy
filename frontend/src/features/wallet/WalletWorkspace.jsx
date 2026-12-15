@@ -1,7 +1,9 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { fetchWalletEndpoint, requestWalletWithdrawal } from './walletApi'
@@ -322,6 +324,9 @@ export default function WalletWorkspace({
 
   const [activeTab, setActiveTab] =
     useState(readInitialTab)
+  const [tabMenuOpen, setTabMenuOpen] = useState(false)
+  const tabMenuId = useId()
+  const tabMenuButton = useRef(null)
 
   const [loading, setLoading] =
     useState(false)
@@ -735,34 +740,48 @@ export default function WalletWorkspace({
             </p>
           </div>
         </header>
-        <div className="yhu-wallet-inline-tabs">
-          {WALLET_TABS.map(
-            ([key, label]) => (
+        <div className="yhu-wallet-tab-navigation" data-menu-open={tabMenuOpen}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || !tabMenuOpen) return
+            event.stopPropagation()
+            setTabMenuOpen(false)
+            tabMenuButton.current?.focus()
+          }}
+        >
+          <button
+            type="button"
+            className="yhu-wallet-tab-menu-button"
+            ref={tabMenuButton}
+            aria-label="Wallet tabs"
+            aria-expanded={tabMenuOpen}
+            aria-controls={tabMenuId}
+            onClick={() => setTabMenuOpen(open => !open)}
+          >
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span>{WALLET_TABS.find(([key]) => key === activeTab)?.[1] || 'Overview'}</span>
+          </button>
+          <div className="yhu-wallet-inline-tabs" id={tabMenuId} role="tablist" aria-label="Wallet sections">
+            {WALLET_TABS.map(([key, label]) => (
               <button
                 key={key}
                 type="button"
-                className={`yhu-wallet-inline-tab ${
-                  activeTab === key
-                    ? 'is-active'
-                    : ''
-                }`}
+                className={activeTab === key ? 'yhu-wallet-inline-tab is-active' : 'yhu-wallet-inline-tab'}
                 role="tab"
-                aria-selected={
-                  activeTab ===
-                  key
-                    ? 'true'
-                    : 'false'
-                }
-                onClick={() =>
-                  changeTab(
-                    key,
-                  )
-                }
+                aria-selected={activeTab === key}
+                onClick={() => {
+                  changeTab(key)
+                  if (tabMenuOpen) {
+                    setTabMenuOpen(false)
+                    tabMenuButton.current?.focus()
+                  }
+                }}
               >
                 {label}
               </button>
-            ),
-          )}
+            ))}
+          </div>
         </div>
 
         {loading && (

@@ -138,6 +138,13 @@
   color: var(--yhu-web-muted);
 }
 
+:root[data-yhu-appearance="bright"] .yhu-settings-detail[data-yhu-settings-tool="settings"] .yh-dashboard-settings-section {
+  color: var(--yhu-web-text);
+  background: var(--yhu-web-canvas);
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: 16px;
+}
+
 :root[data-yhu-appearance="bright"] .yhu-settings-detail[data-yhu-settings-tool="settings"] .yh-dashboard-settings-subscription-meta {
   display: flex;
   flex-wrap: wrap;

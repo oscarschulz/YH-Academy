@@ -132,18 +132,20 @@ export default function DashboardSettingsHub({
           ))}
         </nav>
 
-        <button
-          type="button"
-          className="yhu-settings-nav-item yhu-settings-logout"
-          title={yhuReviewedCopy("Log out")}
-          aria-label={memberUiCopy("Log out")}
-          onClick={() => onLogout?.()}
-        >
-          <span className="yhu-settings-glyph" aria-hidden="true">
-            ↪
-          </span>
-          <span className="yhu-settings-name"><YHUText value={"Log out"} /></span>
-        </button>
+        {activeKey === 'settings' && (
+          <button
+            type="button"
+            className="yhu-settings-nav-item yhu-settings-logout"
+            title={yhuReviewedCopy("Log out")}
+            aria-label={memberUiCopy("Log out")}
+            onClick={() => onLogout?.()}
+          >
+            <span className="yhu-settings-glyph" aria-hidden="true">
+              ↪
+            </span>
+            <span className="yhu-settings-name"><YHUText value={"Log out"} /></span>
+          </button>
+        )}
       </aside>
 
       <div
