@@ -340,3 +340,10 @@
     padding-inline: 14px;
   }
 }
+
+/* Referral Money withdrawal labels use Bright Mode text, not legacy blue. */
+:root[data-yhu-appearance="bright"] .yhu-settings-detail[data-yhu-settings-tool="wallet"]
+.yhu-wallet-panel[aria-labelledby="yhu-referral-money-title"]
+:is(h3, .yhu-referral-withdrawal-form button[type="submit"]) {
+  color: var(--yhu-web-text);
+}
