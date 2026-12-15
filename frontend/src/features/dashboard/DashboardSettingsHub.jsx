@@ -30,6 +30,14 @@ const GROUPS = [
   }
 ]
 
+const ACCOUNT_TABS = {
+  settings: ['Settings', 'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4'],
+  wallet: ['Wallet', 'M4 7h16v11H4zM4 7l13-3 1 3m2 4h-5v4h5'],
+  referral: ['Referrals', 'm15 7 2-2a3.5 3.5 0 0 1 5 5l-3 3a3.5 3.5 0 0 1-5 0m-5 4-2 2a3.5 3.5 0 0 1-5-5l3-3a3.5 3.5 0 0 1 5 0m-2 5 6-6'],
+  'my-contacts': ['Contacts', 'M7 6H3m4 6H3m4 6H3m10-11a3 3 0 1 0 6 0 3 3 0 0 0-6 0Zm-2 12v-2a5 5 0 0 1 10 0v2H11Z'],
+  resources: ['Resources', 'M12 6c-3-3-8-3-10-2v14c3-1 7-1 10 2 3-3 7-3 10-2V4c-2-1-7-1-10 2Zm0 0v14'],
+}
+
 export default function DashboardSettingsHub({
   activeKey = 'settings',
   onNavigate,
@@ -86,7 +94,7 @@ export default function DashboardSettingsHub({
           <span className="yhu-settings-name"><YHUText value={"Settings & Tools"} /></span>
         </button>
 
-        <div className="yhu-settings-nav-groups">
+        <nav className="yhu-settings-nav-groups" aria-label={memberUiCopy("Account sections")}>
           {GROUPS.map(group => (
             <div className="yhu-settings-group" key={group.title}>
               <div className="yhu-settings-section-name">
@@ -112,12 +120,17 @@ export default function DashboardSettingsHub({
                   >
                     {glyph}
                   </span>
+                  <svg className="yhu-settings-mobile-icon" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d={ACCOUNT_TABS[key][1]} />
+                  </svg>
                   <span className="yhu-settings-name">{label}</span>
+                  <span className="yhu-settings-mobile-label" aria-hidden="true"><YHUText value={ACCOUNT_TABS[key][0]} /></span>
                 </button>
               ))}
             </div>
           ))}
-        </div>
+        </nav>
 
         <button
           type="button"

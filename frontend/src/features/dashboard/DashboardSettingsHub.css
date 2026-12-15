@@ -156,33 +156,111 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 }
 }
 
-@media(max-width:720px) {
-  @layer yhu-foundation {
-  .yhu-settings-unified {
-    --yhu-rail: 52px;
-    gap: 7px;
-  }
+.yhu-settings-mobile-icon,
+.yhu-settings-mobile-label { display: none; }
 
-  .yhu-settings-unified.is-expanded {
-    --yhu-rail: 52px;
-  }
+@media (max-width: 768px) {
+  body[data-yh-page="dashboard"]:has(.yhu-settings-unified) { min-width: 0; }
 
-  .yhu-settings-unified.is-expanded .yhu-settings-rail {
-width: min(185px, 52vw);
-z-index: 6;
-box-shadow: var(--yhu-web-shadow);
+  .yhu-settings-unified, .yhu-settings-unified.is-expanded {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    gap: 10px;
+    min-height: 0;
   }
+  .yhu-settings-rail, .yhu-settings-group { display: contents; }
+  .yhu-settings-rail :is(.yhu-settings-toggle, .yhu-settings-section-name),
+  .yhu-settings-nav-groups :is(.yhu-settings-name, .yhu-settings-glyph) { display: none; }
 
-  .yhu-settings-rail {
-    min-height: calc(100dvh - 150px);
-    padding: 7px 4px;
+  .yhu-settings-nav-groups {
+    grid-row: 1;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(53px, 1fr);
+    grid-template-columns: none;
+    gap: 4px;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 3px;
+    border-radius: 13px;
+    background: var(--yhu-web-surface);
   }
+  .yhu-settings-nav-groups .yhu-settings-nav-item {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 3px 1px;
+    border: 1px solid transparent;
+    text-align: center;
+  }
+  .yhu-settings-nav-groups .yhu-settings-nav-item:focus-visible {
+    outline: 2px solid var(--yhu-web-link);
+    outline-offset: -3px;
+  }
+  .yhu-settings-mobile-icon { display: block; width: 19px; height: 19px; }
+  .yhu-settings-mobile-label { display: block; font-size: .66rem; line-height: 1.12; }
+  .yhu-settings-detail { grid-row: 2; }
 
-  .yhu-settings-toggle,
-  .yhu-settings-nav-item {
-    min-height: 41px;
-    padding: 5px;
-    gap: 8px;
+  .yhu-settings-rail .yhu-settings-logout {
+    grid-row: 3;
+    justify-self: start;
+    width: auto;
+    min-height: 44px;
+    padding-inline: 12px;
   }
-}
+  .yhu-settings-logout .yhu-settings-glyph { display: none; }
+  .yhu-settings-logout .yhu-settings-name { max-width: none; opacity: 1; }
+
+  .yhu-settings-detail[data-yhu-settings-tool="referral"]
+  :is(#yh-dashboard-referral-workspace, #yh-dashboard-referral-workspace-content, #yh-universe-referral-card) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin-inline: 0;
+  }
+  body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="referral"]
+  .yhu-settings-detail #yh-dashboard-referral-workspace #yh-universe-referral-card {
+    margin-block: 0;
+    padding: 14px;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    clip-path: none;
+    background: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box,
+                var(--yhu-web-gold-edge) border-box;
+    color: var(--yhu-web-text);
+    box-shadow: none;
+  }
+  .yhu-settings-detail[data-yhu-settings-tool="referral"] #yh-universe-referral-card
+  :is(.yh-universe-referral-main, .yh-universe-referral-link-row, .yh-universe-referral-recent-head) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .yhu-settings-detail[data-yhu-settings-tool="referral"] #yh-universe-referral-card
+  :is(.yh-universe-referral-copy-btn, .yh-universe-referral-refresh-btn, .yh-universe-referral-link) {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    min-height: 44px;
+  }
+  .yhu-settings-detail[data-yhu-settings-tool="referral"] #yh-universe-referral-card .yh-universe-referral-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="referral"]
+  .yhu-settings-detail #yh-dashboard-referral-workspace #yh-universe-referral-card
+  :is(.yh-universe-referral-stats article, .yh-universe-referral-empty, .yh-universe-referral-item,
+      .yh-universe-referral-link, .yh-universe-referral-copy-btn, .yh-universe-referral-refresh-btn) {
+    background: var(--yhu-web-canvas);
+    border-color: var(--yhu-web-edge);
+    color: var(--yhu-web-text);
+    box-shadow: none;
+  }
+  body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="referral"]
+  .yhu-settings-detail #yh-dashboard-referral-workspace #yh-universe-referral-card
+  :is(.yh-universe-referral-kicker, .yh-universe-referral-title, .yh-universe-referral-recent-title,
+      .yh-universe-referral-stats span, .yh-universe-referral-stats strong) {
+    color: var(--yhu-web-text);
+    text-shadow: none;
+  }
 }
