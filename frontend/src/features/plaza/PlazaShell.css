@@ -1437,7 +1437,7 @@ body.yh-plaza-page [hidden] {
 
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 
   scrollbar-width: none;
   -ms-overflow-style: none;

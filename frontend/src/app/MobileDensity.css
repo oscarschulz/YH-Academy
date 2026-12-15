@@ -170,3 +170,19 @@
     padding-block: 18px;
   }
 }
+
+/* Keep mobile editors at a readable size so Safari does not zoom on focus.
+   This is a text-size rule only: the viewport still permits pinch zoom.
+   Keep the declaration above route-specific font shorthands and inline sizes. */
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+  body:not([data-yh-page="landing-react"], [data-yh-page="apply"]) :is(
+    input:not([type]),
+    input:is([type="text"], [type="search"], [type="email"], [type="password"],
+             [type="tel"], [type="url"], [type="number"], [type="date"], [type="time"],
+             [type="datetime-local"], [type="month"], [type="week"]),
+    textarea, select,
+    [contenteditable=""], [contenteditable="true" i], [contenteditable="plaintext-only" i]
+  ) {
+    font-size: max(16px, 1rem) !important;
+  }
+}
