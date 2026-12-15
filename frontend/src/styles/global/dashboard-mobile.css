@@ -3445,7 +3445,7 @@ gap: 20px;
         [class*="row"]
     ),
     :root:not([data-yhu-appearance="bright"]) body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="settings"]
-    #yh-dashboard-settings-workspace
+    #yh-dashboard-settings-workspace > :not(#yh-dashboard-settings-workspace-content)
     :is(
         article,
         section,

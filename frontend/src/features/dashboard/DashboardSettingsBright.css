@@ -160,16 +160,16 @@
   width: 100%;
 }
 
-/* Keep the dashboard itself untouched; only theme Wallet and My Contacts. */
-:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail:where([data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"]) {
+/* Shared dark palette for Account tools. */
+:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail:where([data-yhu-settings-tool="settings"], [data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"]) {
   --yhu-tools-raised: #1e1e1e;
   --yhu-tools-selected: #e7bd65;
   --yhu-tools-selected-text: #241704;
   --yhu-tools-outline: #a57834;
 }
 
-:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail:where([data-yhu-settings-tool="wallet"], [data-yhu-settings-tool="my-contacts"])
-:is(.yhu-wallet-surface, .yh-dashboard-my-contacts-card) {
+:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail
+:is(.yhu-wallet-surface, .yh-dashboard-my-contacts-card, #yh-dashboard-settings-modal > .yh-dashboard-settings-card) {
   color: var(--yhu-web-text);
   background: linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box,
               var(--yhu-web-gold-edge) border-box;
@@ -249,4 +249,82 @@
 :is(button, input, textarea, select):focus-visible {
   outline: 2px solid var(--yhu-tools-selected);
   outline-offset: 2px;
+}
+
+/* Settings uses the Wallet surfaces, without changing checkout or dialogs. */
+:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail[data-yhu-settings-tool="settings"]
+#yh-dashboard-settings-modal :is(.yh-dashboard-profile-modal-head, .yh-dashboard-settings-body) {
+  background: transparent;
+  color: var(--yhu-web-text);
+}
+:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail[data-yhu-settings-tool="settings"]
+#yh-dashboard-settings-modal .yh-dashboard-profile-modal-head {
+  border-bottom: 0;
+}
+:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail[data-yhu-settings-tool="settings"]
+#yh-dashboard-settings-modal .yh-dashboard-profile-modal-kicker {
+  color: var(--yhu-tools-selected);
+  font-size: 11px;
+  letter-spacing: .15em;
+}
+:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail[data-yhu-settings-tool="settings"]
+#yh-dashboard-settings-modal .yh-dashboard-profile-modal-head h3 {
+  font-family: var(--yhu-web-title-font);
+  font-size: clamp(23px, 2.4vw, 34px);
+}
+:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail[data-yhu-settings-tool="settings"]
+#yh-dashboard-settings-modal .yh-dashboard-profile-modal-head p {
+  color: var(--yhu-web-muted);
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail[data-yhu-settings-tool="settings"]
+#yh-dashboard-settings-modal .yh-dashboard-settings-section {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail[data-yhu-settings-tool="settings"]
+#yh-dashboard-settings-modal .yh-dashboard-settings-subscription-card {
+  background: linear-gradient(var(--yhu-tools-raised), var(--yhu-tools-raised)) padding-box,
+              var(--yhu-web-gold-edge) border-box;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  box-shadow: none;
+}
+:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail[data-yhu-settings-tool="settings"]
+#yh-dashboard-settings-modal :is(.yh-dashboard-settings-card, .yh-dashboard-settings-subscription-card)::before {
+  content: none;
+}
+:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail[data-yhu-settings-tool="settings"]
+#yh-dashboard-settings-modal .yh-dashboard-settings-loading {
+  background: var(--yhu-tools-raised);
+  border-color: var(--yhu-web-edge);
+}
+:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail[data-yhu-settings-tool="settings"]
+#yh-dashboard-settings-modal .yh-dashboard-settings-subscription-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .85rem;
+  color: var(--yhu-web-muted);
+}
+:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail[data-yhu-settings-tool="settings"]
+#yh-dashboard-settings-modal .yhu-settings-header-refresh > button {
+  min-height: 44px;
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: 12px;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
+  box-shadow: none;
+}
+:root:not([data-yhu-appearance="bright"]) .yhu-settings-detail[data-yhu-settings-tool="settings"]
+#yh-dashboard-settings-modal .yhu-settings-header-refresh > button:not(:disabled):hover {
+  background: var(--yhu-web-hover);
+}
+
+@media (max-width: 680px) {
+  :root:not([data-yhu-appearance="bright"]) .yhu-settings-detail[data-yhu-settings-tool="settings"]
+  #yh-dashboard-settings-modal :is(.yh-dashboard-profile-modal-head, .yh-dashboard-settings-body) {
+    padding-inline: 14px;
+  }
 }
