@@ -67,6 +67,7 @@ function fixture(at = '2026-12-14T13:00:00.000Z') {
     const module = { exports: {} };
     runInNewContext(source, { module, Date: fixtureDate, console, Buffer, require(name) {
         if (name === 'crypto') return require(name);
+        if (name.endsWith('/squadMissionRules.json')) return require('../frontend/src/features/dashboard/squadMissionRules.json');
         if (name.endsWith('/supabaseAdmin')) return { yhuSupabaseAdmin: { from } };
         if (name.endsWith('/firebaseAdmin')) return { firestore: { collection() { return {}; } } };
         if (name.endsWith('SupabaseRepo')) return {};
@@ -149,4 +150,29 @@ test('solo mission progression only records approved completions and ignores a r
     assert.equal((await repo.recordAcademySoloMissionCompletionV1('qa-solo',completed)).created,true);
     assert.equal((await repo.recordAcademySoloMissionCompletionV1('qa-solo',completed)).created,false);
     assert.equal([...records.values()].filter(row=>row.record_type==='academySoloEvents').length,1);
+});
+
+test('Squad mission targets have a floor and leaders cannot set XP on create or edit', async () => {
+    const {repo, seed} = fixture();
+    const owner = 'reward-qa';
+    const {squad} = await repo.createAcademySquadV1(owner, {name:'Reward QA Squad'});
+    const rules = require('../frontend/src/features/dashboard/squadMissionRules.json');
+    for (const [missionType, rule] of Object.entries(rules)) {
+        const input = {title:'Synthetic mission',missionType,target:rule.minimumTarget,rewardXp:50000};
+        await assert.rejects(repo.createAcademySquadMissionV1(owner,{...input,target:rule.minimumTarget-1}),{statusCode:400});
+        const {mission} = await repo.createAcademySquadMissionV1(owner,input);
+        assert.equal(mission.rewardXp,rule.rewardXp);
+        const edited = await repo.updateAcademySquadMissionV1(owner,mission.id,{target:10000,rewardXp:50000});
+        assert.equal(edited.mission.rewardXp,rule.rewardXp);
+        await assert.rejects(repo.updateAcademySquadMissionV1(owner,mission.id,{missionType:'custom'}),{statusCode:400});
+    }
+    await assert.rejects(repo.createAcademySquadMissionV1(owner,{title:'Custom does not count',missionType:'custom',target:1,rewardXp:500}),{statusCode:400});
+    seed('academy:squadMission',owner,'legacy-active',{id:'legacy-active',squadId:squad.id,status:'active',missionType:'academy_missions',progress:0,target:1,rewardXp:999});
+    const legacy = await repo.getAcademySquadMissionByIdV1(squad,'legacy-active');
+    assert.equal(legacy.target,5);
+    assert.equal(legacy.rewardXp,100);
+    seed('academy:squadMission',owner,'legacy-completed',{id:'legacy-completed',squadId:squad.id,status:'completed',missionType:'academy_missions',progress:20,target:20,rewardXp:250});
+    const history = await repo.getAcademySquadMissionByIdV1(squad,'legacy-completed');
+    assert.equal(history.target,20);
+    assert.equal(history.rewardXp,250);
 });

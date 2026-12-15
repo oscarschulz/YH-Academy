@@ -1,0 +1,27 @@
+{
+  "academy_missions": {
+    "label": "Academy Missions",
+    "minimumTarget": 5,
+    "rewardXp": 100
+  },
+  "verified_leads": {
+    "label": "Verified Leads",
+    "minimumTarget": 2,
+    "rewardXp": 50
+  },
+  "daily_checkins": {
+    "label": "Daily Check-ins",
+    "minimumTarget": 2,
+    "rewardXp": 20
+  },
+  "squad_xp": {
+    "label": "Squad XP",
+    "minimumTarget": 250,
+    "rewardXp": 50
+  },
+  "mission_playbooks": {
+    "label": "Mission Playbooks",
+    "minimumTarget": 2,
+    "rewardXp": 60
+  }
+}

@@ -1,3 +1,4 @@
+import squadMissionRules from './squadMissionRules.json'
 import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { useUiCopy as useYhuAccountLabels } from "../../app/YHUText.jsx"
@@ -416,9 +417,8 @@ export default function DashboardSquad({
     const payload = {
       title,
       description: clean(data.get('description')),
-      missionType: clean(data.get('missionType')) || 'custom',
-      target: Math.max(1, Number(data.get('target')) || 1),
-      rewardXp: Math.max(0, Number(data.get('rewardXp')) || 0),
+      missionType: missionEditor.missionType,
+      target: Number(data.get('target')),
       deadline: rawDeadline
         ? new Date(rawDeadline).toISOString()
         : '',
@@ -522,16 +522,18 @@ export default function DashboardSquad({
   }
 
   function openMissionEditor(mission = {}) {
-    if (missions?.canManage !== true) return
+    const missionType = mission.missionType || 'academy_missions'
+    const rule = squadMissionRules[missionType]
+    if (missions?.canManage !== true || !rule) return
 
     setError('')
     setMissionHistory(null)
     setMissionEditor({
       id: mission.id || '',
       title: mission.title || '',
-      missionType: mission.missionType || 'academy_missions',
-      target: mission.target ?? 5,
-      rewardXp: mission.rewardXp ?? 100,
+      missionType,
+      target: Math.max(rule.minimumTarget, mission.target || 0),
+      hasProgress: Number(mission.progress) > 0,
       deadline: mission.deadline
         ? String(mission.deadline).slice(0, 16)
         : '',
@@ -1035,15 +1037,16 @@ export default function DashboardSquad({
                             <label>
                               <span><YHUStaticCopy value={"Mission Type"} /></span>
                               <select name="missionType"
-                                defaultValue={missionEditor.missionType}>
-                                {[
-                                  ['academy_missions', 'Academy Missions'],
-                                  ['verified_leads', 'Verified Leads'],
-                                  ['daily_checkins', 'Daily Check-ins'],
-                                  ['squad_xp', 'Squad XP'],
-                                  ['mission_playbooks', 'Mission Playbooks'],
-                                  ['custom', 'Custom Mission'],
-                                ].map(([value, label]) => (
+                                value={missionEditor.missionType}
+                                disabled={missionEditor.hasProgress}
+                                onChange={(event) => {
+                                  const missionType = event.currentTarget.value
+                                  setMissionEditor(previous => ({
+                                    ...previous, missionType,
+                                    target: squadMissionRules[missionType].minimumTarget,
+                                  }))
+                                }}>
+                                {Object.entries(squadMissionRules).map(([value, { label }]) => (
                                   <option key={value} value={value}>
                                     {label}
                                   </option>
@@ -1053,15 +1056,14 @@ export default function DashboardSquad({
                             <div className="yh-game-squad-mission-form-grid">
                               <label>
                                 <span><YHUText value={"Target"} /></span>
-                                <input name="target" type="number"
-                                  min="1" max="10000" required
+                                <input key={missionEditor.missionType} name="target" type="number"
+                                  min={squadMissionRules[missionEditor.missionType].minimumTarget} max="10000" required
                                   defaultValue={missionEditor.target} />
                               </label>
                               <label>
-                                <span><YHUText value={"Reward XP"} /></span>
-                                <input name="rewardXp" type="number"
-                                  min="0" max="500" required
-                                  defaultValue={missionEditor.rewardXp} />
+                                <span><YHUText value={"Fixed Reward XP"} /></span>
+                                <input type="text" readOnly
+                                  value={squadMissionRules[missionEditor.missionType].rewardXp + ' XP'} />
                               </label>
                             </div>
                             <label>
@@ -1303,10 +1305,12 @@ export default function DashboardSquad({
                                       (mission.status || 'active') ===
                                         'active' && (
                                         <>
-                                          <button type="button"
-                                            onClick={() =>
-                                              openMissionEditor(mission)
-                                            }><YHUText value={"Edit"} /></button>
+                                          {squadMissionRules[mission.missionType] && (
+                                            <button type="button"
+                                              onClick={() =>
+                                                openMissionEditor(mission)
+                                              }><YHUText value={"Edit"} /></button>
+                                          )}
                                           <button type="button"
                                             className="is-danger"
                                             disabled={missionWorking}

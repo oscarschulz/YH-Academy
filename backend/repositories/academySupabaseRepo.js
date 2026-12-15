@@ -10625,15 +10625,21 @@ async function listAcademySquadContributorsV1(
 const ACADEMY_SQUAD_MISSION_RECORD_TYPE =
     'academy:squadMission';
 
-const ACADEMY_SQUAD_MISSION_TYPES_V1 =
-    new Set([
-        'academy_missions',
-        'verified_leads',
-        'daily_checkins',
-        'squad_xp',
-        'mission_playbooks',
-        'custom'
-    ]);
+const ACADEMY_SQUAD_MISSION_RULES = require('../../frontend/src/features/dashboard/squadMissionRules.json');
+const ACADEMY_SQUAD_MISSION_TYPES_V1 = new Set([
+    ...Object.keys(ACADEMY_SQUAD_MISSION_RULES),
+    'custom' // Read-only compatibility for missions created before fixed rewards.
+]);
+
+function requireSquadMissionRule(missionType, target) {
+    const rule = ACADEMY_SQUAD_MISSION_RULES[missionType];
+    if (!rule || target < rule.minimumTarget || target > 10000) {
+        const message = rule
+            ? 'Squad mission target must be between ' + rule.minimumTarget + ' and 10000.'
+            : 'Select a supported Squad mission type. Custom missions are no longer available.';
+        throw Object.assign(new Error(message), { statusCode: 400 });
+    }
+}
 
 const ACADEMY_SQUAD_MISSION_STATUSES_V1 =
     new Set([
@@ -10735,7 +10741,7 @@ function normalizeAcademySquadMissionV1(
             source.type
         );
 
-    const target =
+    const savedTarget =
         Math.max(
             1,
             Math.floor(
@@ -10745,6 +10751,13 @@ function normalizeAcademySquadMissionV1(
                 )
             )
         );
+
+    const rules = ACADEMY_SQUAD_MISSION_RULES[missionType];
+    const storedStatus = normalizeAcademySquadMissionStatusV1(source.status);
+    const savedProgress = Math.max(0, Math.floor(toNumber(source.progress, 0)));
+    const isOngoing = storedStatus === 'active' && savedProgress < savedTarget;
+    // Raise legacy low targets only for unfinished missions. Preserve earned XP and history.
+    const target = isOngoing && rules ? Math.max(rules.minimumTarget, savedTarget) : savedTarget;
 
     const progress =
         Math.max(
@@ -10772,11 +10785,8 @@ function normalizeAcademySquadMissionV1(
         status = 'completed';
     }
 
-    const rewardCap =
-        academySquadMissionRewardCapV1(
-            missionType,
-            target
-        );
+    const fixedReward = isOngoing && rules ? rules.rewardXp : null;
+    const rewardCap = fixedReward ?? academySquadMissionRewardCapV1(missionType, target);
 
     const requestedRewardXp =
         Math.max(
@@ -10819,10 +10829,7 @@ function normalizeAcademySquadMissionV1(
         progress,
 
         rewardXp:
-            Math.min(
-                rewardCap,
-                requestedRewardXp
-            ),
+            fixedReward ?? Math.min(rewardCap, requestedRewardXp),
 
         rewardCap,
 
@@ -11186,15 +11193,8 @@ async function createAcademySquadMissionV1(
             )
         );
 
-    if (target > 10000) {
-        const error =
-            new Error(
-                'Squad mission target is too large.'
-            );
-
-        error.statusCode = 400;
-        throw error;
-    }
+    const missionType = normalizeAcademySquadMissionTypeV1(input.missionType || input.type);
+    requireSquadMissionRule(missionType, target);
 
     const deadline =
         toIso(
@@ -11238,16 +11238,9 @@ async function createAcademySquadMissionV1(
                     input.description
                 ).slice(0, 500),
 
-            missionType:
-                input.missionType ||
-                input.type ||
-                'custom',
-
+            missionType,
             target,
             progress: 0,
-
-            rewardXp:
-                input.rewardXp,
 
             status: 'active',
 
@@ -11408,6 +11401,8 @@ async function updateAcademySquadMissionV1(
         throw error;
     }
 
+    requireSquadMissionRule(nextMissionType, nextTarget);
+
     const nextDeadline =
         input.deadline !== undefined
             ? toIso(
@@ -11435,12 +11430,6 @@ async function updateAcademySquadMissionV1(
 
             target:
                 nextTarget,
-
-            rewardXp:
-                input.rewardXp !==
-                    undefined
-                    ? input.rewardXp
-                    : existing.rewardXp,
 
             deadline:
                 nextDeadline,
