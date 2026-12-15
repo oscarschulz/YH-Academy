@@ -1243,8 +1243,10 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
     z-index: 2600;
     display: grid;
     place-items: center;
-    padding: 20px;
-    background: var(--yhu-web-surface);
+    box-sizing: border-box;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    background: var(--yhu-web-overlay);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
 }
@@ -1281,7 +1283,10 @@ dialog.yh-game-squad-modal::backdrop {
 
 .yh-game-squad-modal-card {
     position: relative;
+    box-sizing: border-box;
+    min-width: 0;
     width: min(100%, 560px);
+    overflow-wrap: anywhere;
 
     max-height: min(90vh, 820px);
     max-height: min(90dvh, 820px);
@@ -1291,23 +1296,12 @@ dialog.yh-game-squad-modal::backdrop {
     overflow: hidden;
 
     padding: clamp(22px, 3vw, 32px);
-    border: 1px solid rgba(103, 232, 249, 0.26);
+    border: 1px solid transparent;
     border-radius: 18px;
-    background:
-        radial-gradient(
-            circle at 10% 0,
-            rgba(56, 189, 248, 0.15),
-            transparent 36%
-        ),
-        linear-gradient(
-            155deg,
-            rgba(8, 23, 48, 0.99),
-            rgba(2, 8, 23, 0.99)
-        );
+    background: linear-gradient(var(--yhu-web-canvas), var(--yhu-web-canvas)) padding-box,
+        var(--yhu-web-gold-edge) border-box;
     color: var(--yhu-web-text);
-    box-shadow:
-        0 30px 80px rgba(0, 0, 0, 0.55),
-        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    box-shadow: var(--yhu-web-shadow);
 }
 
 .yh-game-squad-modal-card.is-workspace {
@@ -1329,91 +1323,23 @@ dialog.yh-game-squad-modal::backdrop {
 
     padding-right: 8px;
     scrollbar-width: thin;
-    scrollbar-color:
-        #38bdf8
-        rgba(2, 8, 23, 0.72);
+    scrollbar-color: var(--yhu-web-edge) transparent;
 }
 }
 
-/*
- * Chromium, Edge, Chrome, and Safari
- */
 @layer yhu-foundation {
-.yh-game-squad-modal-content::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-}
-
-.yh-game-squad-modal-content::-webkit-scrollbar-track {
-    margin-block: 8px;
-    border-radius: 999px;
-    background:
-        linear-gradient(
-            180deg,
-            rgba(2, 8, 23, 0.82),
-            rgba(8, 23, 48, 0.76)
-        );
-    box-shadow:
-        inset 0 0 0 1px
-        rgba(103, 232, 249, 0.08);
-}
-
-.yh-game-squad-modal-content::-webkit-scrollbar-thumb {
-    min-height: 54px;
-    border: 2px solid transparent;
-    border-radius: 999px;
-    background:
-        linear-gradient(
-            180deg,
-            #67e8f9 0%,
-            #38bdf8 45%,
-            #2563eb 100%
-        );
-    background-clip: padding-box;
-    box-shadow:
-        0 0 12px
-        rgba(56, 189, 248, 0.38);
-}
-
-.yh-game-squad-modal-content::-webkit-scrollbar-thumb:hover {
-    background:
-        linear-gradient(
-            180deg,
-            #cffafe 0%,
-            #67e8f9 42%,
-            #0ea5e9 100%
-        );
-    background-clip: padding-box;
-    box-shadow:
-        0 0 18px
-        rgba(103, 232, 249, 0.55);
-}
-
-.yh-game-squad-modal-content::-webkit-scrollbar-thumb:active {
-    background:
-        linear-gradient(
-            180deg,
-            #38bdf8,
-            #1d4ed8
-        );
-    background-clip: padding-box;
-}
-
-.yh-game-squad-modal-content::-webkit-scrollbar-corner {
-    background: transparent;
-}
-
 .yh-game-squad-modal-close {
     position: absolute;
     top: 14px;
     right: 14px;
-    width: 34px;
-    height: 34px;
+    z-index: 1;
+    width: 42px;
+    height: 42px;
     display: grid;
     place-items: center;
-    border: 1px solid rgba(148, 163, 184, 0.2);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 10px;
-    background: rgba(15, 23, 42, 0.7);
+    background: var(--yhu-web-surface);
     color: var(--yhu-web-text);
     font-size: 1.3rem;
     cursor: pointer;
@@ -1461,7 +1387,7 @@ dialog.yh-game-squad-modal::backdrop {
 .yh-game-squad-modal-card textarea {
     width: 100%;
     padding: 12px 13px;
-    border: 1px solid rgba(148, 163, 184, 0.22);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 9px;
     outline: none;
     background: var(--yhu-web-surface);
@@ -1472,7 +1398,7 @@ dialog.yh-game-squad-modal::backdrop {
 .yh-game-squad-modal-card input:focus,
 .yh-game-squad-modal-card select:focus,
 .yh-game-squad-modal-card textarea:focus {
-    border-color: rgba(103, 232, 249, 0.62);
+    border-color: var(--yhu-web-edge);
     box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.08);
 }
 
@@ -1488,7 +1414,7 @@ dialog.yh-game-squad-modal::backdrop {
     border: 1px solid rgba(244, 63, 94, 0.28);
     border-radius: 9px;
     background: rgba(127, 29, 29, 0.2);
-    color: #fda4af;
+    color: var(--yhu-web-danger);
     font-size: 0.86rem;
 }
 
@@ -1497,17 +1423,20 @@ dialog.yh-game-squad-modal::backdrop {
     grid-template-columns: 64px minmax(0, 1fr);
     gap: 15px;
     align-items: center;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
+    padding-inline-end: 48px;
 }
+
+.yh-game-squad-detail-head h2 { margin-inline-end: 0; }
 
 .yh-game-squad-detail-emblem {
     width: 64px;
     height: 64px;
     display: grid;
     place-items: center;
-    border: 1px solid rgba(103, 232, 249, 0.34);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 18px;
-    background: rgba(56, 189, 248, 0.1);
+    background: var(--yhu-web-hover);
     font-size: 2rem;
 }
 
@@ -1517,7 +1446,7 @@ dialog.yh-game-squad-modal::backdrop {
 
 .yh-game-squad-detail-stats {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 9px;
     margin-bottom: 14px;
 }
@@ -1525,9 +1454,9 @@ dialog.yh-game-squad-modal::backdrop {
 .yh-game-squad-detail-stats > div,
 .yh-game-squad-invite-panel {
     padding: 12px;
-    border: 1px solid rgba(148, 163, 184, 0.16);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 10px;
-    background: rgba(2, 8, 23, 0.48);
+    background: var(--yhu-web-surface);
 }
 
 .yh-game-squad-detail-stats small,
@@ -1566,9 +1495,9 @@ dialog.yh-game-squad-modal::backdrop {
 
 .yh-game-squad-invite-panel button {
     padding: 7px 10px;
-    border: 1px solid rgba(103, 232, 249, 0.3);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 8px;
-    background: rgba(14, 116, 144, 0.2);
+    background: var(--yhu-web-hover);
     color: var(--yhu-web-text);
     cursor: pointer;
 }
@@ -1589,9 +1518,9 @@ dialog.yh-game-squad-modal::backdrop {
     gap: 10px;
     align-items: center;
     padding: 9px 10px;
-    border: 1px solid rgba(148, 163, 184, 0.14);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 9px;
-    background: rgba(2, 8, 23, 0.42);
+    background: var(--yhu-web-surface);
 }
 
 .yh-game-squad-member-row > span {
@@ -1600,7 +1529,7 @@ dialog.yh-game-squad-modal::backdrop {
     display: grid;
     place-items: center;
     border-radius: 999px;
-    background: rgba(56, 189, 248, 0.12);
+    background: var(--yhu-web-hover);
     color: var(--yhu-web-text);
     font-weight: 700;
 }
@@ -1631,8 +1560,7 @@ dialog.yh-game-squad-modal::backdrop {
 @media (max-width: 640px) {
     @layer yhu-foundation {
     .yh-game-squad-card-actions,
-    .yh-game-squad-form-actions,
-    .yh-game-squad-detail-stats {
+    .yh-game-squad-form-actions {
         grid-template-columns: 1fr;
     }
 
@@ -1691,9 +1619,9 @@ dialog.yh-game-squad-modal::backdrop {
 .yh-game-squad-management-actions button {
     min-height: 34px;
     padding: 7px 10px;
-    border: 1px solid rgba(103, 232, 249, 0.25);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 8px;
-    background: rgba(14, 116, 144, 0.14);
+    background: var(--yhu-web-hover);
     color: var(--yhu-web-text);
     font: inherit;
     font-size: 0.76rem;
@@ -1705,7 +1633,7 @@ dialog.yh-game-squad-modal::backdrop {
 .yh-game-squad-danger {
     border-color: rgba(244, 63, 94, 0.32);
     background: rgba(127, 29, 29, 0.18);
-    color: #fda4af;
+    color: var(--yhu-web-danger);
 }
 
 .yh-game-squad-management-actions {
@@ -1766,7 +1694,7 @@ button[aria-busy="true"] {
     gap: 9px;
     margin-bottom: 16px;
     padding: 13px;
-    border: 1px solid rgba(103, 232, 249, 0.18);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 11px;
     background: var(--yhu-web-surface);
 }
@@ -1805,14 +1733,7 @@ button[aria-busy="true"] {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background:
-        linear-gradient(
-            90deg,
-            #0ea5e9,
-            #67e8f9
-        );
-    box-shadow:
-        0 0 14px rgba(103, 232, 249, 0.3);
+    background: var(--yhu-web-gold-edge);
     transition: width 220ms ease;
 }
 
@@ -1829,9 +1750,9 @@ button[aria-busy="true"] {
     gap: 10px;
     align-items: center;
     padding: 9px 10px;
-    border: 1px solid rgba(148, 163, 184, 0.14);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 9px;
-    background: rgba(2, 8, 23, 0.42);
+    background: var(--yhu-web-surface);
 }
 
 .yh-game-squad-contribution-mark {
@@ -1900,9 +1821,9 @@ button[aria-busy="true"] {
     display: grid;
     gap: 3px;
     padding: 12px;
-    border: 1px solid rgba(103, 232, 249, 0.17);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 10px;
-    background: rgba(2, 8, 23, 0.48);
+    background: var(--yhu-web-surface);
 }
 
 .yh-game-squad-ranking-summary small {
@@ -1949,14 +1870,14 @@ button[aria-busy="true"] {
     gap: 9px;
     align-items: center;
     padding: 9px;
-    border: 1px solid rgba(148, 163, 184, 0.14);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 9px;
-    background: rgba(2, 8, 23, 0.42);
+    background: var(--yhu-web-surface);
 }
 
 .yh-game-squad-ranking-row.is-current {
-    border-color: rgba(103, 232, 249, 0.42);
-    background: rgba(14, 116, 144, 0.13);
+    border-color: var(--yhu-web-edge);
+    background: var(--yhu-web-hover);
 }
 
 .yh-game-squad-ranking-row > span {
@@ -1964,7 +1885,7 @@ button[aria-busy="true"] {
     height: 28px;
     display: grid;
     place-items: center;
-    border: 1px solid rgba(103, 232, 249, 0.24);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 7px;
     color: var(--yhu-web-text);
     font-size: 0.75rem;
@@ -1998,7 +1919,6 @@ button[aria-busy="true"] {
 
 @media (max-width: 720px) {
     @layer yhu-foundation {
-    .yh-game-squad-ranking-summary,
     .yh-game-squad-ranking-grid {
         grid-template-columns: 1fr;
     }
@@ -2012,52 +1932,45 @@ button[aria-busy="true"] {
 
 @layer yhu-foundation {
 
+.yh-game-squad-workspace-nav { margin-bottom: 16px; }
+.yh-game-squad-tabs-toggle { display: none; }
+
 .yh-game-squad-workspace-tabs {
-    width: 100%;
     display: grid;
-    grid-template-columns:
-        repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 8px;
-
-    margin: 0 0 18px;
-    padding-bottom: 10px;
-
-    overflow: visible;
-    border-bottom:
-        1px solid
-        rgba(148, 163, 184, 0.14);
 }
 
-.yh-game-squad-workspace-tabs button {
+.yh-game-squad-workspace-tabs button,
+.yh-game-squad-tabs-toggle {
     width: 100%;
     min-width: 0;
-    min-height: 38px;
-
-    padding: 8px 12px;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    background: transparent;
+    min-height: 44px;
+    padding: 8px 11px;
+    border: 1px solid var(--yhu-web-edge);
+    border-radius: 9px;
+    background: var(--yhu-web-surface);
     color: var(--yhu-web-text);
-
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    font: inherit;
-    font-size: 0.78rem;
-    font-weight: 700;
+    font: 700 .84rem/1.3 var(--yhu-web-body-font);
     cursor: pointer;
 }
 
-.yh-game-squad-workspace-tabs button:hover {
-    color: var(--yhu-web-text);
-    background: rgba(56, 189, 248, 0.07);
+.yh-game-squad-workspace-tabs button:hover,
+.yh-game-squad-tabs-toggle:hover { background: var(--yhu-web-hover); }
+
+.yh-game-squad-workspace-tabs button[aria-current="page"],
+.yh-game-squad-tabs-toggle[aria-expanded="true"] {
+    border-color: transparent;
+    background: linear-gradient(var(--yhu-web-hover), var(--yhu-web-hover)) padding-box,
+        var(--yhu-web-gold-edge) border-box;
+    color: var(--yhu-web-warning);
 }
 
-.yh-game-squad-workspace-tabs button.is-active {
-    border-color: rgba(103, 232, 249, 0.32);
-    background: rgba(14, 116, 144, 0.16);
-    color: var(--yhu-web-text);
+.yh-game-squad-workspace-tabs button:focus-visible,
+.yh-game-squad-tabs-toggle:focus-visible,
+.yh-game-squad-modal-close:focus-visible {
+    outline: 2px solid var(--yhu-web-text);
+    outline-offset: -4px;
 }
 
 .yh-game-squad-missions-loading {
@@ -2112,9 +2025,9 @@ button[aria-busy="true"] {
     gap: 6px;
     min-height: 34px;
     padding: 7px 10px;
-    border: 1px solid rgba(148, 163, 184, 0.18);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 8px;
-    background: rgba(2, 8, 23, 0.38);
+    background: var(--yhu-web-surface);
     color: var(--yhu-web-text);
     font: inherit;
     font-size: 0.72rem;
@@ -2132,8 +2045,8 @@ button[aria-busy="true"] {
 }
 
 .yh-game-squad-mission-filters button.is-active {
-    border-color: rgba(103, 232, 249, 0.35);
-    background: rgba(14, 116, 144, 0.14);
+    border-color: var(--yhu-web-edge);
+    background: var(--yhu-web-hover);
     color: var(--yhu-web-text);
 }
 
@@ -2152,7 +2065,7 @@ button[aria-busy="true"] {
     display: grid;
     gap: 11px;
     padding: 14px;
-    border: 1px solid rgba(148, 163, 184, 0.16);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 12px;
     background: var(--yhu-web-surface);
 }
@@ -2192,7 +2105,7 @@ button[aria-busy="true"] {
 
 .yh-game-squad-mission-head > span {
     padding: 5px 8px;
-    border: 1px solid rgba(148, 163, 184, 0.2);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 999px;
     color: var(--yhu-web-text);
     font-size: 0.66rem;
@@ -2201,7 +2114,7 @@ button[aria-busy="true"] {
 }
 
 .yh-game-squad-mission-head > span.is-active {
-    border-color: rgba(103, 232, 249, 0.3);
+    border-color: var(--yhu-web-edge);
     color: var(--yhu-web-text);
 }
 
@@ -2247,11 +2160,7 @@ button[aria-busy="true"] {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(
-        90deg,
-        #0ea5e9,
-        #67e8f9
-    );
+    background: var(--yhu-web-gold-edge);
     transition: width 220ms ease;
 }
 
@@ -2279,9 +2188,9 @@ button[aria-busy="true"] {
 .yh-game-squad-mission-actions button {
     min-height: 34px;
     padding: 7px 11px;
-    border: 1px solid rgba(103, 232, 249, 0.25);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 8px;
-    background: rgba(14, 116, 144, 0.14);
+    background: var(--yhu-web-hover);
     color: var(--yhu-web-text);
     font: inherit;
     font-size: 0.72rem;
@@ -2292,7 +2201,7 @@ button[aria-busy="true"] {
 .yh-game-squad-mission-actions button.is-danger {
     border-color: rgba(244, 63, 94, 0.3);
     background: rgba(127, 29, 29, 0.16);
-    color: #fda4af;
+    color: var(--yhu-web-danger);
 }
 
 .yh-game-squad-mission-actions button:disabled {
@@ -2308,15 +2217,15 @@ button[aria-busy="true"] {
     justify-items: center;
     gap: 8px;
     padding: 22px;
-    border: 1px dashed rgba(148, 163, 184, 0.2);
+    border: 1px dashed var(--yhu-web-edge);
     border-radius: 12px;
-    color: #94a3b8;
+    color: var(--yhu-web-muted);
     text-align: center;
 }
 
 .yh-game-squad-missions-empty strong,
 .yh-game-squad-missions-error strong {
-    color: #f8fbff;
+    color: var(--yhu-web-text);
 }
 
 .yh-game-squad-missions-empty p,
@@ -2336,7 +2245,7 @@ button[aria-busy="true"] {
 @media (max-width: 720px) {
     @layer yhu-foundation {
     .yh-game-squad-modal-card.is-workspace {
-        width: 100%;
+        width: min(100%, 560px);
 
         max-height: 94vh;
         max-height: 94dvh;
@@ -2352,54 +2261,27 @@ button[aria-busy="true"] {
         scrollbar-gutter: auto;
     }
 
-    .yh-game-squad-workspace-tabs {
+    .yh-game-squad-tabs-toggle {
         display: flex;
-        gap: 6px;
-
-        overflow-x: auto;
-        overflow-y: hidden;
-
-        scrollbar-width: thin;
-        scrollbar-color:
-            #38bdf8
-            rgba(2, 8, 23, 0.68);
+        align-items: center;
+        gap: 9px;
+        text-align: start;
     }
 
-    .yh-game-squad-workspace-tabs::-webkit-scrollbar {
-        height: 6px;
+    .yh-game-squad-workspace-tabs { display: none; }
+
+    .yh-game-squad-workspace-tabs[data-expanded="true"] {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin-top: 8px;
     }
 
-    .yh-game-squad-workspace-tabs::-webkit-scrollbar-track {
-        border-radius: 999px;
-        background: rgba(2, 8, 23, 0.68);
-    }
+    .yh-game-squad-workspace-tabs button { text-align: start; }
 
-    .yh-game-squad-workspace-tabs::-webkit-scrollbar-thumb {
-        border-radius: 999px;
-        background:
-            linear-gradient(
-                90deg,
-                #2563eb,
-                #38bdf8,
-                #67e8f9
-            );
-    }
+    .yh-game-squad-detail-stats > div,
+    .yh-game-squad-ranking-summary > div { padding: 8px; }
 
-    .yh-game-squad-workspace-tabs::-webkit-scrollbar-thumb:hover {
-        background:
-            linear-gradient(
-                90deg,
-                #38bdf8,
-                #67e8f9,
-                #cffafe
-            );
-    }
-
-    .yh-game-squad-workspace-tabs button {
-        flex: 0 0 auto;
-        width: auto;
-        min-width: 92px;
-    }
+    .yh-game-squad-ranking-summary strong { font-size: 1.12rem; }
 
     .yh-game-squad-missions-toolbar {
         align-items: stretch;
@@ -2458,7 +2340,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
     display: grid;
     gap: 10px;
     padding: 13px;
-    border: 1px solid rgba(103, 232, 249, 0.18);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 11px;
     background:
         linear-gradient(
@@ -2533,9 +2415,9 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 body[data-yh-view="hub"][data-yh-page="dashboard"]
 .yh-game-squad-active-mission > button {
     min-height: 34px;
-    border: 1px solid rgba(103, 232, 249, 0.28);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 8px;
-    background: rgba(14, 116, 144, 0.14);
+    background: var(--yhu-web-hover);
     color: var(--yhu-web-text);
     font: inherit;
     font-size: 0.72rem;
@@ -2601,9 +2483,9 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
     display: grid;
     gap: 5px;
     padding: 13px;
-    border: 1px solid rgba(148, 163, 184, 0.16);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 10px;
-    background: rgba(2, 8, 23, 0.42);
+    background: var(--yhu-web-surface);
 }
 
 .yh-game-squad-history-summary small,
@@ -2651,9 +2533,9 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
     align-items: center;
     gap: 11px;
     padding: 11px;
-    border: 1px solid rgba(148, 163, 184, 0.14);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 9px;
-    background: rgba(2, 8, 23, 0.36);
+    background: var(--yhu-web-surface);
 }
 
 .yh-game-squad-history-rank {
@@ -2661,7 +2543,7 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
     height: 30px;
     display: grid;
     place-items: center;
-    border: 1px solid rgba(103, 232, 249, 0.22);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 8px;
     color: var(--yhu-web-text);
     font-family: var(--yhu-web-body-font);
@@ -2698,9 +2580,9 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
         minmax(0, 1fr);
     gap: 11px;
     padding: 12px;
-    border: 1px solid rgba(148, 163, 184, 0.14);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 10px;
-    background: rgba(2, 8, 23, 0.36);
+    background: var(--yhu-web-surface);
 }
 
 .yh-game-squad-history-event-mark {
@@ -2735,13 +2617,13 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 }
 
 .yh-game-squad-history-event small {
-    color: #64748b;
+    color: var(--yhu-web-muted);
     font-size: 0.66rem;
 }
 
 .yh-game-squad-history-empty {
     padding: 18px;
-    border: 1px dashed rgba(148, 163, 184, 0.18);
+    border: 1px dashed var(--yhu-web-edge);
     border-radius: 10px;
     color: var(--yhu-web-text);
     text-align: center;

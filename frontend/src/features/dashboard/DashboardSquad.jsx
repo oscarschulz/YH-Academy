@@ -105,6 +105,9 @@ export default function DashboardSquad({
 
   const [view, setView] = useState('')
   const [tab, setTab] = useState('overview')
+  const [tabMenuOpen, setTabMenuOpen] = useState(false)
+  const tabMenuRef = useRef(null)
+  const tabMenuToggleRef = useRef(null)
   const [working, setWorking] = useState(false)
   const [error, setError] = useState('')
   const [preview, setPreview] = useState(null)
@@ -147,7 +150,10 @@ export default function DashboardSquad({
     const onKey = (event) => {
       if (event.key === 'Escape' && !working && !isEntryDialog) {
         if (pendingAction) setPendingAction(null)
-        else setView('')
+        else if (tabMenuOpen) {
+          setTabMenuOpen(false)
+          tabMenuToggleRef.current?.focus()
+        } else setView('')
       }
     }
 
@@ -159,7 +165,20 @@ export default function DashboardSquad({
       )
       document.removeEventListener('keydown', onKey)
     }
-  }, [view, working, pendingAction, isEntryDialog])
+  }, [view, working, pendingAction, isEntryDialog, tabMenuOpen])
+
+  useEffect(() => {
+    if (view !== 'workspace') setTabMenuOpen(false)
+  }, [view])
+
+  useEffect(() => {
+    if (!tabMenuOpen) return undefined
+    const dismiss = event => {
+      if (!tabMenuRef.current?.contains(event.target)) setTabMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [tabMenuOpen])
 
   function open(nextView) {
     setError('')
@@ -846,25 +865,44 @@ export default function DashboardSquad({
                     </div>
                   </div>
 
-                  <nav
-                    className="yh-game-squad-workspace-tabs"
-                    aria-label={yhuAccountUiCopy("Squad workspace")}
-                  >
-                    {TABS.map((name) => (
-                      <button
-                        key={name}
-                        type="button"
-                        className={
-                          tab === name ? 'is-active' : ''
-                        }
-                        onClick={() =>
-                          void openWorkspace(name)
-                        }
-                      >
-                        {name[0].toUpperCase() + name.slice(1)}
-                      </button>
-                    ))}
-                  </nav>
+                  <div className="yh-game-squad-workspace-nav" ref={tabMenuRef}>
+                    <button
+                      ref={tabMenuToggleRef}
+                      type="button"
+                      className="yh-game-squad-tabs-toggle"
+                      aria-label={yhuAccountUiCopy("Squad workspace menu")}
+                      aria-expanded={tabMenuOpen}
+                      aria-controls="yh-game-squad-workspace-tabs"
+                      onClick={() => setTabMenuOpen(open => !open)}
+                    >
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                        <path d="M4 6h16M4 12h16M4 18h16" />
+                      </svg>
+                      <span><YHUText value={tab[0].toUpperCase() + tab.slice(1)} /></span>
+                    </button>
+                    <nav
+                      id="yh-game-squad-workspace-tabs"
+                      className="yh-game-squad-workspace-tabs"
+                      aria-label={yhuAccountUiCopy("Squad workspace")}
+                      data-expanded={tabMenuOpen}
+                    >
+                      {TABS.map((name) => (
+                        <button
+                          key={name}
+                          type="button"
+                          aria-current={tab === name ? "page" : undefined}
+                          onClick={() => {
+                            if (tabMenuOpen) tabMenuToggleRef.current?.focus()
+                            setTabMenuOpen(false)
+                            void openWorkspace(name)
+                          }}
+                        >
+                          <YHUText value={name[0].toUpperCase() + name.slice(1)} />
+                        </button>
+                      ))}
+                    </nav>
+                  </div>
 
                   {error && (
                     <p
