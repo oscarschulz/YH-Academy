@@ -1,3 +1,4 @@
+import WebAppearanceToggle from '../../app/WebAppearanceToggle'
 import MemberAvatar from '../../app/MemberAvatar.jsx'
 import { useEffect, useState } from 'react'
 import AdminApplicationsView from './AdminApplicationsView'
@@ -419,6 +420,7 @@ export default function AdminOverviewPage() {
               </div>
             </div>
             <div className="app-admin-mini">
+              <span className="app-admin-mobile-theme"><WebAppearanceToggle inHeader /></span>
               <div className="admin-avatar"><MemberAvatar /></div>
             </div>
           </div>

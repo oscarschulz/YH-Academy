@@ -78,6 +78,23 @@
   border-radius: 50%;
 }
 
+/* Keep Admin's mobile bottom navigation clear. */
+.app-admin-mobile-theme { display: none; }
+
+@media (max-width: 980px) {
+  #root:has(.admin-shell .app-admin-mobile-theme) > .yhu-appearance-toggle {
+    display: none;
+  }
+
+  .admin-shell .app-admin-mini { gap: 6px; flex-shrink: 0; }
+  .admin-shell .app-admin-mobile-theme { display: flex; }
+  .admin-shell .app-admin-mobile-theme .yhu-appearance-toggle {
+    position: static;
+    transform: none;
+    flex: 0 0 auto;
+  }
+}
+
 /* Standalone division headers reuse the same appearance state as the floating control. */
 :is(.yhu-plaza-spa-brand, .yhu-fed-spa-brand) > .yhu-appearance-toggle--header {
   display: none;
