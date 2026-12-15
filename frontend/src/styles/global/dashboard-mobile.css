@@ -3468,7 +3468,7 @@ gap: 20px;
         [class*="shell"],
         [class*="row"]
     ),
-    body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="referral"]
+    :root:not([data-yhu-appearance="bright"]) body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="referral"]
     #yh-dashboard-referral-workspace
     :is(
         article,
