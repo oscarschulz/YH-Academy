@@ -438,6 +438,13 @@
 .yh-l09-input-shell input{width:100%;min-width:0;height:54px;background:none;border:0;outline:0;color:var(--yhu-web-text);padding:0 12px 0 40px;font-size:14px}
 .yh-l09-input-shell:focus-within{border-color:var(--yhu-web-text);box-shadow:none;background: var(--yhu-web-canvas)}
 .yh-l09-input-shell input::placeholder{color:#647f96}
+/* Keep the Terminal email field in theme when the browser fills it. */
+.yh-l09-input-shell > input[autocomplete="username"]:is(:-webkit-autofill, :autofill) {
+  border-radius: inherit;
+  box-shadow: 0 0 0 100px var(--yhu-web-canvas) inset;
+  -webkit-text-fill-color: var(--yhu-web-text);
+  caret-color: var(--yhu-web-text);
+}
 .yh-l09-input-shell .yh-react-password-shell{flex:1;min-width:0;position:relative}
 .yh-l09-input-shell .yh-react-password-shell input{padding-right:65px}
 .yh-l09-input-shell .yh-react-password-shell button{position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--yhu-web-text);border:0;background:transparent;font-size:12px;padding:6px}
