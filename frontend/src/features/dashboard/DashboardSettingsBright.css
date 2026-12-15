@@ -310,6 +310,8 @@
 }
 :root:not([data-yhu-appearance="bright"]) .yhu-settings-detail[data-yhu-settings-tool="settings"]
 #yh-dashboard-settings-modal .yhu-settings-header-refresh > button {
+  --yhu-action-edge-dark: var(--yhu-web-edge);
+  --yhu-action-edge-hover-dark: var(--yhu-web-muted);
   min-height: 44px;
   border: 1px solid var(--yhu-web-edge);
   border-radius: 12px;
@@ -320,6 +322,15 @@
 :root:not([data-yhu-appearance="bright"]) .yhu-settings-detail[data-yhu-settings-tool="settings"]
 #yh-dashboard-settings-modal .yhu-settings-header-refresh > button:not(:disabled):hover {
   background: var(--yhu-web-hover);
+}
+
+@media (max-width: 768px) {
+  :root:not([data-yhu-appearance="bright"])
+  .yhu-settings-unified:has(> .yhu-settings-detail[data-yhu-settings-tool="settings"])
+  .yhu-settings-nav-groups .yhu-settings-nav-item:not(.is-selected) {
+    --yhu-action-edge-dark: transparent;
+    --yhu-action-edge-hover-dark: var(--yhu-web-edge);
+  }
 }
 
 @media (max-width: 680px) {
