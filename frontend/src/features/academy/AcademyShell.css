@@ -3400,8 +3400,20 @@ body[data-yh-view="academy"] .yhu-academy-assistant-launcher {
 }
 
 @media (max-width: 768px) {
+  body[data-yh-view="academy"]:has([data-yh-react-academy-shell="standalone"]) {
+    --yhu-academy-coach-mobile-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
   body[data-yh-view="academy"]:has([data-yh-react-academy-shell="standalone"]) .yhu-academy-assistant-launcher {
-    bottom: calc(76px + env(safe-area-inset-bottom));
+    bottom: var(--yhu-academy-coach-mobile-bottom);
+    right: calc(14px + env(safe-area-inset-right, 0px));
+  }
+
+  /* Reserve the same space in the shell so the launcher cannot cover content. */
+  body[data-yh-view="academy"] [data-yh-react-academy-shell="standalone"]:not(:has([data-yh-dashboard-react-surface="academy-messages"] .academy-messages-react-thread.is-open)) {
+    box-sizing: border-box;
+    padding-block-end: calc(var(--yhu-academy-coach-mobile-bottom) + 52px);
+    background: var(--yhu-web-canvas);
   }
 }
 
