@@ -3444,18 +3444,6 @@ gap: 20px;
         [class*="shell"],
         [class*="row"]
     ),
-    :root[data-yhu-appearance="bright"] body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="my-contacts"]
-    #yh-dashboard-my-contacts-workspace
-    :is(
-        article,
-        section,
-        .card,
-        .panel-card,
-        [class*="card"],
-        [class*="panel"],
-        [class*="shell"],
-        [class*="row"]
-    ),
     :root:not([data-yhu-appearance="bright"]) body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="settings"]
     #yh-dashboard-settings-workspace
     :is(
