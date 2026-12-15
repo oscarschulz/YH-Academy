@@ -3409,11 +3409,12 @@ body[data-yh-view="academy"] .yhu-academy-assistant-launcher {
     right: calc(14px + env(safe-area-inset-right, 0px));
   }
 
-  /* Reserve the same space in the shell so the launcher cannot cover content. */
-  body[data-yh-view="academy"] [data-yh-react-academy-shell="standalone"]:not(:has([data-yh-dashboard-react-surface="academy-messages"] .academy-messages-react-thread.is-open)) {
-    box-sizing: border-box;
-    padding-block-end: calc(var(--yhu-academy-coach-mobile-bottom) + 52px);
-    background: var(--yhu-web-canvas);
+  /* Keep the viewport full-height. The last controls scroll clear of the floating button. */
+  body[data-yh-view="academy"] [data-yh-react-academy-shell="standalone"]
+    > #academy-wrapper > main.yh-main-chat:not(:has([data-yh-dashboard-react-surface="academy-messages"] .academy-messages-react-thread.is-open)) {
+    --yhu-academy-coach-scroll-clearance: calc(var(--yhu-academy-coach-mobile-bottom) + 52px);
+    padding-block-end: var(--yhu-academy-coach-scroll-clearance);
+    scroll-padding-block-end: var(--yhu-academy-coach-scroll-clearance);
   }
 }
 
