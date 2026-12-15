@@ -126,22 +126,24 @@ export default function DashboardPage() {
 
   /* Original Dashboard: refresh pending approvals every 10 seconds. */
   useEffect(() => {
-    if (location.pathname !== '/dashboard') return undefined
+    if (!['/dashboard', '/business-chats', '/settings'].includes(location.pathname)) return undefined
 
     let disposed = false
     let inFlight = false
     const divisions = ['academy', 'plazas', 'federation']
+    const reviewQueue = new Set()
 
     const refreshPending = async () => {
       if (disposed || inFlight || document.hidden) return
 
       const pending = divisions.filter(division =>
-        getCachedDivisionAccessState(division).pending === true
+        reviewQueue.has(division) || getCachedDivisionAccessState(division).pending === true
       )
 
       if (!pending.length) return
 
       inFlight = true
+      pending.forEach(division => reviewQueue.delete(division))
 
       try {
         const before = Object.fromEntries(
@@ -170,13 +172,20 @@ export default function DashboardPage() {
         })
 
         if (changed) {
-          window.dispatchEvent(
-            new Event('yh:dashboard-access-refreshed')
-          )
+          const verified = results.flatMap((result, index) => result.status === 'fulfilled' ? [pending[index]] : [])
+          window.dispatchEvent(new CustomEvent('yh:dashboard-access-refreshed', { detail: { divisions: verified } }))
         }
       } finally {
         inFlight = false
+        if (reviewQueue.size) void refreshPending()
       }
+    }
+
+    const onReview = event => {
+      const division = event.detail?.division
+      if (!divisions.includes(division)) return
+      reviewQueue.add(division)
+      void refreshPending()
     }
 
     const onVisible = () => {
@@ -187,6 +196,7 @@ export default function DashboardPage() {
 
     document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('focus', onVisible)
+    window.addEventListener('yh:division-review-received', onReview)
 
     void refreshPending()
 
@@ -195,6 +205,7 @@ export default function DashboardPage() {
       window.clearInterval(interval)
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('focus', onVisible)
+      window.removeEventListener('yh:division-review-received', onReview)
     }
   }, [location.pathname])
 

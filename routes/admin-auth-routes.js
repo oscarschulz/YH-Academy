@@ -4649,6 +4649,21 @@ function buildApplicationReviewNotification({ matchedField = '', nextStatus = ''
   };
 }
 
+function publishSavedApplicationReview(userId, records, notification) {
+  if (!userId || !notification?.id || typeof global.yhEmitRealtimeNotification !== 'function') return;
+  const saved = Array.isArray(records) && records.find(record => record?.data?.id === notification.id);
+  if (!saved) return;
+  try {
+    global.yhEmitRealtimeNotification(userId, {
+      ...saved.data,
+      isRead: saved.is_read === true || saved.data.isRead === true,
+      readAt: saved.read_at_source || saved.data.readAt
+    }, 'member-system');
+  } catch (error) {
+    console.warn('Application review live delivery skipped:', error?.message);
+  }
+}
+
 function prependUserInProductNotification(existing = [], notification = null) {
   const current = Array.isArray(existing) ? existing : [];
   const next = notification && typeof notification === 'object'
@@ -5168,6 +5183,7 @@ apiRouter.post('/api/admin/applications/:id/review', requireAdminSession, async 
         notifications,
         { source: 'admin:plaza-application-review', sourceField: 'inProductReviewNotifications' }
       );
+      if (!alreadyReviewed) publishSavedApplicationReview(userId, syncedNotifications, notifications[0]);
 
       let universeReferralReward = null;
       if (approved && !alreadyReviewed) {
@@ -5344,6 +5360,7 @@ apiRouter.post('/api/admin/applications/:id/review', requireAdminSession, async 
             sourceField: 'inProductReviewNotifications'
           }
         );
+      if (!alreadyReviewed) publishSavedApplicationReview(userId, syncedNotifications, patch.inProductReviewNotifications?.[0]);
 
       let universeReferralReward = null;
 
@@ -5751,6 +5768,7 @@ apiRouter.post('/api/admin/applications/:id/review', requireAdminSession, async 
       return {
         alreadyReviewed: alreadyReviewedSameStatus,
         application: updatedApplication,
+        reviewNotification,
         shouldSendApprovalEmail,
         recipientEmail,
         recipientName,
@@ -5771,7 +5789,7 @@ apiRouter.post('/api/admin/applications/:id/review', requireAdminSession, async 
     /* END PATCH: Admin division canonical approval repair v1 */
 
     /* PATCH: Admin User Notifications Supabase transaction sync */
-    await syncAdminUserInProductNotificationsFromUserRef(
+    const syncedReviewNotifications = await syncAdminUserInProductNotificationsFromUserRef(
       matchedUserDoc.ref,
       'admin:application-review-transaction'
     );
@@ -5794,6 +5812,9 @@ apiRouter.post('/api/admin/applications/:id/review', requireAdminSession, async 
       matchedUserDoc.ref
     );
     /* END PATCH: Admin canonical access mirror sync after application review v1 */
+    if (!reviewResult.alreadyReviewed) {
+      publishSavedApplicationReview(matchedUserDoc.id, syncedReviewNotifications, reviewResult.reviewNotification);
+    }
 
     let approvalEmailSent = false;
     let approvalEmailError = reviewResult.approvalEmailError || '';

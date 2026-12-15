@@ -11,6 +11,7 @@ import { io } from 'socket.io-client'
 import { loadMessagesInbox } from '../messages/messagesUtils.js'
 import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
 import { getCachedDivisionAccessState } from './dashboardAccess'
+import { applicationReviewDivision } from './dashboardDivisionReview.mjs'
 import {
   businessNotificationEvent,
   loadBusinessNotificationReceipts,
@@ -411,6 +412,9 @@ function DashboardNotificationSession({
           )
 
         if (!incoming.id) return
+
+        const division = applicationReviewDivision(raw, payload.notificationAuthority)
+        if (division) window.dispatchEvent(new CustomEvent('yh:division-review-received', { detail: { division } }))
 
         const key = notificationVersionKey(incoming)
         const pushes = pushesRef.current

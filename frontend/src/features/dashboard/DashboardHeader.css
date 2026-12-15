@@ -10,6 +10,7 @@
 .yhu-nav-trigger{align-items:center;justify-content:center;gap:5px;min-height:42px;background:transparent;border:0;color:var(--yhu-web-text);cursor:pointer;padding:8px 11px;border-radius:9px;font-size:.87rem;font-weight:600;white-space:nowrap}
 .yhu-nav-caret{width:27px;padding:7px}
 .yhu-nav-link:hover,.yhu-nav-caret:hover,.yhu-nav-trigger:hover{background:var(--yhu-web-hover)}
+.yhu-nav-padlock{flex:0 0 14px;color:var(--yhu-web-warning)}
 .yhu-nav-link:disabled,.yhu-nav-caret:disabled{opacity:.5;cursor:wait}
 .yhu-nav-menu{position:absolute;top:calc(100% + 7px);left:0;z-index:300;display:grid;gap:3px;width:min(260px,85vw);max-height:60vh;overflow:auto;background:var(--yhu-web-surface);border:1px solid rgba(103,232,249,.22);border-radius:12px;padding:8px;box-shadow:0 16px 50px rgba(0,0,0,.36)}
 .yhu-nav-menu button{width:100%;text-align:left;padding:10px 12px;min-height:40px;background:transparent;color:var(--yhu-web-text);border:0;border-radius:7px;cursor:pointer}

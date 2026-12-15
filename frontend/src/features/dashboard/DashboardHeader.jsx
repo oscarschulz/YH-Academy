@@ -1,7 +1,7 @@
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import { useWebLanguage } from '../../app/webLanguage'
 import WebAppearanceToggle from '../../app/WebAppearanceToggle.jsx'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { universalInboxPath } from '../../app/memberNavigation.js'
 import {
@@ -10,6 +10,21 @@ import {
 } from './dashboardAccess'
 import { getDashboardWorkspace } from './dashboardWorkspaceMap'
 
+const DIVISION_TABS = [
+  ['academy', 'Academy'],
+  ['plazas', 'Plazas'],
+  ['federation', 'Federation'],
+]
+
+function DivisionPadlock() {
+  return <svg className="yhu-nav-padlock" width="14" height="14" viewBox="0 0 24 24"
+    aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8"
+    strokeLinecap="round" strokeLinejoin="round">
+    <rect x="5" y="10" width="14" height="11" rx="2" />
+    <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" />
+  </svg>
+}
+
 /* YHU_DASHBOARD_4A_DIRECT_NAV */
 /* YHU_SETTINGS_UNIFIED_20261028 */
 export default function DashboardHeader({
@@ -17,6 +32,8 @@ export default function DashboardHeader({
   onDashboardOpen,
 }) {
   const memberUiCopy = useUiCopy()
+  const lockedDescriptionId = useId()
+  const [confirmed, setConfirmed] = useState({})
 
   const { code, dir, t } = useWebLanguage()
   const navigate = useNavigate()
@@ -60,49 +77,17 @@ export default function DashboardHeader({
   useEffect(() => {
     let active = true
 
-    Promise.allSettled([
-      verifyDivisionAccess(
-        'academy',
-      ),
-      verifyDivisionAccess(
-        'plazas',
-      ),
-      verifyDivisionAccess(
-        'federation',
-      ),
-    ])
-      .then((results) => {
+    for (const [division] of DIVISION_TABS) {
+      void verifyDivisionAccess(division).then(state => {
         if (!active) return
-
-        setAccessStates(
-          (current) => ({
-            academy:
-              results[0]?.status ===
-              'fulfilled'
-                ? results[0].value
-                : current.academy,
-
-            plazas:
-              results[1]?.status ===
-              'fulfilled'
-                ? results[1].value
-                : current.plazas,
-
-            federation:
-              results[2]?.status ===
-              'fulfilled'
-                ? results[2].value
-                : current.federation,
-          }),
-        )
+        setAccessStates(current => ({ ...current, [division]: state }))
+        setConfirmed(current => ({ ...current, [division]: true }))
+      }).catch(() => {
+        // Unknown access is not shown as denied until verified.
+      }).finally(() => {
+        if (active && division === 'plazas') setPlazaAuthorityPending(false)
       })
-      .finally(() => {
-        if (active) {
-          setPlazaAuthorityPending(
-            false,
-          )
-        }
-      })
+    }
 
     return () => {
       active = false
@@ -110,7 +95,9 @@ export default function DashboardHeader({
   }, [])
 
   useEffect(() => {
-    const syncAccessFromVerifiedCache = () => {
+    const syncAccessFromVerifiedCache = event => {
+      const divisions = event.detail?.divisions || []
+      setConfirmed(current => ({ ...current, ...Object.fromEntries(divisions.map(division => [division, true])) }))
       setAccessStates({
         academy: getCachedDivisionAccessState('academy'),
         plazas: getCachedDivisionAccessState('plazas'),
@@ -179,6 +166,8 @@ export default function DashboardHeader({
           [division]: state,
         }),
       )
+
+      setConfirmed(current => ({ ...current, [division]: true }))
 
       if (
         division === 'plazas'
@@ -265,11 +254,7 @@ export default function DashboardHeader({
     }
   }, [mobileOpen])
 
-  const nav = [
-    ['academy', 'Academy'],
-    ['plazas', 'Plazas'],
-    ['federation', 'Federation'],
-  ]
+  const isLocked = division => confirmed[division] === true && accessStates[division]?.approved !== true
 
   const businessChatsApproved =
     accessStates.plazas
@@ -303,6 +288,7 @@ export default function DashboardHeader({
       </button>
 
       <WebAppearanceToggle inHeader />
+      <span id={lockedDescriptionId} hidden><YHUText value="Application approval required" /></span>
 
       <button
         type="button"
@@ -327,17 +313,20 @@ export default function DashboardHeader({
           <span lang={code} dir={dir}>{code === 'en' ? 'Dashboard' : t("dashboard")}</span>
         </button>
 
-        {nav.map(([division, label]) => (
+        {DIVISION_TABS.map(([division, label]) => (
           <button
             type="button"
             key={division}
             className="yhu-nav-link"
             data-yh-dashboard-shell={division}
+            data-division-locked={isLocked(division) || undefined}
+            aria-describedby={isLocked(division) ? lockedDescriptionId : undefined}
             disabled={busyDivision === division}
             aria-busy={busyDivision === division}
             onClick={() => handleDivisionClick(division)}
           >
             <YHUText value={label} />
+            {isLocked(division) && <DivisionPadlock />}
           </button>
         ))}
 
@@ -350,6 +339,8 @@ export default function DashboardHeader({
           type="button"
           className="yhu-nav-link"
           disabled={businessChatsDisabled}
+          data-division-locked={isLocked('plazas') || undefined}
+          aria-describedby={isLocked('plazas') ? lockedDescriptionId : undefined}
           title={businessChatsTitle}
           onClick={async () => {
             setMobileOpen(false)
@@ -369,7 +360,7 @@ export default function DashboardHeader({
               console.warn('Business Chats access verification unavailable')
             }
           }}
-        ><YHUText value={"Business Chats"} /></button>
+        ><YHUText value={"Business Chats"} />{isLocked('plazas') && <DivisionPadlock />}</button>
 
         <button
           type="button"
