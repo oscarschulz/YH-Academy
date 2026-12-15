@@ -7,10 +7,12 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
+import { readPlazaListing } from './plazaListingReads.js'
 import PlazaFeedWorkspace from './PlazaFeedWorkspace.jsx'
 
 export default function PlazaExplorerWorkspace({
@@ -72,11 +74,17 @@ export default function PlazaExplorerWorkspace({
     setError,
   ] = useState('')
 
+  const [workflowLoading, setWorkflowLoading] = useState(true)
+  const loadGeneration = useRef(0)
+
   const loadExplorer =
     useCallback(
       async (
         refresh = false,
       ) => {
+        const generation = ++loadGeneration.current
+        const active = () => loadGeneration.current === generation
+        setWorkflowLoading(true)
         if (refresh) {
           setRefreshing(true)
         } else {
@@ -94,11 +102,20 @@ export default function PlazaExplorerWorkspace({
             ['reputation', '/api/plaza/reputation?limit=50', null],
           ]
 
-          const results = await Promise.allSettled(
-            sources.map(([, url]) =>
-              apiFetch(url, { method: 'GET', cache: 'no-store' })
-            )
+          const resultsPromise = Promise.allSettled(
+            sources.map(([, url], index) =>
+              index >= 1 && index <= 3
+                ? readPlazaListing(url, { fresh: refresh })
+                : apiFetch(url, { method: 'GET', cache: 'no-store' })
+            ),
           )
+          const workflowPromise = Promise.allSettled([
+            apiFetch('/api/plaza/requests?limit=200', { method: 'GET', cache: 'no-store' }),
+            apiFetch('/api/plaza/messages', { method: 'GET', cache: 'no-store' }),
+            apiFetch('/api/plaza/meetups?limit=200', { method: 'GET', cache: 'no-store' }),
+          ])
+          const results = await resultsPromise
+          if (!active()) return
 
           const problems = []
 
@@ -159,17 +176,10 @@ export default function PlazaExplorerWorkspace({
             )
           }
 
-          const workflowResults = await Promise.allSettled([
-            apiFetch('/api/plaza/requests?limit=200', {
-              method: 'GET', cache: 'no-store'
-            }),
-            apiFetch('/api/plaza/messages', {
-              method: 'GET', cache: 'no-store'
-            }),
-            apiFetch('/api/plaza/meetups?limit=200', {
-              method: 'GET', cache: 'no-store'
-            }),
-          ])
+          // A slow workflow read must not gate rendering the core Explorer.
+          setLoading(false)
+          const workflowResults = await workflowPromise
+          if (!active()) return
 
           const rows = workflowResults.map((result, index) => {
             if (result.status !== 'fulfilled') return null
@@ -205,6 +215,7 @@ export default function PlazaExplorerWorkspace({
         } catch (
           loadError
         ) {
+          if (!active()) return
           const message =
             loadError?.message ||
             'Failed to load Plaza Explorer.'
@@ -216,8 +227,11 @@ export default function PlazaExplorerWorkspace({
             'error',
           )
         } finally {
-          setLoading(false)
-          setRefreshing(false)
+          if (active()) {
+            setLoading(false)
+            setWorkflowLoading(false)
+            setRefreshing(false)
+          }
         }
       },
       [onToast],
@@ -225,6 +239,7 @@ export default function PlazaExplorerWorkspace({
 
   useEffect(() => {
     startTransition(() => { void loadExplorer() })
+    return () => { loadGeneration.current += 1 }
   }, [loadExplorer])
 
   const activeOpportunities =
@@ -329,9 +344,9 @@ export default function PlazaExplorerWorkspace({
   const activityRows = [
     ['Verified Reputation Events', reputation.eventCount],
     ['Opportunity Quests', activeOpportunities.length],
-    ['Requests', plazaWorkflow.requests],
-    ['Conversations', plazaWorkflow.conversations],
-    ['Meetups', plazaWorkflow.meetups],
+    ['Requests', plazaWorkflow.requests, workflowLoading],
+    ['Conversations', plazaWorkflow.conversations, workflowLoading],
+    ['Meetups', plazaWorkflow.meetups, workflowLoading],
     ['Regions', regions.length],
   ]
 
@@ -476,7 +491,7 @@ export default function PlazaExplorerWorkspace({
                 type="button"
                 className="yh-plaza-button--secondary"
                 disabled={
-                  refreshing
+                  loading || workflowLoading || refreshing
                 }
                 onClick={() =>
                   void loadExplorer(
@@ -884,12 +899,12 @@ export default function PlazaExplorerWorkspace({
                     </span>
                     <h2>Current Working Signals</h2>
                     <div className="yh-plaza-react-list">
-                      {activityRows.map(([label, value]) => (
+                      {activityRows.map(([label, value, pending]) => (
                         <div key={label}>
                           <strong>{label}</strong>
                           <span>
                             {value === null
-                              ? yhuReviewedCopy("Unavailable")
+                              ? yhuReviewedCopy(pending ? "Loading..." : "Unavailable")
                               : value.toLocaleString()}
                           </span>
                         </div>

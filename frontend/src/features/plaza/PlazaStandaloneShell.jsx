@@ -40,6 +40,7 @@ const isApprovedPatron = result => result?.success === true &&
 function PlazaStandaloneShell({ sectionId, onNavigate, children }) {
   const memberUiCopy = useUiCopy()
 
+  const inPatronSection = sectionId === 'patron' || sectionId === 'patron-desk'
   const [patronDeskVisible, setPatronDeskVisible] = useState(false)
   const [signals, setSignals] = useState([])
   const [signalsLoading, setSignalsLoading] = useState(true)
@@ -134,7 +135,7 @@ function PlazaStandaloneShell({ sectionId, onNavigate, children }) {
       active = false
       window.removeEventListener('focus', refreshPatronStatus)
     }
-  }, [sectionId, mobileMenuOpen])
+  }, [inPatronSection])
 
   /* YHU_PLAZA_PHASE2_LIVE_SIGNALS_REFRESH */
   useEffect(() => {

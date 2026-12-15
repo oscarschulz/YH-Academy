@@ -12,6 +12,7 @@ import {
   startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
+import { readPlazaListing, invalidatePlazaListing } from './plazaListingReads.js'
 import { PLAZA_CANONICAL_REGIONS } from './plazaCanonicalRegions'
 import './PlazaRegionsWorkspace.css'
 
@@ -637,14 +638,9 @@ export default function PlazaRegionsWorkspace({
           }
 
           const result =
-            await apiFetch(
+            await readPlazaListing(
               `/api/plaza/regions?${params.toString()}`,
-              {
-                method:
-                  'GET',
-                cache:
-                  'no-store',
-              },
+              { fresh: refresh || append },
             )
 
           const incoming =
@@ -835,6 +831,7 @@ export default function PlazaRegionsWorkspace({
           result?.published ===
           true
         ) {
+          invalidatePlazaListing('regions')
           setServerRegions(
             (current) => [
               region,

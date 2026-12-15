@@ -15,6 +15,7 @@ import {
   startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
+import { readPlazaListing, invalidatePlazaListing } from './plazaListingReads.js'
 import {
   readPlazaUiState,
   updatePlazaUiState,
@@ -444,14 +445,9 @@ export default function PlazaDirectoryWorkspace({
           }
 
           const result =
-            await apiFetch(
+            await readPlazaListing(
               `/api/plaza/directory?${params.toString()}`,
-              {
-                method:
-                  'GET',
-                cache:
-                  'no-store',
-              },
+              { fresh: refresh || append },
             )
 
           const incoming =
@@ -813,6 +809,7 @@ export default function PlazaDirectoryWorkspace({
           )
         }
 
+        invalidatePlazaListing('directory')
         setItems(
           (current) => [
             saved,

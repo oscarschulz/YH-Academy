@@ -13,6 +13,7 @@ import {
   startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
+import { readPlazaListing, invalidatePlazaListing } from './plazaListingReads.js'
 import {
   readPlazaUiState,
   updatePlazaUiState,
@@ -1613,14 +1614,9 @@ export default function PlazaOpportunitiesWorkspace({
           }
 
           const result =
-            await apiFetch(
+            await readPlazaListing(
               `/api/plaza/opportunities?${params.toString()}`,
-              {
-                method:
-                  'GET',
-                cache:
-                  'no-store',
-              },
+              { fresh: refresh || append },
             )
 
           const incoming =
@@ -2000,6 +1996,7 @@ export default function PlazaOpportunitiesWorkspace({
           result?.published ===
           true
         ) {
+          invalidatePlazaListing('opportunities')
           setItems(
             (current) => [
               opportunity,
@@ -2177,6 +2174,7 @@ export default function PlazaOpportunitiesWorkspace({
               },
             )
 
+          invalidatePlazaListing('opportunities')
           setItems(
             (current) =>
               current.map(

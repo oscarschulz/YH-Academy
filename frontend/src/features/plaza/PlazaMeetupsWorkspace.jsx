@@ -11,6 +11,7 @@ import {
   startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
+import { readPlazaListing, invalidatePlazaListing } from './plazaListingReads.js'
 import { PLAZA_CANONICAL_REGIONS } from './plazaCanonicalRegions'
 import './PlazaMeetupsWorkspace.css'
 
@@ -404,25 +405,9 @@ export default function PlazaMeetupsWorkspace({
             regionResult,
           ] =
             await Promise.allSettled([
-              apiFetch(
-                '/api/plaza/meetups?limit=120',
-                {
-                  method:
-                    'GET',
-                  cache:
-                    'no-store',
-                },
-              ),
+              readPlazaListing('/api/plaza/meetups?limit=120', { fresh: refresh }),
 
-              apiFetch(
-                '/api/plaza/regions?limit=80',
-                {
-                  method:
-                    'GET',
-                  cache:
-                    'no-store',
-                },
-              ),
+              readPlazaListing('/api/plaza/regions?limit=80', { fresh: refresh }),
             ])
 
           if (
@@ -687,6 +672,7 @@ export default function PlazaMeetupsWorkspace({
             )
           }
 
+          invalidatePlazaListing('meetups')
           setMeetups(
             (current) =>
               current.map(
@@ -730,6 +716,7 @@ export default function PlazaMeetupsWorkspace({
             )
           }
 
+          invalidatePlazaListing('meetups')
           setMeetups(
             (current) => [
               created,
@@ -808,6 +795,7 @@ export default function PlazaMeetupsWorkspace({
           },
         )
 
+        invalidatePlazaListing('meetups')
         setMeetups(
           (current) =>
             current.filter(

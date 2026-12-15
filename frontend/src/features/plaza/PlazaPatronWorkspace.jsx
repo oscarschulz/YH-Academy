@@ -6,6 +6,7 @@ import {
   useState,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
+import { readPlazaListing } from './plazaListingReads.js'
 import { PLAZA_CANONICAL_REGIONS } from './plazaCanonicalRegions'
 import './PlazaPatronWorkspace.css'
 
@@ -304,15 +305,7 @@ export default function PlazaPatronWorkspace({
             statusResult,
           ] =
             await Promise.allSettled([
-              apiFetch(
-                '/api/plaza/regions?limit=80',
-                {
-                  method:
-                    'GET',
-                  cache:
-                    'no-store',
-                },
-              ),
+              readPlazaListing('/api/plaza/regions?limit=80', { fresh: refresh }),
 
               apiFetch(
                 '/api/plaza/patron-application-status',
