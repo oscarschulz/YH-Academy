@@ -9,6 +9,7 @@ import { PURPOSES, JOB_SEARCH_HINT, clean, safeArray, getStoredToken, isJobPurpo
 import { startTransition,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -52,6 +53,8 @@ export default function BusinessChatsWorkspace({
   useEffect(() => { toastRef.current = onToast }, [onToast])
   const [owner, setOwner] = useState(businessChatSessionKey)
   const [view, setView] = useState(initialHandoff ? 'conversations' : 'overview')
+  const [threadListOpen, setThreadListOpen] = useState(false)
+  const threadListId = useId()
   const [conversations, setConversations] = useState(() => dedupeConversations(readCache().conversations || []))
   const [blocks, setBlocks] = useState([])
   const [members, setMembers] = useState([])
@@ -905,8 +908,23 @@ export default function BusinessChatsWorkspace({
           {view ===
             'conversations' && (
             <section className="yh-business-chat-conversation-layout">
-              <aside className="yh-business-chat-thread-list">
-                <div className="yh-business-chats-card-head">
+              <aside className="yh-business-chat-thread-list" data-list-open={threadListOpen}>
+                <button
+                  type="button"
+                  className="yh-business-chat-list-toggle"
+                  aria-expanded={threadListOpen}
+                  aria-controls={threadListId}
+                  onClick={() => setThreadListOpen(open => !open)}
+                >
+                  <span>
+                    <span className="yh-business-chats-kicker"><YHUText value={"Conversations"} /></span>
+                    <strong>{conversations.length} <YHUText value={conversations.length === 1 ? "thread" : "threads"} /></strong>
+                  </span>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+                <div className="yh-business-chats-card-head yh-business-chat-list-heading">
                   <div>
                     <span className="yh-business-chats-kicker"><YHUText value={"Conversations"} /></span>
 
@@ -917,6 +935,7 @@ export default function BusinessChatsWorkspace({
                   </div>
                 </div>
 
+                <div className="yh-business-chat-list-items" id={threadListId}>
                 {!conversations.length ? (
                   <div className="yh-business-chats-state"><YHUText value={"No business conversations yet. Search a member from Overview to start one."} /></div>
                 ) : (
@@ -1001,6 +1020,7 @@ export default function BusinessChatsWorkspace({
                     },
                   )
                 )}
+                </div>
               </aside>
 
               <div className="yh-business-chat-thread">

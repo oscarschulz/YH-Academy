@@ -47,6 +47,50 @@
     overscroll-behavior: contain;
     scrollbar-width: none;
   }
+  .yh-business-chat-list-toggle {
+    display: none;
+  }
+  .yh-business-chat-list-items {
+    display: contents;
+  }
+  @media (max-width: 768px) {
+    .yh-business-chat-thread-list > .yh-business-chat-list-heading {
+      display: none;
+    }
+    .yh-business-chat-thread-list > .yh-business-chat-list-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 44px;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      color: var(--yhu-web-text);
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .yh-business-chat-list-toggle strong {
+      display: block;
+    }
+    .yh-business-chat-list-toggle[aria-expanded="true"] svg {
+      transform: rotate(180deg);
+    }
+    .yh-business-chat-thread-list > .yh-business-chat-list-items {
+      display: none;
+    }
+    .yh-business-chat-thread-list[data-list-open="true"] > .yh-business-chat-list-items {
+      display: grid;
+      grid-auto-rows: max-content;
+      gap: 8px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 2px;
+    }
+  }
+
   .yh-business-chat-thread {
     border: 1px solid var(--yhu-web-edge);
     border-radius: 20px;
