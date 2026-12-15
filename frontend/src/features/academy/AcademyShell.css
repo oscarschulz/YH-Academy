@@ -3168,6 +3168,10 @@ line-height: 1.45;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  .yhu-academy-p1 .academy-feed-card-actions:has(> button:nth-child(4):last-child) > .academy-ui-button {
+    min-block-size: 40px;
+  }
 }
 .yhu-academy-p1 .academy-ui-button--secondary {
   color: var(--yhu-web-text);
