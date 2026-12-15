@@ -13,18 +13,24 @@ export async function readFederationAccess(request) {
 }
 
 export async function readFederationReferralOverview(request) {
-  const [access, detail] = await Promise.allSettled([
-    readFederationAccess(request),
-    request(REFERRALS_URL, options()),
-  ])
-  if (access.status === 'rejected') throw access.reason
-  const me = access.value
+  let detail
+  try {
+    detail = await request(REFERRALS_URL + '?includeAccess=1', options())
+  } catch (error) {
+    if (Number(error?.status ?? error?.statusCode) !== 403) throw error
+    const me = await readFederationAccess(request)
+    if (!me.canEnterFederation) return me
+    throw error
+  }
+  // Older server instances may not send access alongside the protected result.
+  const me = detail?.access?.canEnterFederation === true
+    ? detail.access
+    : await readFederationAccess(request)
   if (!me.canEnterFederation) return me
-  if (detail.status === 'rejected') throw detail.reason
-  if (!detail.value?.referrals || !Array.isArray(detail.value.referrals.recent)) {
+  if (!Array.isArray(detail?.referrals?.recent)) {
     throw new Error('The Federation referral snapshot was not returned. Please retry.')
   }
-  return { ...me, referrals: detail.value.referrals }
+  return { ...me, referrals: detail.referrals }
 }
 
 export async function readFederationDirectory(request) {
@@ -75,7 +81,7 @@ export async function readFederationCommand(request, onCore = () => {}) {
   // but render nothing protected until both checks pass. Start extra reads after the core.
   const [access, core] = await Promise.allSettled([
     readFederationAccess(request),
-    Promise.resolve().then(() => request('/api/federation/command', options())),
+    Promise.resolve().then(() => request('/api/federation/command?includeOverview=1', options())),
   ])
   if (access.status === 'rejected') throw access.reason
   const me = access.value
@@ -90,10 +96,21 @@ export async function readFederationCommand(request, onCore = () => {}) {
 
   const settled = []
   settled[1] = { status: 'fulfilled', value: primary }
+  const overview = primary.overview
+  for (const [index, field, value] of [
+    [0, 'members', overview?.members],
+    [2, 'referrals', Array.isArray(overview?.referrals?.recent) ? overview.referrals : null],
+    [6, 'requests', overview?.requests],
+  ]) {
+    if (index === 2 ? value !== null : Array.isArray(value)) {
+      settled[index] = { status: 'fulfilled', value: { [field]: value } }
+    }
+  }
   onCore({ me, settled: [...settled] })
-  const extras = await Promise.allSettled(commandExtras.map(([, url]) =>
+  const missing = commandExtras.filter(([index]) => !settled[index])
+  const extras = await Promise.allSettled(missing.map(([, url]) =>
     Promise.resolve().then(() => readCommandExtra(request, url))))
-  extras.forEach((item, index) => { settled[commandExtras[index][0]] = item })
+  extras.forEach((item, index) => { settled[missing[index][0]] = item })
   return { me, settled }
 }
 

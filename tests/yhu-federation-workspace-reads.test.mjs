@@ -19,19 +19,30 @@ const readers = ({ access = allowed, result = directory } = {}) => {
   } }
 }
 
-test('reads lightweight access and the official referral snapshot independently', async () => {
+test('reads viewer access and the referral snapshot in one protected request', async () => {
   const seen = []
   const data = await readFederationReferralOverview(async url => {
     seen.push(url)
-    return url.includes('/me?') ? { ...allowed, member: { id: 'qa' } } : { referrals: mini.referrals }
+    return { access: { ...allowed, member: mini.member }, referrals: mini.referrals }
   })
   assert.equal(data.referrals.total, 2)
-  assert.deepEqual(seen, ['/api/federation/me?includeReferrals=0', '/api/federation/referrals'])
+  assert.deepEqual(data.member, mini.member)
+  assert.deepEqual(seen, ['/api/federation/referrals?includeAccess=1'])
+})
+
+test('a deployment without bundled access still checks membership via /me', async () => {
+  const seen = []
+  const data = await readFederationReferralOverview(async url => {
+    seen.push(url)
+    return url.includes('/me?') ? allowed : { referrals: mini.referrals }
+  })
+  assert.equal(data.referrals.total, 2)
+  assert.deepEqual(seen, ['/api/federation/referrals?includeAccess=1', '/api/federation/me?includeReferrals=0'])
 })
 
 test('unapproved referrals render locked even when the protected endpoint refuses access', async () => {
   const data = await readFederationReferralOverview(async url => {
-    if (url.endsWith('/referrals')) throw failure(403)
+    if (url.includes('/referrals?')) throw failure(403)
     return { canEnterFederation: false }
   })
   assert.equal(data.canEnterFederation, false)

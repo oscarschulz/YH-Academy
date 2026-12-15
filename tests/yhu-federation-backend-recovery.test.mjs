@@ -98,17 +98,34 @@ function entryPoints({ requestsFail = false, scanFail = false } = {}) {
     return tail.slice(0, end) + tail.slice(end).match(close)[0]
   }
   const source = [
+    declaration('function buildFederationDirectoryResult', /^\}\r?$/m),
+    declaration('function buildFederationReferralSnapshot', /^\}\r?$/m),
+    declaration("app.get('/api/federation/command'", /^\}\);\r?$/m),
+    declaration("app.get('/api/federation/referrals'", /^\}\);\r?$/m),
     declaration("app.get('/api/federation/me'", /^\}\);\r?$/m),
     declaration('async function listFederationMergedRequestsForUser', /^\}\r?$/m),
     declaration("app.get('/api/federation/connect/my-requests'", /^\}\);\r?$/m),
   ].join('\n')
   const noop = () => {}
   let referralCalls = 0
+  let canonicalScans = 0
+  const federationState = { approved: true, member: { referralCode: 'YHF-QA' }, userId: 'test', user: {} }
   vm.runInNewContext(source, {
     app: { get: (route, ...handlers) => routes.set(route, handlers.at(-1)) },
     requireApiUser: noop,
     requireFederationApiAccess: noop,
-    getFederationUserState: async () => ({ approved: true, member: { referralCode: 'YHF-QA' }, userId: 'test', user: {} }),
+    getFederationUserState: async () => federationState,
+    listFederationCanonicalServerUserRecords: async () => {
+      canonicalScans++
+      return [
+        { uid: 'visible', user: { hasFederationAccess: true, federationApplication: { referralCodeUsed: 'yhf-qa', status: 'approved' } } },
+        { uid: 'hidden', user: { hasFederationAccess: true, hidden: true, federationApplication: { referralCodeUsed: 'OTHER' } } },
+      ]
+    },
+    isVisibleFederationDirectoryCard: ({ user }) => !user.hidden,
+    mapFederationMemberUserRecord: (id, user) => ({ id, name: user.name || id }),
+    mapFederationConnectTimestamp: s => String(s ?? ''),
+    countSupabaseFederationReadyLeadMissions: async () => 4,
     sanitizeText: s => String(s ?? ''),
     getUserDivisionOverride: () => null,
     getFederationReferralSnapshot: async () => {
@@ -123,9 +140,10 @@ function entryPoints({ requestsFail = false, scanFail = false } = {}) {
   })
   return {
     get referralCalls() { return referralCalls },
+    get canonicalScans() { return canonicalScans },
     async get(path, query = {}) {
-      const response = { statusCode: 200, status(code) { this.statusCode = code; return this }, json(body) { this.body = body; return this } }
-      await routes.get(path)({ query, user: { id: 'test' } }, response)
+      const response = { statusCode: 200, headers: {}, set(name, value) { this.headers[name] = value; return this }, status(code) { this.statusCode = code; return this }, json(body) { this.body = body; return this } }
+      await routes.get(path)({ query, user: { id: 'test' }, federationState }, response)
       return response
     },
   }
@@ -151,4 +169,34 @@ test('actual My Requests route never treats an unavailable primary and empty leg
   const ok = await entryPoints().get('/api/federation/connect/my-requests')
   assert.equal(ok.statusCode, 200)
   assert.equal(ok.body.requests.length, 0)
+})
+
+test('Command reuses one canonical scan for the opted-in overview and leaves other callers unchanged', async () => {
+  const noBundle = entryPoints()
+  const plain = await noBundle.get('/api/federation/command')
+  assert.equal(plain.statusCode, 200)
+  assert.equal(plain.body.overview, undefined)
+  const entry = entryPoints()
+  const response = await entry.get('/api/federation/command', { includeOverview: '1' })
+  assert.equal(response.statusCode, 200)
+  assert.equal(entry.canonicalScans, 1)
+  assert.equal(response.headers['Cache-Control'], 'private, no-store')
+  assert.deepEqual(Array.from(response.body.overview.members, row => row.id), ['visible'])
+  assert.equal(response.body.overview.referrals.total, 1)
+  assert.equal(response.body.overview.referrals.approved, 1)
+  assert.equal(response.body.overview.referrals.recent[0].userId, 'visible')
+  assert.equal(response.body.overview.requests.length, 0)
+})
+
+test('Referrals only includes viewer metadata when requested and keeps it off shared caches', async () => {
+  const entry = entryPoints()
+  const old = await entry.get('/api/federation/referrals')
+  assert.equal(old.statusCode, 200)
+  assert.equal(old.body.access, undefined)
+  const enriched = await entry.get('/api/federation/referrals', { includeAccess: '1' })
+  assert.equal(enriched.statusCode, 200)
+  assert.equal(enriched.headers['Cache-Control'], 'private, no-store')
+  assert.equal(enriched.body.access.canEnterFederation, true)
+  assert.equal(enriched.body.access.member.referralCode, 'YHF-QA')
+  assert.deepEqual(enriched.body.referrals, old.body.referrals)
 })

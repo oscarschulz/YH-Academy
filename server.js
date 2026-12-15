@@ -11046,12 +11046,13 @@ async function listCanonicalServerUserRecords(federationRead = false) {
 }
 
 async function getFederationReferralSnapshot(member = {}) {
+    return buildFederationReferralSnapshot(member, await listFederationCanonicalServerUserRecords());
+}
+
+function buildFederationReferralSnapshot(member, canonicalUsers) {
     const referralCode = sanitizeText(member.referralCode).toUpperCase();
     const memberEmail = sanitizeText(member.email).toLowerCase();
     const memberUserId = sanitizeText(member.userId || member.id);
-
-    const canonicalUsers =
-        await listFederationCanonicalServerUserRecords();
 
     const referredApplications = [];
 
@@ -11254,26 +11255,17 @@ app.get('/api/federation/me', requireApiUser, async (req, res) => {
 const { buildFederationDirectoryFilter } = require('./backend/services/federationDirectoryFilter');
 const isVisibleFederationDirectoryCard = buildFederationDirectoryFilter();
 
+function buildFederationDirectoryResult(canonicalUsers) {
+    return canonicalUsers
+        .filter(isVisibleFederationDirectoryCard)
+        .slice(0, 200)
+        .map(({ uid, user }) => mapFederationMemberUserRecord(uid, user))
+        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+}
+
 app.get('/api/federation/directory', requireApiUser, requireFederationApiAccess, async (req, res) => {
     try {
-        const canonicalUsers =
-            await listFederationCanonicalServerUserRecords();
-
-        const members =
-            canonicalUsers
-                .filter(isVisibleFederationDirectoryCard)
-                .slice(0, 200)
-                .map(
-                    ({ uid, user }) =>
-                        mapFederationMemberUserRecord(
-                            uid,
-                            user
-                        )
-                );
-
-        members.sort((a, b) => {
-            return String(a.name || '').localeCompare(String(b.name || ''));
-        });
+        const members = buildFederationDirectoryResult(await listFederationCanonicalServerUserRecords());
 
         return res.json({
             success: true,
@@ -11639,9 +11631,33 @@ app.get('/api/federation/command', requireApiUser, requireFederationApiAccess, a
         const countries = new Set(members.map((member) => member.country).filter(Boolean));
         const categories = new Set(members.map((member) => member.category).filter(Boolean));
 
+        let overview;
+        if (req.query?.includeOverview === '1') {
+            res.set('Cache-Control', 'private, no-store');
+            // These protected detail reads use the same canonical scan as the stats.
+            // Keep optional failures local so Command can still render and retry them separately.
+            overview = {};
+            try {
+                overview.members = buildFederationDirectoryResult(canonicalUsers);
+            } catch (error) {
+                console.error('federation command directory unavailable:', error?.message || error);
+            }
+            if (fedState.member?.referralCode) {
+                try {
+                    overview.referrals = buildFederationReferralSnapshot(fedState.member, canonicalUsers);
+                } catch (error) {
+                    console.error('federation command referrals unavailable:', error?.message || error);
+                }
+            }
+            if (requests && sanitizeText(req.user?.id) === fedState.userId) {
+                overview.requests = requests;
+            }
+        }
+
         return res.json({
             success: true,
             source: 'supabase-merged',
+            ...(overview ? { overview } : {}),
             command: {
                 member: fedState.member,
                 stats: {
@@ -11783,10 +11799,15 @@ app.get('/api/federation/referrals', requireApiUser, requireFederationApiAccess,
 
         if (!fedState.member?.referralCode) throw new Error('Federation referral code unavailable.');
         const referrals = await getFederationReferralSnapshot(fedState.member);
+        const includeAccess = req.query?.includeAccess === '1';
+        if (includeAccess) res.set('Cache-Control', 'private, no-store');
 
         return res.json({
             success: true,
-            referrals
+            referrals,
+            ...(includeAccess ? {
+                access: { canEnterFederation: true, member: fedState.member }
+            } : {})
         });
     } catch (error) {
         console.error('federation referrals error:', error);
