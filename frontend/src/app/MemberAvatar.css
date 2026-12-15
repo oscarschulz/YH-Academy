@@ -14,7 +14,7 @@
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
-  object-fit: cover;
+  object-fit: var(--yhu-member-photo-fit, cover);
   visibility: hidden;
 }
 .yhu-member-photo > .yhu-member-photo-image.is-ready { visibility: visible; }

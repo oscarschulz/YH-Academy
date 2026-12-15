@@ -1528,6 +1528,7 @@ dialog.yh-game-squad-modal::backdrop {
 }
 
 .yh-game-squad-member-photo {
+    --yhu-member-photo-fit: contain;
     display: block;
     inline-size: var(--yhu-squad-member-photo-size);
     block-size: var(--yhu-squad-member-photo-size);
@@ -1536,9 +1537,6 @@ dialog.yh-game-squad-modal::backdrop {
     color: var(--yhu-web-text);
 }
 
-.yh-game-squad-member-photo .yhu-member-photo-image {
-    object-fit: contain;
-}
 
 .yh-game-squad-member-row strong,
 .yh-game-squad-member-row small {
