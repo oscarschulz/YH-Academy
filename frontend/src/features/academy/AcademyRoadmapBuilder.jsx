@@ -110,8 +110,8 @@ const DEFAULT_FORM = {
 const SELECTS = {
   currentLevel: [['Beginner','Beginner'],['Intermediate','Intermediate'],['Advanced','Advanced']],
   goalType: [['30_day_reset','30-day reset'],['skill_building','Skill-building roadmap'],['money_making','Money-making roadmap'],['discipline','Discipline roadmap'],['study_exam','Study / exam roadmap'],['networking','Networking roadmap'],['body_transformation','Body transformation roadmap'],['deep_knowledge','Deep knowledge roadmap']],
-  roadmapEvolutionStyle: [['focused_mastery','Focused Mastery'],['rotating_life_upgrade','Rotating Life Upgrade'],['ai_guided_seasons','AI-Guided Seasons'],['user_chosen_monthly','Choose Monthly Myself']],
-  monthlyFocusMode: [['continue_same_pillar','Continue same pillar'],['rotate_monthly','Rotate monthly'],['ai_recommend','AI recommends monthly focus'],['user_choose_monthly','Choose Monthly Myself']],
+  roadmapEvolutionStyle: [['focused_mastery','Focused Mastery'],['rotating_life_upgrade','Rotating Life Upgrade'],['ai_guided_seasons','AI-Guided Seasons'],['user_chosen_monthly','Choose my focus each month']],
+  monthlyFocusMode: [['continue_same_pillar','Continue same pillar'],['rotate_monthly','Rotate monthly'],['ai_recommend','AI recommends monthly focus'],['user_choose_monthly','Choose my focus each month']],
   roadmapIntensity: [['balanced','Balanced'],['light','Light'],['aggressive','Aggressive'],['elite','Elite Mode']],
   coachTone: [['balanced','Balanced'],['strict','Strict'],['supportive','Supportive']],
   accountabilityStyle: [['mentor_style','Mentor-style coaching'],['gentle','Gentle reminders'],['strict_pressure','Strict pressure'],['competitive','Competitive ranking'],['private_tracking','Private self-tracking']],
@@ -152,7 +152,7 @@ const EVOLUTION_CARDS = [
   ['focused_mastery','continue_same_pillar','Focused Mastery','Stay on one main pillar for multiple months until it becomes strong.'],
   ['rotating_life_upgrade','rotate_monthly','Rotating Life Upgrade','Move through different life areas month by month.'],
   ['ai_guided_seasons','ai_recommend','AI-Guided Seasons','Let AI recommend the next monthly focus based on progress.'],
-  ['user_chosen_monthly','user_choose_monthly','Choose Monthly Myself','Pick a new pillar yourself at the end of every month.'],
+  ['user_chosen_monthly','user_choose_monthly','Choose my focus each month','Pick a new pillar yourself at the end of every month.'],
 ]
 const PILLAR_CARDS = [
   ['money_business','Money, Wealth & Business','Income skill, offers, sales, business execution, and financial direction.'],

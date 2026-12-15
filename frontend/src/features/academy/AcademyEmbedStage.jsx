@@ -1,3 +1,5 @@
+import InlineEmphasis from '../../app/InlineEmphasis.jsx'
+import { cleanAcademyMissionCopy } from '../../app/presentationCopy.mjs'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import { useWebLanguage } from '../../app/webLanguage'
 import { roadmapDurationLabel } from './academyRoadmapDuration.js'
@@ -27,10 +29,9 @@ function MissionCard({ mission, allowComplete, actions }) {
   const title = typeof window.getAcademyMissionDisplayName === 'function'
     ? window.getAcademyMissionDisplayName(sourceTitle, 'Academy Mission')
     : cleanText(sourceTitle, 'Academy Mission')
-  const description = cleanText(
+  const description = cleanAcademyMissionCopy(
     mission.description || mission.doneLooksLike || mission.whyItMatters,
-    'No mission description yet.'
-  )
+  ) || cleanText('', 'No mission description yet.')
   const status = cleanText(mission.status, 'pending').toLowerCase()
   const typeSource = mission.category || mission.type || mission.pillar
   const typeLabel = typeof window.getAcademyMissionDisplayName === 'function'
@@ -47,7 +48,7 @@ function MissionCard({ mission, allowComplete, actions }) {
         ? window.getMissionStatusLabel(status) : status}</em>
     </div>
     <h3>{title}</h3>
-    <p>{description}</p>
+    <p><InlineEmphasis value={description} /></p>
     <div className="yhae-card-meta">
       {estimatedMinutes > 0 && <span>{estimatedMinutes} min</span>}
       {dueDate && <span><YHUText value={"Due "} />{dueDate}</span>}

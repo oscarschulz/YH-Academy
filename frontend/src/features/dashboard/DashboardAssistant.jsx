@@ -1,3 +1,4 @@
+import InlineEmphasis from '../../app/InlineEmphasis.jsx'
 import { YHUText as YHUStaticCopy } from "../../app/YHUText.jsx"
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { useWebLanguage } from "../../app/webLanguage"
@@ -545,9 +546,9 @@ export default function DashboardAssistant({
                         </strong>
 
                         <div>
-                          {messageText(
-                            item,
-                          )}
+                          {role === 'user'
+                            ? messageText(item)
+                            : <InlineEmphasis value={messageText(item)} />}
                         </div>
                       </div>
                     )

@@ -3098,8 +3098,18 @@ function academySummarizeScopeAnswers(scopeAnswers = {}) {
             const cleanValue = sanitize(value);
             if (!cleanValue) return '';
 
-            const cleanKey = academyHumanizeRoadmapValue(key);
-            return `${cleanKey}: ${cleanValue}`;
+            const labels = {
+                bodyGoal: 'Fitness goal',
+                trainingExperienceMonths: 'Training experience (months)',
+                trainingStyle: 'Training style',
+                dietStyle: 'Nutrition preference'
+            };
+            const words = academyHumanizeRoadmapValue(key.replace(/([a-z0-9])([A-Z])/g, '$1 $2')).toLowerCase();
+            const cleanKey = Object.hasOwn(labels, key) ? labels[key] : words.charAt(0).toUpperCase() + words.slice(1);
+            const displayValue = /^[a-z0-9]+(?:_[a-z0-9]+)+$/.test(cleanValue)
+                ? academyHumanizeRoadmapValue(cleanValue)
+                : cleanValue;
+            return cleanKey + ': ' + displayValue;
         })
         .filter(Boolean)
         .slice(0, 4)
@@ -3223,7 +3233,7 @@ function academyBuildFoundationMissionTemplates(focusAreaKey = '') {
         },
         {
             title: 'Track Your Body Signal',
-            action: 'Record your energy, sleep, or training consistency honestly.',
+            action: 'Make a brief note about your energy, sleep, or how consistently you trained today.',
             done: 'One body signal is tracked.',
             why: 'The user needs feedback before improving health patterns.'
         },
@@ -3284,7 +3294,6 @@ function academyBuild28DayFoundationMissions(profile = {}, context = {}, seedMis
     const missionFormat = academyHumanizeRoadmapValue(profile.preferredWorkStyle || dynamicIntake.missionFormat || '');
     const accountabilityStyle = academyHumanizeRoadmapValue(profile.accountabilityStyle || dynamicIntake.accountabilityStyle || '');
     const bestExecutionWindow = academyHumanizeRoadmapValue(profile.bestExecutionWindow || dynamicIntake.bestExecutionWindow || '');
-    const routineSnapshot = sanitize(profile.routineSnapshot || dynamicIntake.routineSnapshot || '');
     const scopeSummary = academySummarizeScopeAnswers(profile.scopeAnswers || dynamicIntake.scopeAnswers || {});
 
     const adaptivePlanning =
@@ -3320,24 +3329,8 @@ function academyBuild28DayFoundationMissions(profile = {}, context = {}, seedMis
                         ? Math.min(30, Math.max(15, dailyLoadCap))
                         : Math.min(50, Math.max(20, dailyLoadCap));
 
-        const hydrationParts = [
-            target30Days ? `30-day target: ${target30Days}` : '',
-            blockerText ? `current blocker: ${blockerText}` : '',
-            obstacleType ? `obstacle type: ${obstacleType}` : '',
-            bestExecutionWindow ? `best execution time: ${bestExecutionWindow}` : '',
-            missionFormat ? `preferred format: ${missionFormat}` : '',
-            accountabilityStyle ? `accountability style: ${accountabilityStyle}` : '',
-            scopeSummary ? `activation answers: ${scopeSummary}` : '',
-            routineSnapshot ? `routine snapshot: ${routineSnapshot}` : ''
-        ].filter(Boolean);
-
-        const description = [
-            template.action,
-            hydrationParts.length
-                ? `Use this context from your Roadmap activation: ${hydrationParts.join(' • ')}.`
-                : 'Keep it simple, honest, and realistic for today.',
-            'Do this as one focused action, not a full-life overhaul.'
-        ].join(' ');
+        // Intake stays in activationHydration, not in the member's mission instructions.
+        const description = ensureMissionSentence(template.action);
 
         const missionObjective = ensureMissionSentence(
             `Move ${focusArea} forward by completing Day ${dayNumber}'s foundation action with visible proof.`
@@ -3396,7 +3389,7 @@ function academyBuild28DayFoundationMissions(profile = {}, context = {}, seedMis
             dueDate: addDaysISO(index),
             estimatedMinutes,
             sortOrder: dayNumber,
-            selectionReason: `28-day foundation mission hydrated from Roadmap activation answers. Week ${weekNumber}: ${weeklyThemes[weekNumber - 1] || 'Foundation'}.`,
+            selectionReason: `Selected for your 28-day Foundation Roadmap. Week ${weekNumber}: ${weeklyThemes[weekNumber - 1] || 'Foundation'}.`,
             foundationDay: dayNumber,
             foundationWeek: weekNumber,
             foundationMonth: 1,
@@ -12963,6 +12956,7 @@ function buildAcademyCoachMessages(payload = {}) {
                 'Do not output generic hype or filler.',
                 'Do not contradict the existing roadmap unless there is a clear reason.',
                 'Keep answers concise but useful.',
+                'Use natural, professional wording with correct spelling and grammar. Refer to intake details by their readable labels, never by raw field names, enum values, or JSON. Use **bold** only when it improves clarity.',
                 'Keep any labeled structure short, readable, and directly tied to the current roadmap or mission context.'
             ].join(' ')
         },
@@ -13370,6 +13364,7 @@ function buildDashboardBasicAssistantMessages(payload = {}) {
                 'Use the Division Knowledge Guide below as your source of truth for explaining platform features. If a user asks something not covered by the guide or not visible in the request, say you cannot confirm it from the current ticket context and ask for the exact page/status/screenshot.',
                 'You are not the Academy roadmap coach. You may explain what the Roadmap, missions, AI Coach, and Learn From features are, but do not generate a full roadmap from this Dashboard ticket assistant.',
                 'Answer simply, clearly, honestly, and practically.',
+                'Proofread for spelling and grammar, use member-facing labels instead of internal fields or codes, and use **bold** sparingly.',
                 'If the user asks about a technical issue, give short troubleshooting steps and ask for the exact error only when necessary.',
                 'Use the issue category as routing context: Platform Guide, Billing, Academy, Federation, Plazas, Profile, Login, Subscriptions, Verification Badge, Messages, Applications, Technical Bug, Uploads, Referrals, or Other.',
                 'If the issue sounds like it needs admin or developer action, tell the user it should be escalated as a support ticket.',

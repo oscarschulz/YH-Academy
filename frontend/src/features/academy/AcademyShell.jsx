@@ -1,3 +1,4 @@
+import InlineEmphasis from '../../app/InlineEmphasis.jsx'
 import MemberAvatar from '../../app/MemberAvatar.jsx'
 import WebAppearanceToggle from '../../app/WebAppearanceToggle.jsx'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
@@ -629,7 +630,7 @@ export function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
                     <strong>{coachUi(user ? 'You' : 'AI Coach')}</strong>
                   </div>
                   <div className="academy-ai-coach-rect-bubble-text" dir="auto">
-                    {value}
+                    {user ? value : <InlineEmphasis value={value} />}
                   </div>
                 </div>
               </div>

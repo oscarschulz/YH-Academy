@@ -1,3 +1,5 @@
+import InlineEmphasis from '../../app/InlineEmphasis.jsx'
+import { cleanAcademyMissionCopy } from '../../app/presentationCopy.mjs'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import {
@@ -363,7 +365,7 @@ function getMissionTitle(
 function getMissionCopy(
   mission = {},
 ) {
-  return clean(
+  return cleanAcademyMissionCopy(
     mission.description ||
       mission.summary ||
       mission.instructions ||
@@ -2253,7 +2255,7 @@ export default function AcademyRoadmapWorkspace({
 
                 <div className="academy-home-readiness-grid">
                   {[
-                    ['Role track defined', 'roleTrack'],
+                    ['Role track selected', 'roleTrack'],
                     ['Looking-for signals added', 'lookingFor'],
                     ['Can-offer signals added', 'canOffer'],
                     ['Availability set', 'availability'],
@@ -2975,9 +2977,7 @@ export default function AcademyRoadmapWorkspace({
                             mission,
                           ) && (
                             <p>
-                              {getMissionCopy(
-                                mission,
-                              )}
+                              <InlineEmphasis value={getMissionCopy(mission)} />
                             </p>
                           )}
 
@@ -3242,7 +3242,7 @@ export default function AcademyRoadmapWorkspace({
           </>}
         >
           <div className="yhu-mission-dialog__details">
-            <p>{clean(missionJournal.mission?.missionObjective || missionJournal.mission?.description)
+            <p>{cleanAcademyMissionCopy(missionJournal.mission?.missionObjective || missionJournal.mission?.description)
               || 'Record what you did, the result you produced, and what you learned.'}</p>
             {clean(missionJournal.mission?.doneLooksLike) &&
               <p><strong>Completion:</strong> {clean(missionJournal.mission.doneLooksLike)}</p>}
