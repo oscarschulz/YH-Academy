@@ -99,8 +99,6 @@
   .yhu-wallet-division-card,
   .yh-business-chats-stats > article,
   .yh-business-chats-card,
-  .yh-business-chat-thread,
-  .yh-business-chat-thread-list,
   .yh-dashboard-settings-subscription-card:not(.yh-dashboard-settings-danger-card),
   .academy-mission-playbook-section,
   .admin-shell .panel-card:not(.analytics-hero-card)
@@ -159,8 +157,6 @@
   .yhu-wallet-stat-card:not(.is-primary),
   .yh-plaza-react-panel, .yh-resources-inline-view, .yhu-wallet-division-card, .yh-business-chats-stats > article,
   .yh-business-chats-card,
-  .yh-business-chat-thread,
-  .yh-business-chat-thread-list,
   .yh-dashboard-settings-subscription-card:not(.yh-dashboard-settings-danger-card),
   .academy-mission-playbook-section, .admin-shell .panel-card:not(.analytics-hero-card), [data-yhu-metallic-panel="secondary"]) {
   --yhu-trim-opacity: .63;
@@ -266,8 +262,6 @@
   .yhu-wallet-division-card,
   .yh-business-chats-stats > article,
   .yh-business-chats-card,
-  .yh-business-chat-thread,
-  .yh-business-chat-thread-list,
   .yh-dashboard-settings-subscription-card:not(.yh-dashboard-settings-danger-card),
   .academy-mission-playbook-section,
   .admin-shell .panel-card:not(.analytics-hero-card)
@@ -382,8 +376,6 @@
   .yhu-wallet-division-card,
   .yh-business-chats-stats > article,
   .yh-business-chats-card,
-  .yh-business-chat-thread,
-  .yh-business-chat-thread-list,
   .yh-dashboard-settings-subscription-card:not(.yh-dashboard-settings-danger-card),
   .academy-mission-playbook-section,
   .admin-shell .panel-card:not(.analytics-hero-card)
