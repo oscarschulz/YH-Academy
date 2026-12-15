@@ -1192,10 +1192,12 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
 
 body[data-yh-view="hub"][data-yh-page="dashboard"]
 .yh-game-squad-live-meta > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
     padding: 10px 11px;
-    border: 1px solid rgba(148, 163, 184, 0.16);
+    border: 1px solid var(--yhu-web-edge);
     border-radius: 9px;
-    background: rgba(2, 8, 23, 0.48);
+    background: var(--yhu-web-surface);
 }
 
 body[data-yh-view="hub"][data-yh-page="dashboard"]
@@ -1514,8 +1516,10 @@ dialog.yh-game-squad-modal::backdrop {
 }
 
 .yh-game-squad-member-row {
+    --yhu-squad-member-photo-size: clamp(56px, 10vw, 76px);
     display: grid;
-    gap: 10px;
+    grid-template-columns: var(--yhu-squad-member-photo-size) minmax(0, 1fr) auto;
+    gap: 12px;
     align-items: center;
     padding: 9px 10px;
     border: 1px solid var(--yhu-web-edge);
@@ -1523,15 +1527,17 @@ dialog.yh-game-squad-modal::backdrop {
     background: var(--yhu-web-surface);
 }
 
-.yh-game-squad-member-row > span {
-    width: 38px;
-    height: 38px;
-    display: grid;
-    place-items: center;
-    border-radius: 999px;
+.yh-game-squad-member-photo {
+    display: block;
+    inline-size: var(--yhu-squad-member-photo-size);
+    block-size: var(--yhu-squad-member-photo-size);
+    border-radius: 8px;
     background: var(--yhu-web-hover);
     color: var(--yhu-web-text);
-    font-weight: 700;
+}
+
+.yh-game-squad-member-photo .yhu-member-photo-image {
+    object-fit: contain;
 }
 
 .yh-game-squad-member-row strong,
@@ -1604,11 +1610,6 @@ dialog.yh-game-squad-modal::backdrop {
     align-items: center;
 }
 
-.yh-game-squad-member-row {
-    grid-template-columns:
-        38px minmax(0, 1fr) auto;
-}
-
 .yh-game-squad-member-actions {
     display: flex;
     gap: 6px;
@@ -1664,7 +1665,7 @@ button[aria-busy="true"] {
 
     .yh-game-squad-member-row {
         grid-template-columns:
-            38px minmax(0, 1fr);
+            var(--yhu-squad-member-photo-size) minmax(0, 1fr);
     }
 
     .yh-game-squad-member-actions {
@@ -1735,6 +1736,12 @@ button[aria-busy="true"] {
     border-radius: inherit;
     background: var(--yhu-web-gold-edge);
     transition: width 220ms ease;
+}
+
+.yh-game-squad-modal-card .yh-game-squad-section-heading {
+    color: var(--yhu-web-text);
+    font: 700 1rem/1.35 var(--yhu-web-body-font);
+    margin: 12px 0 6px;
 }
 
 .yh-game-squad-contributions {

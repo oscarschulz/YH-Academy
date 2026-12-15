@@ -1375,7 +1375,7 @@ export default function DashboardSquad({
                         ['All-Time', rankings?.allTime],
                       ].map(([label, result]) => (
                         <div key={label}>
-                          <h3>{label}<YHUText value={" Rank"} /></h3>
+                          <h3 className="yh-game-squad-section-heading">{label}<YHUText value={" Rank"} /></h3>
                           {Array.isArray(result?.leaderboard)
                             ? result.leaderboard.map(
                                 (entry, index) => (
@@ -1410,9 +1410,10 @@ export default function DashboardSquad({
                           return (
                             <div className="yh-game-squad-member-row"
                               key={member.userId || index}>
-                              <span><MemberProfileLink memberId={member.userId} name={name}>
-                                <MemberAvatar src={member.avatar || member.avatarUrl || member.avatar_url || member.photoURL} />
-                              </MemberProfileLink></span>
+                              <MemberProfileLink memberId={member.userId} name={name}
+                                className="yh-game-squad-member-photo">
+                                <MemberAvatar sources={[member.avatar, member.avatarUrl, member.avatar_url, member.photoURL]} />
+                              </MemberProfileLink>
                               <div>
                                 <strong><MemberProfileLink memberId={member.userId} name={name}>{name}</MemberProfileLink></strong>
                                 <small>{member.role || <YHUStaticCopy value={"member"} />}</small>
@@ -1463,8 +1464,8 @@ export default function DashboardSquad({
 
                   {tab === 'activity' && (
                     <div className="yh-game-squad-contributions">
-                      <h3><YHUText value={"Activity"} /></h3>
-                      {Array.isArray(squad.recentContributions)
+                      <h3 className="yh-game-squad-section-heading"><YHUText value={"Activity"} /></h3>
+                      {Array.isArray(squad.recentContributions) && squad.recentContributions.length
                         ? squad.recentContributions.map(
                             (item, index) => (
                               <p key={item.id || index}>
