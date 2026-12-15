@@ -14,6 +14,7 @@ import { startTransition,
   useRef,
   useState,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { io } from 'socket.io-client'
 import { apiFetch } from '../../services/api/apiClient'
 import './BusinessChatsWorkspace.css'
@@ -54,6 +55,24 @@ export default function BusinessChatsWorkspace({
   const [owner, setOwner] = useState(businessChatSessionKey)
   const [view, setView] = useState(initialHandoff ? 'conversations' : 'overview')
   const [threadListOpen, setThreadListOpen] = useState(false)
+  const [isMobileChatLayout, setIsMobileChatLayout] = useState(() => window.matchMedia('(max-width: 768px)').matches)
+  const [mobileThreadOpen, setMobileThreadOpen] = useState(() => Boolean(initialConversationId || new URLSearchParams(window.location.search).has('conversationId') || new URLSearchParams(window.location.search).has('businessChatId')))
+  const [mobileActionsOpen, setMobileActionsOpen] = useState(false)
+  const chatScreenRef = useRef(null)
+  const threadOpenerRef = useRef(null)
+  const chatBackRef = useRef(null)
+  const mobileActionsRef = useRef(null)
+  const threadListToggleRef = useRef(null)
+  const chatTitleId = useId()
+  const mobileActionsId = useId()
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 768px)')
+    const update = () => setIsMobileChatLayout(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
   const threadListId = useId()
   const [conversations, setConversations] = useState(() => dedupeConversations(readCache().conversations || []))
   const [blocks, setBlocks] = useState([])
@@ -66,6 +85,8 @@ export default function BusinessChatsWorkspace({
     if (clean(initialConversationId)) {
       setView('conversations')
       setActiveIdState(clean(initialConversationId))
+      setMobileThreadOpen(true)
+      setMobileActionsOpen(false)
     }
   }
   const [loading, setLoading] = useState(true)
@@ -380,7 +401,12 @@ export default function BusinessChatsWorkspace({
     }
   }
 
-  const selectConversation = id => {
+  const selectConversation = (id, opener) => {
+    if (isMobileChatLayout) {
+      threadOpenerRef.current = opener || null
+      setMobileThreadOpen(true)
+      setMobileActionsOpen(false)
+    }
     setActiveId(id)
     setView('conversations')
     markSeen()
@@ -506,6 +532,65 @@ export default function BusinessChatsWorkspace({
     }
   }, [dialog])
 
+  const mobileChatVisible = isMobileChatLayout && mobileThreadOpen && view === 'conversations' && Boolean(activeConversation)
+
+  useEffect(() => {
+    if (!mobileChatVisible) return undefined
+    const viewport = window.visualViewport
+    const panel = chatScreenRef.current
+    const sync = () => {
+      if (!viewport || !panel) return
+      panel.style.setProperty('--yh-business-chat-screen-height', String(viewport.height) + 'px')
+      panel.style.setProperty('--yh-business-chat-screen-top', String(viewport.offsetTop) + 'px')
+    }
+    sync()
+    chatBackRef.current?.focus({ preventScroll: true })
+    viewport?.addEventListener('resize', sync)
+    viewport?.addEventListener('scroll', sync)
+    return () => {
+      viewport?.removeEventListener('resize', sync)
+      viewport?.removeEventListener('scroll', sync)
+    }
+  }, [mobileChatVisible])
+
+  function returnToConversations() {
+    setMobileActionsOpen(false)
+    setThreadListOpen(true)
+    setMobileThreadOpen(false)
+    requestAnimationFrame(() => {
+      const opener = threadOpenerRef.current
+      if (opener?.getClientRects().length) opener.focus({ preventScroll: true })
+      else threadListToggleRef.current?.focus({ preventScroll: true })
+    })
+  }
+
+  function renderChatPanel(children) {
+    const panel = (
+      <div className={mobileChatVisible ? 'yh-business-chat-thread is-mobile-screen' : 'yh-business-chat-thread'}
+        ref={mobileChatVisible ? chatScreenRef : undefined}
+        role={mobileChatVisible ? 'dialog' : undefined}
+        aria-modal={mobileChatVisible ? true : undefined}
+        aria-labelledby={mobileChatVisible ? chatTitleId : undefined}
+        onKeyDown={mobileChatVisible ? event => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            if (mobileActionsOpen) {
+              setMobileActionsOpen(false)
+              mobileActionsRef.current?.focus()
+            } else returnToConversations()
+          }
+          if (event.key !== 'Tab') return
+          const items = Array.from(chatScreenRef.current?.querySelectorAll('button:not([disabled]), textarea:not([disabled]), a[href]') || [])
+            .filter(item => item.getClientRects().length)
+          const first = items[0], last = items[items.length - 1]
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+          if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+        } : undefined}
+      >{children}</div>
+    )
+    return mobileChatVisible ? createPortal(panel, document.body) : panel
+  }
+
   if (
     loading &&
     !conversations.length
@@ -521,6 +606,7 @@ export default function BusinessChatsWorkspace({
     <section
       className="yh-dashboard-react-workspace yh-business-chats-react-workspace"
       data-yh-dashboard-react-surface="business-chats"
+      data-business-view={view}
     >
       <div className="yh-business-chats-scroll">
         <div className="yh-business-chats-shell">
@@ -912,6 +998,7 @@ export default function BusinessChatsWorkspace({
                 <button
                   type="button"
                   className="yh-business-chat-list-toggle"
+                  ref={threadListToggleRef}
                   aria-expanded={threadListOpen}
                   aria-controls={threadListId}
                   onClick={() => setThreadListOpen(open => !open)}
@@ -982,7 +1069,7 @@ export default function BusinessChatsWorkspace({
                             .join(
                               ' ',
                             )}
-                          onClick={() => selectConversation(conversation.id)}
+                          onClick={event => selectConversation(conversation.id, event.currentTarget)}
                         >
                           <div>
                             <strong>
@@ -1023,14 +1110,18 @@ export default function BusinessChatsWorkspace({
                 </div>
               </aside>
 
-              <div className="yh-business-chat-thread">
-                {!activeConversation ? (
+              {renderChatPanel(!activeConversation ? (
                   <div className="yh-business-chats-state"><YHUText value={"Select a thread to read the conversation and reply."} /></div>
                 ) : (
                   <>
                     <header className="yh-business-chat-thread-head">
-                      <div>
-                        <h2>
+                      {mobileChatVisible && (
+                        <button type="button" ref={chatBackRef} className="yh-business-chat-mobile-back"
+                          onClick={returnToConversations}
+                        ><span aria-hidden="true">← </span><YHUText value={"Conversations"} /></button>
+                      )}
+                      <div className="yh-business-chat-title">
+                        <h2 id={chatTitleId}>
                           {
                             activeConversation.title
                           }
@@ -1044,7 +1135,13 @@ export default function BusinessChatsWorkspace({
                         </p>
                       </div>
 
-                      <div className="yh-business-chat-safety-actions">
+                      {mobileChatVisible && (
+                        <button type="button" ref={mobileActionsRef} className="yh-business-chat-mobile-actions"
+                          aria-label={memberUiCopy("Conversation actions")} aria-expanded={mobileActionsOpen}
+                          aria-controls={mobileActionsId} onClick={() => setMobileActionsOpen(open => !open)}
+                        >⋯</button>
+                      )}
+                      <div className="yh-business-chat-safety-actions" id={mobileActionsId} data-actions-open={mobileActionsOpen}>
                         <button
                           type="button"
                           className="yhu-member-secondary"
@@ -1110,6 +1207,12 @@ export default function BusinessChatsWorkspace({
                             ? yhuReviewedCopy("Blocked")
                             : <YHUStaticCopy value={"Block"} />}
                         </button>
+                        {mobileChatVisible && (
+                          <button type="button" className="yhu-member-secondary" onClick={() => {
+                            setMobileActionsOpen(false)
+                            window.dispatchEvent(new CustomEvent('yhu:business-chat-support', { detail: { opener: mobileActionsRef.current } }))
+                          }}><YHUText value={"Support"} /></button>
+                        )}
                       </div>
                     </header>
 
@@ -1262,8 +1365,7 @@ export default function BusinessChatsWorkspace({
                       </button>
                     </form>
                   </>
-                )}
-              </div>
+                )) }
             </section>
           )}
 
@@ -1348,7 +1450,7 @@ export default function BusinessChatsWorkspace({
         </div>
       </div>
 
-      {dialog && (
+      {dialog && (isMobileChatLayout ? createPortal : element => element)(
         <div
           className="modal-overlay"
           ref={dialogRef}
@@ -1520,7 +1622,8 @@ export default function BusinessChatsWorkspace({
               </>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </section>
   )

@@ -150,6 +150,29 @@ export default function DashboardAssistant({
 
   const [open, setOpen] =
     useState(false)
+  const mobileChatSupportOpener = useRef(null)
+  const [fromMobileChat, setFromMobileChat] = useState(false)
+
+  useEffect(() => {
+    const openFromChat = event => {
+      mobileChatSupportOpener.current = event.detail?.opener || null
+      setFromMobileChat(true)
+      setOpen(true)
+    }
+    window.addEventListener('yhu:business-chat-support', openFromChat)
+    return () => window.removeEventListener('yhu:business-chat-support', openFromChat)
+  }, [])
+
+  useEffect(() => {
+    if (open && fromMobileChat) {
+      const close = document.querySelector('.yh-dashboard-assistant-panel button')
+      close?.focus({ preventScroll: true })
+    } else if (!open && fromMobileChat) {
+      mobileChatSupportOpener.current?.focus({ preventScroll: true })
+      mobileChatSupportOpener.current = null
+      setFromMobileChat(false)
+    }
+  }, [open, fromMobileChat])
 
   const [messages, setMessages] =
     useState([])
@@ -412,7 +435,7 @@ export default function DashboardAssistant({
         inlineLauncherTarget,
       )}
 
-      {open && (
+      {open && (fromMobileChat ? createPortal : element => element)(
         <div
           className="yh-dashboard-assistant-backdrop"
           role="presentation"
@@ -579,7 +602,8 @@ export default function DashboardAssistant({
               </button>
             </form>
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )

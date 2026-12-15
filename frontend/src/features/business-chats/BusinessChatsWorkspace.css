@@ -556,3 +556,142 @@
     }
   }
 }
+
+/* Mobile Business Chats: keep the list mounted behind an independent chat view. */
+@media (max-width: 768px) {
+  [data-yh-dashboard-react-surface="business-chats"]:not([data-business-view="overview"]) .yh-business-chats-stats,
+  .yh-business-chat-conversation-layout > .yh-business-chat-thread {
+    display: none;
+  }
+
+  html:has(.yh-business-chat-thread.is-mobile-screen) {
+    overflow: hidden;
+  }
+
+  body:has(.yh-business-chat-thread.is-mobile-screen) :is(
+    .yhu-dashboard-global-header,
+    main[data-yhu-communication-workspace="business-chats"],
+    .yh-dashboard-assistant-launcher
+  ) {
+    visibility: hidden;
+  }
+
+  .yh-business-chat-thread.is-mobile-screen {
+    position: fixed;
+    z-index: 2000;
+    top: var(--yh-business-chat-screen-top, 0px);
+    inset-inline: 0;
+    height: var(--yh-business-chat-screen-height, 100dvh);
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--yhu-web-canvas);
+    color: var(--yhu-web-text);
+    overscroll-behavior: contain;
+  }
+
+  .is-mobile-screen .yh-business-chat-thread-head {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    flex-shrink: 0;
+    gap: 4px 10px;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+    border-bottom: 1px solid var(--yhu-web-edge);
+    background: var(--yhu-web-surface);
+  }
+
+  .is-mobile-screen :is(.yh-business-chat-mobile-back, .yh-business-chat-mobile-actions) {
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--yhu-web-text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .is-mobile-screen .yh-business-chat-mobile-back {
+    grid-column: 1 / -1;
+    justify-self: start;
+    padding: 0;
+  }
+
+  .is-mobile-screen .yh-business-chat-mobile-actions {
+    font-size: 1.45rem;
+  }
+
+  .is-mobile-screen .yh-business-chat-title {
+    min-width: 0;
+  }
+
+  .is-mobile-screen .yh-business-chat-title :is(h2, p) {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    margin: 0;
+  }
+
+  .is-mobile-screen .yh-business-chat-title h2 {
+    font-size: 1.1rem;
+  }
+
+  .is-mobile-screen .yh-business-chat-title p {
+    font-size: .8rem;
+  }
+
+  .is-mobile-screen .yh-business-chat-safety-actions {
+    display: none;
+  }
+
+  .is-mobile-screen .yh-business-chat-safety-actions[data-actions-open="true"] {
+    display: grid;
+    position: absolute;
+    z-index: 2;
+    inset-block-start: calc(100% + 4px);
+    inset-inline-end: max(12px, env(safe-area-inset-right));
+    width: min(180px, calc(100% - 24px));
+    gap: 4px;
+    padding: 6px;
+    border: 1px solid var(--yhu-web-edge);
+    border-radius: 12px;
+    background: var(--yhu-web-surface);
+    box-shadow: var(--yhu-web-shadow);
+  }
+
+  .is-mobile-screen .yh-business-chat-safety-actions button {
+    min-height: 44px;
+  }
+
+  .is-mobile-screen .yh-business-chat-messages {
+    padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
+  }
+
+  .is-mobile-screen .yh-business-chat-lock-note {
+    flex-shrink: 0;
+    margin: 8px 12px 0;
+  }
+
+  .is-mobile-screen .yh-business-chat-reply {
+    flex-shrink: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    margin: 0;
+    padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    background: var(--yhu-web-surface);
+  }
+
+  .is-mobile-screen .yh-business-chat-reply textarea {
+    min-height: 44px;
+    height: 44px;
+    max-height: 30dvh;
+    resize: none;
+    font-size: 16px;
+  }
+
+  .is-mobile-screen .yh-business-chat-reply button {
+    min-height: 44px;
+  }
+}
