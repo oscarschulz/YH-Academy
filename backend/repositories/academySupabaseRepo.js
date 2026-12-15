@@ -261,6 +261,11 @@ async function upsertRecord(recordType, uid, docId, payload = {}, extra = {}) {
     const cleanDocId = String(docId);
     const now = nowIso();
     const insertOnly = extra?.insertOnly === true;
+    const globalEventHash = insertOnly && recordType === 'academy:squadMissionContribution' &&
+        /^[0-9a-f]{64}$/.test(extra.divisionEventHash || '') ? extra.divisionEventHash : '';
+    const collectionPath = globalEventHash
+        ? 'users/_system/verifiedSquadDivisionEvents'
+        : collectionPathFor(recordType, cleanUid);
 
     const data = normalizeForJson({
         ...payload,
@@ -271,14 +276,12 @@ async function upsertRecord(recordType, uid, docId, payload = {}, extra = {}) {
 
     const row = {
         firebase_app: 'supabase',
-        source_collection_path: collectionPathFor(recordType, cleanUid),
-        source_collection_name: collectionPathFor(recordType, cleanUid)
-            .split('/')
-            .filter(Boolean)
-            .pop() || 'academy',
+        source_collection_path: collectionPath,
+        source_collection_name: collectionPath.split('/').filter(Boolean).pop() || 'academy',
         source_collection_root: 'users',
         source_document_id: cleanDocId,
-        source_document_path: sourcePathFor(recordType, cleanUid, cleanDocId),
+        source_document_path: globalEventHash ? collectionPath + '/' + globalEventHash
+            : sourcePathFor(recordType, cleanUid, cleanDocId),
         record_type: recordType,
         user_id: cleanUid,
         data,
@@ -10641,6 +10644,31 @@ function requireSquadMissionRule(missionType, target) {
     }
 }
 
+async function getApprovedSquadDivisions(uid) {
+    const row = await yhuUsersSupabaseRepo.getByUid(uid);
+    if (!row) return [];
+    const user = { ...row, ...row.raw_data, ...row.data, ...row.public_meta };
+    const accountStatus = sanitizeString(row.account_status || user.accountStatus || user.userStatus).toLowerCase();
+    if (row.is_deleted === true || user.isDeleted === true || user.deletedAt ||
+        ['deleted', 'disabled', 'suspended', 'banned'].includes(accountStatus)) return [];
+
+    const plazaStatus = sanitizeString(user.plazaApplication?.status || user.plazaAccessStatus ||
+        user.plazaMembershipStatus || user.plazaApplicationStatus).toLowerCase();
+    const federationStatus = sanitizeString(user.federationMembershipStatus ||
+        user.federationApplicationStatus || user.federationApplication?.status).toLowerCase();
+    return [
+        ...(user.hasPlazaAccess === true || plazaStatus === 'approved' ? ['plaza'] : []),
+        ...(user.hasFederationAccess === true || federationStatus === 'approved' ? ['federation'] : [])
+    ];
+}
+
+async function requireOptionalSquadDivision(uid, missionType) {
+    const division = ACADEMY_SQUAD_MISSION_RULES[missionType]?.division;
+    if (division && !(await getApprovedSquadDivisions(uid)).includes(division)) {
+        throw Object.assign(new Error('Approved division access is required for this Squad mission.'), { statusCode: 403 });
+    }
+}
+
 const ACADEMY_SQUAD_MISSION_STATUSES_V1 =
     new Set([
         'active',
@@ -10695,6 +10723,8 @@ function academySquadMissionRewardCapV1(
             )
         );
 
+    const divisionRule = ACADEMY_SQUAD_MISSION_RULES[cleanMissionType];
+    if (divisionRule?.division) return divisionRule.rewardXp;
     const rawCap = {
         academy_missions:
             safeTarget * 20,
@@ -11141,13 +11171,11 @@ async function listAcademySquadMissionsV1(
         role:
             context.membership.role,
 
-        canManage:
-            ['owner', 'captain']
-                .includes(
-                    context
-                        .membership
-                        .role
-                ),
+        canManage: ['owner', 'captain'].includes(context.membership.role),
+
+        approvedMissionDivisions: ['owner', 'captain'].includes(context.membership.role)
+            ? await getApprovedSquadDivisions(uid).catch(() => [])
+            : [],
 
         missions
     };
@@ -11195,6 +11223,7 @@ async function createAcademySquadMissionV1(
 
     const missionType = normalizeAcademySquadMissionTypeV1(input.missionType || input.type);
     requireSquadMissionRule(missionType, target);
+    await requireOptionalSquadDivision(uid, missionType);
 
     const deadline =
         toIso(
@@ -11402,6 +11431,7 @@ async function updateAcademySquadMissionV1(
     }
 
     requireSquadMissionRule(nextMissionType, nextTarget);
+    await requireOptionalSquadDivision(uid, nextMissionType);
 
     const nextDeadline =
         input.deadline !== undefined
@@ -12744,8 +12774,14 @@ async function recordAcademySquadMissionContributionV1(
             missionType
         ).toLowerCase();
 
+    const rules = ACADEMY_SQUAD_MISSION_RULES[missionType];
+    const isDivisionEvent = Boolean(rules?.division);
+    if (isDivisionEvent && (eventType !== rules.verifiedEvent || input.verifiedDivisionEvent !== true)) {
+        return { created: false, reason: 'unverified_division_event', missions: [] };
+    }
+
     const amount =
-        Math.max(
+        isDivisionEvent ? 1 : Math.max(
             1,
             Math.floor(
                 toNumber(
@@ -12769,6 +12805,10 @@ async function recordAcademySquadMissionContributionV1(
             sourceId,
             missions: []
         };
+    }
+
+    if (isDivisionEvent && !(await getApprovedSquadDivisions(cleanUid)).includes(rules.division)) {
+        return { created: false, reason: 'division_access_required', missions: [] };
     }
 
     const context =
@@ -12992,7 +13032,10 @@ async function recordAcademySquadMissionContributionV1(
                 contribution,
                 {
                     status: 'active',
-                    insertOnly: true
+                    insertOnly: true,
+                    divisionEventHash: isDivisionEvent
+                        ? crypto.createHash('sha256').update(JSON.stringify([eventType, sourceId])).digest('hex')
+                        : ''
                 }
             );
 

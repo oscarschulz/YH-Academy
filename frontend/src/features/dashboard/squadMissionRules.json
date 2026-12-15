@@ -23,5 +23,19 @@
     "label": "Mission Playbooks",
     "minimumTarget": 2,
     "rewardXp": 60
+  },
+  "plaza_opportunities": {
+    "label": "Plazas: Approved Opportunities",
+    "minimumTarget": 2,
+    "rewardXp": 50,
+    "division": "plaza",
+    "verifiedEvent": "plaza_opportunity_approved"
+  },
+  "federation_deal_rooms": {
+    "label": "Federation: Approved Deal Rooms",
+    "minimumTarget": 2,
+    "rewardXp": 60,
+    "division": "federation",
+    "verifiedEvent": "federation_deal_room_approved"
   }
 }

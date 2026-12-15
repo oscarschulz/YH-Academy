@@ -115,6 +115,10 @@ export default function DashboardSquad({
   // YHU_D06_SQUAD_MANAGEMENT_SINGLE_OWNER
   const [pendingAction, setPendingAction] = useState(null)
   const [missions, setMissions] = useState(null)
+  const canUseMissionType = (type) => {
+    const rule = squadMissionRules[type]
+    return Boolean(rule && (!rule.division || missions?.approvedMissionDivisions?.includes(rule.division)))
+  }
   const [rankings, setRankings] = useState(null)
 
   // YHU_D08_CONTRIBUTOR_PARITY_SINGLE_OWNER
@@ -524,7 +528,7 @@ export default function DashboardSquad({
   function openMissionEditor(mission = {}) {
     const missionType = mission.missionType || 'academy_missions'
     const rule = squadMissionRules[missionType]
-    if (missions?.canManage !== true || !rule) return
+    if (missions?.canManage !== true || !canUseMissionType(missionType)) return
 
     setError('')
     setMissionHistory(null)
@@ -1024,7 +1028,7 @@ export default function DashboardSquad({
                               : <YHUStaticCopy value={"Create Squad Mission"} />}
                           </h2>
                           <p className="yh-game-squad-modal-copy">
-                            <YHUStaticCopy value={"Set a shared target that members can complete\n                            through verified Academy activity."} />
+                            <YHUStaticCopy value={"Set a shared target for verified activity. Plazas and Federation missions are optional and award Squad XP only."} />
                           </p>
                           <form onSubmit={saveSquadMission}>
                             <label>
@@ -1046,7 +1050,7 @@ export default function DashboardSquad({
                                     target: squadMissionRules[missionType].minimumTarget,
                                   }))
                                 }}>
-                                {Object.entries(squadMissionRules).map(([value, { label }]) => (
+                                {Object.entries(squadMissionRules).filter(([value]) => canUseMissionType(value)).map(([value, { label }]) => (
                                   <option key={value} value={value}>
                                     {label}
                                   </option>
@@ -1305,7 +1309,7 @@ export default function DashboardSquad({
                                       (mission.status || 'active') ===
                                         'active' && (
                                         <>
-                                          {squadMissionRules[mission.missionType] && (
+                                          {canUseMissionType(mission.missionType) && (
                                             <button type="button"
                                               onClick={() =>
                                                 openMissionEditor(mission)

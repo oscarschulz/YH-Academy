@@ -8,6 +8,7 @@ const { runInNewContext } = require('node:vm');
 function fixture(at = '2026-12-14T13:00:00.000Z') {
     let now = Date.parse(at), sequence = 0;
     const records = new Map();
+    const divisionUsers = new Map();
     const fixtureDate = class extends Date {
         constructor(...args) { super(...(args.length ? args : [now])); }
         static now() { return now; }
@@ -70,6 +71,7 @@ function fixture(at = '2026-12-14T13:00:00.000Z') {
         if (name.endsWith('/squadMissionRules.json')) return require('../frontend/src/features/dashboard/squadMissionRules.json');
         if (name.endsWith('/supabaseAdmin')) return { yhuSupabaseAdmin: { from } };
         if (name.endsWith('/firebaseAdmin')) return { firestore: { collection() { return {}; } } };
+        if (name.endsWith('yhuUsersSupabaseRepo')) return { getByUid: async uid => divisionUsers.get(uid) || null };
         if (name.endsWith('SupabaseRepo')) return {};
         throw new Error('Unexpected fixture dependency: ' + name);
     }});
@@ -79,7 +81,7 @@ function fixture(at = '2026-12-14T13:00:00.000Z') {
             source_document_id: docId, source_document_path: path,
             created_at_source: data.createdAt || new Date(now).toISOString(), updated_at: new Date(now).toISOString() });
     }
-    return { repo: module.exports, records, seed, setTime(value) { now = Date.parse(value); } };
+    return { repo: module.exports, records, seed, divisionUsers, setTime(value) { now = Date.parse(value); } };
 }
 
 test('weekly leaderboard uses only current-week ledger XP, keeps all-time rank, and paginates', async () => {
@@ -157,7 +159,7 @@ test('Squad mission targets have a floor and leaders cannot set XP on create or 
     const owner = 'reward-qa';
     const {squad} = await repo.createAcademySquadV1(owner, {name:'Reward QA Squad'});
     const rules = require('../frontend/src/features/dashboard/squadMissionRules.json');
-    for (const [missionType, rule] of Object.entries(rules)) {
+    for (const [missionType, rule] of Object.entries(rules).filter(([,rule])=>!rule.division)) {
         const input = {title:'Synthetic mission',missionType,target:rule.minimumTarget,rewardXp:50000};
         await assert.rejects(repo.createAcademySquadMissionV1(owner,{...input,target:rule.minimumTarget-1}),{statusCode:400});
         const {mission} = await repo.createAcademySquadMissionV1(owner,input);
@@ -175,4 +177,91 @@ test('Squad mission targets have a floor and leaders cannot set XP on create or 
     const history = await repo.getAcademySquadMissionByIdV1(squad,'legacy-completed');
     assert.equal(history.target,20);
     assert.equal(history.rewardXp,250);
+});
+
+test('optional verified division milestones award fixed Squad XP once and require division approval', async () => {
+    const { repo, records, divisionUsers } = fixture();
+    const owner = 'cross-division-owner';
+    const pending = 'cross-division-pending';
+    const { squad } = await repo.createAcademySquadV1(owner,{name:'Cross Division QA'});
+    await repo.joinAcademySquadByInviteV1(pending,squad.inviteCode);
+    const plaza = {title:'Verified Plaza milestone',missionType:'plaza_opportunities',target:2,rewardXp:700};
+    const fed = {...plaza,title:'Verified Federation milestone',missionType:'federation_deal_rooms'};
+    await assert.rejects(repo.createAcademySquadMissionV1(owner,plaza),{statusCode:403});
+    divisionUsers.set(owner,{data:{plazaApplication:{status:'Approved'},federationApplication:{status:'Approved'}}});
+    const listing=await repo.listAcademySquadMissionsV1(owner);
+    assert.equal(listing.approvedMissionDivisions.join(','),'plaza,federation');
+    const p=(await repo.createAcademySquadMissionV1(owner,plaza)).mission;
+    const f=(await repo.createAcademySquadMissionV1(owner,fed)).mission;
+    const evt = {missionType:'plaza_opportunities',eventType:'plaza_opportunity_approved',sourceId:'opportunity-one',verifiedDivisionEvent:true,amount:999};
+    assert.equal((await repo.recordAcademySquadMissionContributionV1(owner,{...evt,verifiedDivisionEvent:false})).reason,'unverified_division_event');
+    assert.equal((await repo.recordAcademySquadMissionContributionV1(pending,evt)).reason,'division_access_required');
+    assert.equal((await repo.recordAcademySquadMissionContributionV1(owner,evt)).missions[0].progress,1);
+    assert.equal((await repo.recordAcademySquadMissionContributionV1(owner,evt)).duplicate,true);
+    const one=await repo.recordAcademySquadMissionContributionV1(owner,{...evt,sourceId:'opportunity-two'});
+    assert.equal(one.missions[0].reward.awarded,50);
+    const newOwner='other-squad-owner';
+    divisionUsers.set(newOwner,{data:{hasPlazaAccess:true}});
+    const alternate=(await repo.createAcademySquadV1(newOwner,{name:'Other QA Squad'})).squad;
+    const other=(await repo.createAcademySquadMissionV1(newOwner,plaza)).mission;
+    assert.equal((await repo.recordAcademySquadMissionContributionV1(newOwner,evt)).created,false);
+    assert.equal((await repo.getAcademySquadMissionByIdV1(alternate,other.id)).progress,0);
+    const fedEvt={...evt,missionType:'federation_deal_rooms',eventType:'federation_deal_room_approved',sourceId:'room-one'};
+    assert.equal((await repo.recordAcademySquadMissionContributionV1(owner,fedEvt)).missions[0].progress,1);
+    assert.equal((await repo.recordAcademySquadMissionContributionV1(owner,{...fedEvt,sourceId:'room-two'})).missions[0].reward.awarded,60);
+    assert.equal((await repo.getAcademySquadMissionByIdV1(squad,p.id)).rewardXp,50);
+    assert.equal((await repo.getAcademySquadMissionByIdV1(squad,f.id)).rewardXp,60);
+    assert.equal((await repo.listAcademySquadLeaderboardV1('weekly',10,squad.id)).currentSquadPosition.xp,110);
+    assert.equal([...records.values()].some(row => /reputation|influence/i.test(row.record_type)),false);
+});
+
+test('actual admin routes forward only persisted verified outcomes to the correct owner', async () => {
+    const source = readFileSync(join(__dirname, '../routes/admin-auth-routes.js'), 'utf8');
+    const requests = [];
+    const routes = new Map();
+    let plazaCreated = true, federationSync = true;
+    let room = {adminStatus:'pending_admin_review', creatorUid:'room-creator'};
+    const context = {
+        apiRouter:{post(path, _, handler){routes.set(path,handler)}},
+        requireAdminSession(){},
+        cleanText:value=>String(value||'').trim(),
+        console,
+        recordVerifiedDivisionSquadMission:async event=>{requests.push(event)},
+        adminPlazaSupabaseWriteRepo:{
+            updatePlazaListingStatus:async()=>({id:'opportunity-real',ownerUid:'not-the-ledger-owner',reputationAward:{created:plazaCreated,ownerUserId:'verified-owner'}}),
+        },
+        getAdminFederationEditableRecord:async()=>({
+            snapshot:{exists:true,data:()=>({...room})},
+            mirrorData:{},
+            ref:{set:async data=>{room={...room,...data}},get:async()=>({data:()=>({...room})})},
+        }),
+        Timestamp:{now:()=>new Date()},
+        mapAdminFederationDealRoomDoc:snap=>snap.data(),
+        syncAdminFederationDealRoomToSupabaseRecord:async()=>federationSync ? {} : null,
+    };
+    for (const path of ['/api/admin/plazas/:listingId/status','/api/admin/federation/deal-rooms/:roomId/status']) {
+        const start=source.indexOf("apiRouter.post('"+path+"'");
+        const end=source.indexOf('\n});',start)+4;
+        assert.ok(start>=0&&end>start);
+        runInNewContext(source.slice(start,end),context);
+    }
+    async function run(path, params, body) {
+        const res={statusCode:200,status(n){this.statusCode=n;return this},json(value){this.value=value;return this}};
+        await routes.get(path)({params,body,adminSession:{username:'qa-admin'}},res);
+        assert.equal(res.statusCode,200);
+        assert.equal(res.value.success,true);
+    }
+    const plazaRoute='/api/admin/plazas/:listingId/status', fedRoute='/api/admin/federation/deal-rooms/:roomId/status';
+    await run(plazaRoute,{listingId:'opportunity-real'},{status:'active',ownerUid:'from-client'});
+    plazaCreated=false;
+    await run(plazaRoute,{listingId:'opportunity-real'},{status:'active'});
+    await run(fedRoute,{roomId:'room-real'},{status:'approved',ownerUid:'from-client'});
+    await run(fedRoute,{roomId:'room-real'},{status:'approved'});
+    room={adminStatus:'pending_admin_review',creatorUid:'owner-failed-sync'};
+    federationSync=false;
+    await run(fedRoute,{roomId:'room-unsaved'},{status:'approved'});
+    assert.deepEqual(requests.map(({missionType,sourceId,ownerUid})=>[missionType,sourceId,ownerUid]),[
+        ['plaza_opportunities','opportunity-real','verified-owner'],
+        ['federation_deal_rooms','room-real','room-creator'],
+    ]);
 });

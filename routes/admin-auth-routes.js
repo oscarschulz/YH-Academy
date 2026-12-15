@@ -5,6 +5,7 @@ const { Timestamp } = require('firebase-admin/firestore');
 const { firestore } = require('../config/firebaseAdmin');
 const { yhuSupabaseAdmin } = require('../config/supabaseAdmin');
 const academyFirestoreRepo = require('../backend/repositories/academyFirestoreRepo');
+const { recordVerifiedDivisionSquadMission } = require('../academyControllers');
 const academyLeadSupabaseRepo = require('../backend/repositories/academyLeadSupabaseRepo');
 const adminBroadcastSupabaseRepo = require('../backend/repositories/adminBroadcastSupabaseRepo');
 const universeCollectionMirrorRepo = require('../backend/repositories/universeCollectionMirrorRepo');
@@ -3572,6 +3573,15 @@ apiRouter.post('/api/admin/plazas/:listingId/status', requireAdminSession, async
       req.body || {},
       req.adminSession?.username || 'admin'
     );
+
+    if (listing?.reputationAward?.created === true) {
+      await recordVerifiedDivisionSquadMission({
+        missionType: 'plaza_opportunities',
+        eventType: 'plaza_opportunity_approved',
+        sourceId: listing.id,
+        ownerUid: listing.reputationAward.ownerUserId
+      });
+    }
 
     return res.json({
       success: true,
@@ -8078,7 +8088,7 @@ const platformCommissionAmount =
 
     /* PATCH: Admin Federation deal-room status Supabase sync batch 1 */
     const federationDealRoomAdminRecord = mapAdminFederationDealRoomDoc(freshSnap);
-    await syncAdminFederationDealRoomToSupabaseRecord(
+    const savedFederationRoom = await syncAdminFederationDealRoomToSupabaseRecord(
       roomId,
       freshSnap.data() || {},
       {
@@ -8087,6 +8097,18 @@ const platformCommissionAmount =
       }
     );
     /* END PATCH: Admin Federation deal-room status Supabase sync batch 1 */
+
+    const previousStatus = cleanText(room.adminStatus || 'pending_admin_review').toLowerCase();
+    if (savedFederationRoom && nextStatus === 'approved' &&
+        ['pending_admin_review', 'pending review', 'review'].includes(previousStatus) &&
+        federationDealRoomAdminRecord.adminStatus === 'approved') {
+      await recordVerifiedDivisionSquadMission({
+        missionType: 'federation_deal_rooms',
+        eventType: 'federation_deal_room_approved',
+        sourceId: roomId,
+        ownerUid: federationDealRoomAdminRecord.creatorUid
+      });
+    }
 
 
     return res.json({

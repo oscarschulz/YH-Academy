@@ -5637,6 +5637,21 @@ async function advanceAcademySquadMissionV1(
     }
 }
 
+// Internal hook called only after a saved Admin verification, never exposed as a member endpoint.
+exports.recordVerifiedDivisionSquadMission = async function recordVerifiedDivisionSquadMission({
+    missionType, eventType, sourceId, ownerUid
+} = {}) {
+    const uid = sanitize(ownerUid);
+    const id = sanitize(sourceId);
+    if (!uid || !id) return null;
+    return advanceAcademySquadMissionV1(uid, {
+        missionType, eventType, sourceId: id,
+        sourceType: 'verified_division_activity',
+        verifiedDivisionEvent: true,
+        amount: 1
+    });
+};
+
 async function awardAcademySquadXpV1(
     uid = '',
     input = {}

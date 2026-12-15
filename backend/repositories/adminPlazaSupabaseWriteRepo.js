@@ -529,6 +529,7 @@ async function updatePlazaListingStatus(listingId = '', body = {}, adminName = '
     const profile = reputationAward.eventResult?.profile || {};
 
     listing.reputationAward = {
+      ownerUserId: reputationAward.ownerUserId,
       created: reputationAward.eventResult?.created === true,
       duplicate: reputationAward.eventResult?.duplicate === true,
       eventKey: cleanText(event.eventKey),
