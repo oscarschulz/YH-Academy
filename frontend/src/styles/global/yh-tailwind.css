@@ -4462,9 +4462,7 @@ body[data-yh-view=hub][data-yh-page=dashboard] .yh-academy-parent-vision-scope .
 
 body[data-yh-view=hub][data-yh-page=dashboard] .yh-academy-parent-vision-scope .yh-universe-referral-list {
   min-height:56px;
-  max-height:72px;
-  margin-top:10px;
-  overflow:hidden
+  margin-top:10px
 }
 }
 
@@ -4746,9 +4744,7 @@ body[data-yh-view=hub][data-yh-page=dashboard] .yh-tw-scope .yh-academy-parent-v
 body[data-yh-view=hub][data-yh-page=dashboard] .yh-tw-scope .yh-academy-parent-vision-scope .yh-universe-referral-list {
   width:100%;
   min-height:52px;
-  max-height:72px;
-  margin-top:10px;
-  overflow:hidden
+  margin-top:10px
 }
 }
 
