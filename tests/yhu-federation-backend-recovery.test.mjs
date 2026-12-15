@@ -88,11 +88,19 @@ test('transient backend failures retry, genuinely incomplete scans and ambiguity
 
 function entryPoints({ requestsFail = false, scanFail = false } = {}) {
   const routes = new Map()
-  const selected = (start, end) => server.slice(server.indexOf(start), server.indexOf(end, server.indexOf(start)))
+  function declaration(start, close) {
+    const from = server.indexOf(start)
+    assert.notEqual(from, -1, 'Missing server declaration: ' + start)
+    const tail = server.slice(from)
+    // Match the declaration’s own top-level closing line, not the next route.
+    const end = tail.search(close)
+    assert.notEqual(end, -1, 'Unclosed server declaration: ' + start)
+    return tail.slice(0, end) + tail.slice(end).match(close)[0]
+  }
   const source = [
-    selected("app.get('/api/federation/me'", "app.get('/api/federation/directory'"),
-    selected('async function listFederationMergedRequestsForUser', 'async function listFederationSupabaseDealRoomsForUser'),
-    selected("app.get('/api/federation/connect/my-requests'", '/* END PATCH: Federation Supabase read overrides batch 1 */'),
+    declaration("app.get('/api/federation/me'", /^\}\);\r?$/m),
+    declaration('async function listFederationMergedRequestsForUser', /^\}\r?$/m),
+    declaration("app.get('/api/federation/connect/my-requests'", /^\}\);\r?$/m),
   ].join('\n')
   const noop = () => {}
   let referralCalls = 0
