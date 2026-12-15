@@ -59,6 +59,7 @@ export async function persistNotificationBatch(items, request) {
 }
 
 const BUSINESS_RECEIPT_PREFIX = 'yh_dashboard_business_receipts_v1:'
+const DASHBOARD_RECEIPT_PREFIX = 'yh_dashboard_read_receipts_v1:'
 
 export function businessNotificationEvent(conversation = {}) {
   const time = value => {
@@ -78,14 +79,35 @@ export function businessNotificationEvent(conversation = {}) {
   return { createdAt: new Date(at).toISOString(), version: JSON.stringify([at, latest?.id || '']), message: latest?.message || null }
 }
 
-export function loadBusinessNotificationReceipts(storage, ownerId) {
+function loadStoredReceipts(storage, ownerId, prefix) {
   if (!ownerId) return new Map()
   try {
-    const value = JSON.parse(storage.getItem(BUSINESS_RECEIPT_PREFIX + ownerId) || '[]')
+    const value = JSON.parse(storage.getItem(prefix + ownerId) || '[]')
     if (!Array.isArray(value)) return new Map()
     return new Map(value.slice(-600).filter(entry => Array.isArray(entry) && entry.length === 2
       && typeof entry[0] === 'string' && typeof entry[1] === 'string' && Number.isFinite(Date.parse(entry[1]))))
   } catch { return new Map() }
+}
+
+export function loadBusinessNotificationReceipts(storage, ownerId) {
+  return loadStoredReceipts(storage, ownerId, BUSINESS_RECEIPT_PREFIX)
+}
+
+export function loadDashboardNotificationReceipts(storage, ownerId) {
+  // Preserve existing Business Chat read history after the storage upgrade.
+  return new Map([
+    ...loadBusinessNotificationReceipts(storage, ownerId),
+    ...loadStoredReceipts(storage, ownerId, DASHBOARD_RECEIPT_PREFIX),
+  ])
+}
+
+export function saveDashboardNotificationReceipts(storage, ownerId, items, readAt) {
+  const receipts = loadStoredReceipts(storage, ownerId, DASHBOARD_RECEIPT_PREFIX)
+  recordNotificationReceipts(receipts, items, readAt)
+  if (ownerId && items.length) {
+    try { storage.setItem(DASHBOARD_RECEIPT_PREFIX + ownerId, JSON.stringify([...receipts])) }
+    catch { /* The current page still retains its exact receipts. */ }
+  }
 }
 
 export function saveBusinessNotificationReceipts(storage, ownerId, items, readAt) {

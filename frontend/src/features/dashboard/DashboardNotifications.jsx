@@ -14,8 +14,8 @@ import { getCachedDivisionAccessState } from './dashboardAccess'
 import { applicationReviewDivision } from './dashboardDivisionReview.mjs'
 import {
   businessNotificationEvent,
-  loadBusinessNotificationReceipts,
-  saveBusinessNotificationReceipts,
+  loadDashboardNotificationReceipts,
+  saveDashboardNotificationReceipts,
   mergeNotificationSnapshots,
   notificationVersionKey,
   persistNotificationBatch,
@@ -355,7 +355,10 @@ function DashboardNotificationSession({
   const requestRef =
     useRef(0)
 
-  const receiptsRef = useRef(new Map())
+  const receiptsRef = useRef(null)
+  if (!receiptsRef.current) {
+    receiptsRef.current = loadDashboardNotificationReceipts(window.localStorage, getBusinessChatOwnerId())
+  }
   const pushesRef = useRef(new Map())
   const pushRevision = useRef(0)
   const markAllPending = useRef(false)
@@ -577,7 +580,7 @@ function DashboardNotificationSession({
 
           const fetched = [...realtime, ...system, ...cachedBusinessChatNotifications(businessConversations)]
           const receipts = receiptsRef.current
-          for (const [key, readAt] of loadBusinessNotificationReceipts(window.localStorage, getBusinessChatOwnerId())) {
+          for (const [key, readAt] of loadDashboardNotificationReceipts(window.localStorage, getBusinessChatOwnerId())) {
             receipts.set(key, readAt)
           }
           recordNotificationReceipts(receipts, fetched.filter(item => item.isRead), new Date().toISOString())
@@ -775,7 +778,7 @@ function DashboardNotificationSession({
         if (notification.notificationAuthority === 'business-chat') {
           // Mark only the displayed event, not other conversations or newer replies.
           const readAt = new Date().toISOString()
-          saveBusinessNotificationReceipts(window.localStorage, getBusinessChatOwnerId(), [notification], readAt)
+          saveDashboardNotificationReceipts(window.localStorage, getBusinessChatOwnerId(), [notification], readAt)
           recordNotificationReceipts(receiptsRef.current, [notification], readAt)
           setNotifications(current => mergeNotificationSnapshots(current, receiptsRef.current))
 
@@ -803,7 +806,9 @@ function DashboardNotificationSession({
         )
 
         if (session !== getStoredAuthToken()) return false
-        recordNotificationReceipts(receiptsRef.current, [notification], new Date().toISOString())
+        const readAt = new Date().toISOString()
+        saveDashboardNotificationReceipts(window.localStorage, getBusinessChatOwnerId(), [notification], readAt)
+        recordNotificationReceipts(receiptsRef.current, [notification], readAt)
         setNotifications(current => mergeNotificationSnapshots(current, receiptsRef.current))
 
         return true
@@ -837,14 +842,16 @@ function DashboardNotificationSession({
     const readAt = new Date().toISOString()
     try {
       if (chatUpdates.length) {
-        saveBusinessNotificationReceipts(window.localStorage, getBusinessChatOwnerId(), chatUpdates, readAt)
+        saveDashboardNotificationReceipts(window.localStorage, getBusinessChatOwnerId(), chatUpdates, readAt)
         recordNotificationReceipts(receiptsRef.current, chatUpdates, readAt)
         setNotifications(current => mergeNotificationSnapshots(current, receiptsRef.current))
       }
 
       const results = await persistNotificationBatch(selected, apiFetch)
       if (session !== getStoredAuthToken()) return
-      recordNotificationReceipts(receiptsRef.current, results.flatMap(result => result.items), readAt)
+      const confirmed = results.flatMap(result => result.items)
+      saveDashboardNotificationReceipts(window.localStorage, getBusinessChatOwnerId(), confirmed, readAt)
+      recordNotificationReceipts(receiptsRef.current, confirmed, readAt)
       setNotifications(current => mergeNotificationSnapshots(current, receiptsRef.current))
 
       if (results.some(result => result.error)) {

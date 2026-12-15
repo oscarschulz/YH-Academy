@@ -5,6 +5,8 @@ import vm from 'node:vm'
 import { readFileSync } from 'node:fs'
 import {
   businessNotificationEvent,
+  loadDashboardNotificationReceipts,
+  saveDashboardNotificationReceipts,
   loadBusinessNotificationReceipts,
   saveBusinessNotificationReceipts,
   mergeNotificationSnapshots,
@@ -247,4 +249,23 @@ test('exact Business Chat receipt survives reload without hiding later replies o
   assert.equal(mergeNotificationSnapshots([{ ...prev, id: 'another' }], restored)[0].isRead, false)
   assert.equal(mergeNotificationSnapshots([old], restored)[0].isRead, false)
   assert.equal(mergeNotificationSnapshots([prev], loadBusinessNotificationReceipts(storage, 'member-b'))[0].isRead, false)
+})
+
+test('confirmed Mark all receipts survive a hard reload without hiding new alerts or another account', async () => {
+  const values = new Map()
+  const storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) }
+  const previousChat = { ...old, id: 'conversation', notificationAuthority: 'business-chat', businessEventVersion: '1' }
+  const newChat = { ...fresh, id: 'conversation', notificationAuthority: 'business-chat', businessEventVersion: '2' }
+  saveBusinessNotificationReceipts(storage, 'account-a', [previousChat], readAt)
+  const confirmed = await persistNotificationBatch([old, notice], async (_, request) => ({
+    readNotificationIds: JSON.parse(request.body).notificationIds,
+  }))
+  saveDashboardNotificationReceipts(storage, 'account-a', confirmed.flatMap(result => result.items), readAt)
+  const reload = () => loadDashboardNotificationReceipts(storage, 'account-a')
+  const afterReload = mergeNotificationSnapshots([old, notice, previousChat], reload())
+  assert.equal(afterReload.filter(item => !item.isRead).length, 0)
+  const newer = mergeNotificationSnapshots([old, notice, fresh, previousChat, newChat], reload())
+  assert.deepEqual(newer.filter(item => !item.isRead).map(item => item.id).sort(), ['conversation', 'fresh'])
+  assert.equal(mergeNotificationSnapshots([old, notice], loadDashboardNotificationReceipts(storage, 'account-b')).filter(item => !item.isRead).length, 2)
+  assert.equal(loadDashboardNotificationReceipts(storage, '').size, 0)
 })

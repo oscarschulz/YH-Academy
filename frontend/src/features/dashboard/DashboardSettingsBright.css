@@ -143,6 +143,7 @@
   background: var(--yhu-web-canvas);
   border: 1px solid var(--yhu-web-edge);
   border-radius: 16px;
+  padding: clamp(12px, 1.2vw, 16px);
 }
 
 :root[data-yhu-appearance="bright"] .yhu-settings-detail[data-yhu-settings-tool="settings"] .yh-dashboard-settings-subscription-meta {
