@@ -269,3 +269,18 @@ body[data-yh-view="hub"][data-yh-page="dashboard"]
     text-shadow: none;
   }
 }
+
+/* Show the complete referral URL without shrinking it to an unreadable size. */
+#yh-dashboard-referral-workspace #yh-universe-referral-card #yh-universe-referral-link {
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  text-align: start;
+  user-select: text;
+}

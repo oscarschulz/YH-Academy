@@ -142,23 +142,16 @@ export default function ReferralWorkspace({
       )
     } catch {
       try {
-        const input =
-          document.getElementById(
-            'yh-universe-referral-link',
-          )
+        const link = document.getElementById('yh-universe-referral-link')
+        const selection = window.getSelection()
+        if (!link || !selection) throw new Error('Copy failed')
 
-        input?.select?.()
-
-        const copied =
-          document.execCommand(
-            'copy',
-          )
-
-        if (!copied) {
-          throw new Error(
-            'Copy failed',
-          )
-        }
+        const range = document.createRange()
+        range.selectNodeContents(link)
+        selection.removeAllRanges()
+        selection.addRange(range)
+        if (!document.execCommand('copy')) throw new Error('Copy failed')
+        selection.removeAllRanges()
 
         setCopyState(
           'copied',
@@ -215,15 +208,13 @@ export default function ReferralWorkspace({
             </p>
 
             <div className="yh-universe-referral-link-row">
-              <input
-                type="text"
+              <div
                 id="yh-universe-referral-link"
                 className="yh-universe-referral-link"
-                value={
-                  referralLink || (loading ? "Loading referral link…" : "Referral link unavailable")
-                }
-                readOnly
-              />
+                role="group"
+                aria-label={yhuReviewedCopy("Referral link")}
+                dir="ltr"
+              >{referralLink || (loading ? "Loading referral link…" : "Referral link unavailable")}</div>
 
               <button
                 type="button"
