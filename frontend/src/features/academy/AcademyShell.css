@@ -3150,6 +3150,25 @@ line-height: 1.45;
   cursor: pointer;
   transition: background .15s ease,border-color .15s ease;
 }
+@media (max-width: 768px) {
+  .yhu-academy-p1 .academy-feed-card-actions {
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+
+  .yhu-academy-p1 .academy-feed-card-actions > .academy-ui-button {
+    display: block;
+    flex: 0 1 auto;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding: 5px clamp(3px, 1vw, 6px);
+    font-size: clamp(11px, 3vw, 12px);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 .yhu-academy-p1 .academy-ui-button--secondary {
   color: var(--yhu-web-text);
   background: var(--yhu-web-canvas);
