@@ -13,7 +13,7 @@
        .yhu-member-primary, .yhu-member-secondary, .yhu-plaza-spa-dashboard-link,
        [class*="yh-plaza-button"]),
   details > summary
-):not([hidden], [class~="sr-only"], [class~="visually-hidden"]) {
+):not([hidden], [class~="sr-only"], [class~="visually-hidden"], .yh-dashboard-search-results-list *) {
   box-sizing: border-box;
   border: 1px solid var(--yhu-action-edge-bright) !important;
 }
@@ -29,13 +29,13 @@
        .yhu-member-primary, .yhu-member-secondary, .yhu-plaza-spa-dashboard-link,
        [class*="yh-plaza-button"]),
   details > summary
-):hover:not(:disabled, [aria-disabled="true"]) {
+):hover:not(:disabled, [aria-disabled="true"], .yh-dashboard-search-results-list *) {
   border-color: var(--yhu-action-edge-hover-bright) !important;
 }
 
 :root[data-yhu-appearance="bright"] body :is(
   button, [role="button"], [role="tab"], input:is([type="button"], [type="submit"], [type="reset"])
-):is(:disabled, [aria-disabled="true"]) {
+):is(:disabled, [aria-disabled="true"]):not(.yh-dashboard-search-results-list *) {
   border-style: dashed !important;
 }
 
