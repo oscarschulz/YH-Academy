@@ -5,6 +5,7 @@ import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { useUiCopy } from "../../app/YHUText.jsx"
 import {
   useEffect,
+  useId,
   useRef,
   useState,
 } from 'react'
@@ -499,6 +500,12 @@ export default function DashboardUniverseSearch({
   const [open, setOpen] =
     useState(false)
 
+  const [activeMemberId, setActiveMemberId] = useState('')
+  const resultsId = useId()
+  const activeIndex = results.findIndex(member => member.id === activeMemberId)
+  const hasOpenResults = open && results.length > 0
+  const activeCellId = hasOpenResults && activeIndex >= 0 ? resultsId + '-' + activeIndex : undefined
+
   const hostRef =
     useRef(null)
 
@@ -539,6 +546,7 @@ export default function DashboardUniverseSearch({
         )
       ) {
         setOpen(false)
+        setActiveMemberId('')
       }
     }
 
@@ -561,27 +569,12 @@ export default function DashboardUniverseSearch({
     }
   }, [])
 
-  const resizeTextarea = () => {
-    const input =
-      inputRef.current
-
-    if (!input) return
-
-    input.style.height =
-      '38px'
-
-    input.style.height =
-      `${Math.max(
-        38,
-        Math.min(
-          input.scrollHeight,
-          84,
-        ),
-      )}px`
-
-    input.style.overflowY =
-      'hidden'
-  }
+  useEffect(() => {
+    if (activeCellId) {
+      document.getElementById(activeCellId)?.closest('[role="row"]')
+        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+  }, [activeCellId])
 
   const runSearch = async (
     value,
@@ -590,6 +583,7 @@ export default function DashboardUniverseSearch({
     const cleanQuery =
       clean(value)
 
+    setActiveMemberId('')
     window.clearTimeout(
       debounceRef.current,
     )
@@ -797,10 +791,38 @@ export default function DashboardUniverseSearch({
     }
 
     setOpen(false)
+    setActiveMemberId('')
 
     onProfileOpen?.(
       member.id,
     )
+  }
+
+  function onSearchKeyDown(event) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
+
+    if (event.key === 'Escape' && open) {
+      event.preventDefault()
+      event.stopPropagation()
+      setOpen(false)
+      setActiveMemberId('')
+      return
+    }
+
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+
+    if (results.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault()
+      setOpen(true)
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      const next = activeIndex < 0
+        ? (step === 1 ? 0 : results.length - 1)
+        : (activeIndex + step + results.length) % results.length
+      setActiveMemberId(results[next].id)
+    } else if (event.key === 'Enter' && hasOpenResults && activeIndex >= 0) {
+      event.preventDefault()
+      openProfile(results[activeIndex])
+    }
   }
 
   return (
@@ -823,84 +845,35 @@ export default function DashboardUniverseSearch({
         )
       }}
     >
-      {mobile ? <input
+      <input
         type="search"
         ref={inputRef}
         enterKeyHint="search"
-        id="yh-dashboard-mobile-search-input"
-        className="yh-mobile-dashboard-search-input"
+        id={mobile ? 'yh-dashboard-mobile-search-input' : 'yh-dashboard-top-search-input'}
+        className={mobile
+          ? 'yh-mobile-dashboard-search-input'
+          : 'input-field yh-dashboard-profile-search-input yh-dashboard-top-search-input yh-dashboard-top-search-textarea'}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-haspopup="grid"
+        aria-expanded={hasOpenResults}
+        aria-controls={hasOpenResults ? resultsId : undefined}
+        aria-activedescendant={activeCellId}
+        onKeyDown={onSearchKeyDown}
         placeholder={memberUiCopy("Search across YH Universe...")}
         aria-label={memberUiCopy("Search YH Universe members")}
-        value={query}
-        onFocus={() => { if (clean(query).length >= 2) setOpen(true) }}
-        onChange={(event) => { setQuery(event.target.value); void runSearch(event.target.value) }}
-      /> : <textarea
-        ref={inputRef}
-        id="yh-dashboard-top-search-input"
-        className="input-field yh-dashboard-profile-search-input yh-dashboard-top-search-input yh-dashboard-top-search-textarea"
-        placeholder={memberUiCopy("Search across YH Universe...")}
-        aria-label={memberUiCopy("Search YH Universe members")}
-        rows="1"
         value={query}
         onFocus={() => {
-          resizeTextarea()
-
-          if (
-            clean(query).length >=
-            2
-          ) {
+          if (clean(query).length >= 2) {
             setOpen(true)
-
-            if (
-              !results.length &&
-              !loading
-            ) {
-              void runSearch(
-                query,
-                true,
-              )
-            }
+            if (!mobile && !results.length && !loading) void runSearch(query, true)
           }
         }}
-        onChange={(
-          event,
-        ) => {
-          const value =
-            event.target.value
-
-          setQuery(value)
-
-          resizeTextarea()
-
-          void runSearch(
-            value,
-          )
+        onChange={event => {
+          setQuery(event.target.value)
+          void runSearch(event.target.value)
         }}
-        onKeyDown={(
-          event,
-        ) => {
-          if (
-            event.key ===
-            'Escape'
-          ) {
-            setOpen(false)
-            return
-          }
-
-          if (
-            event.key ===
-              'Enter' &&
-            !event.shiftKey
-          ) {
-            event.preventDefault()
-
-            void runSearch(
-              query,
-              true,
-            )
-          }
-        }}
-      />}
+      />
 
       <button
         type="submit"
@@ -921,8 +894,6 @@ export default function DashboardUniverseSearch({
           data-yhu-member-search-hint={message === MIN_SEARCH_HINT || undefined}
           data-yh-search-input-id={mobile ? 'yh-dashboard-mobile-search-input' : 'yh-dashboard-top-search-input'}
           aria-hidden="false"
-          role="listbox"
-          aria-label={yhuAccountUiCopy("YH member search results")}
         >
           {message && (
             <div className="yh-dashboard-search-dropdown-state" role={loading || message === MIN_SEARCH_HINT ? "status" : undefined}>
@@ -932,9 +903,11 @@ export default function DashboardUniverseSearch({
 
           {results.length >
             0 && (
-            <div className="yh-dashboard-search-results-list">
+            <div className="yh-dashboard-search-results-list" id={resultsId}
+              role="grid" aria-label={yhuAccountUiCopy("YH member search results")}>
               {results.map(
-                (member) => {
+                (member, index) => {
+                  const isActive = index === activeIndex
                   const isSelf =
                     member.id ===
                     currentUserId
@@ -945,10 +918,13 @@ export default function DashboardUniverseSearch({
                         member.id
                       }
                       className="yh-dashboard-search-result-card"
+                      role="row"
+                      aria-selected={isActive}
                       data-yh-search-profile-id={
                         member.id
                       }
                     >
+                      <div role="gridcell" id={resultsId + '-' + index} className="yh-dashboard-search-result-primary-cell">
                       <button
                         type="button"
                         className="yh-dashboard-search-result-main"
@@ -1004,8 +980,9 @@ export default function DashboardUniverseSearch({
                           )}
                         </span>
                       </button>
+                      </div>
 
-                      <div className="yh-dashboard-search-result-actions">
+                      <div className="yh-dashboard-search-result-actions" role="gridcell">
                         <button
                           type="button"
                           className="yh-dashboard-search-small-btn"

@@ -27148,6 +27148,20 @@ body[data-yh-page="dashboard"] .yh-dashboard-search-result-card {
         transform 0.18s ease;
 }
 
+body[data-yh-page="dashboard"] .yh-dashboard-search-result-primary-cell {
+    min-width: 0;
+}
+
+body[data-yh-page="dashboard"] .yh-dashboard-search-result-primary-cell > button {
+    width: 100%;
+}
+
+body[data-yh-page="dashboard"] .yh-dashboard-search-result-card[aria-selected="true"] {
+    outline: 2px solid var(--yhu-web-link);
+    outline-offset: -2px;
+    background: var(--yhu-web-hover);
+}
+
 body[data-yh-page="dashboard"] .yh-dashboard-search-result-card:hover {
     transform: translateY(-1px);
     border-color: var(--yhu-web-edge);
