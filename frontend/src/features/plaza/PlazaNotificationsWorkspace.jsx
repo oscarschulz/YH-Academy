@@ -1,4 +1,6 @@
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
+import { useNavigate } from 'react-router-dom'
+import { plazaNotificationDestination } from './plazaNotificationDestination.js'
 import { useWebLanguage } from '../../app/webLanguage'
 import { clean, roleLabel, formatDate, relatedLabel } from './plazaNotificationViewUtils.js'
 import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
@@ -27,6 +29,7 @@ export default function PlazaNotificationsWorkspace({
   onToast,
   onWorkspaceOpen,
 }) {
+  const navigate = useNavigate()
   const notificationCopy = useUiCopy()
   /* YHU_PLAZA_PHASE2_SERVER_NOTIFICATION_AUTHORITY */
   const [localItems, setLocalItems] = useState(
@@ -109,7 +112,7 @@ export default function PlazaNotificationsWorkspace({
             title: clean(item.title) || 'Plaza notification',
             text: clean(item.text || item.message || item.body),
             audienceRole: 'personal',
-            relatedType: /conversation|business.chat/i.test(
+            relatedType: /conversation|directory-chat|business.chat/i.test(
               String(item.target || item.targetType || '')
             ) ? 'conversation' : /inbox/i.test(
               String(item.target || '')
@@ -265,6 +268,15 @@ export default function PlazaNotificationsWorkspace({
       setLocalItems(readPlazaNotifications())
     }
 
+    const destination = plazaNotificationDestination(
+      updated.target || updated.targetType,
+      updated.relatedId,
+    )
+    if (destination) {
+      navigate(destination)
+      return
+    }
+
     if (updated.relatedType === 'conversation' && updated.relatedId) {
       try {
         sessionStorage.setItem(
@@ -292,7 +304,8 @@ export default function PlazaNotificationsWorkspace({
     }
 
     if (updated.relatedType === 'request') {
-      onWorkspaceOpen?.('plazas-requests')
+      navigate('/plaza/requests' + (updated.relatedId
+        ? '?' + new URLSearchParams({ requestId: updated.relatedId }) : ''))
       return
     }
 

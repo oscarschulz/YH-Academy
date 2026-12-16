@@ -6,6 +6,7 @@ import {
   useState,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
+import { usePlazaNotificationFocus } from './usePlazaNotificationFocus.js'
 import './PlazaPatronDeskWorkspace.css'
 
 function clean(value = '') {
@@ -145,9 +146,10 @@ function normalizeDesk(
 }
 
 export default function PlazaPatronDeskWorkspace({
-  onToast,
   onWorkspaceOpen,
 }) {
+  const focusedRequest = usePlazaNotificationFocus('patronRequestId')
+  const [loadError, setLoadError] = useState(false)
   const [
     data,
     setData,
@@ -202,48 +204,9 @@ export default function PlazaPatronDeskWorkspace({
           )
 
           setData(normalizeDesk(result))
-        } catch (
-          error
-        ) {
-          const message =
-            clean(
-              error?.message,
-            )
-
-          const lower =
-            message.toLowerCase()
-
-          const expectedGate =
-            lower.includes(
-              'only approved plaza patrons',
-            ) ||
-            lower.includes(
-              'patron desk',
-            ) ||
-            lower.includes(
-              'not approved',
-            )
-
-          setData(
-            normalizeDesk({
-              isPatron:
-                false,
-
-              message:
-                message ||
-                'Once admin approves you as a Plaza Patron, your Patron Desk will appear here.',
-            }),
-          )
-
-          if (
-            !expectedGate
-          ) {
-            onToast?.(
-              message ||
-                'Could not load Patron Desk.',
-              'error',
-            )
-          }
+          setLoadError(false)
+        } catch {
+          setLoadError(true)
         } finally {
           setLoading(false)
           setRefreshing(
@@ -251,7 +214,7 @@ export default function PlazaPatronDeskWorkspace({
           )
         }
       },
-      [onToast],
+      [],
     )
 
   useEffect(() => {
@@ -345,6 +308,16 @@ export default function PlazaPatronDeskWorkspace({
             <div className="yh-plaza-react-state">
               Loading Patron
               Desk...
+            </div>
+          ) : loadError ? (
+            <div className="yh-plaza-react-state is-error" role="alert">
+              <p>Could not load Patron Desk. Please try again.</p>
+              <button
+                type="button"
+                className="yh-plaza-button--secondary"
+                disabled={refreshing}
+                onClick={() => void loadDesk(true)}
+              >{refreshing ? 'Retrying...' : 'Retry'}</button>
             </div>
           ) : (
             <>
@@ -660,6 +633,8 @@ export default function PlazaPatronDeskWorkspace({
                       ) => (
                         <article
                           className="yh-plaza-patron-desk-react-card"
+                          ref={focusedRequest.id && clean(item.id) === focusedRequest.id ? focusedRequest.ref : undefined}
+                          tabIndex={focusedRequest.id && clean(item.id) === focusedRequest.id ? -1 : undefined}
                           key={
                             clean(
                               item.id,

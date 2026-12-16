@@ -13,6 +13,7 @@ import {
 import { apiFetch } from '../../services/api/apiClient'
 import { readPlazaListing, invalidatePlazaListing } from './plazaListingReads.js'
 import { PLAZA_CANONICAL_REGIONS } from './plazaCanonicalRegions'
+import { usePlazaNotificationFocus } from './usePlazaNotificationFocus.js'
 import './PlazaMeetupsWorkspace.css'
 
 const EMPTY_FORM = {
@@ -311,6 +312,7 @@ export default function PlazaMeetupsWorkspace({
     setLoading,
   ] = useState(true)
 
+  const focusedMeetup = usePlazaNotificationFocus('meetupId')
   const [
     refreshing,
     setRefreshing,
@@ -1138,6 +1140,8 @@ export default function PlazaMeetupsWorkspace({
               (meetup) => (
                 <article
                   className="yh-plaza-meetup-card-react"
+                  ref={focusedMeetup.id && meetup.id === focusedMeetup.id ? focusedMeetup.ref : undefined}
+                  tabIndex={focusedMeetup.id && meetup.id === focusedMeetup.id ? -1 : undefined}
                   key={
                     meetup.id
                   }
