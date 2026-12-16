@@ -51,7 +51,11 @@ function DashboardOrAcademyMessagesRoute() {
 }
 
 class PlazaRouteBoundary extends Component {
-  state = { failed: false }
+  state = { failed: false, pathname: this.props.pathname }
+
+  static getDerivedStateFromProps({ pathname }, state) {
+    return pathname === state.pathname ? null : { failed: false, pathname }
+  }
 
   static getDerivedStateFromError() { return { failed: true } }
 
@@ -70,7 +74,7 @@ export default function AppRouter() {
   const { pathname } = useLocation()
   const isPlaza = /^\/plaza(?:\/|$)/i.test(pathname)
   const isAcademy = /^\/academy(?:\/|$|-embed(?:\.html)?$)/i.test(pathname)
-  const plazaRoute = <PlazaRouteBoundary key={pathname}><WorkspaceRoute workspaceId="plaza" /></PlazaRouteBoundary>
+  const plazaRoute = <PlazaRouteBoundary pathname={pathname}><WorkspaceRoute workspaceId="plaza" /></PlazaRouteBoundary>
   return (
     <Suspense
       fallback={isAcademy
