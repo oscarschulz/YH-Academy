@@ -1,10 +1,12 @@
 import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient.js'
 
+export const PLAZA_DIRECTORY_FIRST_PAGE = '/api/plaza/directory?limit=80'
+
 // Only first pages of shared Plaza listings are reusable. Never retain chats,
 // requests, application status, or any other protected response here.
 const reusableListings = new Map([
   ['/api/plaza/regions?limit=80', 'regions'],
-  ['/api/plaza/directory?limit=80', 'directory'],
+  [PLAZA_DIRECTORY_FIRST_PAGE, 'directory'],
   ['/api/plaza/opportunities?limit=80', 'opportunities'],
   ['/api/plaza/meetups?limit=120', 'meetups'],
 ])

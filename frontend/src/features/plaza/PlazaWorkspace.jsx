@@ -1,5 +1,6 @@
 import UniverseLoading from '../../app/UniverseLoading'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
+import { PLAZA_DIRECTORY_FIRST_PAGE, readPlazaListing } from './plazaListingReads.js'
 const PlazaExplorerWorkspace = lazy(() => import('./PlazaExplorerWorkspace'))
 const PlazaFeedWorkspace = lazy(() => import('./PlazaFeedWorkspace'))
 const PlazaOpportunitiesWorkspace = lazy(() => import('./PlazaOpportunitiesWorkspace'))
@@ -164,6 +165,13 @@ const PLAZA_WORKSPACE_LOADING_MESSAGES = Object.freeze({
 
 export default function PlazaWorkspace(props) {
   const workspaceKey = props.workspaceKey || 'plazas-explorer'
+
+  useEffect(() => {
+    if (workspaceKey !== 'plazas-directory') return
+    // The approved Plaza shell can start the read while the Directory panel loads.
+    // The panel shares this request and remains responsible for errors and retries.
+    void readPlazaListing(PLAZA_DIRECTORY_FIRST_PAGE).catch(() => {})
+  }, [workspaceKey])
 
   return (
     <Suspense

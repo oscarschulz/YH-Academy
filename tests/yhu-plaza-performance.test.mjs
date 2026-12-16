@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
-import { createPlazaListingReader } from '../frontend/src/features/plaza/plazaListingReads.js'
+import { createPlazaListingReader, PLAZA_DIRECTORY_FIRST_PAGE } from '../frontend/src/features/plaza/plazaListingReads.js'
 
 const regions = '/api/plaza/regions?limit=80'
-const directory = '/api/plaza/directory?limit=80'
+const directory = PLAZA_DIRECTORY_FIRST_PAGE
 const messages = '/api/plaza/messages'
 const deferred = () => {
   let resolve, reject
@@ -81,6 +81,32 @@ test('Mutation invalidation and access denial clear reusable results; invalid pa
   await assert.rejects(read(directory), /Unexpected/)
   malformed = false
   assert.deepEqual(await read(directory), { directory: [4] })
+})
+
+test('Directory starts a shared request from the shell without waiting for the lazy panel', async () => {
+  const source = readFileSync(new URL('../frontend/src/features/plaza/PlazaWorkspace.jsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const start = source.indexOf('  useEffect(() =>')
+  const end = source.indexOf('\n\n  return (', start)
+  assert.ok(start >= 0 && end > start)
+  const pending = deferred()
+  let calls = 0
+  const { read } = createPlazaListingReader({
+    getToken: () => 'member-A',
+    request: url => { assert.equal(url, '/api/plaza/directory?limit=80'); calls++; return pending.promise },
+  })
+  const run = workspaceKey => vm.runInNewContext(source.slice(start, end), {
+    workspaceKey, useEffect: callback => callback(), readPlazaListing: read, PLAZA_DIRECTORY_FIRST_PAGE,
+  })
+  run('plazas-opportunities')
+  assert.equal(calls, 0)
+  run('plazas-directory')
+  assert.equal(calls, 1)
+  const panel = read(directory)
+  assert.equal(calls, 1)
+  pending.resolve({ directory: [{ id: 'member-B' }], nextCursor: 'next' })
+  assert.deepEqual(await panel, { directory: [{ id: 'member-B' }], nextCursor: 'next' })
+  const workspace = readFileSync(new URL('../frontend/src/features/plaza/PlazaDirectoryWorkspace.jsx', import.meta.url), 'utf8')
+  assert.match(workspace, /<MemberAvatar src=\{item.avatar\} loading="lazy" \/>/)
 })
 
 test('Explorer reveals core contents while private activity is pending, then shows real counts or unavailable', async () => {

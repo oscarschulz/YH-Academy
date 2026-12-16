@@ -15,7 +15,7 @@ import {
   startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
-import { readPlazaListing, invalidatePlazaListing } from './plazaListingReads.js'
+import { PLAZA_DIRECTORY_FIRST_PAGE, readPlazaListing, invalidatePlazaListing } from './plazaListingReads.js'
 import {
   readPlazaUiState,
   updatePlazaUiState,
@@ -432,21 +432,14 @@ export default function PlazaDirectoryWorkspace({
         }
 
         try {
-          const params =
-            new URLSearchParams({
-              limit: '80',
-            })
-
-          if (clean(cursor)) {
-            params.set(
-              'cursor',
-              clean(cursor),
-            )
-          }
+          const nextCursor = clean(cursor)
+          const url = nextCursor
+            ? `${PLAZA_DIRECTORY_FIRST_PAGE}&cursor=${encodeURIComponent(nextCursor)}`
+            : PLAZA_DIRECTORY_FIRST_PAGE
 
           const result =
             await readPlazaListing(
-              `/api/plaza/directory?${params.toString()}`,
+              url,
               { fresh: refresh || append },
             )
 
@@ -1481,7 +1474,7 @@ export default function PlazaDirectoryWorkspace({
 
                   <MemberProfileLink memberId={canVisit ? memberId : ''} name={item.name} fallbackTag="div" className="yh-plaza-directory-member-head">
                     <div className="yh-plaza-feed-react-avatar">
-                      <MemberAvatar src={item.avatar} />
+                      <MemberAvatar src={item.avatar} loading="lazy" />
                     </div>
 
                     <div>
