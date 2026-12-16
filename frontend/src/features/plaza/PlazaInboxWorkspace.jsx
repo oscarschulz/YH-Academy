@@ -901,7 +901,7 @@ export default function PlazaInboxWorkspace({
             </article>
           </section>
 
-          <div className="yh-plaza-inbox-role-row">
+          <div className="yh-plaza-inbox-role-row" role="group" aria-label="Inbox queues">
             {ROLES.map(
               ([
                 key,
@@ -923,6 +923,7 @@ export default function PlazaInboxWorkspace({
                   <button
                     type="button"
                     key={key}
+                    aria-pressed={role === key}
                     className={
                       role ===
                       key
@@ -954,7 +955,7 @@ export default function PlazaInboxWorkspace({
           </div>
 
           {!serverLoading && !serverError && !visible.length && (
-            <div className="yh-plaza-react-state">
+            <div className="yh-plaza-react-state yh-plaza-inbox-empty" role="status">
               No incoming Plaza
               work is visible in
               this lane yet.
