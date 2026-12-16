@@ -247,6 +247,18 @@ color: var(--yhu-web-muted);
 opacity: 1;
 }
 }
+@media (max-width: 768px) {
+  @layer yhu-foundation {
+    .yhu-dashboard-header-layout > .yh-dashboard-react-main:has(#yh-dashboard-profile-view-workspace) {
+      padding-inline: 0;
+    }
+
+    #yh-dashboard-profile-view-workspace.yhu-profile-workspace {
+      padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+    }
+  }
+}
+
 @media(max-width:880px) {
   @layer yhu-foundation {
   .yhu-profile-content-grid {grid-template-columns:minmax(0,1fr)}

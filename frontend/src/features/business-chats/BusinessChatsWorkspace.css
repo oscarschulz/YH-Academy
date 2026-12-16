@@ -152,6 +152,9 @@
     margin-top: 16px;
     overflow-x: auto;
   }
+  .yh-business-chats-mobile-tabs {
+    display: none;
+  }
   .yh-business-chats-tabs button {
     flex: 0 0 auto;
     padding: 8px 12px;
@@ -509,10 +512,6 @@
     }
   }
   @media (max-width: 640px) {
-    .yh-business-chats-shell {
-      width: min(100% - 20px, 1180px);
-      padding-top: 14px;
-    }
     .yh-business-chats-hero {
       flex-direction: column;
       gap: 10px;
@@ -553,6 +552,49 @@
     }
     .yh-business-chat-member-grid > article > .yhu-member-primary {
       justify-self: start;
+    }
+  }
+}
+
+/* The dashboard contributes its own gutter; Business Chats uses only one. */
+@media (max-width: 768px) {
+  @layer yhu-foundation {
+    .yhu-dashboard-header-layout > main.yh-dashboard-react-main[data-yhu-communication-workspace="business-chats"] {
+      padding-inline: 0;
+    }
+    .yh-business-chats-shell {
+      padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+    }
+    .yh-business-chats-tabs {
+      display: none;
+    }
+    .yh-business-chats-mobile-tabs {
+      display: grid;
+      gap: 5px;
+      margin-top: 12px;
+      color: var(--yhu-web-text);
+    }
+    .yh-business-chats-mobile-tabs > span {
+      font-size: .8rem;
+      font-weight: 650;
+      color: var(--yhu-web-muted);
+    }
+    .yh-business-chats-mobile-tabs select {
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 7px 10px;
+      border: 1px solid var(--yhu-web-edge);
+      border-radius: 10px;
+      background: var(--yhu-web-canvas);
+      color: var(--yhu-web-text);
+      color-scheme: var(--yhu-web-scheme);
+      font: inherit;
+      font-size: 1rem;
+    }
+    .yh-business-chats-mobile-tabs select:focus-visible {
+      outline: 2px solid var(--yhu-web-edge);
+      outline-offset: 2px;
     }
   }
 }

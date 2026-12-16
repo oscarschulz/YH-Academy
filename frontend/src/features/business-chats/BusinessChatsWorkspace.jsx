@@ -19,6 +19,12 @@ import { io } from 'socket.io-client'
 import { apiFetch } from '../../services/api/apiClient'
 import './BusinessChatsWorkspace.css'
 
+const BUSINESS_CHAT_VIEWS = [
+  ['overview', 'Overview'],
+  ['conversations', 'Conversations'],
+  ['blocked', 'Blocked Members'],
+]
+
 export default function BusinessChatsWorkspace({
   onToast,
   initialConversationId = '',
@@ -643,44 +649,28 @@ export default function BusinessChatsWorkspace({
             <div className="yh-business-chats-support-slot" ref={onSupportSlot} />
           )}
 
-          <nav className="yh-business-chats-tabs">
-            {[
-              [
-                'overview',
-                'Overview',
-              ],
-              [
-                'conversations',
-                'Conversations',
-              ],
-              [
-                'blocked',
-                'Blocked Members',
-              ],
-            ].map(
-              ([
-                key,
-                label,
-              ]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={
-                    view === key
-                      ? 'is-active'
-                      : ''
-                  }
-                  onClick={() =>
-                    setView(
-                      key,
-                    )
-                  }
-                >
-                  {label}
-                </button>
-              ),
-            )}
+          <nav className="yh-business-chats-tabs" aria-label={yhuReviewedCopy('Business Chats views')}>
+            {BUSINESS_CHAT_VIEWS.map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className={view === key ? 'is-active' : ''}
+                aria-pressed={view === key}
+                onClick={() => setView(key)}
+              >
+                {label}
+              </button>
+            ))}
           </nav>
+
+          <label className="yh-business-chats-mobile-tabs">
+            <span>{yhuReviewedCopy('Business Chats views')}</span>
+            <select value={view} onChange={event => setView(event.target.value)}>
+              {BUSINESS_CHAT_VIEWS.map(([key, label]) => (
+                <option key={key} value={key}>{yhuReviewedCopy(label)}</option>
+              ))}
+            </select>
+          </label>
 
           <section className="yh-business-chats-stats">
             <article>

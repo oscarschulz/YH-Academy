@@ -11,9 +11,11 @@
       :root[data-yhu-plaza-boot="true"] #yhu-plaza-boot {
         position: fixed; inset: 0; display: grid; place-content: center; justify-items: center;
         gap: 14px; padding: 24px; text-align: center; font: 600 1.15rem system-ui, sans-serif;
-        background: #0e0e0e; color: #fff;
+        background: var(--yhu-web-canvas, #000); color: var(--yhu-web-text, #fff);
       }
-      :root[data-yhu-plaza-boot="true"][data-yhu-appearance="bright"] #yhu-plaza-boot { background: #f3f3f3; color: #1b1b1b; }
+      :root[data-yhu-plaza-boot="true"][data-yhu-appearance="bright"] #yhu-plaza-boot {
+        background: var(--yhu-web-canvas, #fff); color: var(--yhu-web-text, #000);
+      }
       #yhu-plaza-boot progress { width: min(190px, 70vw); height: 5px; accent-color: #b68436; }
     </style>
     <meta charset="UTF-8" />

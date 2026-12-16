@@ -7,8 +7,8 @@
   justify-items: center;
   gap: 12px;
   padding: 24px;
-  background: radial-gradient(ellipse at center, #142543, #070e1d 65%);
-  color: #f4f6fb;
+  background: var(--yhu-web-canvas);
+  color: var(--yhu-web-text);
   text-align: center;
 }
 
@@ -18,7 +18,7 @@
 
 .yhu-universe-loading p {
   margin: 0;
-  color: #b8c8de;
+  color: var(--yhu-web-muted);
 }
 
 .yhu-universe-loading-track {
@@ -26,7 +26,7 @@
   height: 4px;
   overflow: hidden;
   border-radius: 999px;
-  background: #28364c;
+  background: var(--yhu-web-edge);
 }
 
 .yhu-universe-loading-track span {
@@ -60,25 +60,6 @@
   background: var(--yhu-web-surface);
   color: var(--yhu-web-text);
 }
-.yhu-universe-loading--panel p {
-  color: var(--yhu-web-muted);
-}
-.yhu-universe-loading--panel .yhu-universe-loading-track {
-  background: var(--yhu-web-edge);
-}
-
-/* The first route transition uses the saved appearance before the app mounts. */
-:root[data-yhu-appearance="bright"] .yhu-universe-loading:not(.yhu-universe-loading--panel) {
-  background: radial-gradient(ellipse at center, var(--yhu-web-canvas), var(--yhu-web-surface) 70%);
-  color: var(--yhu-web-text);
-}
-:root[data-yhu-appearance="bright"] .yhu-universe-loading p {
-  color: var(--yhu-web-muted);
-}
-:root[data-yhu-appearance="bright"] .yhu-universe-loading-track {
-  background: var(--yhu-web-edge);
-}
-
 .yhu-universe-loading--panel {
   width: 100%;
   box-sizing: border-box;
@@ -103,10 +84,6 @@
   color: var(--yhu-web-text);
 }
 
-:root[data-yhu-appearance="bright"] .yhu-universe-loading.yhu-universe-loading--stage {
-  background: transparent;
-}
-
 .yhu-loading-recovery-actions {
   display: flex;
   flex-wrap: wrap;
@@ -115,8 +92,7 @@
 }
 
 /* In-flow Academy loading states never cover the page or show a loader card. */
-.yhu-universe-loading.yhu-universe-loading--line,
-:root[data-yhu-appearance="bright"] .yhu-universe-loading.yhu-universe-loading--line {
+.yhu-universe-loading.yhu-universe-loading--line {
   position: static;
   inset: auto;
   z-index: auto;
@@ -141,5 +117,3 @@
 }
 
 .yhu-universe-loading--line strong { font-size: .9rem; }
-.yhu-universe-loading--line p { color: var(--yhu-web-muted); }
-.yhu-universe-loading--line .yhu-universe-loading-track { background: var(--yhu-web-edge); }
