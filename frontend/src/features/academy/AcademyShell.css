@@ -3590,7 +3590,8 @@ body[data-yh-view="academy"] .yhu-academy-assistant-launcher > img {
   background: var(--yhu-web-hover);
 }
 
-.academy-messages-member-identity > strong { min-width: 0; overflow-wrap: anywhere; }
+.academy-messages-member-label { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.academy-messages-member-label > small { font-size: .75rem; font-weight: 400; }
 .academy-messages-member-result > .academy-messages-member-select {
   justify-self: end;
   width: auto;

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import vm from 'node:vm'
 import { academyInboxAvatarSources } from '../frontend/src/features/academy/academyInboxAvatar.js'
 const root = '../frontend/src/features/academy/'
 const jsx = readFileSync(new URL(root + 'AcademyMessagesWorkspace.jsx', import.meta.url), 'utf8')
@@ -14,10 +15,27 @@ test('only the New Conversation dialog uses a transparent, blurred native backdr
 
 test('selection stays in the second column, with the original start actions', () => {
   assert.match(css, /\.academy-messages-member-result\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\) auto/)
-  assert.match(jsx, /<li key=\{id\} className="academy-messages-member-result">\s*<span className="academy-messages-member-identity">\s*<AcademyInboxAvatar sources=\{academyInboxAvatarSources\(member\)\} \/>\s*<strong dir="auto">\{name\}<\/strong>\s*<\/span>\s*<button/)
+  assert.match(jsx, /<li key=\{id\} className="academy-messages-member-result">\s*<MemberProfileLink[^>]+name=\{recipientLabel\}[^>]+>[\s\S]*?<\/MemberProfileLink>\s*<button/)
+  assert.match(jsx, /<small dir="auto">\{handle\}<\/small>/)
+  assert.match(jsx, /aria-label=\{memberUiCopy\("Select"\) \+ ' ' \+ recipientLabel\}/)
   assert.match(jsx, /aria-pressed=\{selected\}/)
   assert.match(jsx, /void createRoom\(\s*'dm'/)
   assert.match(jsx, /void createRoom\(\s*'group'/)
+})
+
+test('closing New Conversation resets the full recipient draft', () => {
+  const start = jsx.indexOf('  const closeNewConversation =')
+  const end = jsx.indexOf('  const filteredRooms =', start)
+  assert.ok(start >= 0 && end > start)
+  const state = { open: true, ids: ['old'], query: 'same display name', results: [{ id: 'old' }], busy: true, group: 'Draft' }
+  const context = { setNewMessageOpen: x => { state.open = x }, setSelectedMemberIds: x => { state.ids = Array.from(x) }, setMemberQuery: x => { state.query = x }, setMemberResults: x => { state.results = Array.from(x) }, setMemberSearchBusy: x => { state.busy = x }, setGroupName: x => { state.group = x } }
+  vm.runInNewContext(jsx.slice(start, end) + 'closeNewConversation()', context)
+  assert.deepEqual(state, { open: false, ids: [], query: '', results: [], busy: false, group: '' })
+  assert.match(jsx, /onClick=\{closeNewConversation\}/)
+  assert.match(jsx, /if \(!createRoomBusy\) closeNewConversation\(\)/)
+  assert.match(jsx, /event\.clientY > rect\.bottom\) closeNewConversation\(\)/)
+  assert.match(jsx, /\}, \[memberQuery, newMessageOpen\]\)/)
+  assert.match(jsx, /controller\.abort\(\)/)
 })
 
 test('member search uses the existing upload when available and falls back for no photo or a YH default', () => {

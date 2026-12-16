@@ -239,6 +239,15 @@ export default function AcademyMessagesWorkspace({
     setCreateRoomBusy,
   ] = useState(false)
 
+  const closeNewConversation = () => {
+    setNewMessageOpen(false)
+    setSelectedMemberIds([])
+    setMemberQuery('')
+    setMemberResults([])
+    setMemberSearchBusy(false)
+    setGroupName('')
+  }
+
   const filteredRooms =
     useMemo(
       () =>
@@ -956,7 +965,7 @@ export default function AcademyMessagesWorkspace({
       clean(memberQuery)
 
     if (
-      query.length < 2 ||
+      !newMessageOpen || query.length < 2 ||
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
         query,
       )
@@ -1015,7 +1024,7 @@ export default function AcademyMessagesWorkspace({
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [memberQuery])
+  }, [memberQuery, newMessageOpen])
 
   useEffect(() => {
     return () => {
@@ -1970,17 +1979,7 @@ export default function AcademyMessagesWorkspace({
           ) ||
           createdRoom
 
-        setNewMessageOpen(
-          false,
-        )
-
-        setSelectedMemberIds(
-          [],
-        )
-
-        setMemberQuery('')
-        setMemberResults([])
-        setGroupName('')
+        closeNewConversation()
 
         setActiveTab(
           type === 'group'
@@ -2557,13 +2556,13 @@ export default function AcademyMessagesWorkspace({
           aria-labelledby={newRoomTitleId}
           onCancel={event => {
             event.preventDefault()
-            if (!createRoomBusy) setNewMessageOpen(false)
+            if (!createRoomBusy) closeNewConversation()
           }}
           onClick={event => {
             if (event.target !== event.currentTarget || createRoomBusy) return
             const rect = event.currentTarget.getBoundingClientRect()
             if (event.clientX < rect.left || event.clientX > rect.right ||
-                event.clientY < rect.top || event.clientY > rect.bottom) setNewMessageOpen(false)
+                event.clientY < rect.top || event.clientY > rect.bottom) closeNewConversation()
           }}
         >
           <div className="academy-messages-new-room-body">
@@ -2585,10 +2584,8 @@ export default function AcademyMessagesWorkspace({
                 const next = event.target.value
                 setMemberQuery(next)
                 const normalized = clean(next)
-                if (normalized.length < 2 || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
-                  setMemberResults([])
-                  setMemberSearchBusy(false)
-                }
+                setMemberResults([])
+                setMemberSearchBusy(normalized.length >= 2 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized))
               }}
             />
 
@@ -2612,17 +2609,23 @@ export default function AcademyMessagesWorkspace({
                     if (!id) return null
                     const name = clean(member.display_name || member.displayName ||
                       member.fullName || member.full_name || member.username || 'Academy Member')
+                    const username = clean(member.username).replace(/^@+/, '')
+                    const handle = username && username.toLowerCase() !== name.replace(/^@+/, '').toLowerCase() ? '@' + username : ''
+                    const recipientLabel = handle ? name + ' (' + handle + ')' : name
 
                     return (
                       <li key={id} className="academy-messages-member-result">
-                        <MemberProfileLink memberId={id} name={name} className="academy-messages-member-identity">
+                        <MemberProfileLink memberId={id} name={recipientLabel} className="academy-messages-member-identity">
                           <AcademyInboxAvatar sources={academyInboxAvatarSources(member)} />
-                          <strong dir="auto">{name}</strong>
+                          <span className="academy-messages-member-label">
+                            <strong dir="auto">{name}</strong>
+                            {handle && <small dir="auto">{handle}</small>}
+                          </span>
                         </MemberProfileLink>
                         <button
                           type="button"
                           className="academy-ui-button academy-ui-button--secondary academy-messages-member-select"
-                          aria-label={memberUiCopy("Select") + ' ' + name}
+                          aria-label={memberUiCopy("Select") + ' ' + recipientLabel}
                           aria-pressed={selected}
                           disabled={createRoomBusy}
                           onClick={() => setSelectedMemberIds(current => current.includes(id)
@@ -2664,11 +2667,7 @@ export default function AcademyMessagesWorkspace({
                 disabled={
                   createRoomBusy
                 }
-                onClick={() =>
-                  setNewMessageOpen(
-                    false,
-                  )
-                }
+                onClick={closeNewConversation}
               ><YHUText value={"Cancel"} /></button>
 
               {selectedMemberIds.length ===
