@@ -257,6 +257,10 @@
   background: var(--yhu-web-hover);
 }
 
+.yh-federation-operation-filter-mobile {
+  display: none;
+}
+
 .yh-federation-operation-grid {
   display: grid;
   gap: 10px;
@@ -435,6 +439,41 @@
 
 @media (max-width: 640px) {
   @layer yhu-foundation {
+  .yh-federation-operation-filters {
+    display: none;
+  }
+
+  .yh-federation-operation-filter-mobile {
+    display: grid;
+    gap: 5px;
+    margin-top: 12px;
+    color: var(--yhu-web-text);
+  }
+
+  .yh-federation-operation-filter-mobile > span {
+    color: var(--yhu-web-muted);
+    font-size: 0.8rem;
+    font-weight: 650;
+  }
+
+  .yh-federation-operation-filter-mobile select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 7px 10px;
+    border: 1px solid var(--yhu-web-edge);
+    border-radius: 10px;
+    background: var(--yhu-web-canvas);
+    color: var(--yhu-web-text);
+    font: inherit;
+    font-size: 1rem;
+  }
+
+  .yh-federation-operation-filter-mobile select:focus-visible {
+    outline: 2px solid var(--yhu-web-edge);
+    outline-offset: 2px;
+  }
+
   .yh-federation-command-shell {
     width: min(100% - 20px, 1180px);
     padding-top: 14px;

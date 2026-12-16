@@ -58,6 +58,14 @@ const RANKS = [
   },
 ]
 
+const OPERATION_FILTERS = [
+  ['all', 'All'],
+  ['active', 'Active'],
+  ['deal-rooms', 'Deal Rooms'],
+  ['diplomacy', 'Diplomacy'],
+  ['review', 'Review'],
+]
+
 const PHASES = [
   [
     '01',
@@ -2093,50 +2101,31 @@ export default function FederationCommandWorkspace({
               </article>
             </div>
 
-            <div className="yh-federation-operation-filters">
-              {[
-                ['all', 'All'],
-                [
-                  'active',
-                  'Active',
-                ],
-                [
-                  'deal-rooms',
-                  'Deal Rooms',
-                ],
-                [
-                  'diplomacy',
-                  'Diplomacy',
-                ],
-                [
-                  'review',
-                  'Review',
-                ],
-              ].map(
-                ([
-                  key,
-                  label,
-                ]) => (
-                  <button
-                    type="button"
-                    key={key}
-                    className={
-                      operationFilter ===
-                      key
-                        ? 'is-active'
-                        : ''
-                    }
-                    onClick={() =>
-                      setOperationFilter(
-                        key,
-                      )
-                    }
-                  >
-                    {label}
-                  </button>
-                ),
-              )}
+            <div className="yh-federation-operation-filters" role="group" aria-label={yhuReviewedCopy('Filter operations')}>
+              {OPERATION_FILTERS.map(([key, label]) => (
+                <button
+                  type="button"
+                  key={key}
+                  className={operationFilter === key ? 'is-active' : ''}
+                  aria-pressed={operationFilter === key}
+                  onClick={() => setOperationFilter(key)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
+
+            <label className="yh-federation-operation-filter-mobile">
+              <span>{yhuReviewedCopy('Filter operations')}</span>
+              <select
+                value={operationFilter}
+                onChange={(event) => setOperationFilter(event.target.value)}
+              >
+                {OPERATION_FILTERS.map(([key, label]) => (
+                  <option key={key} value={key}>{yhuReviewedCopy(label)}</option>
+                ))}
+              </select>
+            </label>
 
             <div className="yh-federation-operation-grid">
               {filteredOperations.length ? (
