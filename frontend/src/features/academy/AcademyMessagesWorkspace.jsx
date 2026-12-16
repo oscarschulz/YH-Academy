@@ -225,8 +225,8 @@ export default function AcademyMessagesWorkspace({
   ] = useState(false)
 
   const [
-    selectedMemberIds,
-    setSelectedMemberIds,
+    selectedMembers,
+    setSelectedMembers,
   ] = useState([])
 
   const [
@@ -241,7 +241,7 @@ export default function AcademyMessagesWorkspace({
 
   const closeNewConversation = () => {
     setNewMessageOpen(false)
-    setSelectedMemberIds([])
+    setSelectedMembers([])
     setMemberQuery('')
     setMemberResults([])
     setMemberSearchBusy(false)
@@ -1858,21 +1858,11 @@ export default function AcademyMessagesWorkspace({
     async (
       type,
     ) => {
-      const selected =
-        memberResults.filter(
-          (member) =>
-            selectedMemberIds.includes(
-              clean(
-                member.id ||
-                  member.userId ||
-                  member.user_id,
-              ),
-            ),
-        )
+      const recipientIds = selectedMembers.map(({ id }) => id)
 
       if (
         type === 'dm' &&
-        selected.length !==
+        recipientIds.length !==
           1
       ) {
         onToast?.(
@@ -1885,7 +1875,7 @@ export default function AcademyMessagesWorkspace({
 
       if (
         type === 'group' &&
-        selected.length < 2
+        recipientIds.length < 2
       ) {
         onToast?.(
           'Select at least two Academy members for a private group.',
@@ -1919,9 +1909,7 @@ export default function AcademyMessagesWorkspace({
                   'dm',
 
                 targetUserId:
-                  selectedMemberIds[
-                    0
-                  ],
+                  recipientIds[0],
               }
             : {
                 roomType:
@@ -1933,7 +1921,7 @@ export default function AcademyMessagesWorkspace({
                   ),
 
                 memberUserIds:
-                  selectedMemberIds,
+                  recipientIds,
               }
 
         const result =
@@ -2589,6 +2577,24 @@ export default function AcademyMessagesWorkspace({
               }}
             />
 
+            {selectedMembers.length > 0 && (
+              <ul className="academy-messages-selected-members" aria-label={memberUiCopy("Selected members")}>
+                {selectedMembers.map(({ id, label }) => (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      className="academy-ui-button academy-ui-button--secondary"
+                      aria-label={memberUiCopy("Remove") + ' ' + label}
+                      disabled={createRoomBusy}
+                      onClick={() => setSelectedMembers(current => current.filter(recipient => recipient.id !== id))}
+                    >
+                      <span dir="auto">{label}</span> <span aria-hidden="true">×</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
             {memberSearchBusy && <div role="status"><YHUText value="Searching..." /></div>}
             {!memberSearchBusy && memberResults.length > 0 && (
               <ul className="academy-messages-member-picker">
@@ -2602,9 +2608,7 @@ export default function AcademyMessagesWorkspace({
                       )
 
                     const selected =
-                      selectedMemberIds.includes(
-                        id,
-                      )
+                      selectedMembers.some(recipient => recipient.id === id)
 
                     if (!id) return null
                     const name = clean(member.display_name || member.displayName ||
@@ -2628,9 +2632,9 @@ export default function AcademyMessagesWorkspace({
                           aria-label={memberUiCopy("Select") + ' ' + recipientLabel}
                           aria-pressed={selected}
                           disabled={createRoomBusy}
-                          onClick={() => setSelectedMemberIds(current => current.includes(id)
-                            ? current.filter(value => value !== id)
-                            : [...current, id])}
+                          onClick={() => setSelectedMembers(current => current.some(recipient => recipient.id === id)
+                            ? current.filter(recipient => recipient.id !== id)
+                            : [...current, { id, label: recipientLabel }])}
                         >
                           <YHUText value={selected ? 'Selected' : 'Select'} />
                         </button>
@@ -2641,7 +2645,7 @@ export default function AcademyMessagesWorkspace({
               </ul>
             )}
 
-            {selectedMemberIds.length >=
+            {selectedMembers.length >=
               2 && (
               <input
                 className="input-field"
@@ -2670,7 +2674,7 @@ export default function AcademyMessagesWorkspace({
                 onClick={closeNewConversation}
               ><YHUText value={"Cancel"} /></button>
 
-              {selectedMemberIds.length ===
+              {selectedMembers.length ===
                 1 && (
                 <button
                   type="button"
@@ -2690,7 +2694,7 @@ export default function AcademyMessagesWorkspace({
                 </button>
               )}
 
-              {selectedMemberIds.length >=
+              {selectedMembers.length >=
                 2 && (
                 <button
                   type="button"
