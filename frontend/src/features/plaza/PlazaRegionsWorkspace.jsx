@@ -1359,7 +1359,7 @@ export default function PlazaRegionsWorkspace({
           )}
 
           {loading && (
-            <UniverseLoading title="Loading Plaza Regions…" inline />
+            <UniverseLoading title="Loading Plaza Regions…" variant="panel" />
           )}
 
           {error &&

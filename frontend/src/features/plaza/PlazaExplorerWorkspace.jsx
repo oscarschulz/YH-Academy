@@ -507,7 +507,7 @@ export default function PlazaExplorerWorkspace({
           </header>
 
           {loading && (
-            <UniverseLoading title="Loading Plaza Explorer..." inline />
+            <UniverseLoading title="Loading Plaza Explorer..." variant="panel" />
           )}
 
           {error &&

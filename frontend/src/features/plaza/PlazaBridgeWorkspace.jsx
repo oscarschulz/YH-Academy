@@ -753,7 +753,7 @@ export default function PlazaBridgeWorkspace({
           </form>
 
           {loading && (
-            <UniverseLoading title="Loading Plazas bridge paths..." inline />
+            <UniverseLoading title="Loading Plazas bridge paths..." variant="panel" />
           )}
 
           {error &&

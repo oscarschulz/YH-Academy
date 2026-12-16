@@ -1259,7 +1259,7 @@ export default function PlazaConversationsWorkspace({
             </div>
           </div>
 
-          {loading && !conversations.length && <UniverseLoading title="Loading Conversations." inline />}
+          {loading && !conversations.length && <UniverseLoading title="Loading Conversations." variant="panel" />}
 
           {!loading && !listedConversations.length && (
             <div className="yh-plaza-react-state">

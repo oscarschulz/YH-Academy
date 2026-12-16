@@ -2701,7 +2701,7 @@ export default function PlazaRequestsWorkspace({
           </form>
 
           {loading && (
-            <UniverseLoading title="Loading Plaza Requests…" inline />
+            <UniverseLoading title="Loading Plaza Requests…" variant="panel" />
           )}
 
           {!loading &&

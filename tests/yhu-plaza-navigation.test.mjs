@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import vm from 'node:vm'
 
@@ -29,4 +29,15 @@ test('Plaza error recovery stays available and a different path resets the failu
   assert.equal(Boundary.getDerivedStateFromError().failed, true)
   assert.match(routing, /Reload Plaza/)
   assert.match(routing, /Back to Dashboard/)
+})
+
+test('Plaza workspace loading indicators are confined to the panel', () => {
+  const dir = new URL('../frontend/src/features/plaza/', import.meta.url)
+  for (const name of readdirSync(dir).filter(name => name.endsWith('.jsx'))) {
+    if (name === 'PlazaStandaloneShell.jsx') continue
+    const source = readFileSync(new URL(name, dir), 'utf8')
+    for (const match of source.matchAll(/<UniverseLoading\b[^>]*>/g)) {
+      assert.match(match[0], /\b(?:embedded\b|variant="panel")/, name)
+    }
+  }
 })

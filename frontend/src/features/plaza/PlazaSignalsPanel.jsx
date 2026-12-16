@@ -9,7 +9,7 @@ export default function PlazaSignalsPanel({ signals, signalsLoading, signalsErro
       <div className="yhu-plaza-spa-signals-panel">
         <div className="yh-plaza-rail-list" id="plazaRailSignals">
           {signalsLoading ? (
-            <UniverseLoading title="Loading Plaza signals" inline />
+            <UniverseLoading title="Loading Plaza signals" variant="panel" />
           ) : (
             <>
               {signalsError && (

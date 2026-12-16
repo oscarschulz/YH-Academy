@@ -854,7 +854,7 @@ export default function PlazaInboxWorkspace({
           </header>
 
           {serverLoading && (
-            <UniverseLoading title="Loading Plaza requests" inline />
+            <UniverseLoading title="Loading Plaza requests" variant="panel" />
           )}
 
           {serverError && (

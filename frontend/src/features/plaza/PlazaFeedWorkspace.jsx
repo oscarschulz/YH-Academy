@@ -1251,7 +1251,7 @@ onToast?.(
           </div>
 
           {loading && (
-            <UniverseLoading title="Loading Plaza feed..." inline />
+            <UniverseLoading title="Loading Plaza feed..." variant="panel" />
           )}
 
           {error &&
@@ -1438,7 +1438,7 @@ onToast?.(
         >
           <div className="modal-content yh-plaza-directory-profile-modal">
             {profileLoading ? (
-              <UniverseLoading title="Loading unified YH Universe profile..." inline />
+              <UniverseLoading title="Loading unified YH Universe profile..." variant="panel" />
             ) : (
               <>
                 <div className="yh-plaza-directory-profile-cover">
