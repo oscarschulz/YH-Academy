@@ -1,3 +1,11 @@
+export function walletPath(search = '', hash = '') {
+  const params = new URLSearchParams(search)
+  params.set('workspace', 'wallet')
+  // A stale Academy room must not take precedence over the Wallet redirect.
+  params.delete('messagesRoomId')
+  return '/dashboard?' + params.toString() + hash
+}
+
 export function universalInboxPath(roomId = '') {
   const room = String(roomId || '').trim()
   return '/dashboard?workspace=universal-inbox' + (room ? '&inboxRoomId=' + encodeURIComponent(room) : '')

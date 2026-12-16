@@ -22,3 +22,10 @@ test('direct chat opens in the Universal Inbox and preserves its room in return 
     assert.equal(memberProfileReturn({ memberProfileFrom: value }), '')
   }
 })
+
+test('old standalone Wallet links resolve to the Account Wallet, not Academy messages', async () => {
+  const { walletPath } = await nav
+  assert.equal(walletPath(), '/dashboard?workspace=wallet')
+  assert.equal(walletPath('?workspace=messages&messagesRoomId=stale&from=shortcut', '#history'),
+    '/dashboard?workspace=wallet&from=shortcut#history')
+})

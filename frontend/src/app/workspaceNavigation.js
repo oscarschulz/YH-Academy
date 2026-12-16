@@ -3,6 +3,7 @@ import {
   getWorkspace,
   getWorkspaceSection,
 } from '../config/workspaceRegistry'
+import { walletPath } from './memberNavigation.js'
 
 const WORKSPACE_REACT_PATHS = {
   dashboard: '/dashboard',
@@ -11,7 +12,7 @@ const WORKSPACE_REACT_PATHS = {
   federation: '/federation',
   'business-chats': '/business-chats',
   profile: '/profile',
-  wallet: '/wallet',
+  wallet: walletPath(),
   settings: '/settings',
 }
 

@@ -531,8 +531,8 @@ export default function PlazaPatronDeskWorkspace({
                 </article>
               </section>
 
-              <section className="yh-plaza-patron-desk-section">
-                <div className="yh-plaza-patron-desk-section-head">
+              <section className="yh-plaza-patron-desk-react-section">
+                <div className="yh-plaza-patron-desk-react-section-head">
                   <div>
                     <span className="yh-plaza-react-kicker">
                       Regional Control
@@ -552,14 +552,14 @@ export default function PlazaPatronDeskWorkspace({
                     yet.
                   </div>
                 ) : (
-                  <div className="yh-plaza-patron-desk-grid">
+                  <div className="yh-plaza-patron-desk-react-grid">
                     {data.regions.map(
                       (
                         region,
                         index,
                       ) => (
                         <article
-                          className="yh-plaza-patron-desk-card"
+                          className="yh-plaza-patron-desk-react-card"
                           key={
                             clean(
                               region.id,
@@ -567,7 +567,7 @@ export default function PlazaPatronDeskWorkspace({
                             `${clean(region.region)}-${index}`
                           }
                         >
-                          <div className="yh-plaza-patron-desk-card-head">
+                          <div className="yh-plaza-patron-desk-react-card-head">
                             <span>
                               {clean(
                                 region.continent ||
@@ -631,8 +631,8 @@ export default function PlazaPatronDeskWorkspace({
                 )}
               </section>
 
-              <section className="yh-plaza-patron-desk-section">
-                <div className="yh-plaza-patron-desk-section-head">
+              <section className="yh-plaza-patron-desk-react-section">
+                <div className="yh-plaza-patron-desk-react-section-head">
                   <div>
                     <span className="yh-plaza-react-kicker">
                       Regional Routing
@@ -652,14 +652,14 @@ export default function PlazaPatronDeskWorkspace({
                     requests yet.
                   </div>
                 ) : (
-                  <div className="yh-plaza-patron-desk-list">
+                  <div className="yh-plaza-patron-desk-react-list">
                     {data.routedRequests.map(
                       (
                         item,
                         index,
                       ) => (
                         <article
-                          className="yh-plaza-patron-desk-card"
+                          className="yh-plaza-patron-desk-react-card"
                           key={
                             clean(
                               item.id,
@@ -667,7 +667,7 @@ export default function PlazaPatronDeskWorkspace({
                             `request-${index}`
                           }
                         >
-                          <div className="yh-plaza-patron-desk-card-head">
+                          <div className="yh-plaza-patron-desk-react-card-head">
                             <span>
                               {titleCase(
                                 item.status ||
@@ -746,8 +746,8 @@ export default function PlazaPatronDeskWorkspace({
                 )}
               </section>
 
-              <section className="yh-plaza-patron-desk-section">
-                <div className="yh-plaza-patron-desk-section-head">
+              <section className="yh-plaza-patron-desk-react-section">
+                <div className="yh-plaza-patron-desk-react-section-head">
                   <div>
                     <span className="yh-plaza-react-kicker">
                       Federation Signal
@@ -769,14 +769,14 @@ export default function PlazaPatronDeskWorkspace({
                     yet.
                   </div>
                 ) : (
-                  <div className="yh-plaza-patron-desk-list">
+                  <div className="yh-plaza-patron-desk-react-list">
                     {data.recommendations.map(
                       (
                         item,
                         index,
                       ) => (
                         <article
-                          className="yh-plaza-patron-desk-card"
+                          className="yh-plaza-patron-desk-react-card"
                           key={
                             clean(
                               item.id,
@@ -784,7 +784,7 @@ export default function PlazaPatronDeskWorkspace({
                             `recommendation-${index}`
                           }
                         >
-                          <div className="yh-plaza-patron-desk-card-head">
+                          <div className="yh-plaza-patron-desk-react-card-head">
                             <span>
                               {titleCase(
                                 item.status ||
@@ -835,8 +835,8 @@ export default function PlazaPatronDeskWorkspace({
                 )}
               </section>
 
-              <section className="yh-plaza-patron-desk-section">
-                <div className="yh-plaza-patron-desk-section-head">
+              <section className="yh-plaza-patron-desk-react-section">
+                <div className="yh-plaza-patron-desk-react-section-head">
                   <div>
                     <span className="yh-plaza-react-kicker">
                       Commission Visibility
@@ -855,7 +855,7 @@ export default function PlazaPatronDeskWorkspace({
                     record yet.
                   </div>
                 ) : (
-                  <div className="yh-plaza-patron-desk-list">
+                  <div className="yh-plaza-patron-desk-react-list">
                     {payouts.map(
                       (
                         item,
@@ -884,7 +884,7 @@ export default function PlazaPatronDeskWorkspace({
 
                         return (
                           <article
-                            className="yh-plaza-patron-desk-card"
+                            className="yh-plaza-patron-desk-react-card"
                             key={
                               clean(
                                 item.payoutLedgerId ||
@@ -893,7 +893,7 @@ export default function PlazaPatronDeskWorkspace({
                               `payout-${index}`
                             }
                           >
-                            <div className="yh-plaza-patron-desk-card-head">
+                            <div className="yh-plaza-patron-desk-react-card-head">
                               <span>
                                 {titleCase(
                                   status,

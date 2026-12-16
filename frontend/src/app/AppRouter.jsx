@@ -1,6 +1,7 @@
 import { YHUText as YHUStaticCopy } from "./YHUText.jsx"
 import UniverseLoading from './UniverseLoading'
 import { legacyDashboardMessagesTarget } from './academyMessagesPath.js'
+import { walletPath } from './memberNavigation.js'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Component, lazy, Suspense } from 'react'
 
@@ -42,6 +43,11 @@ function FederationLegacyCheckoutRedirect() {
       replace
     />
   )
+}
+
+function LegacyWalletRedirect() {
+  const { search, hash } = useLocation()
+  return <Navigate to={walletPath(search, hash)} replace />
 }
 
 function DashboardOrAcademyMessagesRoute() {
@@ -161,7 +167,7 @@ export default function AppRouter() {
 
       <Route
         path="/wallet"
-        element={<WorkspaceRoute workspaceId="wallet" />}
+        element={<LegacyWalletRedirect />}
       />
 
       <Route

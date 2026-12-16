@@ -25,7 +25,6 @@ import '../features/plaza/PlazaAccessGate.css'
 import FederationWorkspace from '../features/federation/FederationWorkspace'
 import FederationStandaloneShell from '../features/federation/FederationStandaloneShell'
 import ProfileWorkspace from '../features/profile/ProfileWorkspace'
-import WalletWorkspace from '../features/wallet/WalletWorkspace'
 
 import {
   getWorkspace,
@@ -693,19 +692,6 @@ export default function WorkspaceRoute({
         <YhuToast
           toast={toast}
         />
-      </>
-    )
-  }
-
-  if (workspaceId === 'wallet') {
-    return (
-      <>
-        <WalletWorkspace
-          onToast={showToast}
-          onBack={() => navigate('/dashboard')}
-        />
-
-        <YhuToast toast={toast} />
       </>
     )
   }
