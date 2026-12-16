@@ -317,10 +317,28 @@ padding: 11px 18px;
     grid-column: auto;
   }
 
-  .yh-plaza-directory-form-actions,
-  .yh-plaza-directory-actions {
+  .yh-plaza-directory-form-actions {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .yh-plaza-directory-actions {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+
+  .yh-plaza-directory-actions > :is(a, button) {
+    box-sizing: border-box;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 5px 1px;
+    font-size: clamp(0.65625rem, 3.2vw, 0.8125rem);
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 }
 }
