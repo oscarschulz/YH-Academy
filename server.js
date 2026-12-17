@@ -9654,6 +9654,10 @@ const YHU_REACT_INDEX_FILE =
         'index.html'
     );
 
+const YHU_HOMEPAGE_SHELL_NAME = 'home-entry.html';
+
+app.get('/' + YHU_HOMEPAGE_SHELL_NAME, redirectLegacyYhuPage('/'));
+
 app.use(
     express.static(
         YHU_REACT_DIST_DIR,
@@ -9738,10 +9742,10 @@ app.get(
 /*
  * React landing/auth ownership.
  */
-app.get(
-    '/',
-    sendYHReactShell
-);
+app.get('/', (_req, res) => {
+    sendPrivateNoStoreHeaders(res);
+    return res.sendFile(path.join(YHU_REACT_DIST_DIR, YHU_HOMEPAGE_SHELL_NAME));
+});
 
 app.get(
     /^\/(?:login|register|forgot-password)\/?$/,

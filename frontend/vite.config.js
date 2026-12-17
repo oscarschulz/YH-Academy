@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { createHomepageShell, HOMEPAGE_SHELL_FILE } from './homepage-shell.mjs'
 
 const backendTarget = 'http://localhost:3000'
 
@@ -53,7 +54,9 @@ function stripLegacyReferenceArtifacts() {
       const {
         cp,
         lstat,
+        readFile,
         rm,
+        writeFile,
       } =
         await import(
           'node:fs/promises'
@@ -106,6 +109,9 @@ function stripLegacyReferenceArtifacts() {
           },
         )
       }
+
+      const spaShell = await readFile(resolve(distDir, 'index.html'), 'utf8')
+      await writeFile(resolve(distDir, HOMEPAGE_SHELL_FILE), createHomepageShell(spaShell), 'utf8')
 
       console.log(
         '[YHU Vite] Legacy reference artifacts excluded from production bundle.',
