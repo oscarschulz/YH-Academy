@@ -38,6 +38,7 @@ import {
 
 import { clearYhuLegionSignup, yhuLegionSignupPayload } from './legionYhuSignupHandoff.mjs'
 
+import { rememberFirstAction } from '../dashboard/firstAction.mjs'
 import './LandingAuthPage.css'
 
 const DEFAULT_FEED = [
@@ -1208,6 +1209,7 @@ export default function LandingAuthPage({
       (
         result,
         fallbackEmail = '',
+        afterSignupVerification = false,
       ) => {
         clearPendingVerifyEmail()
         clearFreshAuthState()
@@ -1243,6 +1245,7 @@ export default function LandingAuthPage({
         const redirect = new URLSearchParams(window.location.search)
           .get('redirect')?.trim().toLowerCase()
         const destination = redirect === 'plaza' ? '/plaza' : '/dashboard'
+        if (afterSignupVerification && destination === '/dashboard') rememberFirstAction(result)
 
         // Keep the current progress view visible while the next route loads.
         startTransition(() => {
@@ -1868,7 +1871,7 @@ export default function LandingAuthPage({
           )
 
         if (
-          data?.success
+          response.ok && data?.success
         ) {
           showToast(
             'Account verified. Welcome to YH Universe.',
@@ -1877,6 +1880,7 @@ export default function LandingAuthPage({
           finishAuth(
             data,
             email,
+            true,
           )
 
           return

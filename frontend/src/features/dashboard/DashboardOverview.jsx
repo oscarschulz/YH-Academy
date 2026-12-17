@@ -18,6 +18,8 @@ import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
 import { normalizeProfile } from '../profile/profileUtils'
 import DashboardProfileAvatar from './DashboardProfileAvatar.jsx'
 import { dashboardProfileAvatarSources } from './dashboardProfileAvatar.js'
+import { consumeFirstAction, hasFirstAction } from './firstAction.mjs'
+import './DashboardFirstAction.css'
 
 // YHU_D03_LEADERBOARD_PARITY_SINGLE_OWNER
 function safeLeaderboardName(entry = {}) {
@@ -733,6 +735,11 @@ export default function DashboardOverview({
   const [overviewLoaded, setOverviewLoaded] = useState(false)
   const [busy, setBusy] = useState('')
   const [carouselIndex, setCarouselIndex] = useState(0)
+  const token = getStoredAuthToken()
+  const [firstActionSession, setFirstActionSession] = useState(() => hasFirstAction(token) ? token : '')
+  useEffect(() => {
+    if (firstActionSession && firstActionSession === token) consumeFirstAction(token)
+  }, [firstActionSession, token])
   const carouselRef = useRef(null)
   const [lightboxImage, setLightboxImage] = useState(null)
 
@@ -959,6 +966,30 @@ export default function DashboardOverview({
             {hasReadiness && <GameProgress value={average} />}
           </div>
         </header>
+
+        {firstActionSession && firstActionSession === token && (
+          <section className="yh-first-action" aria-labelledby="yh-first-action-title">
+            <h3 id="yh-first-action-title"><YHUText value="Pick your first step" /></h3>
+            <p><YHUText value="Choose what you want to do first. You can explore the other divisions anytime." /></p>
+            <div className="yh-first-action-options">
+              {[
+                ['academy', 'Learn a skill', 'Academy'],
+                ['plazas', 'Find opportunities', 'Plazas'],
+                ['federation', 'Meet business owners', 'Federation']
+              ].map(([division, goal, label]) => (
+                <button type="button" key={division} disabled={Boolean(busy)}
+                  onClick={() => openDivision({ access: division })}>
+                  <strong><YHUText value={goal} /></strong>
+                  <span><YHUText value={label} /></span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="yh-first-action-skip" onClick={() => {
+              setFirstActionSession('')
+              carouselRef.current?.querySelector('button:not([disabled])')?.focus()
+            }}><YHUText value="Not now" /></button>
+          </section>
+        )}
 
         <div className="yh-game-division-carousel"
           data-yh-game-division-carousel=""

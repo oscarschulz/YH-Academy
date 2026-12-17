@@ -1,0 +1,60 @@
+.yh-first-action {
+  margin-block-end: 1rem;
+  padding: clamp(.8rem, 2vw, 1.15rem);
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: 1rem;
+  background: var(--yhu-web-surface);
+  color: var(--yhu-web-text);
+}
+
+.yh-first-action h3 {
+  margin: 0;
+  color: inherit;
+  font: 700 1.35rem var(--yhu-web-title-font);
+}
+
+.yh-first-action p {
+  margin: .35rem 0 .8rem;
+  color: var(--yhu-web-muted);
+}
+
+.yh-first-action-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .5rem;
+}
+
+.yh-first-action-options button, .yh-first-action .yh-first-action-skip {
+  min-height: 44px;
+  padding: .55rem .7rem;
+  border: 1px solid var(--yhu-web-edge);
+  border-radius: .65rem;
+  background: var(--yhu-web-canvas);
+  color: var(--yhu-web-text);
+  text-align: start;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+.yh-first-action-options button {
+  display: grid;
+  gap: .2rem;
+}
+
+.yh-first-action-options span {
+  color: var(--yhu-web-muted);
+  font-size: .875rem;
+}
+
+.yh-first-action-options button:hover:not(:disabled), .yh-first-action .yh-first-action-skip:hover {
+  background: var(--yhu-web-hover);
+}
+
+.yh-first-action button:focus-visible {
+  outline: 2px solid var(--yhu-web-text);
+  outline-offset: 2px;
+}
+
+.yh-first-action .yh-first-action-skip {
+  margin-block-start: .5rem;
+}
