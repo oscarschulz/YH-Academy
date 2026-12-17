@@ -193,6 +193,7 @@ exports.getFeed = async (req, res) => {
                     cursor
                 });
 
+        res.set('Cache-Control', 'private, no-store');
         return res.json({
             success: true,
             scope,

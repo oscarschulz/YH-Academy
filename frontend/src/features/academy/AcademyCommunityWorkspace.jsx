@@ -396,119 +396,6 @@ function writeFeedLayerState(
   } catch { /* Optional browser storage unavailable; continue without persistence. */ }
 }
 
-function getFeedCacheKey({
-  layer = 'circle',
-  circleMode = 'friends',
-  activeNicheKey = '',
-} = {}) {
-  const normalizedLayer =
-    normalizeFeedLayer(
-      layer,
-    )
-
-  if (
-    normalizedLayer ===
-    'niches'
-  ) {
-    return `yh_academy_feed_cache_niche_${
-      normalizeNicheKey(
-        activeNicheKey,
-      ) || 'none'
-    }`
-  }
-
-  if (
-    normalizedLayer ===
-    'circle'
-  ) {
-    return `yh_academy_feed_cache_circle_${normalizeCircleMode(
-      circleMode,
-    )}`
-  }
-
-  return 'yh_academy_feed_cache_global'
-}
-
-function readFeedCache(
-  context = {},
-) {
-  try {
-    const parsed =
-      JSON.parse(
-        localStorage.getItem(
-          getFeedCacheKey(
-            context,
-          ),
-        ) || 'null',
-      )
-
-    if (
-      !parsed ||
-      typeof parsed !==
-        'object'
-    ) {
-      return {
-        posts: [],
-        nextCursor: '',
-      }
-    }
-
-    return {
-      posts:
-        safeArray(
-          parsed.posts,
-        ),
-
-      nextCursor:
-        clean(
-          parsed.nextCursor ||
-            parsed.next_cursor,
-        ),
-    }
-  } catch {
-    return {
-      posts: [],
-      nextCursor: '',
-    }
-  }
-}
-
-function writeFeedCache(
-  context = {},
-  posts = [],
-  nextCursor = '',
-) {
-  try {
-    localStorage.setItem(
-      getFeedCacheKey(
-        context,
-      ),
-      JSON.stringify({
-        posts:
-          safeArray(posts),
-
-        nextCursor:
-          clean(nextCursor),
-
-        updatedAt:
-          new Date()
-            .toISOString(),
-      }),
-    )
-
-    /*
-     * Preserve the original generic cache contract too.
-     */
-    localStorage.setItem(
-      'yh_academy_feed_cache',
-      JSON.stringify({
-        posts:
-          safeArray(posts),
-      }),
-    )
-  } catch { /* Optional browser storage unavailable; continue without persistence. */ }
-}
-
 function mergeNiches(
   ...collections
 ) {
@@ -1201,38 +1088,9 @@ export default function AcademyCommunityWorkspace({
         .activeNicheKey,
   )
 
-  const [
-    posts,
-    setPosts,
-  ] = useState(
-    () => {
-      const state =
-        readFeedLayerState()
-
-      return readFeedCache(
-        state,
-      ).posts
-    },
-  )
-
-  const [
-    nextCursor,
-    setNextCursor,
-  ] = useState(
-    () => {
-      const state =
-        readFeedLayerState()
-
-      return readFeedCache(
-        state,
-      ).nextCursor
-    },
-  )
-
-  const [
-    loading,
-    setLoading,
-  ] = useState(false)
+  const [posts, setPosts] = useState([])
+  const [nextCursor, setNextCursor] = useState('')
+  const [loading, setLoading] = useState(true)
 
   const [
     loadingMore,
@@ -1546,7 +1404,11 @@ export default function AcademyCommunityWorkspace({
 
         setLoading(!append)
         setLoadingMore(append)
-        if (!append) setError('')
+        if (!append) {
+          setError('')
+          setPosts([])
+          setNextCursor('')
+        }
 
         try {
           const result =
@@ -1558,6 +1420,7 @@ export default function AcademyCommunityWorkspace({
                 method:
                   'GET',
                 signal: controller.signal,
+                cache: 'no-store',
               },
             )
 
@@ -1605,16 +1468,6 @@ export default function AcademyCommunityWorkspace({
                       ),
                     ]
                   : incoming
-
-              writeFeedCache(
-                {
-                  layer,
-                  circleMode,
-                  activeNicheKey,
-                },
-                nextPosts,
-                resolvedNextCursor,
-              )
 
               return nextPosts
             },
@@ -1674,24 +1527,6 @@ export default function AcademyCommunityWorkspace({
     defaultNicheKey,
     joinedNiches,
     niches,
-  ])
-
-  useEffect(() => {
-    const cached =
-      readFeedCache({
-        layer,
-        circleMode,
-        activeNicheKey,
-      })
-
-    startTransition(() => {
-      setPosts(cached.posts)
-      setNextCursor(cached.nextCursor)
-    })
-  }, [
-    layer,
-    circleMode,
-    activeNicheKey,
   ])
 
   useAcademyFeedCounts(feedPostIdsKey(posts, layer !== 'niches' || !!activeNicheKey), actionBusy, setPosts)

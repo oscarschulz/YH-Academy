@@ -1,4 +1,5 @@
 import MemberProfileLink from '../../app/MemberProfileLink.jsx'
+import { YHUText } from '../../app/YHUText.jsx'
 import { cleanFederationOpportunityCopy } from '../../app/presentationCopy.mjs'
 import {
   useCallback,

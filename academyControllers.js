@@ -4578,20 +4578,29 @@ async function ensureAcademyRoadmapBundleReadyV1(
                     repairProfile
                 )
             ) {
+                const hasPriorRoadmap = Boolean(
+                    activeRoadmap?.id ||
+                    sourceRoadmap?.id ||
+                    userData?.roadmapApplication?.roadmapId ||
+                    cachedHome?.roadmapId ||
+                    cachedHome?.plannerRunId ||
+                    roadmapHomeStepCount(cachedHome || {}) > 0
+                );
                 return {
                     roadmapReady: false,
                     repaired:
                         legacyMigrated,
                     regenerated: false,
                     legacyMigrated,
-                    requiresRoadmapRebuild: true,
+                    requiresRoadmapRebuild: hasPriorRoadmap,
                     roadmapId:
                         activeRoadmap?.id ||
                         sourceRoadmap?.id ||
                         '',
                     missionCount: 0,
-                    reason:
-                        'missing_personalization_input'
+                    reason: hasPriorRoadmap
+                        ? 'missing_personalization_input'
+                        : 'initial_personalization_required'
                 };
             }
 
@@ -4896,10 +4905,11 @@ exports.getAcademyHome = async (req, res) => {
                     'roadmap_bundle_missing'
             },
             message:
-                repairResult?.reason ===
-                'missing_personalization_input'
-                    ? 'Roadmap access is active, but the saved personalization answers are incomplete. Please refresh the Roadmap setup.'
-                    : 'Roadmap access is active. Your personalized missions are being restored.',
+                repairResult?.reason === 'initial_personalization_required'
+                    ? 'Start with your goals to create your first personalized missions.'
+                    : repairResult?.reason === 'missing_personalization_input'
+                        ? 'Roadmap access is active, but the saved personalization answers are incomplete. Please refresh the Roadmap setup.'
+                        : 'Roadmap access is active. Your personalized missions are being restored.',
             progress: {
                 completed: 0,
                 total: 0,
@@ -5017,10 +5027,11 @@ exports.getActiveRoadmap = async (req, res) => {
                         ?.requiresRoadmapRebuild === true,
                 roadmapRepair,
                 message:
-                    roadmapRepair
-                        ?.requiresRoadmapRebuild === true
-                        ? 'Your Roadmap needs a one-time rebuild using your current goals.'
-                        : 'Roadmap setup is unlocked. Your first active roadmap is still being prepared.',
+                    roadmapRepair?.reason === 'initial_personalization_required'
+                        ? 'Start with your goals to create your first personalized missions.'
+                        : roadmapRepair?.requiresRoadmapRebuild === true
+                            ? 'Your Roadmap needs a one-time rebuild using your current goals.'
+                            : 'Roadmap setup is unlocked. Your first active roadmap is still being prepared.',
                 roadmap: null
             });
         }
