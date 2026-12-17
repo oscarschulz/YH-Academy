@@ -3079,12 +3079,20 @@ async function computeBehaviorProfile(uid) {
     };
 }
 
-async function saveBehaviorProfile(uid, behaviorProfile = {}) {
-    const current = await getCurrentProfile(uid).catch(() => null) || {};
-    return setCurrentProfile(uid, {
+async function saveAcademyProfileMetadata(uid, metadata) {
+    // Progress updates must not mirror Academy fields into the login account.
+    const row = await getOne('academy:profile', uid, 'profile');
+    const current = rowData(row);
+    const saved = await upsertRecord('academy:profile', uid, 'profile', {
         ...current,
-        behaviorProfile
+        ...metadata,
+        updatedAt: nowIso()
     });
+    return rowData(saved);
+}
+
+async function saveBehaviorProfile(uid, behaviorProfile = {}) {
+    return saveAcademyProfileMetadata(uid, { behaviorProfile });
 }
 
 async function computePlannerStats(uid) {
@@ -3099,11 +3107,7 @@ async function computePlannerStats(uid) {
 }
 
 async function savePlannerStats(uid, plannerStats = {}) {
-    const current = await getCurrentProfile(uid).catch(() => null) || {};
-    return setCurrentProfile(uid, {
-        ...current,
-        plannerStats
-    });
+    return saveAcademyProfileMetadata(uid, { plannerStats });
 }
 
 async function createPlannerRun(uid, payload = {}) {
