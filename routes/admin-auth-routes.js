@@ -16,6 +16,7 @@ const adminPlazaSupabaseRepo = require('../backend/repositories/adminPlazaSupaba
 const adminPlazaSupabaseWriteRepo = require('../backend/repositories/adminPlazaSupabaseWriteRepo');
 const adminPatronApplicationsSupabaseRepo = require('../backend/repositories/adminPatronApplicationsSupabaseRepo');
 const federationConnectSupabaseRepo = require('../backend/repositories/federationConnectSupabaseRepo');
+const { formatFederationOpportunityTitle } = require('../backend/services/yhuFederationCopy');
 const { sendSystemMail } = require('../controllers/authControllers');
 const academyMemberProfileSupabaseRepo = require('../backend/repositories/academyMemberProfileSupabaseRepo');
 const yhuUsersSupabaseRepo = require('../backend/repositories/yhuUsersSupabaseRepo');
@@ -7653,9 +7654,7 @@ function buildAdminMatchedFederationOpportunitySnapshot(lead = {}, ownerUid = ''
     id: `${cleanText(ownerUid)}_${cleanText(leadId)}`,
     ownerUid: cleanText(ownerUid),
     leadId: cleanText(leadId),
-    title: location
-      ? `Connect with a ${contactRole} in ${location}`
-      : `Connect with a ${contactRole}`,
+    title: formatFederationOpportunityTitle(contactRole, location),
     category: cleanText(lead.contactType || lead.category || lead.industry || 'Strategic Network'),
     contactRole,
     contactType: cleanText(lead.contactType || lead.category || 'Strategic Network'),

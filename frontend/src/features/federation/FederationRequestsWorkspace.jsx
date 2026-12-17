@@ -1,4 +1,5 @@
 import MemberProfileLink from '../../app/MemberProfileLink.jsx'
+import { cleanFederationOpportunityCopy } from '../../app/presentationCopy.mjs'
 import {
   useCallback,
   useEffect,
@@ -294,10 +295,7 @@ function normalizeRequest(
       ),
 
     opportunityTitle:
-      clean(
-        raw.opportunityTitle ||
-          raw.title,
-      ) ||
+      cleanFederationOpportunityCopy(clean(raw.opportunityTitle || raw.title)) ||
       'Connection request',
 
     status:

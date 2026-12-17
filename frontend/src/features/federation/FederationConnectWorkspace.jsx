@@ -1,4 +1,5 @@
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
+import { cleanFederationOpportunityCopy } from '../../app/presentationCopy.mjs'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import UniverseLoading from '../../app/UniverseLoading'
 import {
@@ -309,10 +310,7 @@ function normalizeRequest(
       clean(raw.ownerUid),
 
     opportunityTitle:
-      clean(
-        raw.opportunityTitle ||
-          raw.title,
-      ) ||
+      cleanFederationOpportunityCopy(clean(raw.opportunityTitle || raw.title)) ||
       'Federation connection request',
 
     status:

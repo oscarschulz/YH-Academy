@@ -25,6 +25,7 @@ const { attachFeedCountWatch, signalFeedCountChange } = require('./backend/servi
 const yhuSupabaseMirrorRepo = require('./backend/repositories/yhuSupabaseMirrorRepo');
 const yhuUsersSupabaseRepo = require('./backend/repositories/yhuUsersSupabaseRepo');
 const federationConnectSupabaseRepo = require('./backend/repositories/federationConnectSupabaseRepo');
+const { formatFederationOpportunityTitle } = require('./backend/services/yhuFederationCopy');
 const federationInfluenceSupabaseRepo = require('./backend/repositories/federationInfluenceSupabaseRepo');
 const adminBroadcastSupabaseRepo = require('./backend/repositories/adminBroadcastSupabaseRepo');
 const userNotificationsSupabaseRepo = require('./backend/repositories/userNotificationsSupabaseRepo');
@@ -1235,9 +1236,7 @@ function buildFederationConnectOpportunityTitle(lead = {}) {
         .filter(Boolean)
         .join(', ');
 
-    return location
-        ? `Connect with a ${role} in ${location}`
-        : `Connect with a ${role}`;
+    return formatFederationOpportunityTitle(role, location);
 }
 
 function mapFederationConnectOpportunityDoc(docSnap) {

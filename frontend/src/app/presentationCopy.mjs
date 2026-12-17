@@ -31,3 +31,7 @@ export function cleanAcademyMissionCopy(value = '') {
   // The member's stored Roadmap, answers and progress remain unchanged.
   return String(value ?? '').trim().replace(LEGACY_ROADMAP_CONTEXT, '').trim()
 }
+
+export function cleanFederationOpportunityCopy(title) {
+  return String(title ?? '').replace(/^Connect with a Owner(?= in |$)/i, 'Connect with an owner')
+}
