@@ -175,7 +175,7 @@
    This is a text-size rule only: the viewport still permits pinch zoom.
    Keep the declaration above route-specific font shorthands and inline sizes. */
 @media (max-width: 768px), (hover: none) and (pointer: coarse) {
-  body:not([data-yh-page="landing-react"], [data-yh-page="apply"]) :is(
+  body :is(
     input:not([type]),
     input:is([type="text"], [type="search"], [type="email"], [type="password"],
              [type="tel"], [type="url"], [type="number"], [type="date"], [type="time"],
