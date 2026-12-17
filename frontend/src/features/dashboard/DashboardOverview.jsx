@@ -19,6 +19,7 @@ import { normalizeProfile } from '../profile/profileUtils'
 import DashboardProfileAvatar from './DashboardProfileAvatar.jsx'
 import { dashboardProfileAvatarSources } from './dashboardProfileAvatar.js'
 import { consumeFirstAction, hasFirstAction } from './firstAction.mjs'
+import { loadDashboardPanels } from './dashboardPanelReads.mjs'
 import './DashboardFirstAction.css'
 
 // YHU_D03_LEADERBOARD_PARITY_SINGLE_OWNER
@@ -732,7 +733,6 @@ export default function DashboardOverview({
   }))
 
   const [responses, setResponses] = useState(null)
-  const [overviewLoaded, setOverviewLoaded] = useState(false)
   const [busy, setBusy] = useState('')
   const [carouselIndex, setCarouselIndex] = useState(0)
   const token = getStoredAuthToken()
@@ -772,52 +772,18 @@ export default function DashboardOverview({
 
     async function load() {
       const requestId = ++requestSequence
-      const divisions = ['academy', 'plazas', 'federation']
-      const accessResults = await Promise.allSettled(
-        divisions.map(division => verifyDivisionAccess(division, { signal: AbortSignal.timeout(12000) }))
-      )
+      const isCurrent = () => !cancelled
+        && requestId === requestSequence
+        && token === getStoredAuthToken()
 
-      if (cancelled || requestId !== requestSequence) return
-
-      const nextAccess = Object.fromEntries(
-        divisions.map((division, index) => [
-          division,
-          accessResults[index].status === 'fulfilled'
-            ? accessResults[index].value
-            : getCachedDivisionAccessState(division)
-        ])
-      )
-
-      setAccess(nextAccess)
-
-      const requests = [
-        ['academy', 'academy', '/api/academy/progression'],
-        ['plaza', 'plazas', '/api/plaza/reputation?limit=50'],
-        ['federation', 'federation', '/api/federation/influence?limit=50'],
-        ['leaderboard', 'academy',
-          '/api/academy/leaderboard?period=weekly&limit=5'],
-        ['squad', 'academy', '/api/academy/squad']
-      ]
-
-      const results = await Promise.allSettled(
-        requests.map(([, division, url]) =>
-          nextAccess[division]?.approved
-            ? apiFetch(url, { method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(12000) })
-            : Promise.resolve(null)
-        )
-      )
-
-      if (cancelled || requestId !== requestSequence) return
-
-      setResponses(Object.fromEntries(
-        requests.map(([key], index) => [
-          key,
-          results[index].status === 'fulfilled'
-            ? results[index].value
-            : null
-        ])
-      ))
-      setOverviewLoaded(true)
+      await loadDashboardPanels({
+        verify: division => verifyDivisionAccess(division, { signal: AbortSignal.timeout(12000) }),
+        fallback: getCachedDivisionAccessState,
+        fetchPanel: url => apiFetch(url, { method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(12000) }),
+        isCurrent,
+        onAccess: (division, value) => setAccess(current => ({ ...current, [division]: value })),
+        onPanel: (key, value) => setResponses(current => ({ ...current, [key]: value })),
+      })
     }
 
     void load()
@@ -834,7 +800,10 @@ export default function DashboardOverview({
         load
       )
     }
-  }, [])
+  }, [token])
+
+  const isPanelLoaded = key => Object.hasOwn(responses || {}, key)
+  const overviewLoaded = ['academy', 'plaza', 'federation'].every(isPanelLoaded)
 
   const snapshots = {
     academy: getAcademyGameSnapshot(
@@ -854,13 +823,13 @@ export default function DashboardOverview({
   const data = Object.fromEntries(Object.entries(snapshots).map(([key, value]) => [
     key, value.persistent ? value : {
       ...value,
-      rank: !overviewLoaded ? 'Checking progress…' : value.approved ? 'Unavailable' : 'Not active',
-      label: !overviewLoaded ? 'Checking for verified progression…'
+      rank: !isPanelLoaded(key) ? 'Checking progress…' : value.approved ? 'Unavailable' : 'Not active',
+      label: !isPanelLoaded(key) ? 'Checking for verified progression…'
         : value.approved ? 'Couldn’t load verified progression. Refresh to try again.'
         : value.label
     }
   ]))
-  const hasReadiness = Object.values(data).some(value => value.persistent)
+  const hasReadiness = overviewLoaded && Object.values(data).some(value => value.persistent)
     && Object.values(data).every(value => !value.approved || value.persistent)
 
   const average = Math.round((
@@ -1096,7 +1065,7 @@ export default function DashboardOverview({
             <p className="yh-game-preview-note">
               {hasWeeklyLeaderboard
                 ? yhuReviewedCopy("Weekly ranking is based on verified Academy mission, check-in, streak, and completion events.")
-                : !overviewLoaded
+                : !isPanelLoaded('leaderboard')
                   ? yhuReviewedCopy("Loading verified Academy progression and rankings.")
                   : !access.academy?.approved
                     ? yhuReviewedCopy("Academy approval unlocks XP and weekly rankings.")
@@ -1109,7 +1078,7 @@ export default function DashboardOverview({
           <DashboardSquad
             access={access.academy}
             squadPayload={responses?.squad}
-            overviewLoaded={overviewLoaded}
+            overviewLoaded={isPanelLoaded('squad')}
             onSquadChange={payload =>
               setResponses(current => ({
                 ...(current || {}),
