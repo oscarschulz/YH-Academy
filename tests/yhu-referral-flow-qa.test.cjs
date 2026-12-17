@@ -17,7 +17,7 @@ test('YHU referral link capture and signup record stay pending until a paid purc
  const code=browser.getReferralCode();assert.equal(code,'YH-EXAMPLE');
  const auth=read('controllers/authControllers.js');
  const calls=new Map();
- const ctx={usersCollection:()=>({where:(_a,_b,c)=>({limit:()=>({get:async()=>c==='YH-EXAMPLE'?
+ const ctx={firestore:{},usersCollection:()=>({where:(_a,_b,c)=>({limit:()=>({get:async()=>c==='YH-EXAMPLE'?
     {empty:false,docs:[{id:'owner',data:()=>({email:'owner@example.invalid'})}]}:{empty:true,docs:[]}})})}),
    universeReferralLedgerCollection:()=>({doc:id=>({get:async()=>({exists:calls.has(id),id,data:()=>calls.get(id)}),set:async val=>calls.set(id,val)})}),
    nowIso:()=>new Date().toISOString(),UNIVERSE_REFERRAL_COMMISSION_RATE_PERCENT:28.12,UNIVERSE_REFERRAL_COMMISSION_CURRENCY:'USD'};

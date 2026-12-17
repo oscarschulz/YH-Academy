@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
-import { createRequire } from 'node:module'
-const requireFrontend = createRequire(new URL('../frontend/package.json', import.meta.url))
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import test from 'node:test'
@@ -108,10 +106,12 @@ test('both Academy lounge entry points consume the server capability and Voice d
 })
 
 
-test('the built-in End Live dialog cancels safely and only submits an enabled confirmation', () => {
+test('the built-in End Live dialog cancels safely and only submits an enabled confirmation', async () => {
   const jsx = readFileSync(new URL('../frontend/src/features/academy/AcademyEndLiveDialog.jsx', import.meta.url), 'utf8')
-  const { code } = requireFrontend('esbuild').transformSync(
-    jsx.replace(/^import.*$/gm, '').replace('export default ', ''), { loader: 'jsx' })
+  const { transformWithOxc } = await import('../frontend/node_modules/vite/dist/node/index.js')
+  const { code } = await transformWithOxc(
+    jsx.replace(/^import.*$/gm, '').replace('export default ', ''), 'AcademyEndLiveDialog.jsx',
+    { jsx: { runtime: 'classic' } })
   const render = runInNewContext(code + '\nAcademyEndLiveDialog', {
     React: { createElement: (tag, props, ...children) => ({ tag, props, children }) },
     useId: () => 'unique-label', AcademyLoungeDialog: 'AcademyLoungeDialog', YHUText: 'YHUText',

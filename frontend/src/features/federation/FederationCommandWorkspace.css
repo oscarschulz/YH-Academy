@@ -165,7 +165,9 @@
 }
 
 .yh-federation-primary-operation h3 {
+  --yhu-bright-sky-text: var(--yhu-web-text);
   margin: 7px 0;
+  color: var(--yhu-web-text);
 }
 
 .yh-federation-primary-operation p {
@@ -275,10 +277,8 @@
 }
 
 .yh-federation-operation-head h3 {
+  --yhu-bright-sky-text: var(--yhu-web-text);
   margin: 5px 0 0;
-}
-
-:root[data-yhu-appearance="dark"] .yh-federation-operation-head h3 {
   color: var(--yhu-web-text);
 }
 

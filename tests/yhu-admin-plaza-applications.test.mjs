@@ -25,6 +25,7 @@ function fixture() {
   const requireAdminSession = () => {}
   const context = {
     requireAdminSession,
+    global: {},
     apiRouter: {
       post(path, middleware, handle) {
         assert.equal(middleware, requireAdminSession)
@@ -68,6 +69,7 @@ function fixture() {
   vm.runInNewContext([
     adminSection('function toIso(', 'const UNIVERSE_REFERRAL_LEDGER_COLLECTION'),
     adminSection('function canonicalApplicationRecord(', 'async function buildAdminBootstrapPayload('),
+    adminSection('function publishSavedApplicationReview(', 'function prependUserInProductNotification('),
     'function queued(users, rows) { mergeCanonicalDivisionApplications(users, rows);',
     queueProjection,
     'return applications; }',
