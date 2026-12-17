@@ -90,20 +90,20 @@ export default function AppRouter() {
     <Routes>
       <Route
         path="/"
-        element={<LandingAuthPage />}
+        element={<LandingAuthPage key="home" />}
       />
 
       <Route
         path="/login"
         element={
-          <LandingAuthPage initialMode="login" />
+          <LandingAuthPage key="signin" initialMode="login" />
         }
       />
 
       <Route
         path="/register"
         element={
-          <LandingAuthPage initialMode="register" />
+          <LandingAuthPage key="join" initialMode="register" />
         }
       />
 

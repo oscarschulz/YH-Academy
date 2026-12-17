@@ -30,7 +30,7 @@ const metadata = [
   '  :root[data-yhu-appearance="bright"] #yhu-home-preview { background: #fff; color: #171717; }',
   '  #yhu-home-preview h1 { font-size: clamp(2rem, 8vw, 4.5rem); line-height: 1.08; }',
   '  #yhu-home-preview p { max-width: 46ch; margin: 1em auto; }',
-  '  #yhu-home-preview a { display: inline-block; border-radius: 8px; padding: .7em 1.2em; background: #d6ac62; color: #141008; font-weight: 700; }',
+  '  #yhu-home-preview a { display: inline-block; border-radius: 8px; margin: .25em; padding: .7em 1.2em; background: #d6ac62; color: #141008; font-weight: 700; }',
   '</style>',
 ].join('\n    ')
 
@@ -38,8 +38,20 @@ const preview = [
   '<div id="root"><main id="yhu-home-preview">',
   '  <h1>' + headline + '</h1>',
   '  <p>' + description + '</p>',
-  '  <p><a href="/login">Access Terminal</a></p>',
+  '  <p><a href="/register">Join YHU</a> <a href="/login">Sign in</a></p>',
   '</main></div>',
+  '<script>',
+  '  (() => {',
+  '    const from = new URLSearchParams(location.search);',
+  '    const query = new URLSearchParams();',
+  '    for (const name of ["ref", "referral", "referralCode"]) {',
+  '      const value = from.get(name);',
+  '      if (value) query.set(name, value);',
+  '    }',
+  '    if (!query.size) return;',
+  '    for (const link of document.querySelectorAll("#yhu-home-preview a")) link.search = query.toString();',
+  '  })();',
+  '</script>',
 ].join('\n    ')
 
 export function createHomepageShell(spaShell) {

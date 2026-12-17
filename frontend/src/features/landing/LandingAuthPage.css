@@ -360,10 +360,10 @@
 .yh-l09-lead{margin:25px 0 0;color:var(--yhu-web-text);font-size:clamp(16px,1.5vw,19px);line-height:1.75}
 .yh-l09-body-copy{max-width:570px;margin:14px 0 0;color:var(--yhu-web-text);font-size:15px;line-height:1.85}
 .yh-l09-hero-actions{display:flex;align-items:center;gap:24px;margin-top:30px;flex-wrap:wrap}
-.yh-l09-primary{border:1px solid transparent;border-radius:999px;background:linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;color:var(--yhu-web-text);font-size:13px;font-weight:800;padding:14px 24px;transition:background-position .3s ease,transform .2s ease,box-shadow .2s ease}
+.yh-l09-primary{display:inline-block;border:1px solid transparent;border-radius:999px;background:linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;color:var(--yhu-web-text);font-size:13px;font-weight:800;padding:14px 24px;transition:background-position .3s ease,transform .2s ease,box-shadow .2s ease}
 .yh-l09-signin{border:1px solid transparent;background:linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;color:var(--yhu-web-text);font-weight:800;transition:background-position .3s ease,transform .2s ease,box-shadow .2s ease}
 .yh-l09-primary:hover,.yh-l09-signin:hover{transform:translateY(-2px);filter:brightness(1.1)}
-.yh-l09-hero-actions a{font-size:13px;font-weight:650;color:var(--yhu-web-text)}
+.yh-l09-hero-actions a:not(.yh-l09-primary){font-size:13px;font-weight:650;color:var(--yhu-web-text)}
 .yh-l09-trust{display:flex;gap:25px;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.11);margin-top:37px;padding-top:18px;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--yhu-web-text)}
 .yh-l09-orbit-stage{height:min(72dvh, 760px);width:min(100%, 760px);position:relative;display:grid;place-items:center;margin:auto}
 .yh-l09-orbit-glow{position:absolute;width:90%;aspect-ratio:1;border-radius:50%;background:none;filter:blur(16px);animation:l09Pulse 5s ease-in-out infinite}
@@ -478,8 +478,8 @@
 .yh-l09-nav-links{display:none}
 .yh-l09-menu-toggle{display:block;color:var(--yhu-web-text);background:none;border:1px solid var(--l09-line);padding:8px 12px;border-radius:999px;font-size:19px}
 .yh-l09-mobile-menu{position:absolute;display:flex;flex-direction:column;gap:15px;top:70px;left:0;right:0;padding:24px;background:var(--yhu-web-surface);border:1px solid var(--l09-line);border-radius:15px}
-.yh-l09-mobile-menu > button {
-  --yh-mobile-signin-fill: var(--yhu-web-canvas);
+.yh-l09-mobile-menu > .yh-l09-mobile-auth {
+  --yh-mobile-signin-fill: var(--yhu-web-canvas); display: grid; place-items: center;
   min-height: 44px;
   padding: 11px;
   border: 1px solid transparent;
@@ -488,10 +488,10 @@
   color: var(--yhu-web-text);
   font-weight: 650;
 }
-.yh-l09-mobile-menu > button:is(:hover, :active) {
+.yh-l09-mobile-menu > .yh-l09-mobile-auth:is(:hover, :active) {
   --yh-mobile-signin-fill: var(--yhu-web-hover);
 }
-.yh-l09-mobile-menu > button:focus-visible {
+.yh-l09-mobile-menu > .yh-l09-mobile-auth:focus-visible {
   outline: 2px solid var(--yhu-web-text);
   outline-offset: 2px;
 }

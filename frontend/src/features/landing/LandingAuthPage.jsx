@@ -15,7 +15,7 @@ import {
 } from 'react'
 
 import { createPortal } from 'react-dom'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import {
   io,
@@ -843,11 +843,16 @@ export default function LandingAuthPage({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [activeDivision, setActiveDivision] = useState(0)
 
-  const enterTerminal = () => {
-    setLandingVisible(false)
-    setMobileMenuOpen(false)
-    switchMode('login', { scroll: false })
+  const { search } = useLocation()
+  const referralQuery = new URLSearchParams()
+  const landingQuery = new URLSearchParams(search)
+  for (const name of ['ref', 'referral', 'referralCode']) {
+    const value = landingQuery.get(name)
+    if (value) referralQuery.set(name, value)
   }
+  const authSearch = referralQuery.size ? '?' + referralQuery.toString() : ''
+  const joinPath = '/register' + authSearch
+  const signInPath = '/login' + authSearch
 
 
   useEffect(() => {
@@ -2184,14 +2189,8 @@ export default function LandingAuthPage({
             <nav className="yh-l09-nav-links">
               <a href="#mobile"><span lang={code} dir={dir}>{code === "en" ? "Mobile" : t("mobile")}</span></a>
               <a href="#divisions"><span lang={code} dir={dir}>{code === "en" ? "Divisions" : t("divisions")}</span></a>
-              <button type="button" className="yh-l09-text-action" onClick={enterTerminal}>
-                <span lang={code} dir={dir}>{code === "en" ? "Terminal" : t("terminal")}</span>
-              </button>
-              <button
-                type="button"
-                className="yh-l09-outline"
-                onClick={enterTerminal}
-              ><YHUText value={"Sign in →"} /></button>
+              <Link to={joinPath} className="yh-l09-text-action"><YHUText value="Join YHU" /></Link>
+              <Link to={signInPath} className="yh-l09-outline"><YHUText value="Sign in" /></Link>
             </nav>
 
             <button
@@ -2212,7 +2211,8 @@ export default function LandingAuthPage({
                 <a href="#divisions" onClick={() => setMobileMenuOpen(false)}>
                   <span lang={code} dir={dir}>{code === "en" ? "Divisions" : t("divisions")}</span>
                 </a>
-                <button type="button" onClick={enterTerminal}><YHUText value={"Sign in →"} /></button>
+                <Link to={joinPath} className="yh-l09-mobile-auth"><YHUText value="Join YHU" /></Link>
+                <Link to={signInPath} className="yh-l09-mobile-auth"><YHUText value="Sign in" /></Link>
               </nav>
             )}
           </header>
@@ -2233,11 +2233,7 @@ export default function LandingAuthPage({
                 <p className="yh-l09-body-copy"><YHUText value={"Young Hustlers is a global organization built for trusted access, verified connection, and real opportunity across borders."} /></p>
 
                 <div className="yh-l09-hero-actions">
-                  <button
-                    type="button"
-                    className="yh-l09-primary"
-                    onClick={enterTerminal}
-                  ><YHUText value={"Access Terminal →"} /></button>
+                  <Link to={joinPath} className="yh-l09-primary"><YHUText value="Join YHU" /></Link>
                   <a href="#divisions"><YHUText value={"▷ Explore divisions"} /></a>
                 </div>
 
@@ -2354,11 +2350,7 @@ export default function LandingAuthPage({
                 <em>Young Hustlers Universe</em>
               </h2>
               <p><YHUText value={"Log in to continue your mission or create an account to enter the Academy, Plazas, and Federation through the dashboard."} /></p>
-              <button
-                type="button"
-                className="yh-l09-primary"
-                onClick={enterTerminal}
-              ><YHUText value={"Access Terminal →"} /></button>
+              <Link to={joinPath} className="yh-l09-primary"><YHUText value="Join YHU" /></Link>
             </div>
           </section>
 
