@@ -177,32 +177,8 @@ function VideoRtcSession({ room, ensureMedia, onToast, onRoomEnded, previewRef, 
 
         socketRef.current = socket
 
-        socket.on('connect', () => {
-          socket.timeout(12000).emit('academyVoice:join', {
-            roomId: id,
-          }, (error, reply) => {
-            if (cancelled) return
-            if (error || !reply?.success) {
-              setConnected(false)
-              toastRef.current?.(
-                reply?.message || 'Video signaling failed.',
-                'error'
-              )
-            } else {
-              setConnected(true)
-            }
-          })
-        })
-
-        socket.on('disconnect', () => {
-          if (cancelled) return
-          setConnected(false)
-          closePeers()
-          setPeers([])
-        })
-
-        socket.on('academyVoice:peers', async payload => {
-          if (cancelled || clean(payload?.roomId) !== id) return
+        async function offerToRoster(payload) {
+          if (cancelled || !socket.connected || clean(payload?.roomId) !== id) return
 
           for (const peer of Array.isArray(payload.peers) ? payload.peers : []) {
             const peerId = clean(peer.socketId)
@@ -231,7 +207,35 @@ function VideoRtcSession({ room, ensureMedia, onToast, onRoomEnded, previewRef, 
               console.warn('Video offer:', error)
             }
           }
+        }
+
+        socket.on('connect', () => {
+          socket.timeout(12000).emit('academyVoice:join', {
+            roomId: id,
+          }, (error, reply) => {
+            if (cancelled) return
+            if (error || !reply?.success) {
+              setConnected(false)
+              toastRef.current?.(
+                reply?.message || 'Video signaling failed.',
+                'error'
+              )
+            } else {
+              setConnected(true)
+              // The join acknowledgement already includes the peer roster.
+              void offerToRoster(reply)
+            }
+          })
         })
+
+        socket.on('disconnect', () => {
+          if (cancelled) return
+          setConnected(false)
+          closePeers()
+          setPeers([])
+        })
+
+        socket.on('academyVoice:peers', offerToRoster)
 
         socket.on('academyVoice:offer', async payload => {
           if (cancelled || clean(payload?.roomId) !== id || !payload.offer) {
