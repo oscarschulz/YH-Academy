@@ -1803,7 +1803,8 @@ async function listAdminFederationMergedRecords(
 
 async function getAdminFederationEditableRecord(
   collection,
-  id
+  id,
+  transaction = null
 ) {
   const recordType =
     ADMIN_FEDERATION_COLLECTION_TYPES[collection];
@@ -1816,7 +1817,7 @@ async function getAdminFederationEditableRecord(
 
   // Fail closed if either source cannot be checked.
   const [firestoreSnap, supabaseRow] = await Promise.all([
-    ref.get(),
+    transaction ? transaction.get(ref) : ref.get(),
     federationConnectSupabaseRepo.getFederationRecord(
       recordType,
       id
@@ -1853,7 +1854,8 @@ async function getAdminFederationEditableRecord(
       exists: !!data,
       data: () => data || {}
     },
-    mirrorData: preferSupabase ? data : {}
+    mirrorData: preferSupabase ? data : {},
+    sourceData: [firestoreData, supabaseData].filter(Boolean)
   };
 }
 
@@ -7763,6 +7765,42 @@ async function syncAdminFederationDealRoomToSupabaseRecord(roomId = '', data = {
 }
 /* END PATCH: Admin Federation Supabase write dual-sync helpers batch 1 */
 
+function federationAdminLeadMatchConflict(requestContext, ownerUid, leadId) {
+  if (!requestContext.snapshot.exists) return null;
+
+  for (const request of requestContext.sourceData) {
+    if (cleanText(request.requesterUid) === ownerUid) {
+      return 'A requester cannot be matched with their own lead.';
+    }
+  }
+
+  for (const request of requestContext.sourceData) {
+    const status = cleanText(request.status || 'pending_admin_match').toLowerCase();
+    const adminStatus = cleanText(request.adminStatus).toLowerCase();
+    const requestMode = cleanText(request.requestMode).toLowerCase();
+    const linkedLeadId = cleanText(request.leadId);
+    const confirmingSelectedLead =
+      requestMode === 'selected_lead' &&
+      linkedLeadId === leadId &&
+      cleanText(request.ownerUid) === ownerUid;
+    const paymentStarted = [request.paymentStatus, request.dealPackage?.paymentStatus]
+      .map(value => cleanText(value).toLowerCase())
+      .some(value => value && value !== 'not_started');
+
+    if (
+      !['pending_admin_match', 'pending_review'].includes(status) ||
+      !['', 'pending_admin_match', 'pending_review', 'active'].includes(adminStatus) ||
+      requestMode === 'approved_academy_lead' ||
+      (linkedLeadId && !confirmingSelectedLead) ||
+      request.paidAt ||
+      paymentStarted
+    ) {
+      return 'This request cannot be matched. It already has a different lead, is past review, or has a payment in progress.';
+    }
+  }
+  return null;
+}
+
 apiRouter.post('/api/admin/federation/connection-requests/:requestId/match', requireAdminSession, async (req, res) => {
   try {
     const requestId = cleanText(req.params.requestId);
@@ -7792,27 +7830,22 @@ apiRouter.post('/api/admin/federation/connection-requests/:requestId/match', req
       });
     }
 
-    const userRef = firestore.collection('users').doc(ownerUid);
-    const userSnap = await userRef.get();
-
-    if (!userSnap.exists) {
-      return res.status(404).json({
+    const matchConflict = federationAdminLeadMatchConflict(requestContext, ownerUid, leadId);
+    if (matchConflict) {
+      return res.status(409).json({
         success: false,
-        message: 'Lead owner user not found.'
+        message: matchConflict
       });
     }
 
-    const leadRef = userRef.collection('academyLeadMissions').doc(leadId);
-    const leadSnap = await leadRef.get();
+    const lead = await academyFirestoreRepo.getLeadMissionLeadById(ownerUid, leadId);
 
-    if (!leadSnap.exists) {
+    if (!lead) {
       return res.status(404).json({
         success: false,
         message: 'Selected Lead Mission record not found.'
       });
     }
-
-    const lead = leadSnap.data() || {};
 
     if (lead.federationReady !== true) {
       return res.status(403).json({
@@ -7821,29 +7854,50 @@ apiRouter.post('/api/admin/federation/connection-requests/:requestId/match', req
       });
     }
 
-    const now = Timestamp.now();
     const opportunitySnapshot = buildAdminMatchedFederationOpportunitySnapshot(lead, ownerUid, leadId);
 
-    await requestRef.set({
-      ...requestContext.mirrorData,
-      ownerUid,
-      leadId,
-      leadPath: leadRef.path,
-      requestMode: 'matched_by_admin',
-      opportunityId: opportunitySnapshot.id,
-      opportunityTitle: opportunitySnapshot.title,
-      opportunitySnapshot,
-      status: 'matched',
-      adminStatus: 'matched',
-      matchedAt: now,
-      matchedBy: req.adminSession.username,
-      updatedAt: now,
-      adminUpdatedAt: now,
-      adminUpdatedBy: req.adminSession.username
-    }, { merge: true });
+    const matchResult = await firestore.runTransaction(async transaction => {
+      // Payment and status writers can change the request while the lead is being loaded.
+      // Check both sources again; Firestore will retry if its document changes before commit.
+      const latestContext = await getAdminFederationEditableRecord(
+        'federationConnectionRequests',
+        requestId,
+        transaction
+      );
+      if (!latestContext.snapshot.exists) return { notFound: true };
+      const conflict = federationAdminLeadMatchConflict(latestContext, ownerUid, leadId);
+      if (conflict) return { conflict };
+
+      const now = Timestamp.now();
+      transaction.set(latestContext.ref, {
+        ...latestContext.mirrorData,
+        ownerUid,
+        leadId,
+        leadPath: `users/${ownerUid}/academyLeadMissions/${leadId}`,
+        requestMode: 'matched_by_admin',
+        opportunityId: opportunitySnapshot.id,
+        opportunityTitle: opportunitySnapshot.title,
+        opportunitySnapshot,
+        status: 'matched',
+        adminStatus: 'matched',
+        matchedAt: now,
+        matchedBy: req.adminSession.username,
+        updatedAt: now,
+        adminUpdatedAt: now,
+        adminUpdatedBy: req.adminSession.username
+      }, { merge: true });
+      return { request: latestContext.snapshot.data() };
+    });
+
+    if (matchResult.notFound) {
+      return res.status(404).json({ success: false, message: 'Federation connection request not found.' });
+    }
+    if (matchResult.conflict) {
+      return res.status(409).json({ success: false, message: matchResult.conflict });
+    }
 
     await createAdminBroadcastWithSupabaseSync({
-      audience: cleanText(requestSnap.data()?.requesterName || requestSnap.data()?.requesterEmail || 'Federation requester'),
+      audience: cleanText(matchResult.request.requesterName || matchResult.request.requesterEmail || 'Federation requester'),
       subject: 'Federation connection request matched',
       message: `Admin matched request ${requestId} to lead ${leadId}.`,
       sentAt: new Date().toISOString(),

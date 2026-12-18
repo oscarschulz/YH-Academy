@@ -307,10 +307,6 @@ export function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
   }, [open])
 
   useEffect(() => {
-    busyRef.current = sending
-  }, [sending])
-
-  useEffect(() => {
     if (!open) return undefined
 
     previousFocus.current = document.activeElement
@@ -409,15 +405,15 @@ export function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
 
   const send = async (value = draft) => {
     const message = String(value || '').trim()
-    if (!message || sending) return
+    if (!message || loading || busyRef.current) return
 
     if (learnFrom && !badgeActive) {
       setBadgeGate(true)
       return
     }
 
+    busyRef.current = true
     setSending(true)
-    setDraft('')
     setError('')
 
     const outgoing = {
@@ -442,23 +438,21 @@ export function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
         })
       })
 
-      const fetched = await apiFetch(
-        '/api/academy/assistant/messages?conversationId=coach_main',
-        { method: 'GET', cache: 'no-store' }
-      ).catch(() => null)
+      const reply = typeof result?.reply === 'string' ? result.reply.trim() : ''
+      if (!reply) throw new Error('AI Coach did not confirm a reply. Reopen the conversation before retrying.')
 
-      if (Array.isArray(fetched?.messages) && fetched.messages.length) {
-        setHistory(fetched.messages)
-      } else if (result?.reply) {
-        setHistory(current => [...current, {
-          role: 'assistant',
-          text: String(result.reply),
-          createdAt: new Date().toISOString()
-        }])
-      }
+      // The POST returns the persisted reply. A second history read can be stale.
+      setHistory(current => [...current, {
+        role: 'assistant',
+        text: reply,
+        createdAt: new Date().toISOString()
+      }])
+      setDraft(current => current === value ? '' : current)
     } catch (err) {
+      setHistory(current => current.filter(item => item !== outgoing))
       setError(err?.message || 'Failed to get AI Coach reply.')
     } finally {
+      busyRef.current = false
       setSending(false)
     }
   }
@@ -575,7 +569,7 @@ export function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
                 <button
                   key={prompt}
                   type="button"
-                  disabled={sending}
+                  disabled={loading || sending}
                   onClick={() => void send(prompt)}
                 >
                   {['Today’s focus', 'Simplify mission', 'Recover'][index]}
@@ -673,7 +667,7 @@ export function AcademyAiCoachRectModal({ open, onClose, onBadgeCheckout }) {
           />
           <button
             type="submit"
-            disabled={sending || !draft.trim()}
+            disabled={loading || sending || !draft.trim()}
             aria-label={coachUi("Send AI Coach message")}
           >
             ➤
