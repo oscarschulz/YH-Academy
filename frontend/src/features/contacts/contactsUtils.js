@@ -1,3 +1,11 @@
+import industryCatalog from './networkIndustries.json' with { type: 'json' }
+
+export const NETWORK_INDUSTRIES = Object.freeze(industryCatalog)
+export const CONTACT_DIVISIONS = Object.freeze({ yha: 'Academy (YHA)', yhp: 'Plazas (YHP)', yhf: 'Federation (YHF)' })
+const contactIndustries = new Map(NETWORK_INDUSTRIES.flatMap(item => [[item.id,item.id],[item.label.toLowerCase(),item.id]]))
+export const networkIndustryId = value => contactIndustries.get(String(value ?? "").trim().toLowerCase()) || ""
+export const contactDivisionId = value => Object.hasOwn(CONTACT_DIVISIONS, value) ? value : ""
+
 export const CONTACTS_ENDPOINT = '/api/contacts'
 
 export const EMPTY_EXTERNAL = {
@@ -9,6 +17,8 @@ export const EMPTY_EXTERNAL = {
   city: '',
   country: '',
   notes: '',
+  contactDivision: '',
+  networkIndustry: '',
 }
 
 export const LEAD_SELECT_FIELDS = {
@@ -199,6 +209,8 @@ export function normalizeContact(item = {}, type = '') {
       cleanType === 'external'
         ? 'external'
         : 'internal',
+    contactDivision: cleanType === 'external' ? contactDivisionId(item.contactDivision) : 'yha',
+    networkIndustry: networkIndustryId(item.networkIndustry) || (cleanType === 'external' ? '' : networkIndustryId(item.industry)),
 
     fullName: String(
       item.fullName ||
@@ -288,6 +300,8 @@ export function matchesSearch(contact, query) {
     contact.country,
     contact.notes,
     contact.sourceMissionTitle,
+    CONTACT_DIVISIONS[contact.contactDivision],
+    NETWORK_INDUSTRIES.find(item => item.id === contact.networkIndustry)?.label,
   ].some((value) =>
     String(value || '')
       .toLowerCase()

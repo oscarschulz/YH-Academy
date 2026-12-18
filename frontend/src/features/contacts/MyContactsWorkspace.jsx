@@ -5,7 +5,7 @@ import { YHUText } from "../../app/YHUText.jsx"
 import '../../app/MemberWorkspaces.css'
 import UniverseLoading from '../../app/UniverseLoading'
 import ContactDeleteDialog from './ContactDeleteDialog.jsx'
-import { CONTACTS_ENDPOINT, EMPTY_EXTERNAL, LEAD_SELECT_FIELDS, LEAD_FIELDS, normalizeContact, matchesSearch } from './contactsUtils.js'
+import { CONTACTS_ENDPOINT, EMPTY_EXTERNAL, LEAD_SELECT_FIELDS, LEAD_FIELDS, normalizeContact, matchesSearch, CONTACT_DIVISIONS, NETWORK_INDUSTRIES, networkIndustryId } from './contactsUtils.js'
 import { startTransition,
   useCallback,
   useEffect,
@@ -15,6 +15,8 @@ import { startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import { createPortal } from 'react-dom'
+import { useLocation } from 'react-router-dom'
+import './ContactNetwork.css'
 
 function ContactCard({
   contact,
@@ -99,6 +101,7 @@ function ContactCard({
               ? yhuReviewedCopy("External")
               : <YHUStaticCopy value={"Academy Mission"} />}
           </span>
+          {contact.contactDivision && <span className="yhu-network-contact-tag"><YHUText value={CONTACT_DIVISIONS[contact.contactDivision]} /></span>}
 
           <h4>
             {displayName}
@@ -189,6 +192,13 @@ export default function MyContactsWorkspace({
   onToast,
 }) {
   const yhuAccountUiCopy = useYhuAccountLabels()
+  const { search: locationSearch } = useLocation()
+  const contactParams = new URLSearchParams(locationSearch)
+  const requestedIndustry = networkIndustryId(contactParams.get('industry'))
+  const requestedAdd = Boolean(requestedIndustry && contactParams.get('add') === '1')
+  const [industryFilter, setIndustryFilter] = useState(requestedIndustry)
+  const [divisionFilter, setDivisionFilter] = useState('all')
+  useEffect(() => { setIndustryFilter(requestedIndustry) }, [requestedIndustry])
 
   const yhuReviewedCopy = useYhuReviewedCopy()
 
@@ -203,7 +213,7 @@ export default function MyContactsWorkspace({
   ] = useState([])
 
   const [activeTab, setActiveTab] =
-    useState('internal')
+    useState(requestedAdd ? 'external' : requestedIndustry ? 'all' : 'internal')
   const contactTabsRef = useRef(null)
   const [deletion, setDeletion] = useState(null)
 
@@ -219,7 +229,7 @@ export default function MyContactsWorkspace({
   const [
     externalFormOpen,
     setExternalFormOpen,
-  ] = useState(false)
+  ] = useState(requestedAdd)
 
   const [
     editingExternalId,
@@ -229,9 +239,7 @@ export default function MyContactsWorkspace({
   const [
     externalForm,
     setExternalForm,
-  ] = useState(
-    EMPTY_EXTERNAL,
-  )
+  ] = useState(() => ({ ...EMPTY_EXTERNAL, networkIndustry: requestedAdd ? requestedIndustry : '' }))
 
   const [
     externalError,
@@ -366,13 +374,15 @@ export default function MyContactsWorkspace({
   const activeItems =
     activeTab === 'external'
       ? externalContacts
-      : internalContacts
+      : activeTab === 'all' ? [...internalContacts, ...externalContacts] : internalContacts
 
   const visibleItems =
     useMemo(
       () =>
         activeItems.filter(
           (contact) =>
+            (divisionFilter === 'all' || (contact.contactDivision || 'unassigned') === divisionFilter) &&
+            (!industryFilter || contact.networkIndustry === industryFilter) &&
             matchesSearch(
               contact,
               search,
@@ -381,14 +391,14 @@ export default function MyContactsWorkspace({
       [
         activeItems,
         search,
+        divisionFilter,
+        industryFilter,
       ],
     )
 
   const changeTab = (tab) => {
     setActiveTab(
-      tab === 'external'
-        ? 'external'
-        : 'internal',
+      ['all', 'external', 'internal'].includes(tab) ? tab : 'internal',
     )
 
     setSearch('')
@@ -431,15 +441,19 @@ export default function MyContactsWorkspace({
           contact.country || '',
         notes:
           contact.notes || '',
+        contactDivision: contact.contactDivision || '',
+        networkIndustry: contact.networkIndustry || '',
       })
     } else {
       setEditingExternalId(
         '',
       )
 
-      setExternalForm(
-        EMPTY_EXTERNAL,
-      )
+      setExternalForm({
+        ...EMPTY_EXTERNAL,
+        contactDivision: Object.hasOwn(CONTACT_DIVISIONS, divisionFilter) ? divisionFilter : '',
+        networkIndustry: industryFilter,
+      })
     }
 
     setExternalFormOpen(
@@ -477,6 +491,8 @@ export default function MyContactsWorkspace({
 
         notes:
           externalForm.notes.trim(),
+        contactDivision: externalForm.contactDivision,
+        networkIndustry: externalForm.networkIndustry,
       }
 
       if (
@@ -844,6 +860,9 @@ export default function MyContactsWorkspace({
                 role="tablist"
                 aria-label={yhuReviewedCopy("Contact type")}
               >
+                <button type="button" role="tab" aria-selected={activeTab === "all"}
+                  className={`yh-dashboard-my-contacts-tab${activeTab === "all" ? " is-active" : ""}`}
+                  onClick={() => changeTab("all")}><YHUText value="All Contacts" /> <span>{internalContacts.length + externalContacts.length}</span></button>
                 <button
                   type="button"
                   className={`yh-dashboard-my-contacts-tab ${
@@ -897,6 +916,17 @@ export default function MyContactsWorkspace({
                 </button>
               </div>
 
+              <div className="yhu-network-contact-filters">
+                <label><YHUText value="Division" /> <select className="yhu-member-field" value={divisionFilter} onChange={e => setDivisionFilter(e.target.value)}>
+                  <option value="all">{yhuReviewedCopy("All divisions")}</option>
+                  {Object.entries(CONTACT_DIVISIONS).map(([key, label]) => <option key={key} value={key}>{yhuReviewedCopy(label)}</option>)}
+                  <option value="unassigned">{yhuReviewedCopy("Not assigned")}</option>
+                </select></label>
+                <label><YHUText value="Industry" /> <select className="yhu-member-field" value={industryFilter} onChange={e => setIndustryFilter(e.target.value)}>
+                  <option value="">{yhuReviewedCopy("All industries")}</option>
+                  {NETWORK_INDUSTRIES.map(({ id, label }) => <option key={id} value={id}>{yhuReviewedCopy(label)}</option>)}
+                </select></label>
+              </div>
               <div className="yh-dashboard-my-contacts-toolbar">
                 <input
                   type="search"
@@ -914,8 +944,7 @@ export default function MyContactsWorkspace({
                   }
                 />
 
-                {activeTab ===
-                  'external' && (
+                {activeTab !== 'internal' && (
                   <button
                     type="button"
                     className="yhu-member-primary"
@@ -997,6 +1026,16 @@ export default function MyContactsWorkspace({
                       ),
                     )}
 
+                    <label className="form-group"><span><YHUText value="Contact division" /></span>
+                      <select className="yhu-member-field" value={externalForm.contactDivision} onChange={e => { const value = e.target.value; setExternalForm(current => ({ ...current, contactDivision: value })) }}>
+                        <option value="">{yhuReviewedCopy("Not assigned")}</option>
+                        {Object.entries(CONTACT_DIVISIONS).map(([key, label]) => <option key={key} value={key}>{yhuReviewedCopy(label)}</option>)}
+                      </select></label>
+                    <label className="form-group"><span><YHUText value="Industry" /></span>
+                      <select className="yhu-member-field" value={externalForm.networkIndustry} onChange={e => { const value = e.target.value; setExternalForm(current => ({ ...current, networkIndustry: value })) }}>
+                        <option value="">{yhuReviewedCopy("Not assigned")}</option>
+                        {NETWORK_INDUSTRIES.map(({ id, label }) => <option key={id} value={id}>{yhuReviewedCopy(label)}</option>)}
+                      </select></label>
                     <label className="form-group yh-dashboard-my-contacts-form-wide">
                       <span><YHUText value={"Notes"} /></span>
 
@@ -1081,7 +1120,7 @@ export default function MyContactsWorkspace({
                       activeTab ===
                       'external'
                         ? 'external contact'
-                        : 'Academy mission contact'
+                        : activeTab === 'all' ? 'saved contact' : 'Academy mission contact'
                     }${
                       activeItems.length ===
                       1
@@ -1104,15 +1143,17 @@ export default function MyContactsWorkspace({
                 ) : !visibleItems.length ? (
                   <div className="yh-dashboard-my-contacts-empty">
                     <strong>
-                      {activeTab ===
+                      {search || divisionFilter !== 'all' || industryFilter
+                        ? <YHUText value="No matching contacts" />
+                        : activeTab === 'all' ? <YHUText value="No contacts saved yet" /> : activeTab ===
                       'external'
                         ? <YHUStaticCopy value={"No external contacts saved yet"} />
                         : <YHUStaticCopy value={"No Academy mission contacts yet"} />}
                     </strong>
 
                     <span>
-                      {search
-                        ? <YHUStaticCopy value={"No contacts match the current search."} />
+                      {search || divisionFilter !== "all" || industryFilter
+                        ? <YHUText value="Try a different search or filter." />
                         : activeTab ===
                             'external'
                           ? <YHUStaticCopy value={"Use Add External Contact to create your first manually saved contact."} />
@@ -1123,9 +1164,7 @@ export default function MyContactsWorkspace({
                   visibleItems.map(
                     (contact) => (
                       <ContactCard
-                        key={
-                          contact.id
-                        }
+                        key={contact.contactType + ':' + contact.id}
                         contact={
                           contact
                         }

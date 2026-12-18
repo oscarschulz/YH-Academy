@@ -7,6 +7,7 @@ import AcademyMessagesWorkspace from './AcademyMessagesWorkspace'
 import AcademyVoiceWorkspace from './AcademyVoiceWorkspace'
 import AcademyVideoWorkspace from './AcademyVideoWorkspace'
 import AcademyAnnouncementsWorkspace from './AcademyAnnouncementsWorkspace'
+import AcademyNetworkWorkspace from './AcademyNetworkWorkspace'
 import ProfileWorkspace from '../profile/ProfileWorkspace'
 export default function AcademyWorkspace({
   workspaceKey = 'academy',
@@ -130,6 +131,8 @@ if (
       />
     )
   }
+
+  if (workspaceKey === 'academy-network') return <AcademyNetworkWorkspace />
 
   if (
     workspaceKey === 'academy-video'

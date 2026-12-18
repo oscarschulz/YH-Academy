@@ -15776,10 +15776,24 @@ function normalizeDashboardContactPhoneKey(
         .slice(-20);
 }
 
+const contactNetworkIndustryIds = new Set(require("./frontend/src/features/contacts/networkIndustries.json").map(({ id }) => id));
+const contactDivisionIds = new Set(['yha', 'yhp', 'yhf']);
+
+function normalizeContactClassification(value, allowed) {
+    const key = sanitize(value).toLowerCase();
+    return allowed.has(key) ? key : '';
+}
+
 function normalizeDashboardContactPayload(
     body = {}
 ) {
     return {
+        ...(Object.hasOwn(body, 'contactDivision') ? {
+            contactDivision: normalizeContactClassification(body.contactDivision, contactDivisionIds)
+        } : {}),
+        ...(Object.hasOwn(body, 'networkIndustry') ? {
+            networkIndustry: normalizeContactClassification(body.networkIndustry, contactNetworkIndustryIds)
+        } : {}),
         fullName:
             normalizeDashboardContactText(
                 body.fullName ||
@@ -15859,6 +15873,12 @@ function mapDashboardContactRecord(
             external
                 ? 'external'
                 : 'internal',
+
+        contactDivision: external
+            ? normalizeContactClassification(data.contactDivision, contactDivisionIds)
+            : 'yha',
+        networkIndustry: normalizeContactClassification(data.networkIndustry, contactNetworkIndustryIds),
+        industry: external ? '' : normalizeDashboardContactText(data.industry, 100),
 
         fullName:
             sanitize(
@@ -16104,6 +16124,7 @@ exports.listMyContacts = async (
     res
 ) => {
     try {
+        res.set?.('Cache-Control', 'private, no-store');
         const uid =
             getAcademyAuthUid(req);
 

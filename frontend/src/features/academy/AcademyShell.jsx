@@ -1278,6 +1278,9 @@ export function AcademyStandaloneShell({ sectionId, navigateTo, onToast, childre
   const standaloneNavigation = [...ACADEMY_NAVIGATION, {
     section: 'video', id: 'nav-video', label: 'Live Video',
     type: 'video-lobby', icon: '/assets/academy/icons/academy-icon-live-voice-lounge.png',
+  }, {
+    section: 'network', id: 'nav-network', label: 'My Network',
+    type: 'my-network', icon: '/assets/academy/icons/academy-icon-community-feed-news.png',
   }]
 
   const navItem = (item, location) => {

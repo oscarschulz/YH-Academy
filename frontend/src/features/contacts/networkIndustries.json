@@ -1,0 +1,92 @@
+[
+  {
+    "id": "agriculture",
+    "label": "Agriculture & Food",
+    "roles": "Farm owner, food producer, distributor"
+  },
+  {
+    "id": "construction",
+    "label": "Construction & Trades",
+    "roles": "Contractor, architect, trade partner"
+  },
+  {
+    "id": "creative",
+    "label": "Media & Creative",
+    "roles": "Producer, designer, editor"
+  },
+  {
+    "id": "education",
+    "label": "Education & Training",
+    "roles": "Trainer, school operator, mentor"
+  },
+  {
+    "id": "energy",
+    "label": "Energy & Utilities",
+    "roles": "Installer, project operator, energy advisor"
+  },
+  {
+    "id": "finance",
+    "label": "Finance & Insurance",
+    "roles": "Accountant, financial advisor, insurance broker"
+  },
+  {
+    "id": "government",
+    "label": "Government & Public Services",
+    "roles": "Community liaison, procurement contact, program officer"
+  },
+  {
+    "id": "healthcare",
+    "label": "Healthcare & Wellness",
+    "roles": "Clinic operator, healthcare administrator, wellness professional"
+  },
+  {
+    "id": "hospitality",
+    "label": "Hospitality & Tourism",
+    "roles": "Hotel operator, venue manager, travel specialist"
+  },
+  {
+    "id": "legal",
+    "label": "Legal & Compliance",
+    "roles": "Lawyer, compliance lead, legal operations contact"
+  },
+  {
+    "id": "logistics",
+    "label": "Transport & Logistics",
+    "roles": "Freight operator, fleet manager, fulfillment lead"
+  },
+  {
+    "id": "manufacturing",
+    "label": "Manufacturing & Industrial",
+    "roles": "Plant manager, supplier, operations lead"
+  },
+  {
+    "id": "nonprofit",
+    "label": "Nonprofit & Community",
+    "roles": "Program lead, organizer, partnership manager"
+  },
+  {
+    "id": "professional",
+    "label": "Professional & Business Services",
+    "roles": "Consultant, agency owner, recruiting partner"
+  },
+  {
+    "id": "real-estate",
+    "label": "Real Estate & Property",
+    "roles": "Broker, property manager, developer"
+  },
+  {
+    "id": "retail",
+    "label": "Retail & E-commerce",
+    "roles": "Store owner, merchandiser, e-commerce operator"
+  },
+  {
+    "id": "technology",
+    "label": "Technology & Telecom",
+    "roles": "Founder, engineer, technology partner"
+  },
+  {
+    "id": "other",
+    "label": "Other Industries",
+    "roles": "Operator or specialist in an industry not listed"
+  }
+]

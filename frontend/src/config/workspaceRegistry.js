@@ -33,6 +33,10 @@ export const WORKSPACES = {
         id: 'video',
         label: 'Video',
       },
+      network: {
+        id: 'network',
+        label: 'My Network',
+      },
       announcements: {
         id: 'announcements',
         label: 'Announcements',

@@ -51,6 +51,7 @@ const SECTION_WORKSPACE_KEYS = {
     messages: 'academy-messages',
     voice: 'academy-voice',
     video: 'academy-video',
+    network: 'academy-network',
     announcements: 'academy-announcements',
     profile: 'academy-profile',
   },
