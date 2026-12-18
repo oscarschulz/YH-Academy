@@ -7,6 +7,7 @@ const { runInNewContext } = require('node:vm');
 
 function fixture(at = '2026-12-14T13:00:00.000Z') {
     let now = Date.parse(at), sequence = 0;
+    let failWrite = null;
     const records = new Map();
     const divisionUsers = new Map();
     const fixtureDate = class extends Date {
@@ -20,6 +21,7 @@ function fixture(at = '2026-12-14T13:00:00.000Z') {
         const value = (row, key) => key.startsWith('data->>') ? row.data?.[key.slice(7)] : row[key];
         const run = (single) => {
             let rows = [...records.values()].filter(row => predicates.every(fn => fn(row)));
+            if (operation && failWrite?.(operation.kind, operation.row, rows)) { failWrite = null; return { data: null, error: { message: "Temporary QA write failure" } }; }
             if (operation?.kind === 'upsert') {
                 const row = operation.row;
                 const old = records.get(row.source_document_path);
@@ -81,7 +83,7 @@ function fixture(at = '2026-12-14T13:00:00.000Z') {
             source_document_id: docId, source_document_path: path,
             created_at_source: data.createdAt || new Date(now).toISOString(), updated_at: new Date(now).toISOString() });
     }
-    return { repo: module.exports, records, seed, divisionUsers, setTime(value) { now = Date.parse(value); } };
+    return { repo: module.exports, records, seed, divisionUsers, failNextWrite(fn) { failWrite = fn; }, setTime(value) { now = Date.parse(value); } };
 }
 
 test('weekly leaderboard uses only current-week ledger XP, keeps all-time rank, and paginates', async () => {
@@ -220,6 +222,7 @@ test('actual admin routes forward only persisted verified outcomes to the correc
     const requests = [];
     const routes = new Map();
     let plazaCreated = true, federationSync = true;
+    const approvedAt = '2026-12-18T11:20:00.000Z';
     let room = {adminStatus:'pending_admin_review', creatorUid:'room-creator'};
     const context = {
         apiRouter:{post(path, _, handler){routes.set(path,handler)}},
@@ -228,7 +231,7 @@ test('actual admin routes forward only persisted verified outcomes to the correc
         console,
         recordVerifiedDivisionSquadMission:async event=>{requests.push(event)},
         adminPlazaSupabaseWriteRepo:{
-            updatePlazaListingStatus:async()=>({id:'opportunity-real',ownerUid:'not-the-ledger-owner',reputationAward:{created:plazaCreated,ownerUserId:'verified-owner'}}),
+            updatePlazaListingStatus:async()=>({id:'opportunity-real',ownerUid:'not-the-ledger-owner',reputationAward:{created:plazaCreated,duplicate:!plazaCreated,eventKey:'reputation-key',occurredAt:approvedAt,ownerUserId:'verified-owner'}}),
         },
         getAdminFederationEditableRecord:async()=>({
             snapshot:{exists:true,data:()=>({...room})},
@@ -262,6 +265,197 @@ test('actual admin routes forward only persisted verified outcomes to the correc
     await run(fedRoute,{roomId:'room-unsaved'},{status:'approved'});
     assert.deepEqual(requests.map(({missionType,sourceId,ownerUid})=>[missionType,sourceId,ownerUid]),[
         ['plaza_opportunities','opportunity-real','verified-owner'],
+        ['plaza_opportunities','opportunity-real','verified-owner'],
+        ['federation_deal_rooms','room-real','room-creator'],
         ['federation_deal_rooms','room-real','room-creator'],
     ]);
+    assert.equal(requests[0].eventAt, approvedAt);
+    assert.equal(requests[1].eventAt, approvedAt);
+    assert.equal(requests[2].eventAt, requests[3].eventAt);
+});
+
+
+function chain() {
+ let now='2026-12-18T11:20:00.000Z';
+ const {repo,divisionUsers,setTime}=fixture(now);
+ const Clock = class extends Date { constructor(...args) { super(...(args.length ? args : [now])); } };
+ const academy=readFileSync(join(__dirname,'../academyControllers.js'),'utf8');
+ const admin=readFileSync(join(__dirname,'../routes/admin-auth-routes.js'),'utf8');
+ const clean=x=>String(x||'').trim();
+ const owner='qa-member-isolated';
+ const exports={}; let fail=0; let failedWrites=0;
+ const completed=new Map(); const hookResults=[]; const routes=new Map(); const listings=new Map(); const rooms=new Map();
+ const db={...repo,async recordAcademySquadMissionContributionV1(...args){
+   if(fail){fail--;failedWrites++;throw Error('simulated temporary XP storage failure');}
+   return repo.recordAcademySquadMissionContributionV1(...args);
+ }};
+ const wrapStart=academy.indexOf('function buildAcademySquadMissionNotificationIdV1(');
+ const wrapEnd=academy.indexOf('async function awardAcademySquadXpV1(',wrapStart);
+ const readStart=academy.indexOf('exports.getAcademySquadLeaderboard =');
+ const readEnd=academy.indexOf('exports.getMyAcademySquadContributors =',readStart);
+ assert.ok(wrapStart>=0&&wrapEnd>wrapStart&&readStart>=0&&readEnd>readStart);
+ const sandbox={exports,academyFirestoreRepo:db,sanitize:clean,console:{warn(){},error(){}},
+   realtimeFirestoreRepo:{async createNotification(input){
+     const created=!completed.has(input.notificationId);
+     if(created)completed.set(input.notificationId,input);
+     return {created};
+   }},
+   getAcademyAuthUid:req=>req.user.uid,requireApprovedAcademyMembership:async()=>true};
+ runInNewContext(academy.slice(wrapStart,wrapEnd)+'\n'+academy.slice(readStart,readEnd),sandbox);
+ const plaza='/api/admin/plazas/:listingId/status', federation='/api/admin/federation/deal-rooms/:roomId/status';
+ const ctx={apiRouter:{post(path,_,fn){routes.set(path,fn)}},requireAdminSession(){},cleanText:clean,console,Date:Clock,
+   async recordVerifiedDivisionSquadMission(event){hookResults.push(await exports.recordVerifiedDivisionSquadMission(event));},
+   adminPlazaSupabaseWriteRepo:{async updatePlazaListingStatus(id,body){
+      const existing=listings.get(id); const eligible=body.status==='active'&&!existing;
+      if(eligible)listings.set(id,{status:'active',occurredAt:now});
+      const saved=listings.get(id);
+      return {id,ownerUid:'ignore-client-owner',reputationAward:body.status==='active' && saved ? {
+        created:eligible,duplicate:!eligible,eventKey:'plaza:'+id,occurredAt:saved.occurredAt,ownerUserId:owner
+      } : null};
+   }},
+   async getAdminFederationEditableRecord(_,id){const key=typeof id==='string'?id:_;
+      const old=rooms.get(key)||{adminStatus:'pending_admin_review',creatorUid:owner};
+      return {snapshot:{exists:true,data:()=>({...old})},mirrorData:{},ref:{
+        set:async patch=>rooms.set(key,{...old,...patch}), get:async()=>({data:()=>({...rooms.get(key)})})}};
+   },Timestamp:{now:()=>new Date()},mapAdminFederationDealRoomDoc:snap=>snap.data(),
+   async syncAdminFederationDealRoomToSupabaseRecord(){return{};}};
+ for(const p of [plaza,federation]) {
+   const a=admin.indexOf("apiRouter.post('"+p+"'"),b=admin.indexOf('\n});',a)+4;
+   assert.ok(a>=0&&b>a);runInNewContext(admin.slice(a,b),ctx);
+ }
+ const response=()=>({code:200,status(n){this.code=n;return this},json(body){this.body=body;return this}});
+ async function approve(path,id,status){
+   const res=response();
+   await routes.get(path)({params:path===plaza?{listingId:id}:{roomId:id},body:{status,ownerUid:'ignore-client-owner'},adminSession:{username:'qa-admin'}},res);
+   assert.equal(res.code,200);assert.equal(res.body.success,true);
+ }
+ async function readRank(period='weekly'){
+   const res=response();await exports.getAcademySquadLeaderboard({user:{uid:owner},query:{period}},res);
+   assert.equal(res.code,200);assert.equal(res.body.success,true);return res.body;
+ }
+ async function setup(){
+  divisionUsers.set(owner,{data:{plazaApplication:{status:'Approved'},federationApplication:{status:'Approved'}}});
+  const {squad}=await repo.createAcademySquadV1(owner,{name:'Isolated QA Squad'});
+  for(const [missionType,title] of [['plaza_opportunities','Isolated Plaza Opportunity'],['federation_deal_rooms','Isolated Fed Deal']]) {
+    await repo.createAcademySquadMissionV1(owner,{missionType,title,target:2,rewardXp:999});
+  }
+  return squad;
+ }
+ return {plaza,federation,approve,readRank,setup,setTime(value){now=value;setTime(value)},hookResults,completed,
+   failNext(count=1){fail=count;},get failures(){return failedWrites}};
+}
+
+test('ISOLATED CHAIN: admin approvals -> controller -> actual Squad ledger -> ranking response',async()=>{
+ const q=chain(),squad=await q.setup();
+ const xp=async()=> (await q.readRank()).currentSquadPosition.xp;
+ assert.equal(await xp(),0);
+ await q.approve(q.plaza,'p1','active');
+ assert.equal(await xp(),0);
+ await q.approve(q.plaza,'p1','active');
+ assert.equal(await xp(),0);
+ await q.approve(q.plaza,'p2','active');
+ assert.equal(await xp(),50);
+ await q.approve(q.federation,'f1','approved');
+ assert.equal(await xp(),50);
+ await q.approve(q.federation,'f1','approved');
+ assert.equal(await xp(),50);
+ await q.approve(q.federation,'f2','approved');
+ const ranked=await q.readRank();
+ assert.equal(ranked.currentSquadPosition.xp,110);
+ assert.equal(ranked.leaderboard.find(r=>r.squadId===squad.id).xp,110);
+ assert.equal(q.completed.size,2);
+ await Promise.all([q.approve(q.plaza,'p2','active'),q.approve(q.federation,'f2','approved')]);
+ assert.equal(q.completed.size,2);
+ assert.equal(q.hookResults.at(-1).completionDelivery.newNotificationCount,0);
+ q.setTime('2026-12-21T00:00:01.000Z');
+ assert.equal(await xp(),0);
+ assert.equal((await q.readRank('all_time')).currentSquadPosition.xp,110);
+});
+
+test('ISOLATED FAILURE PROBE: repeat approval after temporary XP-store failure',async()=>{
+ const q=chain();await q.setup();
+ q.failNext(2);
+ await q.approve(q.plaza,'temporary-p1','active');
+ assert.equal(q.failures,2);
+ assert.equal(q.hookResults[0].reason,'squad_mission_progress_failed');
+ await q.approve(q.plaza,'temporary-p1','active');
+ await q.approve(q.plaza,'temporary-p2','active');
+ const xp=(await q.readRank()).currentSquadPosition.xp;
+ assert.equal(xp,50,'two persisted approvals should still count if one XP write temporarily fails');
+});
+test('ISOLATED FAILURE PROBE: Federation repeat approval after temporary XP-store failure',async()=>{
+ const q=chain();await q.setup();
+ q.failNext(2);
+ await q.approve(q.federation,'temporary-f1','approved');
+ assert.equal(q.failures,2);
+ assert.equal(q.hookResults[0].reason,'squad_mission_progress_failed');
+ await q.approve(q.federation,'temporary-f1','approved');
+ await q.approve(q.federation,'temporary-f2','approved');
+ const xp=(await q.readRank()).currentSquadPosition.xp;
+ assert.equal(xp,60,'two persisted approvals should still count if one XP write temporarily fails');
+});
+
+test('one temporary storage failure recovers on the original Admin request',async()=>{
+ const q=chain();await q.setup();
+ await q.approve(q.plaza,'auto-first','active');
+ q.failNext();
+ await q.approve(q.plaza,'auto-second','active');
+ assert.equal(q.failures,1);
+ assert.equal((await q.readRank()).currentSquadPosition.xp,50);
+ assert.equal(q.completed.size,1);
+});
+
+for (const phase of ['progress', 'reward', 'aggregate']) {
+ test('ISOLATED: recover '+phase+' after a saved contribution',async()=>{
+    const {repo,divisionUsers,records,failNextWrite,setTime}=fixture('2026-12-20T23:59:50.000Z');
+    const uid='isolated-recovery-member';
+    divisionUsers.set(uid,{data:{plazaApplication:{status:'Approved'}}});
+    const {squad}=await repo.createAcademySquadV1(uid,{name:'Recovery QA'});
+    await repo.createAcademySquadMissionV1(uid,{title:'QA Opportunity Target',missionType:'plaza_opportunities',target:2});
+    const evt=id=>({missionType:'plaza_opportunities',eventType:'plaza_opportunity_approved',sourceId:id,verifiedDivisionEvent:true,amount:1});
+    await repo.recordAcademySquadMissionContributionV1(uid,evt('first'));
+    failNextWrite((kind,row,rows)=>phase==='progress' ? kind==='update'&&rows.some(r=>r.record_type==='academy:squadMission') :
+      phase==='reward' ? kind==='upsert'&&row.record_type==='academy:squadXpEvent' :
+      kind==='update'&&rows.some(r=>r.record_type==='academy:squad'));
+    await assert.rejects(repo.recordAcademySquadMissionContributionV1(uid,evt('second')));
+    const priorWeek=(await repo.listAcademySquadLeaderboardV1('weekly',10,squad.id)).currentSquadPosition.xp;
+    assert.equal(priorWeek, phase === 'aggregate' ? 50 : 0);
+    setTime('2026-12-21T00:00:01.000Z');
+    const attempts=await Promise.all([repo.recordAcademySquadMissionContributionV1(uid,evt('second')),repo.recordAcademySquadMissionContributionV1(uid,evt('second'))]);
+    const all=(await repo.listAcademySquadLeaderboardV1('all_time',10,squad.id)).currentSquadPosition.xp;
+    const weekly=(await repo.listAcademySquadLeaderboardV1('weekly',10,squad.id)).currentSquadPosition.xp;
+    const ledger=[...records.values()].filter(r=>r.record_type==='academy:squadXpEvent');
+    setTime('2026-12-21T00:00:01.000Z');
+    const next=(await repo.listAcademySquadLeaderboardV1('weekly',10,squad.id)).currentSquadPosition.xp;
+    assert.equal(attempts.every(result=>result.duplicate),true);
+    assert.deepEqual([all,weekly,next,ledger.length],[50,0,0,1]);
+    assert.equal(ledger[0].data.eventAt,'2026-12-20T23:59:50.000Z');
+    setTime('2026-12-20T23:59:59.000Z');
+    assert.equal((await repo.listAcademySquadLeaderboardV1('weekly',10,squad.id)).currentSquadPosition.xp,50);
+ });
+}
+
+test('late verification retry cannot count toward a mission created after the approval',async()=>{
+ const {repo,divisionUsers,setTime}=fixture('2026-12-18T10:00:00.000Z');
+ const uid='late-approval-member';
+ divisionUsers.set(uid,{data:{plazaApplication:{status:'Approved'}}});
+ const {squad}=await repo.createAcademySquadV1(uid,{name:'Late Approval QA'});
+ setTime('2026-12-18T11:00:00.000Z');
+ await repo.createAcademySquadMissionV1(uid,{title:'New Opportunity Mission',missionType:'plaza_opportunities',target:2});
+ const evt=(sourceId,eventAt)=>({missionType:'plaza_opportunities',eventType:'plaza_opportunity_approved',sourceId,eventAt,verifiedDivisionEvent:true});
+ const late=await repo.recordAcademySquadMissionContributionV1(uid,evt('older-approval','2026-12-18T10:30:00.000Z'));
+ assert.equal(late.reason,'no_matching_active_squad_mission');
+ const valid=await repo.recordAcademySquadMissionContributionV1(uid,evt('new-approval','2026-12-18T11:00:00.000Z'));
+ assert.equal(valid.missions[0].progress,1);
+ assert.equal((await repo.listAcademySquadLeaderboardV1('all_time',10,squad.id)).currentSquadPosition.xp,0);
+});
+
+test('an approval predating Squad membership does not move to a new Squad',async()=>{
+ const {repo,divisionUsers}=fixture('2026-12-18T10:00:00.000Z');
+ const uid='new-squad-member';
+ divisionUsers.set(uid,{data:{federationApplication:{status:'Approved'}}});
+ await repo.createAcademySquadV1(uid,{name:'New Squad QA'});
+ const old=await repo.recordAcademySquadMissionContributionV1(uid,{missionType:'federation_deal_rooms',
+   eventType:'federation_deal_room_approved',sourceId:'old-squad-event',eventAt:'2026-12-17T09:00:00.000Z',verifiedDivisionEvent:true});
+ assert.equal(old.reason,'division_event_precedes_squad_membership');
 });

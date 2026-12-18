@@ -533,6 +533,7 @@ async function updatePlazaListingStatus(listingId = '', body = {}, adminName = '
       created: reputationAward.eventResult?.created === true,
       duplicate: reputationAward.eventResult?.duplicate === true,
       eventKey: cleanText(event.eventKey),
+      occurredAt: cleanText(event.occurredAt || event.createdAt),
       reputationPoints: Number(
         event.reputationPoints ||
         PLAZA_OPPORTUNITY_APPROVAL_REPUTATION_POINTS

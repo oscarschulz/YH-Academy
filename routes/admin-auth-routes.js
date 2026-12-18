@@ -3577,12 +3577,14 @@ apiRouter.post('/api/admin/plazas/:listingId/status', requireAdminSession, async
       req.adminSession?.username || 'admin'
     );
 
-    if (listing?.reputationAward?.created === true) {
+    const award = listing?.reputationAward;
+    if (award?.created === true || (award?.duplicate === true && award.eventKey && award.occurredAt)) {
       await recordVerifiedDivisionSquadMission({
         missionType: 'plaza_opportunities',
         eventType: 'plaza_opportunity_approved',
         sourceId: listing.id,
-        ownerUid: listing.reputationAward.ownerUserId
+        ownerUid: award.ownerUserId,
+        eventAt: award.occurredAt
       });
     }
 
@@ -8103,7 +8105,14 @@ const platformCommissionAmount =
           ? 'paid'
           : undefined;
 
+    const previousStatus = cleanText(room.adminStatus || 'pending_admin_review').toLowerCase();
+    const firstApproval = nextStatus === 'approved' &&
+      ['pending_admin_review', 'pending review', 'review'].includes(previousStatus);
+    // Save the original approval time with the room before forwarding Squad XP.
+    const squadXpApprovedAt = cleanText(room.squadXpApprovedAt) ||
+      (firstApproval ? new Date().toISOString() : '');
     const patch = {
+      ...(squadXpApprovedAt ? { squadXpApprovedAt } : {}),
       adminStatus: nextStatus,
 
       dealStatus:
@@ -8151,15 +8160,14 @@ const platformCommissionAmount =
     );
     /* END PATCH: Admin Federation deal-room status Supabase sync batch 1 */
 
-    const previousStatus = cleanText(room.adminStatus || 'pending_admin_review').toLowerCase();
-    if (savedFederationRoom && nextStatus === 'approved' &&
-        ['pending_admin_review', 'pending review', 'review'].includes(previousStatus) &&
+    if (savedFederationRoom && nextStatus === 'approved' && squadXpApprovedAt &&
         federationDealRoomAdminRecord.adminStatus === 'approved') {
       await recordVerifiedDivisionSquadMission({
         missionType: 'federation_deal_rooms',
         eventType: 'federation_deal_room_approved',
         sourceId: roomId,
-        ownerUid: federationDealRoomAdminRecord.creatorUid
+        ownerUid: federationDealRoomAdminRecord.creatorUid,
+        eventAt: squadXpApprovedAt
       });
     }
 

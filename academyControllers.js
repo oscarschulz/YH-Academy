@@ -5269,7 +5269,7 @@ async function finalizeAcademySquadMissionCompletionsV1(
             );
 
         if (
-            entry?.completed !== true ||
+            (entry?.completed !== true && entry?.needsCompletionDelivery !== true) ||
             !missionId ||
             completionMap.has(missionId)
         ) {
@@ -5650,17 +5650,22 @@ async function advanceAcademySquadMissionV1(
 
 // Internal hook called only after a saved Admin verification, never exposed as a member endpoint.
 exports.recordVerifiedDivisionSquadMission = async function recordVerifiedDivisionSquadMission({
-    missionType, eventType, sourceId, ownerUid
+    missionType, eventType, sourceId, ownerUid, eventAt
 } = {}) {
     const uid = sanitize(ownerUid);
     const id = sanitize(sourceId);
     if (!uid || !id) return null;
-    return advanceAcademySquadMissionV1(uid, {
-        missionType, eventType, sourceId: id,
+    const input = {
+        missionType, eventType, sourceId: id, eventAt,
         sourceType: 'verified_division_activity',
         verifiedDivisionEvent: true,
         amount: 1
-    });
+    };
+    const result = await advanceAcademySquadMissionV1(uid, input);
+    // A transient storage error should not require another Admin click.
+    return result.reason === 'squad_mission_progress_failed'
+        ? advanceAcademySquadMissionV1(uid, input)
+        : result;
 };
 
 async function awardAcademySquadXpV1(

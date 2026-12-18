@@ -10124,7 +10124,8 @@ async function recordAcademySquadXpContributionV1(
 
     if (
         !squad ||
-        squad.status !== 'active'
+        squad.status !== 'active' ||
+        (input.expectedSquadId && squad.id !== input.expectedSquadId)
     ) {
         return {
             created: false,
@@ -10167,6 +10168,7 @@ async function recordAcademySquadXpContributionV1(
             dedupeScope
         });
 
+    const repairMissionTotals = eventType === 'squad_mission_reward' && dedupeScope === 'squad';
     const existing =
         await getOne(
             ACADEMY_SQUAD_XP_EVENT_RECORD_TYPE,
@@ -10181,7 +10183,7 @@ async function recordAcademySquadXpContributionV1(
             duplicate: true,
             event:
                 rowData(existing),
-            squad
+            squad: repairMissionTotals ? await recomputeAcademySquadXpV1(squad) : squad
         };
     }
 
@@ -10259,7 +10261,7 @@ async function recordAcademySquadXpContributionV1(
                 concurrentExisting
                     ? rowData(concurrentExisting)
                     : event,
-            squad
+            squad: repairMissionTotals ? await recomputeAcademySquadXpV1(squad) : squad
         };
     }
 
@@ -12569,6 +12571,47 @@ async function getAcademySquadMissionContributionsV1(
     };
 }
 
+function academySquadMissionEarnedAtV1(contributions, target) {
+    let progress = 0;
+    const ordered = contributions.map(entry => ({
+        amount: Math.max(0, Math.floor(toNumber(entry.amount, 0))),
+        at: toIso(entry.eventAt || entry.createdAt)
+    })).filter(entry => entry.at).sort((a, b) => a.at.localeCompare(b.at));
+    for (const entry of ordered) {
+        progress += entry.amount;
+        if (progress >= target) return entry.at;
+    }
+    return '';
+}
+
+async function reconcileVerifiedDivisionContributionV1(squad, contribution, created) {
+    const { mission, completedNow } = await reconcileAcademySquadMissionProgressV1(squad, contribution.missionId);
+    let reward = { created: false, awarded: 0 };
+    if (mission.status === 'completed' && mission.rewardXp > 0) {
+        reward = await recordAcademySquadXpContributionV1(contribution.contributorUserId, {
+            eventType: 'squad_mission_reward',
+            sourceId: mission.id,
+            expectedSquadId: squad.id,
+            sourceType: 'academySquadMission',
+            xp: mission.rewardXp,
+            label: 'Squad mission completed',
+            eventAt: mission.completedAt || contribution.eventAt,
+            dedupeScope: 'squad',
+            metadata: {
+                missionId: mission.id, missionTitle: mission.title, missionType: mission.missionType,
+                completedByUserId: contribution.contributorUserId
+            }
+        });
+    }
+    return {
+        missionId: mission.id, missionTitle: mission.title, created, duplicate: !created,
+        amount: contribution.amount, progress: mission.progress, target: mission.target,
+        completed: completedNow || reward.created === true,
+        needsCompletionDelivery: mission.status === 'completed' && (reward.created || reward.duplicate),
+        status: mission.status, reward
+    };
+}
+
 async function reconcileAcademySquadMissionProgressV1(
     squad = {},
     missionId = ''
@@ -12704,6 +12747,10 @@ async function reconcileAcademySquadMissionProgressV1(
         const now =
             nowIso();
 
+        // Replays use the time the qualifying contribution was earned, not the retry time.
+        const completionEventAt = completed && ACADEMY_SQUAD_MISSION_RULES[currentMission.missionType]?.division
+            ? academySquadMissionEarnedAtV1(contributions, currentMission.target)
+            : '';
         const updatedMission =
             normalizeAcademySquadMissionV1({
                 ...currentMission,
@@ -12715,7 +12762,7 @@ async function reconcileAcademySquadMissionProgressV1(
                     completed
                         ? (
                             currentMission.completedAt ||
-                            now
+                            completionEventAt || now
                         )
                         : '',
                 updatedAt:
@@ -12811,6 +12858,10 @@ async function recordAcademySquadMissionContributionV1(
         };
     }
 
+    const now = nowIso();
+    const eventAt = toIso(input.eventAt) || now;
+    const eventMs = new Date(eventAt).getTime();
+
     if (isDivisionEvent && !(await getApprovedSquadDivisions(cleanUid)).includes(rules.division)) {
         return { created: false, reason: 'division_access_required', missions: [] };
     }
@@ -12840,7 +12891,7 @@ async function recordAcademySquadMissionContributionV1(
     // One verified action may advance at most one Squad mission. Check legacy
     // mission-scoped IDs too; new IDs are bound to the event, not the mission.
     const { data: prior, error: priorError } = await yhuSupabaseAdmin.from(TABLE)
-        .select('id')
+        .select('id,data')
         .eq('record_type', ACADEMY_SQUAD_MISSION_CONTRIBUTION_RECORD_TYPE)
         .eq('user_id', squad.ownerUserId)
         .eq('data->>squadId', squad.id)
@@ -12849,7 +12900,22 @@ async function recordAcademySquadMissionContributionV1(
         .eq('data->>sourceId', sourceId)
         .limit(1);
     if (priorError) throw new Error('Could not verify Squad mission contribution.');
-    if (prior?.length) return { created: false, duplicate: true, missionType, sourceId, missions: [] };
+    async function replay(saved) {
+        if (!isDivisionEvent || !saved?.missionId) {
+            return { created: false, duplicate: true, missionType, sourceId, missions: [] };
+        }
+        const entry = await reconcileVerifiedDivisionContributionV1(squad, saved, false);
+        return {
+            created: false, duplicate: true, missionType, sourceId, missions: [entry],
+            completedMissions: entry.completed || entry.needsCompletionDelivery ? [entry] : []
+        };
+    }
+    if (prior?.length) return replay(rowData(prior[0]));
+
+    const joinedAt = toIso(context.membership.joinedAt || context.member.joinedAt);
+    if (isDivisionEvent && joinedAt && Date.parse(joinedAt) > eventMs) {
+        return { created: false, reason: 'division_event_precedes_squad_membership', missions: [] };
+    }
 
     const missionRows =
         await getRows(
@@ -12860,12 +12926,7 @@ async function recordAcademySquadMissionContributionV1(
             }
         );
 
-    const now =
-        nowIso();
-
-    const nowMs =
-        new Date(now)
-            .getTime();
+    const nowMs = isDivisionEvent ? eventMs : Date.parse(now);
 
     const activeMissions =
         missionRows
@@ -12881,7 +12942,8 @@ async function recordAcademySquadMissionContributionV1(
                     mission.status !==
                         'active' ||
                     mission.missionType !==
-                        missionType
+                        missionType ||
+                    (isDivisionEvent && Date.parse(mission.createdAt) > eventMs)
                 ) {
                     return false;
                 }
@@ -12945,6 +13007,8 @@ async function recordAcademySquadMissionContributionV1(
                 squad.ownerUserId,
                 contributionId
             );
+
+        if (existing && isDivisionEvent) return replay(rowData(existing));
 
         if (existing) {
             const currentMission =
@@ -13013,10 +13077,7 @@ async function recordAcademySquadMissionContributionV1(
                     mission.title ||
                     'Squad mission contribution'
                 ),
-            eventAt:
-                toIso(
-                    input.eventAt
-                ) || now,
+            eventAt,
             metadata:
                 input.metadata &&
                 typeof input.metadata === 'object'
@@ -13042,6 +13103,13 @@ async function recordAcademySquadMissionContributionV1(
                         : ''
                 }
             );
+
+        if (!savedContribution && isDivisionEvent) {
+            // Another request may have won the unique insert; only replay the same Squad's record.
+            return replay(rowData(await getOne(
+                ACADEMY_SQUAD_MISSION_CONTRIBUTION_RECORD_TYPE, squad.ownerUserId, contributionId
+            )));
+        }
 
         if (!savedContribution) {
             const currentMission =
@@ -13070,6 +13138,11 @@ async function recordAcademySquadMissionContributionV1(
                 }
             });
 
+            continue;
+        }
+
+        if (isDivisionEvent) {
+            missionResults.push(await reconcileVerifiedDivisionContributionV1(squad, contribution, true));
             continue;
         }
 
@@ -13159,7 +13232,7 @@ async function recordAcademySquadMissionContributionV1(
         completedMissions:
             missionResults.filter(
                 (entry) =>
-                    entry.completed === true
+                    entry.completed === true || entry.needsCompletionDelivery === true
             )
     };
 }
