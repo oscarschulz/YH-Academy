@@ -13,6 +13,7 @@ import { getDashboardWorkspace } from './dashboardWorkspaceMap'
 import { getCachedDivisionAccessState, verifyDivisionAccess } from './dashboardAccess'
 import WalletWorkspace from '../wallet/WalletWorkspace'
 import { academyMessagesPath } from '../../app/academyMessagesPath.js'
+import { academyWorkspacePath } from '../../app/academyWorkspacePath.js'
 import ReferralWorkspace from '../referral/ReferralWorkspace'
 import MyContactsWorkspace from '../contacts/MyContactsWorkspace'
 import ResourcesWorkspace from '../resources/ResourcesWorkspace'
@@ -566,6 +567,12 @@ export default function DashboardPage() {
 
   const handleWorkspaceOpen = (workspace) => {
     closeApplications()
+
+    const academyPath = academyWorkspacePath(workspace?.key)
+    if (academyPath) {
+      navigate(academyPath)
+      return
+    }
 
     if (
       workspace?.key &&
