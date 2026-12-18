@@ -95,3 +95,35 @@ test('ignores a different room, and reconnect replaces the previous peer', async
         assert.equal(f.peers.length, 2);
     } finally { f.close(); }
 });
+
+test('an acknowledged video room does not depend on stale REST presence for host or connected guests', () => {
+    const start = source.indexOf('function videoRoomStatus(')
+    const resolve = runInNewContext(source.slice(start, begin) + '\nvideoRoomStatus', {})
+    assert.equal(resolve({connected:false,isHost:true,hostPresent:true,remoteCount:1}), 'Connecting to video…')
+    assert.equal(resolve({connected:true,isHost:true,hostPresent:false,remoteCount:0}), 'Room open. Waiting for participants.')
+    assert.equal(resolve({connected:true,isHost:true,hostPresent:false,remoteCount:1}), 'Connected to room.')
+    assert.equal(resolve({connected:true,isHost:false,hostPresent:false,remoteCount:1}), 'Connected to room.')
+    assert.equal(resolve({connected:true,isHost:false,hostPresent:false,remoteCount:0}), 'Room joined. Waiting for host.')
+    assert.equal(resolve({connected:true,isHost:false,hostPresent:true,remoteCount:0}), 'Room joined. Waiting for media.')
+    assert.ok(source.includes('videoRoomStatus({ connected, isHost, hostPresent, remoteCount: peers.length })'))
+})
+
+test('video host starts socket setup directly once create returns the server host capability', async () => {
+    const start = source.indexOf('  const createRoom =')
+    const stop = source.indexOf('  return (', start)
+    for (const fresh of [true, false]) {
+        const calls = []
+        const room = {id:'room', host_user_id:'host'}
+        const create = runInNewContext(source.slice(start, stop) + '\ncreateRoom', {
+            title:'QA', topic:'', clean:x=>x.trim(), roomId:r=>r.id,
+            setCreateBusy:()=>{}, ensureMedia:async()=>calls.push('media'),
+            apiFetch:async url=>{ calls.push(url); return fresh ? {room,viewerCanEnd:true} : {room} },
+            setCreateOpen:()=>{}, setTitle:()=>{}, setTopic:()=>{}, setJoinError:()=>{},
+            setActiveRoom:r=>calls.push(r.viewerCanEnd ? 'host-open' : 'incorrect'),
+            loadRooms:async()=>calls.push('refresh'), joinRoom:async()=>calls.push('legacy-join'),
+            stopMedia:()=>calls.push('unexpected-error'),
+        })
+        await create({preventDefault(){}})
+        assert.deepEqual(calls, fresh ? ['media','/api/realtime/live-rooms','host-open','refresh'] : ['media','/api/realtime/live-rooms','legacy-join'])
+    }
+})

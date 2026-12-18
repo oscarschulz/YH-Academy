@@ -49,7 +49,14 @@ function VideoPeer({ peer }) {
   )
 }
 
-function VideoRtcSession({ room, ensureMedia, onToast, onRoomEnded, previewRef, onLeave, leaving, presence }) {
+function videoRoomStatus({ connected, isHost, hostPresent, remoteCount }) {
+  if (!connected) return 'Connecting to video…'
+  if (remoteCount > 0) return 'Connected to room.'
+  if (isHost) return 'Room open. Waiting for participants.'
+  return hostPresent ? 'Room joined. Waiting for media.' : 'Room joined. Waiting for host.'
+}
+
+function VideoRtcSession({ room, ensureMedia, onToast, onRoomEnded, previewRef, onLeave, leaving, isHost, hostPresent }) {
   const yhuReviewedCopy = useYhuReviewedCopy()
 
   const id = roomId(room)
@@ -413,7 +420,7 @@ function VideoRtcSession({ room, ensureMedia, onToast, onRoomEnded, previewRef, 
         </figure>
       </div>
       <p role="status" className="yhu-video-status">
-        {connected ? presence : 'Connecting to video…'}
+        {videoRoomStatus({ connected, isHost, hostPresent, remoteCount: peers.length })}
       </p>
     </section>
   )
@@ -1044,9 +1051,14 @@ export default function AcademyVideoWorkspace({
         setTitle('')
         setTopic('')
 
-        await joinRoom(
-          created,
-        )
+        // Creation already registers the host. Older servers still use REST join.
+        if (result.viewerCanEnd === true) {
+          setJoinError(null)
+          setActiveRoom({ ...created, viewerCanEnd: true })
+          void loadRooms(true)
+        } else {
+          await joinRoom(created)
+        }
       } catch (
         error
       ) {
@@ -1217,9 +1229,8 @@ export default function AcademyVideoWorkspace({
             previewRef={previewRef}
             onLeave={() => void leaveRoom()}
             leaving={leaving}
-            presence={latestActiveRoom?.host_connected === true
-              ? participantCount(latestActiveRoom) + ' connected'
-              : isHost ? 'Connecting host…' : 'Waiting for host'}
+            isHost={isHost}
+            hostPresent={latestActiveRoom?.host_connected === true}
           />
         </div>
       )}

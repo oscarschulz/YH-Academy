@@ -374,7 +374,11 @@ exports.createLiveRoom = async (req, res) => {
                 viewer
         });
 
-        return res.status(201).json({ success: true, room });
+        return res.status(201).json({
+            success: true,
+            room,
+            viewerCanEnd: Boolean(viewer.id && viewer.id === room.host_user_id)
+        });
     } catch (error) {
         console.error('createLiveRoom error:', error);
 
