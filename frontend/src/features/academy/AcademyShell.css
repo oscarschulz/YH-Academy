@@ -2469,10 +2469,17 @@ line-height: 1.45;
 
 [data-yh-react-academy-shell="standalone"] .yhu-academy-native-header .nav-brand > .yhu-appearance-toggle--header { display: none; }
 
-@media (max-width: 768px) {
+/* Switch to the existing accessible menu before the channel strip clips. */
+@media (max-width: 1240px) {
   .dashboard-layout[data-yh-react-academy-shell="standalone"] > nav.yh-top-nav.yhu-academy-native-header {
     grid-template-columns: minmax(0, 1fr) max-content 38px;
     column-gap: 8px;
+  }
+  .dashboard-layout[data-yh-react-academy-shell="standalone"] > nav.yh-top-nav.yhu-academy-native-header :is(.academy-channel-list, .academy-universe-return-actions) {
+    display: none;
+  }
+  .dashboard-layout[data-yh-react-academy-shell="standalone"] > nav.yh-top-nav.yhu-academy-native-header .academy-header-progress {
+    grid-area: 1 / 2;
   }
   .dashboard-layout[data-yh-react-academy-shell="standalone"] > nav.yh-top-nav.yhu-academy-native-header > .nav-brand { gap: 7px; }
   [data-yh-react-academy-shell="standalone"] .yhu-academy-native-header .nav-brand > .yhu-appearance-toggle--header {
@@ -2565,6 +2572,9 @@ line-height: 1.45;
     display: none;
   }
 
+}
+
+@media (max-width: 768px) {
   /* Only the outer content frame is decorative. Keep the individual cards and controls. */
   body[data-yh-view="academy"] .yhu-academy-p1[data-yh-react-academy-shell="standalone"] > #academy-wrapper {
     padding: 0;

@@ -167,14 +167,15 @@
   }
 
   .yh-plaza-inbox-summary {
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.18fr);
+    gap: 6px;
     margin-top: 12px;
   }
 
   .yh-plaza-inbox-summary article {
     min-width: 0;
     gap: 4px;
-    padding: 9px 7px;
+    padding: 9px 5px;
     border-radius: 12px;
     text-align: center;
   }
@@ -182,7 +183,7 @@
   .yh-plaza-inbox-summary small {
     font-size: 0.75rem;
     line-height: 1.25;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   .yh-plaza-inbox-summary strong {
