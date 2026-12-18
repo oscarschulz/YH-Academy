@@ -97,6 +97,14 @@ test('rejects mismatched store snapshots and refuses own lead', async () => {
   }
 });
 
+test('confirms an unpriced selected lead without allowing a substitution', async () => {
+  const selected = { ...pending, requestMode: 'selected_lead', ownerUid: 'seller', leadId: 'lead-1' };
+  assert.equal((await invoke({ legacy: selected, canonical: selected })).res.statusCode, 200);
+  const swap = await invoke({ legacy: selected, canonical: selected, owner: 'another-seller' });
+  assert.equal(swap.res.statusCode, 409);
+  assert.equal(swap.writes.length + swap.notifications + swap.syncs, 0);
+});
+
 test('rechecks both stores after lead lookup and before matching', async () => {
   for (const fixture of [
     { currentLegacy: { ...pending, status: 'paid' } },
