@@ -1,6 +1,7 @@
 import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import AcademyLoungeDialog from './AcademyLoungeDialog.jsx'
 import AcademyEndLiveDialog from './AcademyEndLiveDialog.jsx'
+import { ACADEMY_LIVE_ROOM_MAX_AGE_MS as MAX_ROOM_AGE_MS, scheduleAcademyRoomExpiry } from './academyLiveRoomExpiry.js'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText, useUiCopy } from "../../app/YHUText.jsx"
 import {
@@ -25,9 +26,6 @@ const RTC_CONFIG = {
     },
   ],
 }
-
-const MAX_ROOM_AGE_MS =
-  24 * 60 * 60 * 1000
 
 function clean(value = '') {
   return String(
@@ -326,7 +324,7 @@ export default function AcademyVoiceWorkspace({
     if (node) node.scrollTop = node.scrollHeight
   }, [stageMessages])
 
-  const resetStageChat = () => {
+  const resetStageChat = useCallback(() => {
     stageEpochRef.current += 1
     for (const timer of stageTimersRef.current) {
       window.clearTimeout(timer)
@@ -335,7 +333,7 @@ export default function AcademyVoiceWorkspace({
     setStageMessages([])
     setStageDraft('')
     setStageSending(0)
-  }
+  }, [])
 
   const isHost = activeRoom?.viewerCanEnd === true
   const activeId = roomId(activeRoom || {})
@@ -816,6 +814,21 @@ export default function AcademyVoiceWorkspace({
       },
       [onToast],
     )
+
+  const closeEndedRoom = useCallback((id, reason) => {
+    if (!id || roomId(activeRoomRef.current || {}) !== id) return
+    cleanupRtc({ emitLeave: reason === 'auto_ended_24h' })
+    resetStageChat()
+    setActiveRoom(null)
+    onToast?.(reason === 'auto_ended_24h' ? 'This voice room auto-ended after 24 hours.' : 'This voice room has ended.', 'success')
+    void loadRooms()
+  }, [cleanupRtc, loadRooms, onToast, resetStageChat])
+
+  const activeStartedAt = roomStartedAt(activeRoom || {})
+  useEffect(() => {
+    if (!activeId) return undefined
+    return scheduleAcademyRoomExpiry(activeStartedAt, () => closeEndedRoom(activeId, 'auto_ended_24h'))
+  }, [activeId, activeStartedAt, closeEndedRoom])
 
   useEffect(() => {
     startTransition(() => { void loadRooms() })
@@ -1323,40 +1336,7 @@ export default function AcademyVoiceWorkspace({
         )
       }
 
-    const onRoomEnded =
-      (payload = {}) => {
-        const id =
-          roomId(
-            activeRoomRef.current ||
-              {},
-          )
-
-        if (
-          !id ||
-          clean(
-            payload.roomId,
-          ) !== id
-        ) {
-          return
-        }
-
-        cleanupRtc({
-          emitLeave:
-            false,
-        })
-
-        resetStageChat()
-        setActiveRoom(
-          null,
-        )
-
-        onToast?.(
-          'This voice room has ended.',
-          'success',
-        )
-
-        void loadRooms()
-      }
+    const onRoomEnded = (payload = {}) => closeEndedRoom(clean(payload.roomId), payload.reason)
 
     socket.on(
       'connect',
@@ -1535,6 +1515,7 @@ export default function AcademyVoiceWorkspace({
     }
   }, [
     cleanupRtc,
+    closeEndedRoom,
     closePeer,
     createPeer,
     ensureLocalStream,

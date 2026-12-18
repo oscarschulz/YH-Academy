@@ -15418,6 +15418,18 @@ function isYHLiveRoomExpiredByAge(data = {}, nowMs = Date.now()) {
     return nowMs - startedMs >= YH_LIVE_ROOM_MAX_AGE_MS;
 }
 
+function emitYHLiveRoomExpired(roomId) {
+    const signalingRoom = getAcademyVoiceSignalingRoom(roomId);
+    io.to(signalingRoom).emit('academyVoice:roomEnded', {
+        roomId: sanitizeText(roomId),
+        reason: 'auto_ended_24h',
+        message: 'This live room ended automatically after 24 hours.'
+    });
+    io.in(signalingRoom).socketsLeave?.(signalingRoom);
+}
+
+realtimeSupabaseRepo.onLiveRoomExpired(emitYHLiveRoomExpired);
+
 async function autoEndExpiredYHLiveRooms(reason = 'scheduled') {
     // Local QA only: preserve the original production auto-end behavior.
     if (
@@ -15433,7 +15445,15 @@ async function autoEndExpiredYHLiveRooms(reason = 'scheduled') {
 
     yhLiveRoomAutoEndSweepInFlight = true;
 
+    let canonicalEnded = 0;
     try {
+        if (reason !== 'api-live-room-request') {
+            try {
+                canonicalEnded = await realtimeSupabaseRepo.sweepExpiredLiveRooms();
+            } catch (error) {
+                console.error('Supabase live room expiry sweep error:', error);
+            }
+        }
         const nowMs = Date.now();
         const endedAt = new Date(nowMs);
         const endedAtIso = endedAt.toISOString();
@@ -15469,17 +15489,7 @@ async function autoEndExpiredYHLiveRooms(reason = 'scheduled') {
                 participant_count: 0
             }, { merge: true });
 
-            const signalingRoom = getAcademyVoiceSignalingRoom(roomId);
-
-            io.to(signalingRoom).emit('academyVoice:roomEnded', {
-                roomId: sanitizeText(roomId),
-                reason: 'auto_ended_24h',
-                message: "This live automatically ended after 24 hours because it wasn't ended manually."
-            });
-
-            if (typeof io.in(signalingRoom).socketsLeave === 'function') {
-                io.in(signalingRoom).socketsLeave(signalingRoom);
-            }
+            emitYHLiveRoomExpired(roomId);
 
             console.log('[live-room-auto-end] ended expired room:', {
                 roomId,
@@ -15489,13 +15499,13 @@ async function autoEndExpiredYHLiveRooms(reason = 'scheduled') {
         }
 
         return {
-            ended: expiredDocs.length,
+            ended: canonicalEnded + expiredDocs.length,
             reason
         };
     } catch (error) {
         console.error('autoEndExpiredYHLiveRooms error:', error);
         return {
-            ended: 0,
+            ended: canonicalEnded,
             error: error?.message || String(error || '')
         };
     } finally {

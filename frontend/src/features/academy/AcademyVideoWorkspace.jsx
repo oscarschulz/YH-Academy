@@ -1,6 +1,7 @@
 import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import AcademyLoungeDialog from './AcademyLoungeDialog.jsx'
 import AcademyEndLiveDialog from './AcademyEndLiveDialog.jsx'
+import { ACADEMY_LIVE_ROOM_MAX_AGE_MS as MAX_ROOM_AGE_MS, scheduleAcademyRoomExpiry } from './academyLiveRoomExpiry.js'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
 import {
@@ -321,7 +322,7 @@ function VideoRtcSession({ room, ensureMedia, onToast, onRoomEnded, previewRef, 
 
         socket.on('academyVoice:roomEnded', payload => {
           if (cancelled || clean(payload?.roomId) !== id) return
-          roomEndedRef.current?.()
+          roomEndedRef.current?.(payload.reason)
         })
 
         socket.on('academyVoice:error', payload => {
@@ -425,9 +426,6 @@ function VideoRtcSession({ room, ensureMedia, onToast, onRoomEnded, previewRef, 
     </section>
   )
 }
-
-const MAX_ROOM_AGE_MS =
-  24 * 60 * 60 * 1000
 
 function clean(value = '') {
   return String(
@@ -836,12 +834,21 @@ export default function AcademyVideoWorkspace({
     loadRooms,
   ])
 
-  const handleRemoteRoomEnded = useCallback(() => {
+  const endedRoomRef = useRef(null)
+  const handleRemoteRoomEnded = useCallback(reason => {
+    if (!activeId || endedRoomRef.current === activeId) return
+    endedRoomRef.current = activeId
     stopMedia()
     setActiveRoom(null)
-    onToast?.('This video room has ended.', 'success')
+    onToast?.(reason === 'auto_ended_24h' ? 'This video room auto-ended after 24 hours.' : 'This video room has ended.', 'success')
     void loadRooms(true)
-  }, [loadRooms, onToast, stopMedia])
+  }, [activeId, loadRooms, onToast, stopMedia])
+
+  const activeStartedAt = startedAt(activeRoom || {})
+  useEffect(() => {
+    if (!activeId) return undefined
+    return scheduleAcademyRoomExpiry(activeStartedAt, () => handleRemoteRoomEnded('auto_ended_24h'))
+  }, [activeId, activeStartedAt, handleRemoteRoomEnded])
 
   const joinRoom =
     async (room) => {

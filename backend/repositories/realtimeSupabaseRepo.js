@@ -1814,31 +1814,60 @@ function isLiveRoomJoinable(room = {}) {
     return true;
 }
 
-async function markExpiredLiveRoomEnded(row = {}) {
-    const room = mapLiveRoomRow(row);
+let liveRoomExpiryListener = null;
 
-    if (!room.id || !isLiveRoomExpired(room)) return null;
-    if (sanitizeText(room.status || '').toLowerCase() !== 'live') return null;
+function onLiveRoomExpired(listener) {
+    liveRoomExpiryListener = listener;
+}
+
+async function markExpiredLiveRoomEnded(row = {}, nowMs = Date.now()) {
+    const room = mapLiveRoomRow(row);
+    const started = getLiveRoomStartMs(room);
+    if (!room.id || !row.source_document_path || !started || nowMs - started < YH_LIVE_ROOM_MAX_AGE_MS ||
+        room.status.toLowerCase() !== 'live' || room.ended_at) return null;
 
     const data = rowData(row);
-    const endedAt = nowIso();
-
-    return upsertRecord({
-        recordType: 'live_room',
-        docId: row.source_document_id,
-        ownerUserId: row.owner_user_id,
-        roomId: row.room_id || row.source_document_id,
+    const endedAt = new Date(nowMs).toISOString();
+    const query = yhuSupabaseAdmin.from(TABLE).update({
+        updated_at: endedAt,
+        updated_at_source: endedAt,
         data: {
             ...data,
             status: 'ended',
-            ended_at: data.ended_at || data.endedAt || endedAt,
+            ended_at: endedAt,
+            updated_at: endedAt,
             autoEnded: true,
             auto_end_reason: '24_hour_limit',
             auto_ended_at: endedAt,
             participant_ids: [],
             participant_count: 0
         }
-    });
+    }).eq('record_type', 'live_room').eq('source_document_path', row.source_document_path)
+        .eq('data->>status', 'live');
+    // Do not overwrite a manual End Live or concurrent update made after this read.
+    const current = row.updated_at ? query.eq('updated_at', row.updated_at) : query.is('updated_at', null);
+    const { data: saved, error } = await current.select('source_document_id').maybeSingle();
+    if (error) throw new Error('Live room expiry update failed: ' + error.message);
+    if (!saved) return null;
+    liveRoomExpiryListener?.(room.id);
+    return saved;
+}
+
+async function sweepExpiredLiveRooms(nowMs = Date.now()) {
+    const cutoff = new Date(nowMs - YH_LIVE_ROOM_MAX_AGE_MS).toISOString();
+    const { data: rows, error } = await yhuSupabaseAdmin.from(TABLE).select('*')
+        .eq('record_type', 'live_room').eq('data->>status', 'live')
+        .lte('created_at_source', cutoff).order('created_at_source', { ascending: true }).limit(100);
+    if (error) throw new Error('Live room expiry lookup failed: ' + error.message);
+    let ended = 0;
+    for (const row of rows || []) {
+        try {
+            if (await markExpiredLiveRoomEnded(row, nowMs)) ended++;
+        } catch (error) {
+            console.error('Live room expiry failed:', error.message);
+        }
+    }
+    return ended;
 }
 
 function mapNotificationRow(row = {}) {
@@ -5808,6 +5837,8 @@ module.exports = {
     setRoomRestricted,
     setRoomBlocked,
     getLiveRooms,
+    onLiveRoomExpired,
+    sweepExpiredLiveRooms,
     createLiveRoom,
     joinLiveRoom,
     leaveLiveRoom,
