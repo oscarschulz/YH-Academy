@@ -151,16 +151,11 @@ struct YHUAcademyCoachView: View {
             guard !response.isEmpty else { needsReload = true; errorText = "Reply not confirmed. Pull down to refresh the chat before sending again."; return }
             draft = ""
             if reply["fallback"] as? Bool == true { responseInfo = "Coach returned a fallback response." }
-            do {
-                let history = try await YHUAPI.requestObject(historyRoute, expectedToken: boundToken)
-                guard sessionIsCurrent(boundToken) else { return }
-                messages = try decode(history)
-            } catch {
-                guard sessionIsCurrent(boundToken) else { return }
-                messages.append(Message(id: UUID().uuidString, role: "user", text: text))
-                messages.append(Message(id: UUID().uuidString, role: "assistant", text: response))
-                needsReload = true; errorText = "Reply received. Pull down to refresh the chat before sending again."
-            }
+            // The POST confirms this turn; a history snapshot can still lag behind it.
+            messages.append(contentsOf: [
+                Message(id: UUID().uuidString, role: "user", text: text),
+                Message(id: UUID().uuidString, role: "assistant", text: response)
+            ])
         } catch {
             guard sessionIsCurrent(boundToken) else { return }
             needsReload = true; errorText = error.localizedDescription + " Pull down to refresh the chat before retrying."
