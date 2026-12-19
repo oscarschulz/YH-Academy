@@ -3136,7 +3136,7 @@ function buildAdminEconomyNotification({
   };
 }
 
-async function appendAdminEconomyNotificationToUser(ownerUid = '', notification = {}) {
+async function appendAdminEconomyNotificationToUser(ownerUid = '', notification = {}, { requireMirror = false } = {}) {
   const cleanOwnerUid = cleanText(ownerUid);
 
   if (!cleanOwnerUid) return null;
@@ -3162,7 +3162,8 @@ async function appendAdminEconomyNotificationToUser(ownerUid = '', notification 
     updatedAt: new Date().toISOString()
   }, { merge: true });
     /* PATCH: Admin yhu_users Supabase safe write sync */
-    await syncAdminYhuUserToSupabase(userRef, 'admin:userRef-write');
+    const mirrored = await syncAdminYhuUserToSupabase(userRef, 'admin:userRef-write');
+    if (requireMirror && !mirrored) throw new Error('Member notification sync was not confirmed.');
     /* END PATCH: Admin yhu_users Supabase safe write sync */
 
   return normalizedNotification;
@@ -4159,6 +4160,23 @@ apiRouter.post('/api/admin/economy/payouts/:payoutId/status', requireAdminSessio
       ).toLowerCase();
 
     let patronPayoutSync = null;
+    const followUp = {
+      patronPayout: 'not_applicable',
+      patronOutcome: 'not_applicable',
+      memberNotification: 'not_applicable'
+    };
+    const confirmFollowUp = async (name, action) => {
+      try {
+        const result = await action();
+        if (!result) throw new Error('No saved result returned.');
+        followUp[name] = 'confirmed';
+        return result;
+      } catch {
+        followUp[name] = 'not_confirmed';
+        console.warn('Admin payout saved; follow-up not confirmed:', name);
+        return null;
+      }
+    };
 
     /*
      * Supabase is the current Patron source of truth.
@@ -4302,17 +4320,14 @@ apiRouter.post('/api/admin/economy/payouts/:payoutId/status', requireAdminSessio
       }
 
       if (patronPayoutRecordId) {
-        patronPayoutSync =
-          await plazaPatronSupabaseRepo
-            .updatePayoutRecord(
-              patronPayoutRecordId,
-              patronPayoutUpdate
-            );
+        patronPayoutSync = await confirmFollowUp('patronPayout', () =>
+          plazaPatronSupabaseRepo.updatePayoutRecord(patronPayoutRecordId, patronPayoutUpdate)
+        );
       }
 
       if (outcomeId) {
-        await plazaPatronSupabaseRepo
-          .updateIntroOutcomeRecord(
+        await confirmFollowUp('patronOutcome', () =>
+          plazaPatronSupabaseRepo.updateIntroOutcomeRecord(
             outcomeId,
             {
               payoutLedgerId:
@@ -4354,7 +4369,8 @@ apiRouter.post('/api/admin/economy/payouts/:payoutId/status', requireAdminSessio
                     .verifiedCurrency
                 )
             }
-          );
+          )
+        );
       }
     }
 
@@ -4387,7 +4403,7 @@ apiRouter.post('/api/admin/economy/payouts/:payoutId/status', requireAdminSessio
         ] ||
         `Your payout status is now ${updatedPayout.status}.`;
 
-      await appendAdminEconomyNotificationToUser(
+      await confirmFollowUp('memberNotification', () => appendAdminEconomyNotificationToUser(
         receiverUid,
         {
           id:
@@ -4432,15 +4448,17 @@ apiRouter.post('/api/admin/economy/payouts/:payoutId/status', requireAdminSessio
 
           currency:
             updatedPayout.currency
-        }
-      );
+        },
+        { requireMirror: true }
+      ));
     }
 
     return res.json({
       success: true,
       payout:
         updatedPayout,
-      patronPayoutSync
+      patronPayoutSync,
+      followUp
     });
   } catch (error) {
     console.error(

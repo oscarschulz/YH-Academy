@@ -81,11 +81,12 @@ function Filter({ id, value, onChange, options }) {
   )
 }
 
-async function postAndVerify(url, payload, verify, refresh) {
+async function postAndVerify(url, payload, verify, refresh, confirmReceipt) {
   let accepted = false
+  let result
 
   try {
-    await adminFetchJson(url, {
+    result = await adminFetchJson(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -100,7 +101,9 @@ async function postAndVerify(url, payload, verify, refresh) {
         'The backend accepted the action, but the refreshed record did not confirm the expected status.'
       )
     }
+    return { result, verified: true }
   } catch (error) {
+    if (accepted && confirmReceipt?.(result)) return { result, verified: false }
     if (error?.status === 423) {
       throw error
     }
@@ -119,6 +122,20 @@ async function postAndVerify(url, payload, verify, refresh) {
   } finally {
     if (accepted) refresh()
   }
+}
+
+function payoutSavedMessage(success, { result, verified }) {
+  const followUp = result?.followUp || {}
+  const names = [
+    ['patronPayout', 'Patron payout record'],
+    ['patronOutcome', 'Patron outcome record'],
+    ['memberNotification', 'member notification'],
+  ].filter(([key]) => followUp[key] === 'not_confirmed').map(([, name]) => name)
+  const warnings = []
+  if (!verified) warnings.push('The latest ledger view could not independently confirm the saved response.')
+  if (names.length) warnings.push('Not confirmed: ' + names.join(', ') + '. These steps were not automatically retried.')
+  if (!warnings.length) return success
+  return [success, ...warnings, 'Review the current ledger before taking further action. Do not resend funds.'].join(' ')
 }
 
 function Economy({
@@ -192,15 +209,18 @@ function Economy({
       'Needs payout review or execution']
   ]
 
-  async function runAction(key, url, payload, verify, success) {
+  async function runAction(key, url, payload, verify, success, confirmReceipt) {
     if (busy || blocked.includes(key)) return
 
     setBusy(key)
     setMessage('')
 
     try {
-      await postAndVerify(url, payload, verify, refresh)
-      setMessage(success)
+      const outcome = await postAndVerify(url, payload, verify, refresh, confirmReceipt)
+      if (confirmReceipt && !outcome.verified) {
+        setBlocked(previous => [...new Set([...previous, key])])
+      }
+      setMessage(confirmReceipt ? payoutSavedMessage(success, outcome) : success)
     } catch (error) {
       if (error?.status !== 423) {
         setBlocked(previous => [...new Set([...previous, key])])
@@ -314,6 +334,11 @@ function Economy({
       }
     }
 
+    const matchesPayout = item =>
+      string(item?.id) === id &&
+      string(item?.status).toLowerCase() === status &&
+      (status !== 'paid' || string(item?.providerPaymentId) === reference)
+
     runAction(
       `payout:${id}`,
       `/api/admin/economy/payouts/${encodeURIComponent(id)}/status`,
@@ -325,11 +350,9 @@ function Economy({
         providerStatus: status,
         adminNote
       },
-      snapshot => list(snapshot.payoutLedger).some(item =>
-        string(item.id) === id &&
-        string(item.status).toLowerCase() === status
-      ),
-      `Payout marked ${statusLabel}.`
+      snapshot => list(snapshot.payoutLedger).some(matchesPayout),
+      `Payout ledger saved as ${statusLabel}.`,
+      result => result?.success === true && matchesPayout(result.payout)
     )
   }
 
