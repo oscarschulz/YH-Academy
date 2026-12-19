@@ -1,0 +1,97 @@
+name: YHU Native iOS Cloud QA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios-build-smoke:
+    name: Compile and launch on iPhone Simulator
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout QA source
+        uses: actions/checkout@v4
+
+      - name: Verify source and Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f project.yml
+          test -f ios-native/YHUApp.swiftpm/Package.swift
+          test -d ios-native/YHUApp.swiftpm/Resources/Assets.xcassets
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          xcodebuild -version
+          xcrun simctl list devices available
+
+      - name: Generate Xcode project
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          xcodegen generate --spec project.yml
+          xcodebuild -list -project YHUApp.xcodeproj
+
+      - name: Compile native SwiftUI app
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project YHUApp.xcodeproj \
+            -scheme YHUApp \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee "$RUNNER_TEMP/yhu-build.log"
+
+          test -d "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/YHUApp.app"
+
+      - name: Install and launch on iPhone Simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SIM_ID="$(xcrun simctl list -j devices available | ruby -rjson -e '
+            devices = JSON.parse(STDIN.read).fetch("devices", {})
+            devices.sort.reverse_each do |runtime, list|
+              next unless runtime.include?(".iOS-")
+              phone = list.find { |d| d["name"].start_with?("iPhone") && d["isAvailable"] }
+              if phone
+                puts phone["udid"]
+                exit 0
+              end
+            end
+            abort "No available iPhone simulator"
+          ')"
+
+          echo "SIMULATOR=$SIM_ID"
+          xcrun simctl boot "$SIM_ID"
+          xcrun simctl bootstatus "$SIM_ID" -b
+
+          xcrun simctl install "$SIM_ID" \
+            "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/YHUApp.app"
+
+          xcrun simctl launch "$SIM_ID" \
+            com.younghustlersuniverse.app
+
+          sleep 8
+
+          xcrun simctl io "$SIM_ID" screenshot \
+            "$RUNNER_TEMP/yhu-iphone-launch.png"
+
+          echo "PASS: Simulator launch command and screenshot capture"
+
+      - name: Upload QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yhu-native-ios-qa-evidence
+          path: |
+            ${{ runner.temp }}/yhu-build.log
+            ${{ runner.temp }}/yhu-iphone-launch.png
+          if-no-files-found: ignore

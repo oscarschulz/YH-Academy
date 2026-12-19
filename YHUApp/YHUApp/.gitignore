@@ -1,0 +1,13 @@
+/App/
+/Transfer/
+/filetree.json
+/node_modules/
+/DerivedData/
+/build/
+/.build/
+*.xcodeproj/
+*.xcworkspace/
+*.xcuserstate
+.DS_Store
+.env
+.env.*

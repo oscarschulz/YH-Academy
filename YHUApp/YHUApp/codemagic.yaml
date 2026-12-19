@@ -1,0 +1,76 @@
+workflows:
+  yhu-ios-unsigned:
+    name: YHU native iOS compile check
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: latest
+    scripts:
+      - name: Prepare Xcode project from canonical SwiftUI sources
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          test -f ios-native/YHUApp.swiftpm/Package.swift
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
+          xcodebuild -version
+          xcodegen generate --spec project.yml
+      - name: Compile unsigned builds
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          mkdir -p qa-build
+          for platform in "iOS Simulator" "iOS"; do
+            label="device"
+            if [ "$platform" = "iOS Simulator" ]; then label="simulator"; fi
+            xcodebuild -project YHUApp.xcodeproj -scheme YHUApp -configuration Debug \
+              -destination "generic/platform=$platform" -derivedDataPath "$CM_BUILD_DIR/qa-build/$label" \
+              CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "qa-build/$label.log"
+          done
+    artifacts:
+      - qa-build/*.log
+      - qa-build/simulator/Build/Products/Debug-iphonesimulator/YHUApp.app
+
+
+  yhu-ios-standalone-internal-ipa:
+    name: YHU standalone 3.1.0 signed internal IPA (archive only)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: 26.4
+      ios_signing:
+        provisioning_profiles:
+          - yhu_app_store_profile_2026
+        certificates:
+          - "YHU Apple Distribution"
+    scripts:
+      - name: Verify inputs and generate standalone Xcode project
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          [[ "${YHU_BUILD_NUMBER:-}" =~ ^[1-9][0-9]*$ ]]
+          (( YHU_BUILD_NUMBER > 15 ))
+          test -f ios-native/YHUApp.swiftpm/Package.swift
+          test -f ios-native/YHUApp.swiftpm/Shared/DesignSystem/YHUFont.swift
+          test -f ios-native/YHUApp.swiftpm/Features/Wallet/YHUReferralMoneyStore.swift
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
+          git rev-parse HEAD
+          xcodegen generate --spec project.yml
+      - name: Sign and archive iOS app without publishing
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          xcode-project use-profiles --project YHUApp.xcodeproj --custom-export-options='{"testFlightInternalTestingOnly": true}'
+          xcode-project build-ipa --project YHUApp.xcodeproj --scheme YHUApp --config Release \
+            --archive-xcargs "MARKETING_VERSION=3.1.0 CURRENT_PROJECT_VERSION=$YHU_BUILD_NUMBER ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon"
+          ipa="$(find build/ios/ipa -maxdepth 1 -name '*.ipa' -print -quit)"
+          test -s "$ipa"
+          plist="$(mktemp)"
+          trap 'rm -f "$plist"' EXIT
+          unzip -p "$ipa" "Payload/YHUApp.app/Info.plist" > "$plist"
+          plutil -extract UILaunchScreen xml1 -o /dev/null "$plist"
+          test "$(plutil -extract CFBundleVersion raw -o - "$plist")" = "$YHU_BUILD_NUMBER"
+          test "$(plutil -extract CFBundleIdentifier raw -o - "$plist")" = com.younghustlersuniverse.app
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
