@@ -3,6 +3,7 @@ const { Timestamp } = require('firebase-admin/firestore');
 const Stripe = require('stripe');
 const crypto = require('crypto');
 const paymentLedgerRepo = require('../backend/repositories/paymentLedgerRepo');
+const academySupabaseRepo = require('../backend/repositories/academySupabaseRepo');
 const verifiedBadgeSupabaseRepo = require('../backend/repositories/verifiedBadgeSupabaseRepo');
 const federationConnectSupabaseRepo = require('../backend/repositories/federationConnectSupabaseRepo');
 const { buildStripeCheckoutReturnUrl, resolveStripeCheckoutOrigin } = require('../backend/services/yhuStripeBadgeReturnUrl');
@@ -3723,6 +3724,15 @@ function isApprovedUniversalEarning(record = {}) {
     return isApprovedEarning && paymentIsConfirmed && !alreadyMarkedPaid;
 }
 
+function walletBalanceUnavailable(res) {
+    return res.status(503).json({
+        success: false,
+        retryable: true,
+        code: 'wallet_balance_unavailable',
+        message: 'Wallet balance is temporarily unavailable. Refresh before requesting a withdrawal.'
+    });
+}
+
 async function resolveAcademyWithdrawalBalance(viewerId = '', currency = 'USD') {
     const cleanViewerId = cleanText(viewerId);
     const cleanCurrency = normalizeWithdrawalCurrency(currency);
@@ -3742,15 +3752,40 @@ async function resolveAcademyWithdrawalBalance(viewerId = '', currency = 'USD') 
 
     const divisionBreakdown = createUniversalDivisionBreakdown(cleanCurrency);
 
-    const earningsSnap = await firestore
-        .collection('users')
-        .doc(cleanViewerId)
-        .collection('academyLeadPayouts')
-        .get()
-        .catch(() => ({ docs: [] }));
+    let earnings;
+    let existingPayouts;
+    try {
+        const [legacy, canonical, reserves] = await Promise.all([
+            firestore.collection('users').doc(cleanViewerId).collection('academyLeadPayouts').get(),
+            academySupabaseRepo.listWalletEarningRows(cleanViewerId),
+            paymentLedgerRepo.listWalletReservationRows(cleanViewerId)
+        ]);
+        if (!Array.isArray(legacy?.docs) || !Array.isArray(canonical) || !Array.isArray(reserves)) {
+            throw new Error('Wallet balance data incomplete.');
+        }
 
-    const approvedEarnings = earningsSnap.docs.reduce((total, doc) => {
-        const payout = doc.data() || {};
+        earnings = new Map();
+        for (const doc of legacy.docs) {
+            const id = cleanText(doc.id);
+            if (!id) throw new Error('Wallet has an earning without a source ID.');
+            earnings.set(id, doc.data() || {});
+        }
+        // Same account + original document ID. Replace the whole legacy record even when
+        // the canonical row is paid/rejected; never revive a stale approved mirror.
+        for (const record of canonical) {
+            const id = cleanText(record.id);
+            if (!id) throw new Error('Wallet has a canonical earning without a source ID.');
+            earnings.set(id, record.data);
+        }
+        existingPayouts = reserves;
+    } catch (cause) {
+        throw Object.assign(new Error('Wallet balance sources unavailable.', { cause }), {
+            code: 'wallet_balance_unavailable'
+        });
+    }
+
+    const credited = new Map();
+    const approvedEarnings = Array.from(earnings.entries()).reduce((total, [id, payout]) => {
         const payoutCurrency = normalizeWithdrawalCurrency(payout.currency || cleanCurrency);
 
         if (payoutCurrency !== cleanCurrency) return total;
@@ -3774,13 +3809,10 @@ async function resolveAcademyWithdrawalBalance(viewerId = '', currency = 'USD') 
         );
 
         divisionBreakdown[division].approvedEarnings += amount;
+        credited.set(id, { amount, division });
 
         return total + amount;
     }, 0);
-
-    const existingPayouts = await paymentLedgerRepo
-        .listPayoutsForUser(cleanViewerId, 200)
-        .catch(() => []);
 
     const reservedWithdrawals = existingPayouts.reduce((total, payout) => {
         if (payout.sourceFeature === 'universe_referral_withdrawal') return total;
@@ -3796,6 +3828,13 @@ async function resolveAcademyWithdrawalBalance(viewerId = '', currency = 'USD') 
 
         const amount = Math.max(0, toNumber(payout.amount, 0));
         const division = getUniversalBalanceDivision(payout.sourceDivision || 'wallet');
+        const sameEarning = credited.get(payout.id);
+        // Academy review writes an approved "earned" mirror into the payout ledger.
+        // It is not a withdrawal; reserve only after it enters processing/paid, or for
+        // independent withdrawal records. A mismatched mirror remains conservative.
+        if (status === 'approved' && payout.sourceFeature === 'academy_lead_mission_approval' &&
+            payout.providerStatus === 'earned' && sameEarning?.amount === amount &&
+            sameEarning.division === division) return total;
 
         if (divisionBreakdown[division]) {
             divisionBreakdown[division].reservedWithdrawals += amount;
@@ -3821,6 +3860,7 @@ async function resolveAcademyWithdrawalBalance(viewerId = '', currency = 'USD') 
     };
 }
 async function getMyPayoutBalance(req, res) {
+    res.setHeader('Cache-Control', 'private, no-store');
     try {
         const viewer = getViewer(req);
         const currency = normalizeWithdrawalCurrency(req.query?.currency || 'USD');
@@ -3839,6 +3879,8 @@ async function getMyPayoutBalance(req, res) {
             balance
         });
     } catch (error) {
+        if (error?.code === 'wallet_balance_unavailable') return walletBalanceUnavailable(res);
+
         console.error('get payout balance error:', error);
 
         return res.status(500).json({
@@ -3932,6 +3974,8 @@ async function createWithdrawalRequest(req, res) {
             payout
         });
     } catch (error) {
+        if (error?.code === 'wallet_balance_unavailable') return walletBalanceUnavailable(res);
+
         console.error('create withdrawal request error:', error);
 
         return res.status(500).json({

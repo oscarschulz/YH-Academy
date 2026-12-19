@@ -35,13 +35,6 @@ const WALLET_TABS = [
 const EMPTY_SNAPSHOT = {
   paymentProviders: [],
   payoutMethods: [],
-  balance: {
-    currency: 'USD',
-    approvedEarnings: 0,
-    reservedWithdrawals: 0,
-    available: 0,
-    divisionBreakdown: {},
-  },
   payments: [],
   payouts: [],
 }
@@ -333,6 +326,8 @@ export default function WalletWorkspace({
 
   const [error, setError] =
     useState('')
+  const [verifiedBalance, setVerifiedBalance] = useState(null)
+  const balanceLoadGeneration = useRef(0)
 
   const [
     withdrawal,
@@ -351,8 +346,10 @@ export default function WalletWorkspace({
       async (
         currency = 'USD',
       ) => {
+        const generation = ++balanceLoadGeneration.current
         setLoading(true)
         setError('')
+        setVerifiedBalance(null)
 
         try {
           const requests = [
@@ -388,14 +385,16 @@ export default function WalletWorkspace({
               ),
             )
 
+          if (generation !== balanceLoadGeneration.current) return null
+
           const failed = results
             .map((result, index) => ({
               result,
               request: requests[index],
             }))
             .filter(
-              ({ result }) =>
-                result.status === 'rejected',
+              ({ result, request }) =>
+                request.key !== 'balanceResult' && result.status === 'rejected',
             )
 
           if (failed.length) {
@@ -427,6 +426,12 @@ export default function WalletWorkspace({
             (result) => result.value,
           )
 
+          const freshBalance = balanceResult?.balance
+          const balanceConfirmed = freshBalance?.currency === currency &&
+            ['available', 'approvedEarnings', 'reservedWithdrawals']
+              .every(key => Number.isFinite(freshBalance[key])) &&
+            Boolean(freshBalance.divisionBreakdown && typeof freshBalance.divisionBreakdown === 'object')
+
           const next = {
             paymentProviders:
               Array.isArray(
@@ -441,17 +446,6 @@ export default function WalletWorkspace({
               )
                 ? payoutOptions.payoutMethods
                 : [],
-
-            balance:
-              balanceResult?.balance ||
-              {
-                currency,
-                approvedEarnings: 0,
-                reservedWithdrawals: 0,
-                available: 0,
-                divisionBreakdown:
-                  {},
-              },
 
             payments:
               Array.isArray(
@@ -483,17 +477,21 @@ export default function WalletWorkspace({
             }
           } catch {}
 
+          if (!balanceConfirmed) {
+            throw new Error('Wallet balance is temporarily unavailable. Refresh before requesting a withdrawal.')
+          }
+          setVerifiedBalance(freshBalance)
           return next
         } catch (loadError) {
           const message =
             loadError?.message ||
             'Failed to load wallet.'
 
-          setError(message)
+          if (generation === balanceLoadGeneration.current) setError(message)
 
           throw loadError
         } finally {
-          setLoading(false)
+          if (generation === balanceLoadGeneration.current) setLoading(false)
         }
       },
       [],
@@ -582,13 +580,10 @@ export default function WalletWorkspace({
     }
   }, [])
 
-  const balance =
-    snapshot?.balance ||
-    EMPTY_SNAPSHOT.balance
-
-  const currency =
-    balance.currency ||
-    'USD'
+  // Currency and funds shown as current must come from a successful read,
+  // never the browser cache or a zero-valued default.
+  const balance = verifiedBalance?.currency === withdrawal.currency ? verifiedBalance : null
+  const currency = withdrawal.currency || 'USD'
 
   const breakdown =
     balance?.divisionBreakdown &&
@@ -626,11 +621,13 @@ export default function WalletWorkspace({
         [key]: value,
       }),
     )
+    if (key === 'currency') loadWallet(value).catch(() => {})
   }
 
   const submitWithdrawal =
     async (event) => {
       event.preventDefault()
+      if (!balance || loading || submitting) return
 
       const amount =
         Number(
@@ -709,9 +706,9 @@ export default function WalletWorkspace({
           EMPTY_WITHDRAWAL,
         )
 
-        await loadWallet(
-          payload.currency,
-        )
+        // The submitted request is already saved. A balance refresh failure is
+        // reported in the Wallet, not as a failed withdrawal.
+        await loadWallet(EMPTY_WITHDRAWAL.currency).catch(() => {})
 
         changeTab(
           'payout-history',
@@ -808,6 +805,13 @@ export default function WalletWorkspace({
         {activeTab ===
           'overview' && (
           <>
+            {!balance && !loading && (
+              <div className="yhu-wallet-empty" role="status">
+                Wallet balance unavailable.
+              </div>
+            )}
+            {balance && (
+              <>
             <div className="yhu-wallet-stats">
               <article className="yhu-wallet-stat-card is-primary">
                 <span>
@@ -942,6 +946,8 @@ export default function WalletWorkspace({
               </div>
             </section>
 
+              </>
+            )}
             <button
               type="button"
               className="yhu-wallet-refresh"
@@ -1321,12 +1327,19 @@ export default function WalletWorkspace({
                 </label>
               </div>
 
+              {!balance && !loading && (
+                <button
+                  type="button"
+                  className="yhu-wallet-refresh"
+                  onClick={() => loadWallet(withdrawal.currency).catch(() => {})}
+                >
+                  Retry Wallet balance
+                </button>
+              )}
               <button
                 type="submit"
                 className="yhu-wallet-submit"
-                disabled={
-                  submitting
-                }
+                disabled={submitting || loading || !balance}
               >
                 {submitting
                   ? 'Submitting...'

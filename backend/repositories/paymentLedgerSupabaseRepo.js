@@ -3,6 +3,8 @@ const { yhuSupabaseAdmin } = require('../../config/supabaseAdmin');
 const yhuUsers = require('./yhuUsersSupabaseRepo');
 const { createHash } = require('node:crypto');
 
+const { readWalletBalanceRows } = require('../services/yhuWalletBalanceReads');
+
 const TABLE = 'yhu_payment_ledger_records';
 
 const usersCol = firestore.collection('users');
@@ -733,6 +735,27 @@ async function createPayoutRequest(input = {}) {
     return mapPayoutRecordRow(saved);
 }
 
+async function listWalletReservationRows(uid) {
+    const rows = await readWalletBalanceRows(yhuSupabaseAdmin, {
+        table: TABLE,
+        recordType: 'payout',
+        ownerColumn: 'receiver_uid',
+        uid,
+        // Financial projection only; exclude bank details and unrelated metadata.
+        fields: 'source_document_path,source_document_id,source_division,source_feature,provider_status,amount,currency,status,data_division:data->>sourceDivision,data_feature:data->>sourceFeature,data_provider_status:data->>providerStatus,data_amount:data->>amount,data_currency:data->>currency,data_status:data->>status'
+    });
+
+    return rows.map(row => ({
+        id: cleanText(row.source_document_id),
+        sourceDivision: cleanText(row.source_division || row.data_division || 'academy'),
+        sourceFeature: cleanLower(row.source_feature || row.data_feature),
+        providerStatus: cleanLower(row.provider_status || row.data_provider_status),
+        amount: toNumber(row.amount ?? row.data_amount, 0),
+        currency: normalizeCurrency(row.currency || row.data_currency),
+        status: normalizePayoutStatus(row.status || row.data_status)
+    }));
+}
+
 async function listPayoutsForUser(uid = '', limit = 80) {
     const cleanUid = cleanText(uid);
     if (!cleanUid) return [];
@@ -1413,6 +1436,7 @@ module.exports = {
     listAdminPaymentRecords,
     createPayoutRequest,
     listPayoutsForUser,
+    listWalletReservationRows,
     listAdminPayoutRecords,
     getPayoutRecordById,
     updatePayoutRecordStatus,

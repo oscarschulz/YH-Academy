@@ -12,6 +12,8 @@ const yhuUsersSupabaseRepo =
         './yhuUsersSupabaseRepo'
     );
 
+const { readWalletBalanceRows } = require('../services/yhuWalletBalanceReads');
+
 const TABLE = 'yhu_academy_core_records';
 const usersCollection = firestore.collection('users');
 
@@ -2975,6 +2977,33 @@ async function upsertLeadMissionDealV2(
         rowData(saved),
         cleanDealId
     );
+}
+
+async function listWalletEarningRows(uid) {
+    const rows = await readWalletBalanceRows(yhuSupabaseAdmin, {
+        table: TABLE,
+        recordType: 'academyLeadPayouts',
+        ownerColumn: 'user_id',
+        uid,
+        fields: 'source_document_path,source_document_id,earning_status:data->>status,payout_status:data->>payoutStatus,payment_status:data->>paymentStatus,currency:data->>currency,amount:data->amount,operator_amount:data->operatorPayoutAmount,payout_amount:data->payoutAmount,source_division:data->>sourceDivision,division:data->>division,source:data->>source'
+    });
+
+    return rows.map(row => ({
+        // Merge by the original document key, not title, amount, or a data.id override.
+        id: sanitizeString(row.source_document_id),
+        data: {
+            status: row.earning_status || '',
+            payoutStatus: row.payout_status,
+            paymentStatus: row.payment_status,
+            currency: row.currency,
+            amount: row.amount,
+            operatorPayoutAmount: row.operator_amount,
+            payoutAmount: row.payout_amount,
+            sourceDivision: row.source_division,
+            division: row.division,
+            source: row.source
+        }
+    }));
 }
 
 async function listLeadMissionPayouts(uid) {
@@ -13683,6 +13712,7 @@ module.exports = {
     upsertLeadMissionPayoutV2,
     upsertLeadMissionDealV2,
     listLeadMissionPayouts,
+    listWalletEarningRows,
     listLeadMissionDeals,
     getLeadMissionScripts
 };
