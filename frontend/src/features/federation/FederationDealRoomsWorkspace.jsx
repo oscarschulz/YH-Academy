@@ -6,10 +6,12 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   startTransition,
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
+import { readFederationDealRooms } from './federationWorkspaceReads.js'
 import './FederationDealRoomsWorkspace.css'
 
 const SERVER_COMMISSION_RATE = 20
@@ -291,89 +293,48 @@ export default function FederationDealRoomsWorkspace({
     EMPTY_FORM,
   )
 
-  const loadRooms =
-    useCallback(
-      async (
-        refresh = false,
-      ) => {
-        if (refresh) {
-          setRefreshing(
-            true,
-          )
-        } else {
-          setLoading(true)
-        }
+  const [partial, setPartial] = useState(false)
+  const activeRead = useRef(null)
 
-        setError('')
+  const loadRooms = useCallback(async (refresh = false) => {
+    activeRead.current?.abort()
+    const controller = new AbortController()
+    activeRead.current = controller
+    const isCurrent = () => activeRead.current === controller && !controller.signal.aborted
 
-        try {
-          const me =
-            await apiFetch(
-              '/api/federation/me',
-              {
-                method:
-                  'GET',
+    setRefreshing(refresh)
+    setLoading(wasLoading => !refresh || wasLoading)
+    setError('')
 
-                cache:
-                  'no-store',
-              },
-            )
-
-          const canEnter =
-            me?.canEnterFederation ===
-              true
-
-          setApproved(
-            canEnter,
-          )
-
-          if (!canEnter) {
-            setRooms([])
-            return
-          }
-
-          const result =
-            await apiFetch(
-              '/api/federation/deal-rooms',
-              {
-                method:
-                  'GET',
-
-                cache:
-                  'no-store',
-              },
-            )
-
-          setRooms(
-            safeArray(
-              result?.rooms,
-            ).map(
-              normalizeRoom,
-            ),
-          )
-        } catch (
-          loadError
-        ) {
-          const message =
-            loadError?.message ||
-            'Could not load Federation Deal Rooms.'
-
-          setError(message)
-
-          onToast?.(
-            message,
-            'error',
-          )
-        } finally {
-          setLoading(false)
-          setRefreshing(false)
-        }
-      },
-      [onToast],
-    )
+    try {
+      const result = await readFederationDealRooms(apiFetch, { signal: controller.signal })
+      if (!isCurrent()) return
+      setApproved(result.approved)
+      setRooms(result.rooms.map(normalizeRoom))
+      setPartial(result.partial)
+    } catch (loadError) {
+      if (!isCurrent()) return
+      setApproved(false)
+      setRooms([])
+      setPartial(false)
+      setError(loadError?.name === 'TimeoutError'
+        ? 'Deal Rooms took too long to load. Please retry.'
+        : (loadError?.message || 'Could not load Federation Deal Rooms.'))
+    } finally {
+      if (isCurrent()) {
+        activeRead.current = null
+        setLoading(false)
+        setRefreshing(false)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     startTransition(() => { void loadRooms(refreshVersion > 0) })
+    return () => {
+      activeRead.current?.abort()
+      activeRead.current = null
+    }
   }, [loadRooms, refreshVersion])
 
   const pendingCount =
@@ -597,6 +558,20 @@ export default function FederationDealRoomsWorkspace({
     )
   }
 
+  if (error && !approved) {
+    return (
+      <section className="yh-dashboard-react-workspace yh-federation-deal-rooms-react-workspace">
+        <div className="yh-federation-deal-state is-error" role="alert">
+          <h1><YHUText value={"Federation Deal Rooms unavailable"} /></h1>
+          <p>{error}</p>
+          <button type="button" className="yh-fed-action yh-fed-action-secondary" onClick={() => void loadRooms()}>
+            <YHUText value={"Retry"} />
+          </button>
+        </div>
+      </section>
+    )
+  }
+
   if (!approved) {
     return (
       <section className="yh-dashboard-react-workspace yh-federation-deal-rooms-react-workspace">
@@ -682,6 +657,16 @@ export default function FederationDealRoomsWorkspace({
             </button>
           </header>
 
+          {partial && (
+            <div className="yh-federation-deal-state is-error" role="status">
+              <YHUText value={"Some Deal Rooms could not be loaded. This list may be incomplete."} />
+              {' '}
+              <button type="button" className="yh-fed-action yh-fed-action-secondary" disabled={refreshing} onClick={() => void loadRooms(true)}>
+                <YHUText value={"Retry"} />
+              </button>
+            </div>
+          )}
+
           <section className="yh-federation-deal-summary">
             <article>
               <small>
@@ -690,7 +675,7 @@ export default function FederationDealRoomsWorkspace({
 
               <strong>
                 {
-                  rooms.length
+                  partial ? '—' : rooms.length
                 }
               </strong>
             </article>
@@ -702,7 +687,7 @@ export default function FederationDealRoomsWorkspace({
 
               <strong>
                 {
-                  pendingCount
+                  partial ? '—' : pendingCount
                 }
               </strong>
             </article>
@@ -711,7 +696,7 @@ export default function FederationDealRoomsWorkspace({
               <small><YHUText value={"Expected Value"} /></small>
 
               <strong>
-                {totalExpectedValue
+                {partial ? '—' : totalExpectedValue
                   ? totalExpectedValue.toLocaleString()
                   : '0'}
               </strong>
@@ -1025,7 +1010,7 @@ export default function FederationDealRoomsWorkspace({
             </div>
           )}
 
-          {!error &&
+          {!error && !partial &&
             !rooms.length && (
               <div className="yh-federation-deal-state">
                 <strong>

@@ -3,6 +3,7 @@ const options = (timeout = 15000) => ({ method: 'GET', cache: 'no-store', signal
 const REFERRALS_URL = '/api/federation/referrals'
 
 const ACCESS_URL = '/api/federation/me?includeReferrals=0'
+const DEAL_ROOMS_URL = '/api/federation/deal-rooms'
 
 export async function readFederationAccess(request) {
   const me = await request(ACCESS_URL, options())
@@ -55,7 +56,7 @@ export async function readFederationDirectory(request) {
 const commandExtras = [
   [0, '/api/federation/directory'],
   [2, REFERRALS_URL],
-  [3, '/api/federation/deal-rooms'],
+  [3, DEAL_ROOMS_URL],
   [4, '/api/federation/influence?limit=50'],
   [5, '/api/federation/connect/opportunities'],
   [6, '/api/federation/connect/my-requests'],
@@ -65,7 +66,13 @@ const commandExtras = [
 // Retry only temporary GET failures once; keep denied or persistently failed sections visible.
 async function readCommandExtra(request, url) {
   try {
-    return await request(url, options())
+    const result = await request(url, options())
+    if (url === DEAL_ROOMS_URL && (result?.partial === true || !Array.isArray(result?.rooms))) {
+      // Command has an existing failed-section banner; do not interpret an
+      // incomplete Deal Rooms source as a confirmed count of zero.
+      throw new Error('The Deal Rooms count could not be verified.')
+    }
+    return result
   } catch (error) {
     const status = Number(error?.status || error?.statusCode || 0)
     const transient = [408, 500, 502, 503, 504].includes(status) ||
@@ -125,4 +132,46 @@ export async function readFederationMyRequests(request, isApproved = me => me.ca
   if (detail.status === 'rejected') throw detail.reason
   if (!Array.isArray(detail.value?.requests)) throw new Error('Federation requests could not be verified. Please retry.')
   return { me, requests: detail.value.requests }
+}
+
+export async function readFederationDealRooms(request, { signal, timeout = 15000 } = {}) {
+  const controller = new AbortController()
+  let timedOut = false
+  const cancel = () => controller.abort()
+  const readError = () => Object.assign(
+    new Error(timedOut ? 'Deal Rooms took too long to load. Please retry.' : 'Deal Rooms request cancelled.'),
+    { name: timedOut ? 'TimeoutError' : 'AbortError' }
+  )
+  const checkActive = () => {
+    if (controller.signal.aborted) throw readError()
+  }
+  if (signal?.aborted) cancel()
+  else signal?.addEventListener('abort', cancel, { once: true })
+  const timer = setTimeout(() => {
+    timedOut = true
+    cancel()
+  }, timeout)
+
+  const requestOptions = { method: 'GET', cache: 'no-store', signal: controller.signal }
+  try {
+    checkActive()
+    const me = await request(ACCESS_URL, requestOptions)
+    checkActive()
+    if (typeof me?.canEnterFederation !== 'boolean') {
+      throw new Error('Federation access could not be verified. Please retry.')
+    }
+    if (!me.canEnterFederation) return { approved: false, rooms: [], partial: false }
+    const detail = await request(DEAL_ROOMS_URL, requestOptions)
+    checkActive()
+    if (!Array.isArray(detail?.rooms)) {
+      throw new Error('Federation Deal Rooms could not be verified. Please retry.')
+    }
+    return { approved: true, rooms: detail.rooms, partial: detail.partial === true }
+  } catch (error) {
+    if (controller.signal.aborted) throw readError()
+    throw error
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', cancel)
+  }
 }

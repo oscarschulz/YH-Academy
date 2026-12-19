@@ -11528,7 +11528,7 @@ async function listFederationMergedRequestsForUser(userId = '', limit = 100) {
         .slice(0, limit);
 }
 
-async function listFederationSupabaseDealRoomsForUser(userId = '', limit = 100) {
+async function listFederationSupabaseDealRoomsForUser(userId = '', limit = 100, signal) {
     const uid = sanitizeText(userId);
     if (!uid) return [];
     const filters = [
@@ -11538,7 +11538,7 @@ async function listFederationSupabaseDealRoomsForUser(userId = '', limit = 100) 
         { targetUserId: uid, limit }
     ];
     const groups = await Promise.all(filters.map(filter =>
-        federationConnectSupabaseRepo.listFederationRecords('deal_room', filter)
+        federationConnectSupabaseRepo.listFederationRecords('deal_room', { ...filter, signal })
     ));
     const rows = groups.flat().filter(row => {
         const data = row?.data || {};
@@ -11571,10 +11571,26 @@ async function listFederationFirebaseDealRoomsForUser(userId = '', limit = 100) 
     return rooms;
 }
 
-async function listFederationMergedDealRoomsForUser(userId = '', limit = 100) {
+async function boundedFederationDealRoomRead(read, timeoutMs) {
+    const controller = new AbortController();
+    let timer;
+    try {
+        const deadline = new Promise((_, reject) => {
+            timer = setTimeout(() => {
+                reject(new Error('Federation Deal Rooms data source timed out.'));
+                controller.abort();
+            }, timeoutMs);
+        });
+        return await Promise.race([Promise.resolve().then(() => read(controller.signal)), deadline]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function listFederationMergedDealRoomsForUser(userId = '', limit = 100, timeoutMs = 6500) {
     const results = await Promise.allSettled([
-        listFederationSupabaseDealRoomsForUser(userId, limit),
-        listFederationFirebaseDealRoomsForUser(userId, limit)
+        boundedFederationDealRoomRead(signal => listFederationSupabaseDealRoomsForUser(userId, limit, signal), timeoutMs),
+        boundedFederationDealRoomRead(() => listFederationFirebaseDealRoomsForUser(userId, limit), timeoutMs)
     ]);
     if (results.every(result => result.status === 'rejected')) {
         const error = new Error('Federation Deal Rooms could not be loaded from either data source.');
@@ -11588,9 +11604,10 @@ async function listFederationMergedDealRoomsForUser(userId = '', limit = 100) {
     });
     const primary = results[0].status === 'fulfilled' ? results[0].value : [];
     const fallback = results[1].status === 'fulfilled' ? results[1].value : [];
-    return mergeFederationRowsById(primary, fallback)
+    const rooms = mergeFederationRowsById(primary, fallback)
         .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
         .slice(0, limit);
+    return { rooms, partial: results.some(result => result.status === 'rejected') };
 }
 
 app.get('/api/federation/command', requireApiUser, requireFederationApiAccess, async (req, res) => {
@@ -11691,26 +11708,27 @@ app.get('/api/federation/command', requireApiUser, requireFederationApiAccess, a
 
 app.get('/api/federation/deal-rooms', requireApiUser, requireFederationApiAccess, async (req, res) => {
     try {
-        const fedState = await getFederationUserState(req);
+        const fedState = req.federationState;
 
-        if (!fedState.approved) {
+        if (!fedState?.approved) {
             return res.status(403).json({
                 success: false,
                 message: 'Federation access is required.'
             });
         }
 
-        const rooms = await listFederationMergedDealRoomsForUser(fedState.userId, 100);
+        const { rooms, partial } = await listFederationMergedDealRoomsForUser(fedState.userId, 100);
 
         return res.json({
             success: true,
             source: 'supabase-merged',
-            rooms
+            rooms,
+            partial
         });
     } catch (error) {
         console.error('federation deal rooms Supabase override error:', error);
 
-        return res.status(500).json({
+        return res.status(error?.statusCode === 503 ? 503 : 500).json({
             success: false,
             source: 'supabase-merged',
             message: 'Failed to load Federation Deal Rooms.'

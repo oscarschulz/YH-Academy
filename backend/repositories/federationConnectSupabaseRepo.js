@@ -404,6 +404,8 @@ async function listFederationRecords(recordType = '', filters = {}) {
     query = query.limit(Math.max(1, Math.min(Number(filters.limit), 1000)));
   }
 
+  if (filters.signal) query = query.abortSignal(filters.signal);
+
   const { data, error } = await query;
 
   if (error) {
