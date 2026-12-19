@@ -1,6 +1,14 @@
 name: YHU mobile UI parity QA
 on:
   workflow_dispatch:
+    inputs:
+      device:
+        type: choice
+        options: [iPhone, iPad]
+        default: iPhone
+      verify_bright:
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -17,18 +25,62 @@ jobs:
       - name: Build app using the existing mobile bundle script
         id: build
         run: bash YHUApp/YHUApp/build-mobile-ios-candidate.sh
-      - name: Cold launch on iPhone simulator
+      - name: Cold launch on selected iOS simulator
         env:
           APP: ${{ steps.build.outputs.app }}
+          DEVICE: ${{ inputs.device }}
+          VERIFY_BRIGHT: ${{ inputs.verify_bright }}
         run: |
           set -euo pipefail
-          sid="$(xcrun simctl list -j devices available | ruby -rjson -e 'j=JSON.parse(STDIN.read).fetch("devices"); j.sort.reverse_each { |r, ds| next unless r.include?(".iOS-"); found=ds.find { |d| d["isAvailable"] && d["name"].start_with?("iPhone") }; if found; puts found["udid"]; exit 0; end }; abort "No iPhone simulator"')"
+          if [[ "$VERIFY_BRIGHT" == true ]]; then
+            python3 - "$APP/public/index.html" <<'PY'
+          import sys
+          from pathlib import Path
+          p = Path(sys.argv[1])
+          html = p.read_text()
+          assert html.count("</head>") == 1
+          # This fixture is added only to the unsigned simulator artifact.
+          probe = """<script src="/yhu-bright-qa.js"></script>"""
+          p.write_text(html.replace("</head>", probe + "</head>"))
+          p.with_name("yhu-bright-qa.js").write_text("""
+          (() => {
+            const observer = new MutationObserver(() => {
+              const t = document.querySelector('button[aria-label="Bright mode"]');
+              if (!t || document.documentElement.dataset.yhuAppearance !== 'dark') return;
+              observer.disconnect();
+              t.click();
+              window.requestAnimationFrame(() => {
+                if (document.documentElement.dataset.yhuAppearance !== 'bright') return;
+                const marker = document.createElement('div');
+                marker.textContent = 'QA BRIGHT ACTIVE';
+                marker.style.cssText = 'position:fixed;bottom:8px;left:8px;z-index:99999;color:#000;background:#fff;font:700 18px sans-serif;padding:8px';
+                document.body.append(marker);
+              });
+            });
+            observer.observe(document.documentElement, {subtree:true,childList:true,attributes:true});
+          })();
+          """)
+          PY
+          fi
+          sid="$(xcrun simctl list -j devices available | ruby -rjson -e 'j=JSON.parse(STDIN.read).fetch("devices"); j.sort.reverse_each { |r, ds| next unless r.include?(".iOS-"); found=ds.find { |d| d["isAvailable"] && d["name"].start_with?(ENV.fetch("DEVICE")) }; if found; puts found["udid"]; exit 0; end }; abort "No requested iOS simulator"')"
           xcrun simctl boot "$sid"
           xcrun simctl bootstatus "$sid" -b
           xcrun simctl install "$sid" "$APP"
           xcrun simctl launch "$sid" com.younghustlersuniverse.app
           sleep 15
           xcrun simctl io "$sid" screenshot "$RUNNER_TEMP/yhu-mobile-landing.png"
+          cat > "$RUNNER_TEMP/inspect-landing.swift" <<'SWIFT'
+          import Foundation
+          import Vision
+          let request = VNRecognizeTextRequest()
+          request.recognitionLevel = .accurate
+          try VNImageRequestHandler(url: URL(fileURLWithPath: CommandLine.arguments[1])).perform([request])
+          let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+          print(lines.joined(separator: "\n"))
+          SWIFT
+          swift "$RUNNER_TEMP/inspect-landing.swift" "$RUNNER_TEMP/yhu-mobile-landing.png" | tee "$RUNNER_TEMP/yhu-mobile-landing.txt"
+          grep -qi "The Future of Global" "$RUNNER_TEMP/yhu-mobile-landing.txt"
+          if [[ "$VERIFY_BRIGHT" == true ]]; then grep -qi "QA BRIGHT ACTIVE" "$RUNNER_TEMP/yhu-mobile-landing.txt"; fi
       - name: Upload simulator evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -36,5 +88,6 @@ jobs:
           name: yhu-mobile-parity-evidence
           path: |
             ${{ runner.temp }}/yhu-mobile-landing.png
+            ${{ runner.temp }}/yhu-mobile-landing.txt
             ${{ runner.temp }}/yhu-mobile-xcode.log
           if-no-files-found: ignore
