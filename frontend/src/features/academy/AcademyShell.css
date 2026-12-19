@@ -1791,10 +1791,15 @@ text-align: left;
   cursor: pointer;
 }
 
-.yhu-video-control:hover:not(:disabled) { background: var(--yhu-web-hover); }
+.yhu-video-control:hover:not(:disabled) { background: var(--yhu-video-control-hover, var(--yhu-web-hover)); }
 .yhu-video-control:disabled { opacity: .55; cursor: default; }
 .yhu-video-control--leave { color: var(--yhu-web-text); }
-.yhu-video-control--end { border-color: #654353; background: #301d2c; color: var(--yhu-web-text); }
+.yhu-video-control--end {
+  --yhu-video-control-hover: color-mix(in srgb, var(--yhu-web-danger) 20%, var(--yhu-web-surface));
+  border-color: var(--yhu-web-danger);
+  background: color-mix(in srgb, var(--yhu-web-danger) 12%, var(--yhu-web-surface));
+  color: var(--yhu-web-danger);
+}
 .yhu-video-control:focus-visible { outline: 2px solid #8bdef1; outline-offset: 2px; }
 
 .yhu-video-stage {
