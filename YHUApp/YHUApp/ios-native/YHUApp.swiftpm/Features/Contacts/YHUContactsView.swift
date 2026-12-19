@@ -862,9 +862,8 @@ struct YHUContactsView: View {
                         alignment: .leading,
                         spacing: 14
                     ) {
-                        YHUStaticText("RELATIONSHIP DATABASE", key: "relationship database")
+                        YHUStaticText("RELATIONSHIP DATABASE", key: "relationship database", tracking: 1.5)
                             .font(YHUFont.text(.caption).bold())
-                            .tracking(1.5)
                             .foregroundColor(
                                 YHUTheme.accent
                             )

@@ -1794,9 +1794,8 @@ struct YHUDashboardView: View {
         } label: {
             VStack(alignment: .leading, spacing: 11) {
                 HStack {
-                    YHUStaticText("SQUAD SYSTEM", key: "squad system")
+                    YHUStaticText("SQUAD SYSTEM", key: "squad system", tracking: 1.5)
                         .font(YHUFont.text(.caption2).bold())
-                        .tracking(1.5)
                         .foregroundColor(YHUTheme.accent)
 
                     Spacer()
@@ -1851,9 +1850,8 @@ struct YHUDashboardView: View {
 
     private var universeActivity: some View {
         VStack(alignment: .leading, spacing: 10) {
-            YHUStaticText("LIVE UNIVERSE ACTIVITY", key: "live universe activity")
+            YHUStaticText("LIVE UNIVERSE ACTIVITY", key: "live universe activity", tracking: 1.5)
                 .font(YHUFont.text(.caption2).bold())
-                .tracking(1.5)
                 .foregroundColor(YHUTheme.accent)
 
             ScrollViewReader { proxy in

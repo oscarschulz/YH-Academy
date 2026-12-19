@@ -575,9 +575,8 @@ struct YHUSettingsView: View {
             alignment: .leading,
             spacing: 11
         ) {
-            YHUStaticText("SUBSCRIPTIONS & PAYMENT PLANS", key: "subscriptions & payment plans")
+            YHUStaticText("SUBSCRIPTIONS & PAYMENT PLANS", key: "subscriptions & payment plans", tracking: 1.5)
                 .font(YHUFont.text(.caption).bold())
-                .tracking(1.5)
                 .foregroundColor(YHUTheme.accent)
 
             if loaded && plans.isEmpty {

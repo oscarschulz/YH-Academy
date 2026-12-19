@@ -38,12 +38,16 @@ struct YHUStaticText: View {
     private let value: String
     private let key: String
 
-    init(_ value: String, key: String) {
+    private let tracking: CGFloat
+
+    init(_ value: String, key: String, tracking: CGFloat = 0) {
         self.value = value
         self.key = key
+        self.tracking = tracking
     }
 
     var body: some View {
         Text(verbatim: YHUNativeCopy.text("ui.static." + key, language: language, fallback: value))
+            .tracking(tracking)
     }
 }

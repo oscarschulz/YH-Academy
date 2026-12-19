@@ -648,9 +648,8 @@ struct YHUResourcesView: View {
                         alignment: .leading,
                         spacing: 13
                     ) {
-                        YHUStaticText("QUICK ACCESS", key: "quick access")
+                        YHUStaticText("QUICK ACCESS", key: "quick access", tracking: 1.5)
                             .font(YHUFont.text(.caption).bold())
-                            .tracking(1.5)
                             .foregroundColor(YHUTheme.accent)
 
                         YHUStaticText("Partnerships and Resources", key: "partnerships and resources")

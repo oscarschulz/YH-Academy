@@ -945,9 +945,8 @@ struct YHUNotificationsView: View {
                         spacing: 12
                     ) {
                         HStack {
-                            YHUStaticText("NOTIFICATIONS", key: "notifications")
+                            YHUStaticText("NOTIFICATIONS", key: "notifications", tracking: 1.5)
                                 .font(YHUFont.text(.caption).bold())
-                                .tracking(1.5)
                                 .foregroundColor(
                                     YHUTheme.accent
                                 )
