@@ -121,7 +121,15 @@ async function postAndVerify(url, payload, verify, refresh) {
   }
 }
 
-function Economy({ state, search, refresh }) {
+function Economy({
+  state,
+  search,
+  refresh,
+  bankDestination,
+  bankDisclosureError,
+  revealReferralDestination,
+  onHideBankDestination
+}) {
   const [provider, setProvider] = useState('all')
   const [paymentStatus, setPaymentStatus] = useState('all')
   const [method, setMethod] = useState('all')
@@ -522,7 +530,7 @@ function Economy({ state, search, refresh }) {
                             <>
                               <div>{bankDestination.bankCountry} · {bankDestination.accountName}</div>
                               <div>{bankDestination.accountNumber}</div>
-                              <button type="button" onClick={() => setBankDestination(null)}>Hide bank details</button>
+                              <button type="button" onClick={onHideBankDestination}>Hide bank details</button>
                             </>
                           ) : <button type="button" onClick={() => revealReferralDestination(id)}>View bank details</button>}
                           {bankDisclosureError && <span role="alert">{bankDisclosureError}</span>}
@@ -841,7 +849,17 @@ export default function AdminEconomyReportsView({
   }
 
   if (view === 'economy') {
-    return <Economy state={state} search={search} refresh={refresh} />
+    return (
+      <Economy
+        state={state}
+        search={search}
+        refresh={refresh}
+        bankDestination={bankDestination}
+        bankDisclosureError={bankDisclosureError}
+        revealReferralDestination={revealReferralDestination}
+        onHideBankDestination={() => setBankDestination(null)}
+      />
+    )
   }
 
   if (view === 'business-chat-reports') {
