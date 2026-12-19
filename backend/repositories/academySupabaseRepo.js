@@ -10962,6 +10962,7 @@ async function requireAcademySquadMemberV1(
             );
 
         error.statusCode = 404;
+        error.code = 'NO_ACTIVE_ACADEMY_SQUAD';
         throw error;
     }
 
@@ -10979,6 +10980,7 @@ async function requireAcademySquadMemberV1(
             );
 
         error.statusCode = 403;
+        error.code = 'NO_ACTIVE_ACADEMY_SQUAD';
         throw error;
     }
 
@@ -12894,10 +12896,15 @@ async function recordAcademySquadMissionContributionV1(
         return { created: false, reason: 'division_access_required', missions: [] };
     }
 
-    const context =
-        await requireAcademySquadMemberV1(
-            cleanUid
-        );
+    let context;
+    try {
+        context = await requireAcademySquadMemberV1(cleanUid);
+    } catch (error) {
+        if (isDivisionEvent && error?.code === 'NO_ACTIVE_ACADEMY_SQUAD') {
+            return { created: false, reason: 'no_active_squad', missions: [] };
+        }
+        throw error;
+    }
 
     const squad =
         context.squad;

@@ -7763,6 +7763,10 @@ async function syncAdminFederationDealRoomToSupabaseRecord(roomId = '', data = {
       updatedAt: data?.updatedAt || adminFederationDualSyncNowIso()
     });
 
+    // The explicit admin-only marker is stored privately in the canonical row,
+    // never in the public-facing data that room mappers consume.
+    delete normalized.squadXpDeliveryRequestedAtV1;
+    delete normalized.squadXpFirstApprovalIneligibleV1;
     const payload = federationConnectSupabaseRepo.buildFederationPayload({
       sourceCollectionPath: 'federationDealRooms',
       sourceDocumentId: cleanRoomId,
@@ -7777,6 +7781,9 @@ async function syncAdminFederationDealRoomToSupabaseRecord(roomId = '', data = {
       }
     });
 
+    if (options.squadXpDeliveryRequestedAtV1) {
+      payload.private_meta.squadXpDeliveryRequestedAtV1 = options.squadXpDeliveryRequestedAtV1;
+    }
     return await federationConnectSupabaseRepo.upsertFederationRecord(payload);
   } catch (error) {
     console.error('Admin Federation deal room Supabase dual-sync failed:', error?.message || error);
@@ -8124,13 +8131,25 @@ const platformCommissionAmount =
           : undefined;
 
     const previousStatus = cleanText(room.adminStatus || 'pending_admin_review').toLowerCase();
-    const firstApproval = nextStatus === 'approved' &&
+    const approvalSources = [room, ...(roomContext.sourceData || [])];
+    // Reopening a rejected or closed room must not manufacture a first approval.
+    const firstApprovalIneligible = ['closed', 'rejected'].includes(nextStatus) ||
+      approvalSources.some(source => source.squadXpFirstApprovalIneligibleV1 === true ||
+        ['closed', 'rejected'].includes(cleanText(source.adminStatus).toLowerCase()));
+    const firstApproval = nextStatus === 'approved' && !firstApprovalIneligible &&
       ['pending_admin_review', 'pending review', 'review'].includes(previousStatus);
     // Save the original approval time with the room before forwarding Squad XP.
-    const squadXpApprovedAt = cleanText(room.squadXpApprovedAt) ||
-      (firstApproval ? new Date().toISOString() : '');
+    const priorApprovalAt = approvalSources.map(source => cleanText(source.squadXpApprovedAt)).find(Boolean);
+    const persistedMarker = priorApprovalAt && approvalSources.some(source =>
+      cleanText(source.squadXpDeliveryRequestedAtV1) === priorApprovalAt
+    ) ? priorApprovalAt : '';
+    const squadXpApprovedAt = priorApprovalAt || (firstApproval ? new Date().toISOString() : '');
+    const squadXpDeliveryRequestedAtV1 = persistedMarker ||
+      (firstApproval && !priorApprovalAt ? squadXpApprovedAt : '');
     const patch = {
       ...(squadXpApprovedAt ? { squadXpApprovedAt } : {}),
+      ...(squadXpDeliveryRequestedAtV1 ? { squadXpDeliveryRequestedAtV1 } : {}),
+      ...(firstApprovalIneligible ? { squadXpFirstApprovalIneligibleV1: true } : {}),
       adminStatus: nextStatus,
 
       dealStatus:
@@ -8173,10 +8192,20 @@ const platformCommissionAmount =
       freshSnap.data() || {},
       {
         source: 'api/admin/federation/deal-rooms/status',
-        adminUsername: req.adminSession?.username || 'admin'
+        adminUsername: req.adminSession?.username || 'admin',
+        squadXpDeliveryRequestedAtV1: nextStatus === 'approved' ? squadXpDeliveryRequestedAtV1 : ''
       }
     );
     /* END PATCH: Admin Federation deal-room status Supabase sync batch 1 */
+
+    if (!savedFederationRoom && nextStatus === 'approved') {
+      // The old mirror may already reflect the change. An explicit retry uses
+      // the original trusted approval marker and does not create a new event.
+      return res.status(503).json({
+        success: false,
+        message: 'Canonical Federation approval could not be confirmed. Refresh or retry the approval; Squad XP delivery was not confirmed.'
+      });
+    }
 
     if (savedFederationRoom && nextStatus === 'approved' && squadXpApprovedAt &&
         federationDealRoomAdminRecord.adminStatus === 'approved') {

@@ -32,6 +32,8 @@ const userNotificationsSupabaseRepo = require('./backend/repositories/userNotifi
 const adminOperationalSettingsSupabaseRepo = require('./backend/repositories/adminOperationalSettingsSupabaseRepo');
 const aiNurtureGate = require('./backend/middlewares/aiNurtureGate');
 const { yhuSupabaseAdmin } = require('./config/supabaseAdmin');
+const { createSquadXpDeliveryWorker } = require('./backend/services/yhuSquadXpDeliveryWorker.cjs');
+const { recordVerifiedDivisionSquadMission } = require('./academyControllers');
 const { createAcademyPhotoStorage } = require('./backend/services/academyPhotoStorage');
 const academyPhotoStorage = createAcademyPhotoStorage({ client: yhuSupabaseAdmin, bucketName: process.env.YHU_ACADEMY_PHOTO_BUCKET });
 const app = express();
@@ -15849,6 +15851,17 @@ async function startYhuHttpServer() {
         console.info('[YHU auth] private pilot runtime installed');
     }
     server.listen(PORT, () => {
+        const squadXpDeliveryWorker = createSquadXpDeliveryWorker({
+            client: yhuSupabaseAdmin,
+            award: recordVerifiedDivisionSquadMission
+        });
+        const drainSquadXpDelivery = () => {
+            void squadXpDeliveryWorker.drain().catch(() => console.warn('[squad-xp-delivery] worker unavailable'));
+        };
+        const squadXpDeliveryTimer = setInterval(drainSquadXpDelivery, 60000);
+        squadXpDeliveryTimer.unref();
+        drainSquadXpDelivery();
+
         console.log(`🚀 YH Server is running! Open http://localhost:${PORT} in your browser.`);
     });
 }

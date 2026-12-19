@@ -248,11 +248,12 @@ test('actual admin routes forward only persisted verified outcomes to the correc
         assert.ok(start>=0&&end>start);
         runInNewContext(source.slice(start,end),context);
     }
-    async function run(path, params, body) {
+    async function run(path, params, body, expectedStatus=200) {
         const res={statusCode:200,status(n){this.statusCode=n;return this},json(value){this.value=value;return this}};
         await routes.get(path)({params,body,adminSession:{username:'qa-admin'}},res);
-        assert.equal(res.statusCode,200);
-        assert.equal(res.value.success,true);
+        assert.equal(res.statusCode,expectedStatus);
+        assert.equal(res.value.success,expectedStatus===200);
+        return res.value;
     }
     const plazaRoute='/api/admin/plazas/:listingId/status', fedRoute='/api/admin/federation/deal-rooms/:roomId/status';
     await run(plazaRoute,{listingId:'opportunity-real'},{status:'active',ownerUid:'from-client'});
@@ -262,16 +263,31 @@ test('actual admin routes forward only persisted verified outcomes to the correc
     await run(fedRoute,{roomId:'room-real'},{status:'approved'});
     room={adminStatus:'pending_admin_review',creatorUid:'owner-failed-sync'};
     federationSync=false;
+    const rejectedSync=await run(fedRoute,{roomId:'room-unsaved'},{status:'approved'},503);
+    assert.match(rejectedSync.message,/Canonical Federation approval could not be confirmed/);
+    const unsavedEventAt=room.squadXpApprovalAt || room.squadXpApprovedAt;
+    assert.equal(room.squadXpDeliveryRequestedAtV1,unsavedEventAt);
+    federationSync=true;
     await run(fedRoute,{roomId:'room-unsaved'},{status:'approved'});
+    assert.equal(room.squadXpDeliveryRequestedAtV1,unsavedEventAt);
+    for (const priorStatus of ['closed','rejected']) {
+        room={adminStatus:priorStatus,creatorUid:'old-room-creator'};
+        await run(fedRoute,{roomId:'old-room'},{status:'pending_admin_review'});
+        await run(fedRoute,{roomId:'old-room'},{status:'approved'});
+        assert.equal(room.squadXpFirstApprovalIneligibleV1,true);
+        assert.equal(room.squadXpDeliveryRequestedAtV1,undefined);
+    }
     assert.deepEqual(requests.map(({missionType,sourceId,ownerUid})=>[missionType,sourceId,ownerUid]),[
         ['plaza_opportunities','opportunity-real','verified-owner'],
         ['plaza_opportunities','opportunity-real','verified-owner'],
         ['federation_deal_rooms','room-real','room-creator'],
         ['federation_deal_rooms','room-real','room-creator'],
+        ['federation_deal_rooms','room-unsaved','owner-failed-sync'],
     ]);
     assert.equal(requests[0].eventAt, approvedAt);
     assert.equal(requests[1].eventAt, approvedAt);
     assert.equal(requests[2].eventAt, requests[3].eventAt);
+    assert.equal(requests[4].eventAt, unsavedEventAt);
 });
 
 
