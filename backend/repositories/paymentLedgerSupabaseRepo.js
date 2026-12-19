@@ -3,8 +3,6 @@ const { yhuSupabaseAdmin } = require('../../config/supabaseAdmin');
 const yhuUsers = require('./yhuUsersSupabaseRepo');
 const { createHash } = require('node:crypto');
 
-const { readWalletBalanceRows } = require('../services/yhuWalletBalanceReads');
-
 const TABLE = 'yhu_payment_ledger_records';
 
 const usersCol = firestore.collection('users');
@@ -736,6 +734,7 @@ async function createPayoutRequest(input = {}) {
 }
 
 async function listWalletReservationRows(uid) {
+    const { readWalletBalanceRows } = require('../services/yhuWalletBalanceReads');
     const rows = await readWalletBalanceRows(yhuSupabaseAdmin, {
         table: TABLE,
         recordType: 'payout',

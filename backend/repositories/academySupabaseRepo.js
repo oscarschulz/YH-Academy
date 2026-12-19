@@ -12,8 +12,6 @@ const yhuUsersSupabaseRepo =
         './yhuUsersSupabaseRepo'
     );
 
-const { readWalletBalanceRows } = require('../services/yhuWalletBalanceReads');
-
 const TABLE = 'yhu_academy_core_records';
 const usersCollection = firestore.collection('users');
 
@@ -2980,6 +2978,7 @@ async function upsertLeadMissionDealV2(
 }
 
 async function listWalletEarningRows(uid) {
+    const { readWalletBalanceRows } = require('../services/yhuWalletBalanceReads');
     const rows = await readWalletBalanceRows(yhuSupabaseAdmin, {
         table: TABLE,
         recordType: 'academyLeadPayouts',
