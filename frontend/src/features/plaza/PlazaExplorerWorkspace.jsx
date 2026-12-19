@@ -13,6 +13,7 @@ import {
 } from 'react'
 import { apiFetch } from '../../services/api/apiClient'
 import { readPlazaListing } from './plazaListingReads.js'
+import { withListedRegionCountries } from './plazaRegionCoverage.js'
 import PlazaFeedWorkspace from './PlazaFeedWorkspace.jsx'
 
 export default function PlazaExplorerWorkspace({
@@ -163,7 +164,7 @@ export default function PlazaExplorerWorkspace({
           }
 
           if (regionsResult) {
-            setRegions(regionsResult.regions.map(normalizeRegion))
+            setRegions(withListedRegionCountries(regionsResult.regions).map(normalizeRegion))
           }
 
           if (reputationResult) {

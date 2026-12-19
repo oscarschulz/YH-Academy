@@ -507,6 +507,11 @@ export default function WalletWorkspace({
 
   /* YHU_WALLET_ORIGINAL_TUTORIAL_PARITY */
   useEffect(() => {
+    const controller = new AbortController()
+    const dismiss = () => {
+      controller.abort()
+      window.YHDivisionTutorials?.dismissWallet?.()
+    }
     let cancelled = false
     let timer = 0
 
@@ -523,7 +528,7 @@ export default function WalletWorkspace({
         if (typeof tutorials?.open !== 'function') return
 
         Promise.resolve(
-          tutorials.open('wallet', { refresh: true })
+          tutorials.open('wallet', { refresh: true, signal: controller.signal })
         ).catch(error => {
           console.warn(
             'Original Wallet tutorial unavailable:',
@@ -538,6 +543,7 @@ export default function WalletWorkspace({
 
       return () => {
         cancelled = true
+        dismiss()
         window.clearTimeout(timer)
       }
     }
@@ -570,6 +576,7 @@ export default function WalletWorkspace({
 
     return () => {
       cancelled = true
+      dismiss()
       window.clearTimeout(timer)
       script.removeEventListener('load', openOriginalTutorial)
     }

@@ -1205,6 +1205,11 @@ function currentWorkspaceBelongsToDivision(
         if (!config) {
             return false;
         }
+        const walletRouteActive = () => cleanDivision !== 'wallet' || (
+            !options.signal?.aborted &&
+            isDashboardPage() && getCurrentWorkspace() === 'wallet'
+        );
+        if (!walletRouteActive()) return false;
         const lifetime = LIFETIME_TUTORIALS.has(cleanDivision);
         if (lifetime && isDivisionCompleted(cleanDivision, readLocalRecord().state)) return false;
 
@@ -1378,6 +1383,8 @@ function currentWorkspaceBelongsToDivision(
             if (getCurrentDivision() !== cleanDivision || activeDivision || openingEpoch !== tutorialCloseEpoch) return false;
         }
 
+        // Tutorial state can resolve after Wallet is no longer the active workspace.
+        if (!walletRouteActive()) return false;
         activeDivision = cleanDivision;
         activeSlideIndex = Math.max(0, Math.min(config.slides.length - 1, Number(options.slide || 0) || 0));
 
@@ -1458,7 +1465,7 @@ function currentWorkspaceBelongsToDivision(
             });
         }
 
-        if (!division) return;
+        if (!division || method === 'workspace-exit') return;
 
         tutorialCloseGeneration += 1;
 
@@ -2478,6 +2485,10 @@ function scheduleCurrentEntry(
                     closeTutorial(
                         method
                     ),
+
+            dismissWallet: () => {
+                if (activeDivision === 'wallet') closeTutorial('workspace-exit');
+            },
 
             refreshState:
                 () =>
