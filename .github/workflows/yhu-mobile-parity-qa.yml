@@ -1,0 +1,40 @@
+name: YHU mobile UI parity QA
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios-mobile-parity:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+      - name: Build app using the existing mobile bundle script
+        id: build
+        run: bash YHUApp/YHUApp/build-mobile-ios-candidate.sh
+      - name: Cold launch on iPhone simulator
+        env:
+          APP: ${{ steps.build.outputs.app }}
+        run: |
+          set -euo pipefail
+          sid="$(xcrun simctl list -j devices available | ruby -rjson -e 'j=JSON.parse(STDIN.read).fetch("devices"); j.sort.reverse_each { |r, ds| next unless r.include?(".iOS-"); found=ds.find { |d| d["isAvailable"] && d["name"].start_with?("iPhone") }; if found; puts found["udid"]; exit 0; end }; abort "No iPhone simulator"')"
+          xcrun simctl boot "$sid"
+          xcrun simctl bootstatus "$sid" -b
+          xcrun simctl install "$sid" "$APP"
+          xcrun simctl launch "$sid" com.younghustlersuniverse.app
+          sleep 15
+          xcrun simctl io "$sid" screenshot "$RUNNER_TEMP/yhu-mobile-landing.png"
+      - name: Upload simulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yhu-mobile-parity-evidence
+          path: |
+            ${{ runner.temp }}/yhu-mobile-landing.png
+            ${{ runner.temp }}/yhu-mobile-xcode.log
+          if-no-files-found: ignore

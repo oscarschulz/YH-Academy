@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Build the same React/CSS as the website. Never modify the web checkout or native app.
+[[ "$(uname -s)" == Darwin ]] || { echo "Use a macOS Xcode runner." >&2; exit 1; }
+repo="$(git -C "$(dirname "$0")/../.." rev-parse --show-toplevel)"
+sha="$(git -C "$repo" rev-parse HEAD)"
+stage="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/yhu-mobile.XXXXXXXX")"
+git -C "$repo" archive "$sha" -- frontend mobile-src public config scripts/build-mobile-public.js package.json package-lock.json capacitor.config.json assets | tar -xf - -C "$stage"
+cd "$stage"
+
+npm ci --ignore-scripts --no-audit --no-fund
+npm --prefix frontend ci --include=dev --no-audit --no-fund
+npm run mobile:build
+
+test -s mobile-public/index.html
+test -s mobile-public/js/yh-native-runtime.js
+test -s mobile-public/js/yh-native-session.js
+test -s mobile-public/mobile-build.json
+for route in dashboard academy plaza federation business-chats profile wallet settings; do
+  test -s "mobile-public/$route/index.html"
+done
+test ! -e mobile-public/uploads
+
+npx --no-install cap add ios --packagemanager SPM
+npx --no-install cap sync ios
+plist='ios/App/App/Info.plist'
+/usr/libexec/PlistBuddy -c 'Add :NSCameraUsageDescription string Share video when you turn on the camera in a YHU call.' "$plist"
+/usr/libexec/PlistBuddy -c 'Add :NSMicrophoneUsageDescription string Speak when you unmute in a YHU call.' "$plist"
+/usr/libexec/PlistBuddy -c 'Add :NSPhotoLibraryUsageDescription string Select a profile photo for your YHU account.' "$plist"
+
+# Candidate only: no signing, publishing, or modifying the shipped SwiftUI target.
+xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+  -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath "$stage/DerivedData" \
+  PRODUCT_BUNDLE_IDENTIFIER=com.younghustlersuniverse.app TARGETED_DEVICE_FAMILY=1,2 \
+  IPHONEOS_DEPLOYMENT_TARGET=15.0 CODE_SIGNING_ALLOWED=NO \
+  build | tee "${RUNNER_TEMP:-$stage}/yhu-mobile-xcode.log"
+
+app="$stage/DerivedData/Build/Products/Debug-iphonesimulator/App.app"
+test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Info.plist")" = com.younghustlersuniverse.app
+test "$(plutil -extract MinimumOSVersion raw -o - "$app/Info.plist")" = 15.0
+test "$(plutil -extract UIDeviceFamily.0 raw -o - "$app/Info.plist")" = 1
+test "$(plutil -extract UIDeviceFamily.1 raw -o - "$app/Info.plist")" = 2
+test -s "$app/public/index.html"
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then printf 'app=%s\n' "$app" >> "$GITHUB_OUTPUT"; fi
+printf 'Mobile UI candidate compiled for %s\n' "$sha"
