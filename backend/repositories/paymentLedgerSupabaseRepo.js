@@ -776,6 +776,34 @@ async function listPayoutsForUser(uid = '', limit = 80) {
         .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
 }
 
+async function findPayoutSummaryForUser(uid = '', payoutId = '') {
+    const owner = cleanText(uid);
+    const id = cleanText(payoutId);
+    if (!owner || !id) return null;
+
+    const { data, error } = await yhuSupabaseAdmin
+        .from(TABLE)
+        .select('source_document_id,source_division,source_feature,method,provider,status,amount,currency')
+        .eq('record_type', 'payout')
+        .eq('receiver_uid', owner)
+        .eq('source_document_id', id)
+        .maybeSingle();
+
+    if (error) throw new Error('Payment ledger Supabase payout summary read failed');
+    if (!data) return null;
+
+    return {
+        id: cleanText(data.source_document_id),
+        sourceDivision: cleanText(data.source_division),
+        sourceFeature: cleanText(data.source_feature),
+        method: normalizePayoutMethod(data.method),
+        provider: normalizePaymentProvider(data.provider || 'manual'),
+        amount: toNumber(data.amount, 0),
+        currency: normalizeCurrency(data.currency),
+        status: normalizePayoutStatus(data.status)
+    };
+}
+
 async function listAdminPayoutRecords(limit = 300) {
     const rows = await listRows('payout', limit);
 
@@ -1435,6 +1463,7 @@ module.exports = {
     listAdminPaymentRecords,
     createPayoutRequest,
     listPayoutsForUser,
+    findPayoutSummaryForUser,
     listWalletReservationRows,
     listAdminPayoutRecords,
     getPayoutRecordById,

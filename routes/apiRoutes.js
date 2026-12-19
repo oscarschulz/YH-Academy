@@ -432,6 +432,7 @@ router.post('/payouts/referral-money/withdrawals', auth, referralMoney.requestRe
 router.get('/payouts/options', auth, paymentControllers.getPayoutOptions);
 router.get('/payouts/balance', auth, paymentControllers.getMyPayoutBalance);
 router.get('/payouts/my-ledger', auth, paymentControllers.listMyPayouts);
+router.get('/payouts/my-ledger/:payoutId', auth, paymentControllers.getMyPayoutSummary);
 router.post('/payouts/withdrawal-requests', auth, paymentControllers.createWithdrawalRequest);
 
 // ==========================================

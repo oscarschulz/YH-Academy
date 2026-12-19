@@ -2,7 +2,7 @@ import { startTransition, useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import DashboardHeader from './DashboardHeader'
 import MessagesWorkspace from '../messages/MessagesWorkspace.jsx'
-import { memberProfilePath, memberProfileReturn, universalInboxPath } from '../../app/memberNavigation.js'
+import { memberProfilePath, memberProfileReturn, normalizeWalletPayoutId, payoutIdFromNotification, universalInboxPath, walletPath, walletPayoutPath } from '../../app/memberNavigation.js'
 import YhuToast from '../../app/YhuToast.jsx'
 import './DashboardHeader.css'
 import DashboardOverview, { DashboardIdentityProvider, DashboardTopStrip } from './DashboardOverview'
@@ -86,6 +86,7 @@ function dashboardResourceState(key, params = new URLSearchParams()) {
     ...(key === 'profile'
       ? { memberId: params.get('memberId') || '', messagesReturnRoomId: params.get('messagesReturnRoomId') || '' }
       : {}),
+    ...(key === 'wallet' ? { payoutId: normalizeWalletPayoutId(params.get('payoutId')) } : {}),
     ...(key === 'universal-inbox' ? { roomId: params.get('inboxRoomId') || '' } : {}),
     ...(key === 'business-chats'
       ? { conversationId: params.get('conversationId') || '' }
@@ -907,9 +908,13 @@ export default function DashboardPage() {
       normalized === 'economy' ||
       normalized === 'payout'
     ) {
-      handleUtilityOpen(
-        'wallet',
-      )
+      const payoutId = payoutIdFromNotification(normalized, targetId, notification?.id)
+      if (payoutId) {
+        closeApplications()
+        navigate(walletPayoutPath(payoutId))
+      } else {
+        handleUtilityOpen('wallet')
+      }
       return
     }
 
@@ -1298,6 +1303,9 @@ export default function DashboardPage() {
             {activeWorkspace ? (
               activeWorkspace.key === 'wallet' ? (
                 <WalletWorkspace
+                  payoutFocusId={activeWorkspace.payoutId || ''}
+                  payoutFocusKey={location.key}
+                  onClearPayoutFocus={() => navigate(walletPath(), { replace: true })}
                   onToast={showToast}
                   onBack={handleDashboardOpen}
                 />

@@ -6,6 +6,25 @@ export function walletPath(search = '', hash = '') {
   return '/dashboard?' + params.toString() + hash
 }
 
+export function normalizeWalletPayoutId(value) {
+  const id = typeof value === 'string' ? value.trim() : ''
+  return /^[A-Za-z0-9_-][A-Za-z0-9_.:-]{0,239}$/.test(id) ? id : ''
+}
+
+export function payoutIdFromNotification(target, targetId, notificationId = '') {
+  const id = normalizeWalletPayoutId(targetId)
+  if (!id) return ''
+  if (target === 'payout') return id
+  if (target !== 'wallet' && target !== 'economy') return ''
+  const legacy = /^(?:payout_(?:approved|processing|paid|rejected|failed)_)(.+)$/.exec(String(notificationId))
+  return legacy?.[1] === id ? id : ''
+}
+
+export function walletPayoutPath(value) {
+  const id = normalizeWalletPayoutId(value)
+  return walletPath(id ? new URLSearchParams({ payoutId: id }).toString() : '')
+}
+
 export function universalInboxPath(roomId = '') {
   const room = String(roomId || '').trim()
   return '/dashboard?workspace=universal-inbox' + (room ? '&inboxRoomId=' + encodeURIComponent(room) : '')

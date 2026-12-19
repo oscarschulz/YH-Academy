@@ -3985,6 +3985,27 @@ async function createWithdrawalRequest(req, res) {
     }
 }
 
+async function getMyPayoutSummary(req, res) {
+    res.set('Cache-Control', 'private, no-store');
+    const viewer = getViewer(req);
+    if (!viewer.id) {
+        return res.status(401).json({ success: false, message: 'Sign in to view your payout.' });
+    }
+    const payoutId = cleanText(req.params?.payoutId);
+    if (!/^[A-Za-z0-9_-][A-Za-z0-9_.:-]{0,239}$/.test(payoutId)) {
+        return res.status(404).json({ success: false, message: 'This payout is not available.' });
+    }
+    try {
+        const payout = await paymentLedgerRepo.findPayoutSummaryForUser(viewer.id, payoutId);
+        if (!payout || payout.id !== payoutId) {
+            return res.status(404).json({ success: false, message: 'This payout is not available.' });
+        }
+        return res.json({ success: true, payout });
+    } catch {
+        return res.status(503).json({ success: false, message: 'Could not load this payout. Please retry.' });
+    }
+}
+
 async function listMyPayouts(req, res) {
     try {
         const viewer = getViewer(req);
@@ -4025,5 +4046,6 @@ module.exports = {
     listMyPayments,
     getMyPayoutBalance,
     createWithdrawalRequest,
-    listMyPayouts
+    listMyPayouts,
+    getMyPayoutSummary
 };

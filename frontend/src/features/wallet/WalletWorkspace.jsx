@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { fetchWalletEndpoint, requestWalletWithdrawal } from './walletApi'
+import { fetchWalletEndpoint, watchWalletPayoutSummary, requestWalletWithdrawal } from './walletApi'
 import { getStoredAuthToken } from '../../services/api/apiClient'
 import {
   formatMoney, statusTone, statusLabel,
@@ -228,6 +228,8 @@ function MethodList({
 function Ledger({
   records,
   type,
+  highlightedId = '',
+  highlightedRef,
 }) {
   if (!records?.length) {
     return (
@@ -261,6 +263,9 @@ function Ledger({
               `${type}-${index}`
             }
             className="yhu-wallet-ledger-card yhu-wallet-ledger-card--guided"
+            ref={record.id === highlightedId ? highlightedRef : undefined}
+            tabIndex={record.id === highlightedId ? -1 : undefined}
+            aria-label={record.id === highlightedId ? 'Payout from notification' : undefined}
           >
             <div className="yhu-wallet-ledger-main">
               <strong>
@@ -306,6 +311,9 @@ function Ledger({
 
 export default function WalletWorkspace({
   onToast,
+  payoutFocusId = '',
+  payoutFocusKey = '',
+  onClearPayoutFocus,
 }) {
   const [snapshot, setSnapshot] =
     useState(() => {
@@ -315,8 +323,27 @@ export default function WalletWorkspace({
       )
     })
 
-  const [activeTab, setActiveTab] =
-    useState(readInitialTab)
+  const [selectedTab, setActiveTab] = useState(readInitialTab)
+  const activeTab = payoutFocusId ? 'payout-history' : selectedTab
+  const [payoutLookup, setPayoutLookup] = useState(null)
+  const [payoutRetry, setPayoutRetry] = useState(0)
+  const highlightedPayoutRef = useRef(null)
+  const payoutFocus = payoutLookup?.id === payoutFocusId && payoutLookup.visitKey === payoutFocusKey
+    ? payoutLookup : null
+  const focusedPayout = payoutFocus?.status === 'found' ? payoutFocus.record : null
+
+  useEffect(() => {
+    if (!payoutFocusId) return
+    return watchWalletPayoutSummary(payoutFocusId, result => {
+      setPayoutLookup({ ...result, visitKey: payoutFocusKey })
+    })
+  }, [payoutFocusId, payoutFocusKey, payoutRetry])
+
+  useEffect(() => {
+    if (!focusedPayout) return
+    highlightedPayoutRef.current?.focus({ preventScroll: true })
+    highlightedPayoutRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [focusedPayout])
   const [tabMenuOpen, setTabMenuOpen] = useState(false)
   const tabMenuId = useId()
   const tabMenuButton = useRef(null)
@@ -609,6 +636,7 @@ export default function WalletWorkspace({
   const changeTab = (tab) => {
     setActiveTab(tab)
     saveWalletTab(tab)
+    if (payoutFocusId && tab !== 'payout-history') onClearPayoutFocus?.()
   }
 
   const updateWithdrawal = (
@@ -1392,12 +1420,28 @@ export default function WalletWorkspace({
             </div>
 
             <div className="yhu-wallet-ledger-list">
+              {payoutFocusId && (!payoutFocus || payoutFocus.status === 'loading') && (
+                <p role="status">Opening the payout from your notification…</p>
+              )}
+              {payoutFocus?.status === 'missing' && (
+                <p role="status">This payout is not available. Your recent payouts are below.</p>
+              )}
+              {payoutFocus?.status === 'error' && (
+                <div role="status">
+                  Could not load this payout.
+                  <button type="button" className="yhu-wallet-refresh" onClick={() => {
+                    setPayoutLookup({ id: payoutFocusId, visitKey: payoutFocusKey, status: 'loading' })
+                    setPayoutRetry(current => current + 1)
+                  }}>Retry</button>
+                </div>
+              )}
               <Ledger
-                records={
-                  snapshot.payouts ||
-                  []
-                }
+                records={focusedPayout
+                  ? [focusedPayout, ...(snapshot.payouts || []).filter(record => record.id !== focusedPayout.id)]
+                  : snapshot.payouts || []}
                 type="payout"
+                highlightedId={focusedPayout?.id}
+                highlightedRef={highlightedPayoutRef}
               />
             </div>
           </section>
