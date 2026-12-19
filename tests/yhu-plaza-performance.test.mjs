@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
+import { withListedRegionCountries } from '../frontend/src/features/plaza/plazaRegionCoverage.js'
 import { createPlazaListingReader, PLAZA_DIRECTORY_FIRST_PAGE } from '../frontend/src/features/plaza/plazaListingReads.js'
 
 const regions = '/api/plaza/regions?limit=80'
@@ -125,6 +126,7 @@ test('Explorer reveals core contents while private activity is pending, then sho
     setError: value => errors.push(typeof value === 'function' ? value('') : value),
     setFeed: () => {}, setOpportunities: () => {}, setDirectory: () => {}, setRegions: () => {}, setReputation: () => {},
     setPlazaWorkflow: value => activity.push(value),
+    withListedRegionCountries, onToast: () => {},
     normalizeFeed: x => x, normalizeOpportunity: x => x, normalizeDirectory: x => x, normalizeRegion: x => x, normalizePlazaReputation: x => x,
     apiFetch: async url => {
       requests.push(url)

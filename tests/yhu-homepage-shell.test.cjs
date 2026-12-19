@@ -38,7 +38,13 @@ test('QA server: only the public homepage serves the homepage shell', {
   const alias = await get('/home-entry.html')
   assert.equal(alias.status, 302)
   assert.equal(alias.headers.get('location'), '/')
-  for (const route of ['/dashboard', '/plaza', '/academy', '/federation', '/login']) {
+  // The public Plaza entry requires a session; the anonymous redirect is intentional.
+  const plaza = await get('/plaza')
+  assert.equal(plaza.status, 302)
+  assert.equal(plaza.headers.get('location'), '/?redirect=plaza')
+  assert.match(plaza.headers.get('cache-control'), /no-store/)
+  assert.doesNotMatch(await plaza.text(), /rel="canonical"|property="og:|name="twitter:|id="yhu-home-preview"/)
+  for (const route of ['/dashboard', '/academy', '/federation', '/login']) {
     const page = await get(route)
     assert.equal(page.status, 200, route)
     assert.match(page.headers.get('cache-control'), /no-store/, route)
