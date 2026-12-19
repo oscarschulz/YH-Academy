@@ -4,7 +4,9 @@ import SwiftUI
 // App-owned UI text only. Posts and replies never enter this table.
 enum YHUNativeCopy {
     private static let values: [String: [String: String]] = {
-        guard let url = Bundle.module.url(forResource: "YHUNativeUiCopy", withExtension: "json"),
+        let resource = YHUAssets.bundle.url(forResource: "YHUNativeUiCopy", withExtension: "json")
+            ?? Bundle.main.url(forResource: "YHUNativeUiCopy", withExtension: "json")
+        guard let url = resource,
               let data = try? Data(contentsOf: url),
               let table = try? JSONDecoder().decode([String: [String: String]].self, from: data) else { return [:] }
         return table

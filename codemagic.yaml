@@ -219,6 +219,11 @@ workflows:
     name: YHU standalone 3.1.0 signed internal IPA (archive only)
     instance_type: mac_mini_m2
     max_build_duration: 45
+    inputs:
+      build_number:
+        description: Internal iOS build number
+        type: number
+        default: 16
     environment:
       xcode: 26.4
       ios_signing:
@@ -231,6 +236,7 @@ workflows:
         script: |
           set -euo pipefail
           cd "$CM_BUILD_DIR/YHUApp/YHUApp"
+          YHU_BUILD_NUMBER="${{ inputs.build_number }}"
           [[ "${YHU_BUILD_NUMBER:-}" =~ ^[1-9][0-9]*$ ]]
           (( YHU_BUILD_NUMBER > 15 ))
           test -f ios-native/YHUApp.swiftpm/Package.swift
@@ -244,6 +250,7 @@ workflows:
           set -euo pipefail
           cd "$CM_BUILD_DIR/YHUApp/YHUApp"
           xcode-project use-profiles --project YHUApp.xcodeproj --custom-export-options='{"testFlightInternalTestingOnly": true}'
+          YHU_BUILD_NUMBER="${{ inputs.build_number }}"
           xcode-project build-ipa --project YHUApp.xcodeproj --scheme YHUApp --config Release \
             --archive-xcargs "MARKETING_VERSION=3.1.0 CURRENT_PROJECT_VERSION=$YHU_BUILD_NUMBER ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon"
           ipa="$(find build/ios/ipa -maxdepth 1 -name '*.ipa' -print -quit)"
