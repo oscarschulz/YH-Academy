@@ -26,7 +26,8 @@ struct YHURootView: View {
     @EnvironmentObject private var session: YHUSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("yhu.welcome.completed.v1") private var welcomeCompleted = false
+    // The landing is the signed-out entry point, not one-time onboarding.
+    @State private var hasChosenAuth = false
     @StateObject private var navigation = YHUAuthNavigator()
 
     private var isSignedOut: Bool {
@@ -53,7 +54,10 @@ struct YHURootView: View {
             }
         }
         .onChange(of: isSignedOut) { signedOut in
-            if !signedOut { navigation.reset() }
+            if !signedOut {
+                hasChosenAuth = false
+                navigation.reset()
+            }
         }
         .onChange(of: scenePhase) { phase in
             if phase == .active {
@@ -70,7 +74,7 @@ struct YHURootView: View {
 
     private var signedOutContent: some View {
         ZStack {
-            YHUBackground(showsDockedCraft: welcomeCompleted)
+            YHUBackground(showsDockedCraft: hasChosenAuth)
             authContent
                 .opacity(navigation.opacity)
                 .offset(x: navigation.offset)
@@ -88,7 +92,7 @@ struct YHURootView: View {
 
     @ViewBuilder
     private var authContent: some View {
-        if !welcomeCompleted {
+        if !hasChosenAuth {
             YHUWelcomeView(
                 onCreateAccount: { leaveWelcome(for: .register) },
                 onLogin: { leaveWelcome(for: .login) }
@@ -126,9 +130,8 @@ struct YHURootView: View {
     }
 
     private func leaveWelcome(for screen: YHUAuthScreen) {
-        // One-time onboarding is not the website's marketing landing page.
-        // Enter its chosen screen directly; the card supplies its entrance.
+        // Keep this choice in memory so a new signed-out launch shows landing.
         navigation.navigate(to: screen, reduceMotion: true)
-        welcomeCompleted = true
+        hasChosenAuth = true
     }
 }
