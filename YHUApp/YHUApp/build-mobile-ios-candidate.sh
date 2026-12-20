@@ -12,6 +12,7 @@ cd "$stage"
 
 npm ci --ignore-scripts --no-audit --no-fund
 npm --prefix frontend ci --include=dev --no-audit --no-fund
+git -C "$repo" show "$sha:YHUApp/YHUApp/prepare-ipad-header.cjs" | node - "$stage"
 npm run mobile:build
 
 test -s mobile-public/index.html
