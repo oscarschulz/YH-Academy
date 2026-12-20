@@ -387,8 +387,7 @@
 .yh-l09-feed-grid article{padding:22px;border:1px solid transparent;border-radius:18px;background:linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box}
 .yh-l09-feed-grid small{color:var(--l09-cyan);font-size:11px;text-transform:uppercase}
 .yh-l09-feed-grid span{color:var(--yhu-web-text);font-size:12px}
-.yh-l09-division{text-align:left;min-height:clamp(340px, 46dvh, 470px);padding:clamp(24px, 2dvw, 36px);border:1px solid transparent;border-radius:24px;color:var(--yhu-web-text);background:linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;display:flex;flex-direction:column;justify-content:space-between;transition:transform .25s,border-color .25s}
-.yh-l09-division:hover,.yh-l09-division.is-selected{transform:translateY(-4px);border-color:rgba(103,232,249,.52)}
+.yh-l09-division{text-align:left;min-height:clamp(340px, 46dvh, 470px);padding:clamp(24px, 2dvw, 36px);border:1px solid transparent;border-radius:24px;color:var(--yhu-web-text);background:linear-gradient(var(--yhu-web-surface), var(--yhu-web-surface)) padding-box, var(--yhu-web-gold-edge) border-box;display:flex;flex-direction:column;justify-content:space-between}
 .yh-l09-division-top{display:flex;justify-content:space-between}
 .yh-l09-division-top small{color:var(--yhu-web-muted)}
 .yh-l09-division-top img{width:clamp(82px, 7dvw, 112px);height:clamp(82px, 7dvw, 112px);object-fit:contain;transform: none}
@@ -396,7 +395,6 @@
 .yh-l09-division-body small{color:var(--yhu-web-muted);letter-spacing:.13em;font-size:13px;text-transform:uppercase}
 .yh-l09-division-body strong{font-size:clamp(27px, 2dvw, 35px);line-height: 1.15}
 .yh-l09-division-body>span{font-size:clamp(16px, 1.2dvw, 19px);line-height:1.65;color:var(--yhu-web-text)}
-.yh-l09-division-body b{color:var(--yhu-web-text);font-size:14px;letter-spacing:.08em;margin-top:6px}
 .yh-l09-cta{text-align:center;min-height:100dvh;display:grid;align-items:center;padding-top:110px;padding-bottom:110px;background:var(--yhu-web-canvas)}
 .yh-l09-cta .yh-l09-container{max-width:750px}
 .yh-l09-cta p{margin:23px auto 30px;max-width:600px}

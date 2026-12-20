@@ -25,3 +25,40 @@ const trim = fs.readFileSync(trimPath, 'utf8')
 const registrationTrimSelector = /^[ \t]*\.yh-l10-signup-card,\r?\n/gm
 if ((trim.match(registrationTrimSelector) || []).length !== 3) throw new Error('Unexpected registration trim selectors; review the iOS-only change')
 fs.writeFileSync(trimPath, trim.replace(registrationTrimSelector, ''))
+
+// iOS startup only: use the built React route and bound session restore.
+// The native splash also needs a fallback if JavaScript never starts.
+const sessionPath = path.join(stage, "mobile-src/js/yh-native-session.js")
+let session = fs.readFileSync(sessionPath, "utf8").replace(/\r\n/g, "\n")
+const rewriteSession = (anchor, replacement) => {
+  if (session.split(anchor).length !== 2) throw new Error("Unexpected iOS session code; review the startup fix")
+  session = session.replace(anchor, replacement)
+}
+rewriteSession("Use the actual bundled HTML file directly.", "Use the bundled React dashboard route.")
+rewriteSession("'/dashboard.html'", "'/dashboard'")
+rewriteSession("        const result =\n            await validateStoredSession(\n                token\n            );", [
+  "        let timer;",
+  "        const result = await Promise.race([",
+  "            validateStoredSession(token),",
+  "            new Promise(resolve => {",
+  "                timer = setTimeout(() => resolve({ valid: false, transient: true, reason: 'startup-timeout' }), 5000);",
+  "            })",
+  "        ]).finally(() => clearTimeout(timer));"
+].join("\n"))
+rewriteSession("    function boot() {\n        void restoreNativeSession();\n    }", [
+  "    function boot() {",
+  "        if (isNativeApp() && !isAuthEntryPage()) {",
+  "            void releaseNativeSplash('app-route-ready');",
+  "            return;",
+  "        }",
+  "        void restoreNativeSession();",
+  "    }"
+].join("\n"))
+fs.writeFileSync(sessionPath, session)
+
+const capacitorPath = path.join(stage, "capacitor.config.json")
+const capacitor = JSON.parse(fs.readFileSync(capacitorPath, "utf8"))
+if (capacitor.plugins?.SplashScreen?.launchAutoHide !== false) throw new Error("Unexpected iOS splash configuration")
+capacitor.plugins.SplashScreen.launchAutoHide = true
+capacitor.plugins.SplashScreen.launchShowDuration = 6500
+fs.writeFileSync(capacitorPath, JSON.stringify(capacitor, null, 2) + "\n")

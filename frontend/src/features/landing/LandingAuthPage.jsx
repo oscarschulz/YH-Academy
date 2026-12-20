@@ -842,7 +842,6 @@ export default function LandingAuthPage({
   )
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [activeDivision, setActiveDivision] = useState(0)
 
   const { search } = useLocation()
   const referralQuery = new URLSearchParams()
@@ -2321,16 +2320,8 @@ export default function LandingAuthPage({
               </h2>
 
               <div className="yh-l09-divisions-grid">
-                {LANDING_DIVISION_CARDS.map((d, i) => (
-                  <button
-                    type="button"
-                    key={d.number}
-                    className={
-                      'yh-l09-division' +
-                      (i === activeDivision ? ' is-selected' : '')
-                    }
-                    onClick={() => setActiveDivision(i)}
-                  >
+                {LANDING_DIVISION_CARDS.map(d => (
+                  <article key={d.number} className="yh-l09-division">
                     <span className="yh-l09-division-top">
                       <small>{d.number}</small>
                       <img src={d.icon} alt="" />
@@ -2339,9 +2330,8 @@ export default function LandingAuthPage({
                       <small>{yhuUi(d.kicker)}</small>
                       <strong>{yhuUi(d.name)}</strong>
                       <span>{yhuUi(d.text)}</span>
-                      <b><YHUText value={"Select space"} /><span aria-hidden="true">{" →"}</span></b>
                     </span>
-                  </button>
+                  </article>
                 ))}
               </div>
             </div>
