@@ -7,6 +7,7 @@ repo="$(git -C "$(dirname "$0")/../.." rev-parse --show-toplevel)"
 sha="$(git -C "$repo" rev-parse HEAD)"
 stage="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/yhu-mobile.XXXXXXXX")"
 git -C "$repo" archive "$sha" -- frontend mobile-src public config scripts/build-mobile-public.js package.json package-lock.json capacitor.config.json assets | tar -xf - -C "$stage"
+git -C "$repo" show "$sha:YHUApp/YHUApp/prepare-mobile-landing.cjs" | node - "$stage"
 cd "$stage"
 
 npm ci --ignore-scripts --no-audit --no-fund
@@ -29,7 +30,20 @@ plist='ios/App/App/Info.plist'
 /usr/libexec/PlistBuddy -c 'Add :NSMicrophoneUsageDescription string Speak when you unmute in a YHU call.' "$plist"
 /usr/libexec/PlistBuddy -c 'Add :NSPhotoLibraryUsageDescription string Select a profile photo for your YHU account.' "$plist"
 
-# Candidate only: no signing, publishing, or modifying the shipped SwiftUI target.
+# Preserve the existing YHU app icon.
+iconpath='YHUApp/YHUApp/ios-native/YHUApp.swiftpm/Resources/Assets.xcassets/AppIcon.appiconset'
+for file in Contents.json AppIcon-512@2x.png; do
+  git -C "$repo" show "$sha:$iconpath/$file" > "ios/App/App/Assets.xcassets/AppIcon.appiconset/$file"
+done
+/usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName YHU' "$plist"
+
+if [[ "${1:-}" == --prepare ]]; then
+  : "${YHU_IOS_STAGE_FILE:?Set stage output file}"
+  printf '%s\n' "$stage" > "$YHU_IOS_STAGE_FILE"
+  exit 0
+fi
+
+# Simulator mode is unsigned.
 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath "$stage/DerivedData" \

@@ -271,3 +271,61 @@ workflows:
         auth: integration
         submit_to_testflight: false
         submit_to_app_store: false
+
+  yhu-ios-mobile-internal-preview:
+    name: YHUApp 3.1.0 Mobile UI - Internal TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: "YHU Codemagic"
+    inputs:
+      build_number:
+        description: Unused Internal TestFlight build number
+        type: number
+        default: 18
+    environment:
+      node: 22
+      xcode: 26.4
+      ios_signing:
+        provisioning_profiles:
+          - yhu_app_store_profile_2026
+        certificates:
+          - "YHU Apple Distribution"
+    scripts:
+      - name: Generate iOS project from the shared mobile UI
+        script: |
+          set -euo pipefail
+          export YHU_IOS_STAGE_FILE="$CM_BUILD_DIR/yhu-ios-stage-path"
+          bash YHUApp/YHUApp/build-mobile-ios-candidate.sh --prepare
+      - name: Sign and validate the internal iPhone and iPad archive
+        script: |
+          set -euo pipefail
+          BUILD_VERSION="${{ inputs.build_number }}"
+          [[ "$BUILD_VERSION" =~ ^[1-9][0-9]*$ ]]
+          (( BUILD_VERSION > 17 ))
+          cd "$(cat "$CM_BUILD_DIR/yhu-ios-stage-path")/ios/App"
+          xcode-project use-profiles --project App.xcodeproj --custom-export-options='{"testFlightInternalTestingOnly": true}'
+          xcode-project build-ipa --project App.xcodeproj --scheme App --config Release \
+            --archive-xcargs "MARKETING_VERSION=3.1.0 CURRENT_PROJECT_VERSION=$BUILD_VERSION TARGETED_DEVICE_FAMILY=1,2 IPHONEOS_DEPLOYMENT_TARGET=15.0"
+          ipa="$(find build/ios/ipa -maxdepth 1 -name '*.ipa' -print -quit)"
+          test -s "$ipa"
+          info="$(mktemp)"
+          info_entry="$(unzip -Z1 "$ipa" | awk -F/ 'NF==3 && $1=="Payload" && $3=="Info.plist" {print}')"
+          test -n "$info_entry"
+          unzip -p "$ipa" "$info_entry" > "$info"
+          test "$(plutil -extract CFBundleIdentifier raw -o - "$info")" = com.younghustlersuniverse.app
+          test "$(plutil -extract CFBundleShortVersionString raw -o - "$info")" = 3.1.0
+          test "$(plutil -extract CFBundleVersion raw -o - "$info")" = "$BUILD_VERSION"
+          test "$(plutil -extract UIDeviceFamily.0 raw -o - "$info")" = 1
+          test "$(plutil -extract UIDeviceFamily.1 raw -o - "$info")" = 2
+          unzip -Z1 "$ipa" | grep '/public/index.html$' >/dev/null
+          mkdir -p "$CM_BUILD_DIR/YHUApp/YHUApp/build/mobile-ios"
+          cp "$ipa" "$CM_BUILD_DIR/YHUApp/YHUApp/build/mobile-ios/YHUApp.ipa"
+    artifacts:
+      - YHUApp/YHUApp/build/mobile-ios/YHUApp.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
