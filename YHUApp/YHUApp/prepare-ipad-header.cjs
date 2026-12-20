@@ -78,19 +78,45 @@ enableDropdown('academy/AcademyShell.css', 1240,
 enableDropdown('dashboard/DashboardHeader.css', 768, '.yhu-nav-primary.is-open',
   selector => /yhu-nav-(?:trigger|primary|link|division|menu|account)|yhu-appearance-toggle/.test(selector)
     && selector !== '.yhu-global-nav, .yhu-header-actions',
-  extra => {
-    extra.walkRules(rule => {
-      if (rule.selector === marker + ' .yhu-nav-trigger') {
-        rule.walkDecls(decl => {
-          if (decl.prop === 'width') decl.value = '44px'
-          if (decl.prop === 'margin') decl.value = '0 0 0 auto'
-        })
-      }
-      if (rule.selector === marker + ' .yhu-nav-primary') {
-        rule.walkDecls('inset-block-start', decl => { decl.value = 'calc(100% + 8px)' })
-      }
-    })
-  })
+  () => {})
+
+rewrite('frontend/src/features/dashboard/DashboardHeader.css', css => css + [
+  '',
+  // Keep the existing nav and search controls, but share one row at all iPad widths.
+  'html[data-yhu-ipad] .yhu-dashboard-global-header {',
+  '  --yhu-ipad-header-inset: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));',
+  '  --yhu-mobile-trigger-size: 44px;',
+  '  --yhu-mobile-header-gap: 8px;',
+  '  display: grid; grid-template-columns: auto 36px minmax(0, 1fr) 38px 38px 44px;',
+  '  grid-template-rows: minmax(44px, auto);',
+  '  align-items: center; gap: 8px; padding: 8px var(--yhu-ipad-header-inset);',
+  '}',
+  'html[data-yhu-ipad] .yhu-dashboard-global-header > :is(.yhu-global-nav, .yhu-header-actions) { display: contents; }',
+  'html[data-yhu-ipad] .yhu-global-nav > .yhu-nav-brand { grid-area: 1 / 1; justify-self: start; }',
+  'html[data-yhu-ipad] .yhu-global-nav > .yhu-appearance-toggle--header { grid-area: 1 / 2; }',
+  'html[data-yhu-ipad] .yhu-header-actions > #yh-dashboard-top-search-form {',
+  '  grid-area: 1 / 3; justify-self: end; display: flex; width: 100%; max-width: 380px; min-width: 0; margin: 0;',
+  '}',
+  'html[data-yhu-ipad] .yhu-header-actions #yh-dashboard-top-search-input { flex: 1 1 0%; min-width: 0; width: 100%; text-overflow: ellipsis; }',
+  'html[data-yhu-ipad] .yhu-header-actions > .yhu-header-profile { grid-area: 1 / 4; }',
+  'html[data-yhu-ipad] .yhu-header-actions > #notif-bell { grid-area: 1 / 5; }',
+  'html[data-yhu-ipad] .yhu-global-nav > .yhu-nav-trigger { grid-area: 1 / 6; min-height: 44px; margin: 0; }',
+  'html[data-yhu-ipad] .yhu-global-nav > .yhu-nav-primary {',
+  '  grid-area: auto; inset-block-start: calc(100% + 6px); inset-inline-end: var(--yhu-ipad-header-inset);',
+  '  width: min(248px, calc(100% - var(--yhu-ipad-header-inset) * 2));',
+  '}',
+  '@media (max-width: 640px) {',
+  '  html[data-yhu-ipad] .yhu-dashboard-global-header #yh-dashboard-top-search-btn { display: none; }',
+  '}',
+  '@media (max-width: 430px) {',
+  '  html[data-yhu-ipad] .yhu-dashboard-global-header .yhu-nav-brand > span {',
+  '    position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%);',
+  '  }',
+  '}',
+  ''
+].join('\n'))
+
+
 enableDropdown('landing/LandingAuthPage.css', 650, '.yh-l09-menu-toggle',
   selector => /yh-l09-(?:nav-links|menu-toggle|mobile-menu)/.test(selector),
   extra => {
@@ -140,3 +166,158 @@ rewrite('frontend/src/features/academy/AcademyShell.css', source => source + [
   marker + ' .yh-academy-react-shell .yhu-academy-native-header .academy-mobile-nav-item:is(:hover, [aria-current="page"]) { background: var(--yhu-web-hover); }',
   ''
 ].join('\n'))
+
+const academy = '[data-yh-dashboard-react-surface="academy-messages"]'
+const plaza = '[data-yh-dashboard-react-surface="plazas-conversations"]'
+const inbox = '#yh-dashboard-messages-workspace'
+const business = '[data-yh-dashboard-react-surface="business-chats"][data-business-view="conversations"]'
+
+function scopedLayout(relative, rules) {
+  rewrite('frontend/src/features/' + relative, css => {
+    const root = postcss.parse(css)
+    const layout = postcss.parse(rules)
+    layout.walkRules(rule => {
+      rule.selectors = rule.selectors.map(selector => selector.startsWith('html:')
+        ? selector.replace(/^html/, 'html[data-yhu-ipad]')
+        : 'html[data-yhu-ipad] ' + selector)
+    })
+    root.append(layout)
+    return root.toString()
+  })
+}
+
+// Reuse the room state and existing Back actions. Each workspace has a single
+// visible pane; the list/history scrolls inside it rather than moving the composer.
+scopedLayout('academy/AcademyShell.css', `
+  .yhu-academy-p1 #academy-wrapper:has(${academy}) { padding: 0; min-height: 0; }
+  .yhu-academy-p1 #academy-wrapper > .yh-main-chat:has(${academy}) {
+    display: flex; flex-direction: column; min-height: 0;
+    padding: 0; overflow: hidden;
+  }
+  .yhu-academy-p1 ${academy} {
+    box-sizing: border-box; flex: 1 1 0; min-height: 0;
+    padding: 10px 10px 0;
+  }
+  .yhu-academy-p1 ${academy} .academy-messages-react-shell {
+    flex: 1 1 0; grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr); display: grid;
+    height: auto; min-height: 0;
+  }
+  .yhu-academy-p1 ${academy} .academy-messages-react-inbox { border-inline-end: 0; }
+  .yhu-academy-p1 ${academy} :is(.academy-messages-react-inbox.has-active-room, .academy-messages-react-thread:not(.is-open)) {
+    display: none;
+  }
+  .yhu-academy-p1 ${academy} .academy-messages-react-thread.is-open { display: flex; height: 100%; }
+  .yhu-academy-p1 ${academy} .academy-messages-mobile-back {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  }
+  .yhu-academy-p1 ${academy} .academy-messages-thread-head {
+    justify-content: flex-start;
+  }
+  .yhu-academy-p1 ${academy} .academy-messages-thread-composer {
+    padding-block-end: max(10px, env(safe-area-inset-bottom, 0px));
+  }
+`)
+
+scopedLayout('messages/UniversalInboxAcademyStyle.css', `
+  .yhu-dashboard-header-layout > main[data-yhu-communication-workspace="messages"] {
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+    padding: 10px 10px 0;
+  }
+  ${inbox}, ${inbox} > .yh-dashboard-system-workspace-content,
+  ${inbox} .yh-dashboard-dm-shell {
+    box-sizing: border-box; display: flex; flex-direction: column;
+    flex: 1 1 0; height: auto; min-height: 0;
+    padding: 0; margin-block: 0; overflow: hidden;
+  }
+  body[data-yh-unified-workspace="messages"] ${inbox} .yh-dashboard-dm-layout {
+    display: grid; flex: 1 1 0;
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+    height: auto; min-height: 0;
+  }
+  body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
+  ${inbox}[data-yh-dm-thread-open] .yh-dashboard-dm-layout {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  body[data-yh-view="hub"][data-yh-page="dashboard"][data-yh-unified-workspace="messages"]
+  ${inbox}[data-yh-dm-thread-open="true"] .yh-dashboard-dm-inbox,
+  ${inbox}[data-yh-dm-thread-open="false"] .yh-dashboard-dm-thread {
+    display: none;
+  }
+  ${inbox} .yh-dashboard-dm-inbox { border-inline-end: 0; }
+  ${inbox}[data-yh-dm-thread-open="true"] .yh-dashboard-dm-thread {
+    display: flex; padding: 0; min-height: 0; overflow: hidden;
+  }
+  ${inbox} .yh-dashboard-dm-active {
+    flex: 1 1 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    height: auto; min-height: 0; width: 100%;
+  }
+  ${inbox} .yh-dashboard-dm-thread-head { display: flex; align-items: center; }
+  ${inbox} .yh-dashboard-dm-thread-person { flex: 1 1 auto; min-width: 0; }
+  body[data-yh-view="hub"][data-yh-page="dashboard"] ${inbox} .yh-dashboard-dm-mobile-back {
+    display: inline-grid; flex: none; place-items: center; min-width: 44px; min-height: 44px;
+  }
+  ${inbox} .yh-dashboard-dm-message-list { min-height: 0; overflow-y: auto; }
+  ${inbox} .yh-dashboard-dm-composer { padding-block-end: max(8px, env(safe-area-inset-bottom, 0px)); }
+`)
+
+scopedLayout('plaza/PlazaConversationsWorkspace.css', `
+  .yhu-plaza-spa-main:has(${plaza}) {
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  .yhu-plaza-spa-main > .yh-plaza-workspace-card:has(${plaza}) {
+    display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; padding: 0;
+  }
+  ${plaza} { flex: 1 1 0; padding: 10px 10px 0; }
+  ${plaza} .yh-plaza-conversations-shell {
+    flex: 1 1 0; height: auto; min-height: 0;
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+  }
+  ${plaza} .yh-plaza-conversation-list-pane { border-inline-end: 0; }
+  ${plaza} .yh-plaza-conversation-thread-pane { height: auto; }
+  ${plaza} .yh-plaza-conversations-shell[data-thread-open="true"] .yh-plaza-conversation-list-pane,
+  ${plaza} .yh-plaza-conversations-shell[data-thread-open="false"] .yh-plaza-conversation-thread-pane {
+    display: none;
+  }
+  ${plaza} .yh-plaza-inbox-back { display: grid; min-width: 44px; min-height: 44px; }
+  ${plaza} .yh-plaza-conversation-reply-form { padding-block-end: max(8px, env(safe-area-inset-bottom, 0px)); }
+`)
+
+// Business Chats already has a focused, keyboard-aware full-screen thread.
+// Opt iPad into that exact state machine instead of making a second composer.
+rewrite('frontend/src/features/business-chats/BusinessChatsWorkspace.jsx', source => {
+  const ipad = 'document.documentElement.hasAttribute("data-yhu-ipad")'
+  return replaceOnce(replaceOnce(source,
+    "useState(() => window.matchMedia('(max-width: 768px)').matches)",
+    "useState(() => " + ipad + " || window.matchMedia('(max-width: 768px)').matches)"),
+    'setIsMobileChatLayout(query.matches)', 'setIsMobileChatLayout(' + ipad + ' || query.matches)')
+})
+rewrite('frontend/src/features/business-chats/BusinessChatsWorkspace.css', css => {
+  const root = postcss.parse(css)
+  const mobileRules = []
+  root.walkAtRules('media', media => {
+    if (media.params !== '(max-width: 768px)') return
+    media.walkRules(rule => {
+      if (rule.selector === '.yh-business-chat-thread.is-mobile-screen') mobileRules.push(media)
+    })
+  })
+  if (mobileRules.length !== 1) throw new Error('Business chat full-screen rules missing')
+  const copy = mobileRules[0].clone({params: 'not all and (max-width: 768px)'})
+  copy.walkRules(rule => {
+    rule.selectors = rule.selectors.map(selector => selector.startsWith('html:')
+      ? selector.replace(/^html/, 'html[data-yhu-ipad]')
+      : 'html[data-yhu-ipad] ' + selector)
+  })
+  root.append(copy)
+  return root.toString()
+})
+scopedLayout('business-chats/BusinessChatsWorkspace.css', `
+  ${business} .yh-business-chats-shell { padding-block-end: 0; }
+  ${business} .yh-business-chat-conversation-layout {
+    display: grid; grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0;
+  }
+  ${business} .yh-business-chat-thread-list {
+    width: 100%; max-height: none;
+  }
+`)
