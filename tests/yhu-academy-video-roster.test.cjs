@@ -12,8 +12,9 @@ const end = source.indexOf('  function toggle(kind)', begin);
 assert.ok(begin >= 0 && end > begin);
 const effectSource = source.slice(begin, end) + '\n}\nVideoRtcSession';
 
-function fixture() {
+function fixture({ nativeRuntime, token = "" } = {}) {
     const callbacks = new Map();
+    const socketCalls = [];
     const offers = [];
     const peers = [];
     const cleanup = [];
@@ -37,8 +38,9 @@ function fixture() {
         useRef: current => ({ current }),
         useState: value => [value, () => {}],
         useEffect(setup) { const stop = setup(); if (stop) cleanup.push(stop); },
-        getStoredAuthToken: () => '',
-        io: () => socket,
+        getStoredAuthToken: () => token,
+        window: { YHNativeRuntime: nativeRuntime },
+        io: (...args) => { socketCalls.push(args); return socket; },
         VIDEO_ICE_CONFIG: { iceServers: [] },
         RTCPeerConnection: class {
             constructor() { peers.push(this); }
@@ -55,7 +57,7 @@ function fixture() {
     const flush = () => new Promise(setImmediate);
     const roster = {roomId: 'test-room', peers: [{socketId: 'host-socket', displayName: 'Host'}]};
     return {
-        flush, offers, peers,
+        flush, offers, peers, socketCalls,
         ack(payload = roster) { approveJoin(null, {success: true, ...payload}); },
         async event(payload = roster) { await callbacks.get('academyVoice:peers')(payload); },
         disconnect() { socket.disconnect(); callbacks.get('disconnect')(); },
@@ -127,3 +129,33 @@ test('video host starts socket setup directly once create returns the server hos
         assert.deepEqual(calls, fresh ? ['media','/api/realtime/live-rooms','host-open','refresh'] : ['media','/api/realtime/live-rooms','legacy-join'])
     }
 })
+
+test('Academy Video targets production and permits polling fallback in the native app', async () => {
+    const productionOrigin = 'https://www.younghustlersuniverse.com';
+    const f = fixture({ token: 'fixture-token', nativeRuntime: { isNativeApp: () => true, productionOrigin } });
+    try {
+        await f.flush();
+        assert.equal(f.socketCalls.length, 1);
+        const [origin, options] = f.socketCalls[0];
+        assert.equal(origin, productionOrigin);
+        assert.equal(options.tryAllTransports, true);
+        assert.deepEqual(Array.from(options.transports), ["websocket", "polling"]);
+        assert.equal(options.auth.token, 'fixture-token');
+        assert.equal(options.autoConnect, false);
+        assert.equal(options.withCredentials, true);
+    } finally { f.close(); }
+});
+test('Academy Video keeps the web and local development socket same-origin', async () => {
+    for (const nativeRuntime of [undefined, {isNativeApp: () => false, productionOrigin: "https://www.younghustlersuniverse.com"}]) {
+        const f = fixture({token: 'fixture-token', nativeRuntime});
+        try {
+            await f.flush();
+            assert.equal(f.socketCalls.length, 1);
+            assert.equal(f.socketCalls[0].length, 1);
+            const [options] = f.socketCalls[0];
+            assert.equal(options.tryAllTransports, undefined);
+            assert.deepEqual(Array.from(options.transports), ["websocket", "polling"]);
+            assert.equal(options.auth.token, 'fixture-token');
+        } finally { f.close(); }
+    }
+});

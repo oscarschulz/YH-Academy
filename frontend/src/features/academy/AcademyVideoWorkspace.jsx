@@ -176,12 +176,21 @@ function VideoRtcSession({ room, ensureMedia, onToast, onRoomEnded, previewRef, 
 
         const token = getStoredAuthToken()
 
-        socket = io({
+        const options = {
           autoConnect: false,
           withCredentials: true,
           transports: ['websocket', 'polling'],
           auth: token ? { token } : {},
-        })
+        }
+        const nativeRuntime = window.YHNativeRuntime
+        // The bundled Socket.IO import bypasses the native window.io bridge.
+        // Resolve the native host explicitly; web and Vite stay same-origin.
+        const nativeOrigin = nativeRuntime?.isNativeApp?.() === true
+          ? nativeRuntime.productionOrigin
+          : undefined
+        socket = nativeOrigin
+          ? io(nativeOrigin, { ...options, tryAllTransports: true })
+          : io(options)
 
         socketRef.current = socket
 
