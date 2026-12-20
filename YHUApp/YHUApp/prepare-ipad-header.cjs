@@ -10,7 +10,7 @@ const marker = ':where(html[data-yhu-ipad])'
 
 function rewrite(relative, transform) {
   const file = path.join(stage, relative)
-  const original = fs.readFileSync(file, 'utf8')
+  const original = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
   const output = transform(original)
   if (original === output) throw new Error('No iPad change applied to ' + relative)
   fs.writeFileSync(file, output)
@@ -188,9 +188,16 @@ function scopedLayout(relative, rules) {
 
 // Reuse the room state and existing Back actions. Each workspace has a single
 // visible pane; the list/history scrolls inside it rather than moving the composer.
+rewrite('frontend/src/features/academy/AcademyShell.jsx', source => replaceOnce(source,
+  'data-yh-react-academy-shell="standalone" data-yhu-live-section=',
+  'data-yh-react-academy-shell="standalone" data-yhu-ios-messages={sectionId === "messages" ? "true" : undefined} data-yhu-live-section='))
+rewrite('frontend/src/features/plaza/PlazaStandaloneShell.jsx', source => replaceOnce(source,
+  '<main className="yhu-plaza-spa-main">\n        <section className="yh-plaza-workspace-card">',
+  '<main className="yhu-plaza-spa-main" data-yhu-ios-messages={sectionId === "conversations" ? "true" : undefined}>\n        <section className="yh-plaza-workspace-card">'))
+
 scopedLayout('academy/AcademyShell.css', `
-  .yhu-academy-p1 #academy-wrapper:has(${academy}) { padding: 0; min-height: 0; }
-  .yhu-academy-p1 #academy-wrapper > .yh-main-chat:has(${academy}) {
+  .yhu-academy-p1[data-yhu-ios-messages] #academy-wrapper { padding: 0; min-height: 0; }
+  .yhu-academy-p1[data-yhu-ios-messages] #academy-wrapper > .yh-main-chat {
     display: flex; flex-direction: column; min-height: 0;
     padding: 0; overflow: hidden;
   }
@@ -263,10 +270,10 @@ scopedLayout('messages/UniversalInboxAcademyStyle.css', `
 `)
 
 scopedLayout('plaza/PlazaConversationsWorkspace.css', `
-  .yhu-plaza-spa-main:has(${plaza}) {
+  .yhu-plaza-spa-main[data-yhu-ios-messages] {
     display: flex; flex-direction: column; min-height: 0; overflow: hidden;
   }
-  .yhu-plaza-spa-main > .yh-plaza-workspace-card:has(${plaza}) {
+  .yhu-plaza-spa-main[data-yhu-ios-messages] > .yh-plaza-workspace-card {
     display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; padding: 0;
   }
   ${plaza} { flex: 1 1 0; padding: 10px 10px 0; }

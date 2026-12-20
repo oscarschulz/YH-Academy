@@ -6,19 +6,22 @@ set -euo pipefail
 repo="$(git -C "$(dirname "$0")/../.." rev-parse --show-toplevel)"
 sha="$(git -C "$repo" rev-parse HEAD)"
 stage="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/yhu-mobile.XXXXXXXX")"
-git -C "$repo" archive "$sha" -- frontend mobile-src public config scripts/build-mobile-public.js package.json package-lock.json capacitor.config.json assets | tar -xf - -C "$stage"
+git -C "$repo" archive "$sha" -- frontend mobile-src public config scripts/build-mobile-public.js package.json package-lock.json capacitor.config.json assets YHUApp/YHUApp/ios-webkit-compat.js YHUApp/YHUApp/ios-webkit-deps | tar -xf - -C "$stage"
 git -C "$repo" show "$sha:YHUApp/YHUApp/prepare-mobile-landing.cjs" | node - "$stage"
 cd "$stage"
 
 npm ci --ignore-scripts --no-audit --no-fund
 npm --prefix frontend ci --include=dev --no-audit --no-fund
 git -C "$repo" show "$sha:YHUApp/YHUApp/prepare-ipad-header.cjs" | node - "$stage"
+npm --prefix YHUApp/YHUApp/ios-webkit-deps ci --ignore-scripts --no-audit --no-fund
+git -C "$repo" show "$sha:YHUApp/YHUApp/prepare-ios-webkit.cjs" | node - "$stage"
 npm run mobile:build
 
 test -s mobile-public/index.html
 test -s mobile-public/js/yh-native-runtime.js
 test -s mobile-public/js/yh-native-session.js
 test -s mobile-public/mobile-build.json
+test -s mobile-public/licenses/dialog-polyfill.txt
 for route in dashboard academy plaza federation business-chats profile wallet settings; do
   test -s "mobile-public/$route/index.html"
 done

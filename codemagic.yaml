@@ -316,6 +316,7 @@ workflows:
           test "$(plutil -extract CFBundleIdentifier raw -o - "$info")" = com.younghustlersuniverse.app
           test "$(plutil -extract CFBundleShortVersionString raw -o - "$info")" = 3.1.0
           test "$(plutil -extract CFBundleVersion raw -o - "$info")" = "$BUILD_VERSION"
+          test "$(plutil -extract MinimumOSVersion raw -o - "$info")" = 15.0
           test "$(plutil -extract UIDeviceFamily.0 raw -o - "$info")" = 1
           test "$(plutil -extract UIDeviceFamily.1 raw -o - "$info")" = 2
           unzip -Z1 "$ipa" | grep '/public/index.html$' >/dev/null
