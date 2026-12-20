@@ -88,3 +88,17 @@ rewrite('app/MemberWorkspaces.css', source => source + [
   '}',
   ''
 ].join('\n'))
+
+// Use the same bundled, transparent 2812 artwork for both Resources cards
+// that carry it. This keeps the black backing reliable without a favicon request.
+rewrite('features/resources/resourcesData.js', source => once(source,
+  'https://www.google.com/s2/favicons?sz=128&domain_url=https://2812enterprises.com/',
+  '/images/2812.png?v=20260502-2812-logo-1'))
+rewrite('app/MemberWorkspaces.css', source => source + [
+  '',
+  '#yh-resources-inline-view .yh-resource-mini-card[data-yhu-resource="2812-enterprises"] .yh-resource-mini-logo,',
+  '#yh-resources-inline-view .yh-resource-mini-card[data-yhu-resource="quality-method"] .yh-resource-mini-logo {',
+  '  background-color: #000; color: #fff;',
+  '}',
+  ''
+].join('\n'))
