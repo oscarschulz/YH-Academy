@@ -1,6 +1,7 @@
 import MemberProfileLink from '../../app/MemberProfileLink.jsx'
 import AcademyLoungeDialog from './AcademyLoungeDialog.jsx'
 import AcademyEndLiveDialog from './AcademyEndLiveDialog.jsx'
+import { canEndAcademyLiveRoom } from './academyLiveRoomHost.js'
 import { ACADEMY_LIVE_ROOM_MAX_AGE_MS as MAX_ROOM_AGE_MS, scheduleAcademyRoomExpiry } from './academyLiveRoomExpiry.js'
 import { useUiCopy as useYhuReviewedCopy } from '../../app/YHUText.jsx'
 import { YHUText } from "../../app/YHUText.jsx"
@@ -623,7 +624,7 @@ export default function AcademyVideoWorkspace({
   ] = useState('')
 
   const [joinError, setJoinError] = useState(null)
-  const isHost = activeRoom?.viewerCanEnd === true
+  const isHost = canEndAcademyLiveRoom(activeRoom, getStoredAuthToken())
   const activeId = roomId(activeRoom || {})
   useEffect(() => {
     if (!isHost || confirmEndId !== activeId) setConfirmEndId(null)
@@ -965,7 +966,7 @@ export default function AcademyVideoWorkspace({
           activeRoom || {},
         )
 
-      if (!isHost || !id || id !== confirmEndId || endRequestRef.current) return
+      if (!canEndAcademyLiveRoom(activeRoom, getStoredAuthToken()) || !id || id !== confirmEndId || endRequestRef.current) return
 
       endRequestRef.current = true
       setEnding(true)

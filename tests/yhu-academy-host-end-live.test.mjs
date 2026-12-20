@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import test from 'node:test'
+import { canEndAcademyLiveRoom } from '../frontend/src/features/academy/academyLiveRoomHost.js'
 
 const serverSource = readFileSync(new URL('../server.js', import.meta.url), 'utf8')
 const repoSource = readFileSync(new URL('../backend/repositories/realtimeSupabaseRepo.js', import.meta.url), 'utf8')
@@ -148,17 +149,21 @@ test('each workspace end callback posts only for the confirmed current room and 
     assert.match(jsx, /confirmEndId === activeId &&/)
     assert.match(jsx, /onCancel=\{\(\) => setConfirmEndId\(null\)\} onConfirm=\{endRoom\}/)
     const handler = between(jsx, '  const endRoom =', '  const createRoom =')
-    const activeRoom = { id: 'test-room' }
+    const activeRoom = { id: 'test-room', viewerCanEnd: true, host_user_id: 'creator' }
+    let viewerId = 'guest'
     const calls = []
     const ctx = {
       roomId: room => room.id, activeRoom, activeRoomRef: { current: activeRoom },
-      isHost: false, confirmEndId: activeRoom.id, endRequestRef: { current: false },
+      canEndAcademyLiveRoom,
+      getStoredAuthToken: () => 'fixture.' + Buffer.from(JSON.stringify({ id: viewerId })).toString('base64url') + '.fixture',
+      confirmEndId: activeRoom.id, endRequestRef: { current: false },
       setEnding: () => {}, apiFetch: async (...args) => { calls.push(args) },
       cleanupRtc: () => {}, stopMedia: () => {}, setActiveRoom: () => {}, loadRooms: async () => {}, onToast: () => {},
     }
     const onConfirm = runInNewContext(handler + '\nendRoom', ctx)
     await onConfirm()
-    ctx.isHost = true
+    assert.equal(calls.length, 0)
+    viewerId = 'creator'
     ctx.confirmEndId = 'other-room'
     await onConfirm()
     assert.equal(calls.length, 0)
