@@ -79,7 +79,7 @@ jobs:
           print(lines.joined(separator: "\n"))
           SWIFT
           swift "$RUNNER_TEMP/inspect-landing.swift" "$RUNNER_TEMP/yhu-mobile-landing.png" | tee "$RUNNER_TEMP/yhu-mobile-landing.txt"
-          grep -qi "The Future of Global" "$RUNNER_TEMP/yhu-mobile-landing.txt"
+          tr '\n' ' ' < "$RUNNER_TEMP/yhu-mobile-landing.txt" | grep -i "The Future of Global Networking" >/dev/null
           if [[ "$VERIFY_BRIGHT" == true ]]; then grep -qi "QA BRIGHT ACTIVE" "$RUNNER_TEMP/yhu-mobile-landing.txt"; fi
       - name: Upload simulator evidence
         if: always()
