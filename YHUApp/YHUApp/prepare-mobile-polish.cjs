@@ -1,0 +1,90 @@
+'use strict'
+const fs = require('node:fs')
+const path = require('node:path')
+const stage = process.argv[2]
+if (!stage || !path.basename(stage).startsWith('yhu-mobile.')) throw new Error('Expected isolated iOS build directory')
+
+function rewrite(file, transform) {
+  const target = path.join(stage, 'frontend/src', file)
+  const before = fs.readFileSync(target, 'utf8').replace(/\r\n/g, '\n')
+  const after = transform(before)
+  if (before === after) throw new Error('No iOS polish applied: ' + file)
+  fs.writeFileSync(target, after)
+}
+function once(source, anchor, next) {
+  if (source.split(anchor).length !== 2) throw new Error('Unexpected iOS polish anchor: ' + anchor)
+  return source.replace(anchor, () => next)
+}
+const phone = 'html[data-yhu-iphone]'
+
+// Keep just one safe-area/Coach clearance below the Missions hub. Previously
+// the nested content added another 90 pixels underneath the workspace.
+rewrite('features/academy/AcademyMissionsWorkspace.jsx', source => {
+  const anchor = '  return (\n    <section\n      className="yh-dashboard-react-workspace yh-dashboard-react-academy-workspace"\n      data-yh-dashboard-react-surface="academy-missions"'
+  return once(source, anchor, anchor + '\n      data-yhu-missions-hub={mode === "hub" && !recruitmentOpen ? "true" : undefined}')
+})
+rewrite('features/academy/AcademyShell.jsx', source => {
+  const key = 'data-yh-react-academy-shell="standalone" data-yhu-ios-messages={sectionId === "messages" ? "true" : undefined}'
+  source = once(source, key, key + ' data-yhu-ios-missions={sectionId === "missions" ? "true" : undefined}')
+  source = once(source, 'AcademyCoachLauncher({ onToast, floating = false })', 'AcademyCoachLauncher({ onToast, floating = false, iosMissions = false })')
+  source = once(source, "className={floating ? 'yhu-academy-assistant-launcher' : 'academy-react-progress-link'}",
+    "className={floating ? 'yhu-academy-assistant-launcher' : 'academy-react-progress-link'}\n      data-yhu-ios-missions-coach={iosMissions ? 'true' : undefined}")
+  return once(source, '<AcademyCoachLauncher onToast={onToast} floating />',
+    '<AcademyCoachLauncher onToast={onToast} floating iosMissions={sectionId === "missions"} />')
+})
+rewrite('features/academy/AcademyShell.css', source => source + [
+  '',
+  '@media (max-width: 768px) {',
+  '  ' + phone + ' [data-yh-react-academy-shell="standalone"][data-yhu-ios-missions] > #academy-wrapper > .yh-main-chat {',
+  '    padding-block-end: calc(68px + env(safe-area-inset-bottom, 0px));',
+  '    scroll-padding-block-end: calc(68px + env(safe-area-inset-bottom, 0px));',
+  '  }',
+  '  ' + phone + ' [data-yh-react-academy-shell="standalone"][data-yhu-ios-missions] #academy-wrapper',
+  '  [data-yh-dashboard-react-surface="academy-missions"][data-yhu-missions-hub] > .academy-lead-missions-scroll {',
+  '    padding-block-end: 6px;',
+  '  }',
+  '  ' + phone + ' body[data-yh-view="academy"] .yhu-academy-assistant-launcher[data-yhu-ios-missions-coach] {',
+  '    bottom: calc(16px + env(safe-area-inset-bottom, 0px));',
+  '  }',
+  '}',
+  ''
+].join('\n'))
+
+// The marked long company text is a separate row, not a location/category tag.
+rewrite('features/federation/FederationDirectoryWorkspace.jsx', source => {
+  const original = "member.company && (\n                          <span>"
+  return once(source, original, 'member.company && (\n                          <span className="yh-federation-directory-company-block">')
+})
+rewrite('features/federation/FederationDirectoryWorkspace.css', source => source + [
+  '',
+  phone + ' .yh-federation-directory-meta > .yh-federation-directory-company-block {',
+  '  display: block; box-sizing: border-box; flex: 0 0 100%; min-width: 0;',
+  '  border-radius: 8px; padding: 9px 12px; line-height: 1.4; overflow-wrap: anywhere;',
+  '}',
+  ''
+].join('\n'))
+
+// One high-resolution mark for all the existing shared loading variants.
+rewrite('app/UniverseLoading.jsx', source => once(source,
+  '<img src="/pwa/yhu-gold-64.png" alt="" width={64} height={64} />',
+  '<img className="yhu-universe-loading-logo" src="/pwa/yhu-gold-192.png" alt="" width={64} height={64} />'))
+rewrite('app/UniverseLoading.css', source => source + [
+  '',
+  '.yhu-universe-loading > .yhu-universe-loading-logo {',
+  '  display: block; box-sizing: border-box; inline-size: 64px; block-size: 64px;',
+  '  max-inline-size: 100%; object-fit: contain; object-position: center; flex: 0 0 auto;',
+  '}',
+  ''
+].join('\n'))
+
+rewrite('features/resources/ResourcesWorkspace.jsx', source => once(source,
+  'className="yh-resource-mini-card"\n    >',
+  'className="yh-resource-mini-card"\n      data-yhu-resource={resource.key}\n    >'))
+rewrite('app/MemberWorkspaces.css', source => source + [
+  '',
+  phone + ' body[data-yh-view="hub"][data-yh-page="dashboard"] #yh-resources-inline-view',
+  '.yh-resource-mini-card[data-yhu-resource="artificial-empire"] .yh-resource-mini-logo {',
+  '  background-color: #000; color: #fff;',
+  '}',
+  ''
+].join('\n'))

@@ -15,6 +15,7 @@ npm --prefix frontend ci --include=dev --no-audit --no-fund
 git -C "$repo" show "$sha:YHUApp/YHUApp/prepare-ipad-header.cjs" | node - "$stage"
 npm --prefix YHUApp/YHUApp/ios-webkit-deps ci --ignore-scripts --no-audit --no-fund
 git -C "$repo" show "$sha:YHUApp/YHUApp/prepare-iphone-academy.cjs" | node - "$stage"
+git -C "$repo" show "$sha:YHUApp/YHUApp/prepare-mobile-polish.cjs" | node - "$stage"
 git -C "$repo" show "$sha:YHUApp/YHUApp/prepare-ios-webkit.cjs" | node - "$stage"
 npm run mobile:build
 
