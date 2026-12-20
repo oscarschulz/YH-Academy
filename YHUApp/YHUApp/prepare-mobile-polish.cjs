@@ -102,3 +102,28 @@ rewrite('app/MemberWorkspaces.css', source => source + [
   '}',
   ''
 ].join('\n'))
+
+// Hide the floating Dashboard support launcher only while Edit Profile is open.
+rewrite('features/profile/ProfileWorkspace.jsx', source => {
+  source = once(source, '  useEffectEvent,\n  useMemo,', '  useEffectEvent,\n  useLayoutEffect,\n  useMemo,')
+  const anchor = /  const \[editing, setEditing\] =\s+useState\(false\)/
+  const found = source.match(anchor)?.[0]
+  if (!found) throw new Error('Missing Edit Profile state')
+  return once(source, found, found + [
+    '',
+    '',
+    '  useLayoutEffect(() => {',
+    '    if (!editing) return undefined',
+    '    const body = document.body',
+    '    body.setAttribute("data-yhu-profile-editor-open", "")',
+    '    return () => body.removeAttribute("data-yhu-profile-editor-open")',
+    '  }, [editing])'
+  ].join('\n'))
+})
+rewrite('features/dashboard/DashboardAssistant.css', source => source + [
+  '',
+  'body[data-yhu-profile-editor-open] .yh-dashboard-assistant-launcher:not(.is-inline) {',
+  '  display: none !important;',
+  '}',
+  ''
+].join('\n'))
