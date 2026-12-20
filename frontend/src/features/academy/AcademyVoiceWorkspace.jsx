@@ -202,6 +202,21 @@ function mergeStageMessage(existing, next) {
   )
 }
 
+function connectAcademyVoiceSocket(authToken, nativeRuntime) {
+  const options = {
+    withCredentials: true,
+    transports: ['websocket', 'polling'],
+    auth: authToken ? { token: authToken } : {},
+  }
+  // Imported Socket.IO does not go through the Capacitor window.io bridge.
+  const nativeOrigin = nativeRuntime?.isNativeApp?.() === true
+    ? nativeRuntime.productionOrigin
+    : undefined
+  return nativeOrigin
+    ? io(nativeOrigin, { ...options, tryAllTransports: true })
+    : io(options)
+}
+
 export default function AcademyVoiceWorkspace({
   onToast,
 }) {
@@ -837,24 +852,7 @@ export default function AcademyVoiceWorkspace({
   useEffect(() => {
     mediaMountedRef.current = true
 
-    const socket =
-      io({
-        withCredentials:
-          true,
-
-        transports: [
-          'websocket',
-          'polling',
-        ],
-
-        auth:
-          token()
-            ? {
-                token:
-                  token(),
-              }
-            : {},
-      })
+    const socket = connectAcademyVoiceSocket(token(), window.YHNativeRuntime)
 
     socketRef.current =
       socket
