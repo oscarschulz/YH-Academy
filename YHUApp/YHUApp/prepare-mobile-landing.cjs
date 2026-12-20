@@ -17,3 +17,11 @@ const floatingToggle = "{pathname !== '/' && <WebAppearanceToggle />}"
 if (app.split(floatingToggle).length !== 2) throw new Error('Unexpected floating theme toggle; review the iOS-only change')
 fs.writeFileSync(appPath, app.replace(floatingToggle,
   "{pathname !== '/' && !/^\\/(?:login|register)\\/?$/i.test(pathname) && <WebAppearanceToggle />}"))
+
+// Keep the existing card's border. The extra metallic ::after is inside the
+// scroll container, so on iOS its bottom edge travels over the form.
+const trimPath = path.join(stage, 'public/css/yhu-metallic-lining.css')
+const trim = fs.readFileSync(trimPath, 'utf8')
+const registrationTrimSelector = /^[ \t]*\.yh-l10-signup-card,\r?\n/gm
+if ((trim.match(registrationTrimSelector) || []).length !== 3) throw new Error('Unexpected registration trim selectors; review the iOS-only change')
+fs.writeFileSync(trimPath, trim.replace(registrationTrimSelector, ''))
