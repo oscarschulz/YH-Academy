@@ -13,6 +13,7 @@ cd "$stage"
 
 npm ci --ignore-scripts --no-audit --no-fund
 npm --prefix frontend ci --include=dev --no-audit --no-fund
+YHU_STAGE_POSTCSS_ROOT="$stage" node --test "$repo/tests/yhu-ipad-universal-inbox.test.cjs"
 git -C "$repo" show "$sha:YHUApp/YHUApp/prepare-ipad-header.cjs" | node - "$stage"
 npm --prefix YHUApp/YHUApp/ios-webkit-deps ci --ignore-scripts --no-audit --no-fund
 git -C "$repo" show "$sha:YHUApp/YHUApp/prepare-iphone-academy.cjs" | node - "$stage"

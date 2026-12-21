@@ -226,15 +226,23 @@ scopedLayout('academy/AcademyShell.css', `
   }
 `)
 
+// Universal Inbox uses the universal-inbox workspace key but the layout's shared
+// communication frame expects messages. Only the staged iPad app gets this
+// marker; the web and iPhone keep their existing workspace markup.
+rewrite('frontend/src/features/dashboard/DashboardPage.jsx', source => replaceOnce(source,
+  "activeWorkspace?.key === 'business-chats'\n          ? activeWorkspace.key\n          : undefined",
+  "activeWorkspace?.key === 'business-chats'\n          ? activeWorkspace.key\n          : activeWorkspace?.key === 'universal-inbox' && document.documentElement.hasAttribute('data-yhu-ipad')\n            ? 'messages'\n            : undefined"))
+
 scopedLayout('messages/UniversalInboxAcademyStyle.css', `
-  .yhu-dashboard-header-layout > main[data-yhu-communication-workspace="messages"] {
-    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
-    padding: 10px 10px 0;
+  .yhu-dashboard-header-layout > main.yh-dashboard-react-main[data-yhu-communication-workspace="messages"] {
+    box-sizing: border-box; display: flex; flex-direction: column; flex: 1 1 0;
+    width: 100%; height: auto; min-height: 0; min-width: 0; overflow: hidden;
+    padding: 10px 10px max(8px, env(safe-area-inset-bottom, 0px));
   }
   ${inbox}, ${inbox} > .yh-dashboard-system-workspace-content,
   ${inbox} .yh-dashboard-dm-shell {
     box-sizing: border-box; display: flex; flex-direction: column;
-    flex: 1 1 0; height: auto; min-height: 0;
+    flex: 1 1 0; width: 100%; height: auto; min-height: 0; min-width: 0;
     padding: 0; margin-block: 0; overflow: hidden;
   }
   body[data-yh-unified-workspace="messages"] ${inbox} .yh-dashboard-dm-layout {
