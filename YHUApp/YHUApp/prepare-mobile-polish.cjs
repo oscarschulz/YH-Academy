@@ -127,3 +127,47 @@ rewrite('features/dashboard/DashboardAssistant.css', source => source + [
   '}',
   ''
 ].join('\n'))
+
+// All app toasts use one responsive line; retain full text for announcements.
+rewrite('app/YhuToast.jsx', source => {
+  source = once(source, "import { createPortal } from 'react-dom'", "import { createPortal } from 'react-dom'\nimport { useLayoutEffect, useRef } from 'react'")
+  return once(source, '  const message = toast?.message ? (children ?? toast.message) : null', [
+    '  const raw = toast?.message ? (children?.props?.value ?? children ?? toast.message) : null',
+    "  const message = typeof raw === 'string' ? raw.trim().replace(/[.]+$/, '') : raw",
+    '  const copyRef = useRef(null)',
+    '  useLayoutEffect(() => {',
+    '    const copy = copyRef.current',
+    '    if (!copy) return undefined',
+    '    const fit = () => {',
+    "      copy.style.fontSize = '14px'",
+    '      for (let size = 14; size > 10 && copy.scrollWidth > copy.clientWidth + 1; size--) {',
+    "        copy.style.fontSize = (size - 1) + 'px'",
+    '      }',
+    '    }',
+    '    fit()',
+    "    window.addEventListener('resize', fit)",
+    "    return () => window.removeEventListener('resize', fit)",
+    '  }, [message])'
+  ].join('\n')).replace('<span className="yhu-toast-copy">', '<span ref={copyRef} className="yhu-toast-copy" title={typeof message === "string" ? message : undefined}>')
+})
+rewrite('app/YhuToast.css', source => source + [
+  '',
+  '.yhu-toast-card { max-inline-size: min(100%, 40rem); gap: 8px; padding: 10px 12px; }',
+  '.yhu-toast-copy { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; min-inline-size: 0; }',
+  ''
+].join('\n'))
+
+// iPhone Support modal uses the available safe-area height, with its chat scrollable.
+rewrite('features/dashboard/DashboardAssistant.css', source => source + [
+  '',
+  '@media (max-width: 768px) {',
+  '  ' + phone + ' .yh-dashboard-assistant-backdrop {',
+  '    align-items: flex-end; box-sizing: border-box;',
+  '    padding: max(10px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));',
+  '  }',
+  '  ' + phone + ' .yh-dashboard-assistant-panel { height: 100%; max-height: 100%; min-height: 0; box-sizing: border-box; width: 100%; }',
+  '  ' + phone + ' .yh-dashboard-assistant-header, ' + phone + ' .yh-dashboard-assistant-intake, ' + phone + ' .yh-dashboard-assistant-form { flex-shrink: 0; }',
+  '  ' + phone + ' .yh-dashboard-assistant-messages { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }',
+  '}',
+  ''
+].join('\n'))

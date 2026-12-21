@@ -32,6 +32,50 @@ test ! -e mobile-public/uploads
 
 npx --no-install cap add ios --packagemanager SPM
 npx --no-install cap sync ios
+
+# Capacitor creates a default white/blue launch image. Replace its storyboard
+# in the generated iOS project only, with the approved YHU mark on navy.
+python3 - <<'PY'
+from pathlib import Path
+import json, shutil, xml.etree.ElementTree as ET
+root = Path('ios/App/App')
+mark = root / 'Assets.xcassets/YHULaunchMark.imageset'
+mark.mkdir(parents=True, exist_ok=True)
+shutil.copyfile('mobile-public/pwa/yhu-gold-192.png', mark / 'mark.png')
+(mark / 'Contents.json').write_text(json.dumps({'images':[{'filename':'mark.png','idiom':'universal'}], 'info':{'author':'xcode','version':1}}))
+story = root / 'Base.lproj/LaunchScreen.storyboard'
+xml = '''<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" targetRuntime="iOS.CocoaTouch" useAutolayout="YES" launchScreen="YES" initialViewController="yhu-vc">
+  <dependencies><deployment identifier="iOS"/><plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="21762"/></dependencies>
+  <scenes><scene sceneID="yhu-scene"><objects>
+    <viewController id="yhu-vc" sceneMemberID="viewController">
+      <view key="view" contentMode="scaleToFill" id="yhu-root">
+        <rect key="frame" x="0" y="0" width="390" height="844"/>
+        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+        <subviews><imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="YHULaunchMark" translatesAutoresizingMaskIntoConstraints="NO" id="yhu-mark">
+          <rect key="frame" x="155" y="382" width="80" height="80"/>
+          <constraints><constraint firstAttribute="width" constant="80" id="yhu-width"/><constraint firstAttribute="height" constant="80" id="yhu-height"/></constraints>
+        </imageView></subviews>
+        <color key="backgroundColor" red="0.007843137" green="0.023529412" blue="0.090196078" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        <constraints><constraint firstItem="yhu-mark" firstAttribute="centerX" secondItem="yhu-root" secondAttribute="centerX" id="yhu-x"/><constraint firstItem="yhu-mark" firstAttribute="centerY" secondItem="yhu-root" secondAttribute="centerY" id="yhu-y"/></constraints>
+      </view>
+    </viewController><placeholder placeholderIdentifier="IBFirstResponder" id="yhu-first" sceneMemberID="firstResponder"/>
+  </objects></scene></scenes><resources><image name="YHULaunchMark" width="192" height="192"/></resources>
+</document>
+'''
+ET.fromstring(xml)
+story.write_text(xml)
+# The Capacitor SplashScreen plugin can also use the default Splash asset.
+splash = root / 'Assets.xcassets/Splash.imageset'
+# Replace all fallback Splash images as well, using the same source artwork.
+import subprocess
+for entry in json.loads((splash / 'Contents.json').read_text()).get('images', []):
+    if not entry.get('filename'): continue
+    dest = splash / entry['filename']
+    subprocess.run(['sips', '-z', '320', '320', str(mark / 'mark.png'), '--out', str(dest)], check=True)
+    subprocess.run(['sips', '-p', '2732', '2732', '--padColor', '020617', str(dest)], check=True)
+assert (mark / 'mark.png').stat().st_size > 0
+PY
 plist='ios/App/App/Info.plist'
 /usr/libexec/PlistBuddy -c 'Add :NSCameraUsageDescription string Share video when you turn on the camera in a YHU call.' "$plist"
 /usr/libexec/PlistBuddy -c 'Add :NSMicrophoneUsageDescription string Speak when you unmute in a YHU call.' "$plist"

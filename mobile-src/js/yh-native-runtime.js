@@ -1214,18 +1214,50 @@ body[data-yh-page="apply"] #yh-world-map canvas {
         );
     }
 
-    function getRevenueCatAppUserId() {
+    // Purchase identity comes from the authenticated Universe profile, not a stale or absent storage ID.
+    let yhRevenueCatIdentity = null;
+    let yhRevenueCatOperation = false;
+    let yhRevenueCatOfferingOwner = null;
+
+    function getRevenueCatAuthToken() {
         try {
-            return String(
-                localStorage.getItem('yh_user_id') ||
-                localStorage.getItem('yh_user_uid') ||
-                sessionStorage.getItem('yh_user_id') ||
-                sessionStorage.getItem('yh_user_uid') ||
-                ''
-            ).trim();
-        } catch (_) {
-            return '';
+            return String(sessionStorage.getItem('yh_token') || localStorage.getItem('yh_token') ||
+                sessionStorage.getItem('token') || localStorage.getItem('token') || '').trim();
+        } catch (_) { return ''; }
+    }
+
+    function requireRevenueCatSession(token) {
+        if (!token || getRevenueCatAuthToken() !== token) {
+            throw new Error('Your YHU session changed. Sign in again and retry');
         }
+    }
+
+    function getRevenueCatAppUserId() {
+        return yhRevenueCatIdentity?.token === getRevenueCatAuthToken()
+            ? yhRevenueCatIdentity.id : '';
+    }
+
+    async function resolveRevenueCatIdentity() {
+        const token = getRevenueCatAuthToken();
+        requireRevenueCatSession(token);
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 12000);
+        try {
+            const response = await fetch(resolveApiUrl('/api/universe/profile'), {
+                method: 'GET', credentials: 'include', cache: 'no-store',
+                headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
+                signal: controller.signal
+            });
+            if (!response.ok) throw new Error('Could not verify your YHU account. Please retry');
+            const payload = await response.json();
+            const profile = payload?.profile;
+            const id = String(profile?.id || profile?.uid || '').trim();
+            if (payload?.success !== true || !id || (profile.id && profile.uid && profile.id !== profile.uid)) {
+                throw new Error('Could not verify your YHU account. Please retry');
+            }
+            requireRevenueCatSession(token);
+            return { id, token };
+        } finally { clearTimeout(timer); }
     }
 
     function getRevenueCatPurchasesPlugin() {
@@ -1276,151 +1308,80 @@ body[data-yh-page="apply"] #yh-world-map canvas {
         return null;
     }
 
-    async function ensureRevenueCatConfigured(
-        appUserId = ''
-    ) {
-        if (!isRevenueCatIosAvailable()) {
-            throw new Error(
-                'Apple in-app purchases are only available in the YHU iOS app.'
-            );
+    async function ensureRevenueCatConfigured(identity) {
+        if (!isRevenueCatIosAvailable()) throw new Error('Apple purchases require the YHU iOS app');
+        const purchases = getRevenueCatPurchasesPlugin();
+        if (!purchases || typeof purchases.configure !== 'function' ||
+            typeof purchases.getAppUserID !== 'function' || typeof purchases.logIn !== 'function') {
+            throw new Error('App Store purchase service is unavailable');
         }
-
-        const purchases =
-            getRevenueCatPurchasesPlugin();
-
-        if (
-            !purchases ||
-            typeof purchases.configure !==
-                'function'
-        ) {
-            throw new Error(
-                'RevenueCat Purchases plugin is unavailable.'
-            );
-        }
-
-        const cleanAppUserId =
-            String(
-                appUserId ||
-                getRevenueCatAppUserId() ||
-                ''
-            ).trim();
-
-        if (!cleanAppUserId) {
-            throw new Error(
-                'Your YHU account ID is not available yet. Please sign in again and retry.'
-            );
-        }
-
+        requireRevenueCatSession(identity.token);
         if (!yhRevenueCatConfigurePromise) {
-            yhRevenueCatConfigurePromise =
-                (async () => {
-                    let alreadyConfigured =
-                        false;
-
-                    if (
-                        typeof purchases.isConfigured ===
-                            'function'
-                    ) {
-                        try {
-                            const status =
-                                await purchases.isConfigured();
-
-                            alreadyConfigured =
-                                status?.isConfigured ===
-                                true;
-                        } catch (_) {}
-                    }
-
-                    if (!alreadyConfigured) {
-                        await purchases.configure({
-                            apiKey:
-                                YH_REVENUECAT_IOS_API_KEY,
-
-                            appUserID:
-                                cleanAppUserId
-                        });
-                    }
-
-                    return true;
-                })()
-                    .catch((error) => {
-                        yhRevenueCatConfigurePromise =
-                            null;
-
-                        throw error;
-                    });
+            yhRevenueCatConfigurePromise = (async () => {
+                const configured = typeof purchases.isConfigured === 'function'
+                    ? (await purchases.isConfigured())?.isConfigured === true : false;
+                requireRevenueCatSession(identity.token);
+                if (!configured) await purchases.configure({
+                    apiKey: YH_REVENUECAT_IOS_API_KEY, appUserID: identity.id
+                });
+            })().catch(error => { yhRevenueCatConfigurePromise = null; throw error; });
         }
-
         await yhRevenueCatConfigurePromise;
-
-        if (
-            typeof purchases.getAppUserID ===
-                'function' &&
-            typeof purchases.logIn ===
-                'function'
-        ) {
-            try {
-                const current =
-                    await purchases.getAppUserID();
-
-                const currentAppUserId =
-                    String(
-                        current?.appUserID ||
-                        ''
-                    ).trim();
-
-                if (
-                    currentAppUserId &&
-                    currentAppUserId !==
-                        cleanAppUserId
-                ) {
-                    await purchases.logIn({
-                        appUserID:
-                            cleanAppUserId
-                    });
-                }
-            } catch (_) {}
+        requireRevenueCatSession(identity.token);
+        let current = await purchases.getAppUserID();
+        if (current?.appUserID !== identity.id) {
+            requireRevenueCatSession(identity.token);
+            await purchases.logIn({ appUserID: identity.id });
+            current = await purchases.getAppUserID();
         }
-
+        if (current?.appUserID !== identity.id) throw new Error('Could not link your App Store purchase account');
+        requireRevenueCatSession(identity.token);
+        yhRevenueCatIdentity = identity;
         return purchases;
     }
 
-    async function getRevenueCatOfferings() {
-        const purchases =
-            await ensureRevenueCatConfigured();
-
-        return purchases.getOfferings();
+    async function withRevenueCatAccount(operation, requestedId = '') {
+        if (yhRevenueCatOperation) throw new Error('Another App Store action is in progress');
+        yhRevenueCatOperation = true;
+        try {
+            if (!isRevenueCatIosAvailable()) throw new Error('Apple purchases require the YHU iOS app');
+            const identity = await resolveRevenueCatIdentity();
+            if (requestedId && requestedId !== identity.id) throw new Error('Your YHU account changed. Please retry');
+            const purchases = await ensureRevenueCatConfigured(identity);
+            requireRevenueCatSession(identity.token);
+            const result = await operation(purchases, identity);
+            if (getRevenueCatAuthToken() !== identity.token) {
+                throw new Error('Your YHU account changed. Sign in to the original account and restore purchases');
+            }
+            return result;
+        } finally { yhRevenueCatOperation = false; }
     }
 
-    async function purchaseRevenueCatPackage(
-        aPackage
-    ) {
-        if (!aPackage) {
-            throw new Error(
-                'RevenueCat purchase package is missing.'
-            );
-        }
+    async function getRevenueCatOfferings() {
+        return withRevenueCatAccount(async (purchases, identity) => {
+            const result = await purchases.getOfferings();
+            requireRevenueCatSession(identity.token);
+            yhRevenueCatOfferingOwner = identity;
+            return result;
+        });
+    }
 
-        const purchases =
-            await ensureRevenueCatConfigured();
-
-        return purchases.purchasePackage({
-            aPackage
+    async function purchaseRevenueCatPackage(aPackage) {
+        if (!aPackage) throw new Error('App Store purchase package is missing');
+        return withRevenueCatAccount((purchases, identity) => {
+            if (yhRevenueCatOfferingOwner?.token !== identity.token || yhRevenueCatOfferingOwner?.id !== identity.id) {
+                throw new Error('Your YHU account changed. Reopen checkout and retry');
+            }
+            return purchases.purchasePackage({ aPackage });
         });
     }
 
     async function restoreRevenueCatPurchases() {
-        const purchases =
-            await ensureRevenueCatConfigured();
-
-        return purchases.restorePurchases();
+        return withRevenueCatAccount(purchases => purchases.restorePurchases());
     }
 
     async function getRevenueCatCustomerInfo() {
-        const purchases =
-            await ensureRevenueCatConfigured();
-
-        return purchases.getCustomerInfo();
+        return withRevenueCatAccount(purchases => purchases.getCustomerInfo());
     }
 
     const api = {
@@ -1452,7 +1413,7 @@ body[data-yh-page="apply"] #yh-world-map canvas {
                 getRevenueCatAppUserId,
 
             configure:
-                ensureRevenueCatConfigured,
+                appUserId => withRevenueCatAccount(purchases => purchases, appUserId),
 
             getOfferings:
                 getRevenueCatOfferings,
