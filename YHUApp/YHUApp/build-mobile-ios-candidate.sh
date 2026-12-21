@@ -6,7 +6,7 @@ set -euo pipefail
 repo="$(git -C "$(dirname "$0")/../.." rev-parse --show-toplevel)"
 sha="$(git -C "$repo" rev-parse HEAD)"
 stage="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/yhu-mobile.XXXXXXXX")"
-git -C "$repo" archive "$sha" -- frontend mobile-src public config scripts/build-mobile-public.js package.json package-lock.json capacitor.config.json assets YHUApp/YHUApp/ios-webkit-compat.js YHUApp/YHUApp/ios-webkit-deps | tar -xf - -C "$stage"
+git -C "$repo" archive "$sha" -- frontend mobile-src public config scripts/build-mobile-public.js package.json package-lock.json capacitor.config.json assets YHUApp/YHUApp/ios-webkit-compat.js YHUApp/YHUApp/ios-webkit-deps YHUApp/YHUApp/asset/newlogojpg.jpg | tar -xf - -C "$stage"
 git -C "$repo" show "$sha:YHUApp/YHUApp/prepare-mobile-landing.cjs" | node - "$stage"
 cd "$stage"
 
@@ -34,8 +34,8 @@ npx --no-install cap add ios --packagemanager SPM
 npx --no-install cap sync ios
 
 # Keep Capacitor's proven LaunchScreen.storyboard unchanged. Replace only its
-# referenced Splash images with the existing opaque YHU gold mark, padded to
-# the same square dimensions and matching the artwork's navy edge.
+# referenced Splash images with the exact approved cosmic YHU gold artwork.
+# The source is square and stays square; aspect-fill keeps the logo centered.
 python3 - <<'PY'
 from pathlib import Path
 import json, subprocess, xml.etree.ElementTree as ET
@@ -43,15 +43,15 @@ root = Path('ios/App/App')
 story = root / 'Base.lproj/LaunchScreen.storyboard'
 original = story.read_bytes()
 assert any(e.get('image') == 'Splash' for e in ET.fromstring(original).iter()), 'Unexpected Capacitor launch asset'
-source = Path('mobile-public/pwa/yhu-gold-512.png')
-assert source.is_file(), 'Bundled YHU gold mark missing'
+source = Path('YHUApp/YHUApp/asset/newlogojpg.jpg')
+assert source.is_file(), 'Approved YHU startup artwork missing'
 splash = root / 'Assets.xcassets/Splash.imageset'
 entries = [e['filename'] for e in json.loads((splash / 'Contents.json').read_text())['images'] if e.get('filename')]
 assert entries, 'Missing generated splash images'
 for name in entries:
     dest = splash / name
     assert dest.parent == splash and dest.suffix == '.png'
-    subprocess.run(['sips', '-p', '2732', '2732', '--padColor', '091424', str(source), '--out', str(dest)], check=True)
+    subprocess.run(['sips', '-s', 'format', 'png', '-z', '2732', '2732', str(source), '--out', str(dest)], check=True)
     assert dest.stat().st_size > 0
 assert story.read_bytes() == original, 'Launch storyboard changed unexpectedly'
 print('YHU branded Splash images ready; generated storyboard unchanged')
