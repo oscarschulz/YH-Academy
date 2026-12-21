@@ -128,7 +128,8 @@ rewrite('features/dashboard/DashboardAssistant.css', source => source + [
   ''
 ].join('\n'))
 
-// All app toasts use one responsive line; retain full text for announcements.
+// All app toasts use the full available safe-area width. Prefer one readable
+// line; very long copy wraps rather than ever hiding content behind an ellipsis.
 rewrite('app/YhuToast.jsx', source => {
   source = once(source, "import { createPortal } from 'react-dom'", "import { createPortal } from 'react-dom'\nimport { useLayoutEffect, useRef } from 'react'")
   return once(source, '  const message = toast?.message ? (children ?? toast.message) : null', [
@@ -139,9 +140,16 @@ rewrite('app/YhuToast.jsx', source => {
     '    const copy = copyRef.current',
     '    if (!copy) return undefined',
     '    const fit = () => {',
+    "      copy.style.whiteSpace = 'nowrap'",
+    "      copy.style.overflowWrap = 'normal'",
     "      copy.style.fontSize = '14px'",
-    '      for (let size = 14; size > 10 && copy.scrollWidth > copy.clientWidth + 1; size--) {',
+    '      for (let size = 14; size > 12 && copy.scrollWidth > copy.clientWidth + 1; size--) {',
     "        copy.style.fontSize = (size - 1) + 'px'",
+    '      }',
+    '      if (copy.scrollWidth > copy.clientWidth + 1) {',
+    "        copy.style.whiteSpace = 'normal'",
+    "        copy.style.overflowWrap = 'anywhere'",
+    "        copy.style.fontSize = '14px'",
     '      }',
     '    }',
     '    fit()',
@@ -150,10 +158,31 @@ rewrite('app/YhuToast.jsx', source => {
     '  }, [message])'
   ].join('\n')).replace('<span className="yhu-toast-copy">', '<span ref={copyRef} className="yhu-toast-copy" title={typeof message === "string" ? message : undefined}>')
 })
-rewrite('app/YhuToast.css', source => source + [
+rewrite('app/YhuToast.css', source => {
+  source = once(source, '  display: grid;\n  align-items: end;', '  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  align-items: end;')
+  source = once(source, '  max-inline-size: min(100%, 27rem);', '  inline-size: max-content;\n  max-inline-size: min(100%, 40rem);')
+  source = once(source, '  gap: 10px;\n  align-items: center;', '  gap: 8px;\n  align-items: center;')
+  source = once(source, '  padding: 11px 15px;', '  padding: 10px 12px;')
+  return once(source, '.yhu-toast-copy {\n  min-inline-size: 0;\n  overflow-wrap: anywhere;\n}', '.yhu-toast-copy {\n  flex: 0 1 auto;\n  min-inline-size: 0;\n  white-space: normal;\n  overflow: visible;\n  overflow-wrap: anywhere;\n}')
+})
+
+// Native YHA/YHF purchase modal: use the available safe-area height while
+// preserving the existing independently scrolling content and every action.
+rewrite('features/settings/SettingsWorkspace.jsx', source => once(source,
+  'className="yh-badge-avail-modal is-open"\n          role="dialog"',
+  'className="yh-badge-avail-modal is-open"\n          data-yhu-native-badge-checkout={nativeIosBadge ? "true" : undefined}\n          role="dialog"'))
+rewrite('features/settings/BadgeCheckoutSelection.css', source => source + [
   '',
-  '.yhu-toast-card { max-inline-size: min(100%, 40rem); gap: 8px; padding: 10px 12px; }',
-  '.yhu-toast-copy { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; min-inline-size: 0; }',
+  '.yh-badge-avail-modal[data-yhu-native-badge-checkout] {',
+  '  box-sizing: border-box; align-items: stretch;',
+  '  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);',
+  '  padding-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));',
+  '}',
+  '.yh-badge-avail-modal[data-yhu-native-badge-checkout] > .yh-badge-avail-card {',
+  '  box-sizing: border-box; width: min(100%, 520px); height: 100%; min-height: 0; max-height: none;',
+  '  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;',
+  '  scroll-padding-block: 16px; -webkit-overflow-scrolling: touch;',
+  '}',
   ''
 ].join('\n'))
 
