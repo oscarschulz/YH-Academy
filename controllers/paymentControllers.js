@@ -8,6 +8,8 @@ const verifiedBadgeSupabaseRepo = require('../backend/repositories/verifiedBadge
 const federationConnectSupabaseRepo = require('../backend/repositories/federationConnectSupabaseRepo');
 const { buildStripeCheckoutReturnUrl, resolveStripeCheckoutOrigin } = require('../backend/services/yhuStripeBadgeReturnUrl');
 const { hasEntitlementExpired, isEntitlementActive } = require('../backend/services/yhuSubscriptionAccess');
+const yhuUsersSupabaseRepo = require('../backend/repositories/yhuUsersSupabaseRepo');
+const { hasApprovedBadgeDivision, getVerifiedOneTimeReceipt } = require('../backend/services/yhuBadgeEligibility');
 const { scheduleStripeBadgeCancellation } = require('../backend/services/yhuStripeBadgeCancellation');
 
 function cleanText(value, fallback = '') {
@@ -1151,6 +1153,33 @@ async function callOxaPayInvoiceApi(payload = {}) {
     return data || {};
 }
 
+function badgeEligibilityMessage(division) {
+    return 'Approved ' + (division === 'academy' ? 'Academy' : 'Federation') + ' access is required before availing this badge';
+}
+
+async function readBadgeEligibility(viewer, plan) {
+    const row = await yhuUsersSupabaseRepo.getByUid(viewer.id);
+    return hasApprovedBadgeDivision(row, plan.division);
+}
+
+async function getVerifiedBadgeEligibility(req, res) {
+    res.set('Cache-Control', 'private, no-store');
+    const viewer = getViewer(req);
+    const plan = getVerifiedBadgePlan(req.params.division);
+    if (!viewer.id) return res.status(401).json({ success: false, message: 'Unauthorized' });
+    if (!plan) return res.status(400).json({ success: false, message: 'Invalid badge division' });
+    try {
+        const eligible = await readBadgeEligibility(viewer, plan);
+        const snap = await firestore.collection('users').doc(viewer.id).get();
+        const badges = await loadVerifiedBadgeStatusesSupabaseMerged(viewer, snap.data() || {});
+        const badge = badges[plan.division] || {};
+        return res.json({ success: true, eligible, alreadyActive: isVerifiedBadgeActiveState(badge),
+            badge, message: eligible ? '' : badgeEligibilityMessage(plan.division) });
+    } catch (error) {
+        return res.status(503).json({ success: false, message: 'Badge eligibility could not be checked. Please retry' });
+    }
+}
+
 async function createOrRefreshVerifiedBadgePayment(viewer = {}, plan = {}, options = {}) {
     if (!viewer.id) {
         const error = new Error('Unauthorized.');
@@ -1164,6 +1193,11 @@ async function createOrRefreshVerifiedBadgePayment(viewer = {}, plan = {}, optio
         throw error;
     }
 
+    if (!await readBadgeEligibility(viewer, plan)) {
+        const error = new Error(badgeEligibilityMessage(plan.division));
+        error.statusCode = 403;
+        throw error;
+    }
     const userRef = firestore.collection('users').doc(viewer.id);
     const userSnap = await userRef.get();
 
@@ -1174,17 +1208,14 @@ async function createOrRefreshVerifiedBadgePayment(viewer = {}, plan = {}, optio
     }
 
     const userData = userSnap.data() || {};
-    const currentBadges =
-        userData.verificationBadges && typeof userData.verificationBadges === 'object'
-            ? userData.verificationBadges
-            : {};
+    const currentBadges = await loadVerifiedBadgeStatusesSupabaseMerged(viewer, userData);
 
     const currentBadge =
         currentBadges[plan.division] && typeof currentBadges[plan.division] === 'object'
             ? currentBadges[plan.division]
             : {};
 
-    if (isVerifiedBadgeActiveState(currentBadge)) {
+    if (isVerifiedBadgeActiveState(currentBadge) || currentBadge.status === 'pending_membership_approval') {
         const error = new Error(`${plan.code} badge is already active.`);
         error.statusCode = 409;
         error.payload = {
@@ -1606,7 +1637,7 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
                 ? revenueCatData.subscriber
                 : {};
 
-        const entitlement =
+        let entitlement =
             subscriber?.entitlements?.[
                 revenueCatConfig.entitlementId
             ] &&
@@ -1617,6 +1648,27 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
                     revenueCatConfig.entitlementId
                 ]
                 : null;
+
+        // RevenueCat non-renewing App Store purchases can have no expiry in
+        // entitlements. Recover only the exact allowlisted 30-day receipt.
+        const oneTimeSku = Object.keys(revenueCatConfig.products).find(
+            sku => revenueCatConfig.products[sku] === 'one_time'
+        );
+        const oneTimeReceipt = getVerifiedOneTimeReceipt(subscriber, oneTimeSku, revenueCatConfig);
+        if (oneTimeReceipt && (!entitlement ||
+            (entitlement.product_identifier === oneTimeSku && !getRevenueCatEntitlementExpiry(
+                entitlement, subscriber?.subscriptions?.[oneTimeSku] || {}
+            )) ||
+            (entitlement.product_identifier !== oneTimeSku &&
+                !isRevenueCatEntitlementActive(entitlement, revenueCatConfig, subscriber)))) {
+            entitlement = oneTimeReceipt;
+        }
+
+        if (entitlement?.product_identifier === oneTimeSku && !oneTimeReceipt &&
+            !getRevenueCatEntitlementExpiry(entitlement, subscriber?.subscriptions?.[oneTimeSku] || {})) {
+            return res.status(409).json({success: false, code: 'revenuecat_receipt_unverified',
+                message: 'Existing App Store purchase needs verification. Restore purchases before buying again'});
+        }
 
         if (
             !entitlement ||
@@ -1768,7 +1820,9 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
 
         const purchase =
             getRevenueCatPurchaseDetails(
-                subscriber,
+                entitlement === oneTimeReceipt
+                    ? { non_subscriptions: { [productIdentifier]: [oneTimeReceipt] } }
+                    : subscriber,
                 productIdentifier
             );
 
@@ -1781,9 +1835,6 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
                         subscriber?.subscriptions?.[
                             productIdentifier
                         ] || {}
-                    ) ||
-                    getVerifiedBadgeAccessExpiresAt(
-                        billingPlan
                     )
                 );
 
@@ -1807,6 +1858,20 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
 
         const userData =
             userSnap.data() || {};
+
+        const mergedBadges = await loadVerifiedBadgeStatusesSupabaseMerged(viewer, userData);
+        const currentBadge = mergedBadges[plan.division] || {};
+        if (isVerifiedBadgeActiveState(currentBadge) && cleanLower(currentBadge.provider) !== 'apple') {
+            return res.json({ success: true, badge: currentBadge, alreadyActive: true });
+        }
+        const eligible = await readBadgeEligibility(viewer, plan);
+        const activate = eligible || (isVerifiedBadgeActiveState(currentBadge) &&
+            currentBadge.providerPaymentId === purchase.providerPaymentId);
+        if (!purchase.providerPaymentId || purchase.refundedAt ||
+            (billingPlan !== 'lifetime' && !entitlementExpiresAt)) {
+            return res.status(409).json({success: false, code: 'revenuecat_receipt_unverified',
+                message: 'App Store receipt could not be verified. Do not repurchase; restore purchases'});
+        }
 
         const recordId =
             getVerifiedBadgePaymentRecordId(
@@ -1845,7 +1910,7 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
                     providerCheckoutUrl:
                         '',
                     providerStatus:
-                        'revenuecat_entitlement_active',
+                        activate ? 'revenuecat_entitlement_active' : 'revenuecat_entitlement_active_pending_membership',
 
                     status:
                         'paid',
@@ -1920,8 +1985,8 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
                 });
 
         const badge = {
-            active: true,
-            status: 'active',
+            active: activate,
+            status: activate ? 'active' : 'pending_membership_approval',
             code: plan.code,
             division: plan.division,
 
@@ -1961,7 +2026,7 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
             provider:
                 'apple',
             providerStatus:
-                'revenuecat_entitlement_active',
+                activate ? 'revenuecat_entitlement_active' : 'revenuecat_entitlement_active_pending_membership',
             paymentMethod:
                 'apple_iap',
             providerPaymentId:
@@ -1973,7 +2038,7 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
 
             subscriptionStatus:
                 billingPlan === 'monthly'
-                    ? 'active'
+                    ? (activate ? 'active' : 'pending_membership_approval')
                     : '',
 
             activatedAt:
@@ -1994,8 +2059,8 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
 
             ...(plan.division === 'academy'
                 ? {
-                    unlocksLearnFrom: true,
-                    learnFromAccess: true,
+                    unlocksLearnFrom: activate,
+                    learnFromAccess: activate,
                     learnFromAccessCopy:
                         'Access to Learn From Big Figures and the Greatest Philosophers is unlocked inside the Academy AI Coach.'
                 }
@@ -2039,6 +2104,8 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
             expiresAt:
                 entitlementExpiresAt,
             badge,
+            pendingMembershipApproval: !activate,
+            message: activate ? '' : 'Purchase verified; approved division access is required. Do not purchase again',
             paymentLedgerId:
                 payment.id
         });
@@ -2502,7 +2569,7 @@ function findVerifiedBadgePaymentForPlan(payments = [], plan = {}, badge = {}, v
     return verifiedBadgePayments[0] || null;
 }
 
-function buildPaymentPlanSubscriptionItem({ plan = {}, badge = {}, payment = null, viewer = {} } = {}) {
+function buildPaymentPlanSubscriptionItem({ plan = {}, badge = {}, payment = null, viewer = {}, eligible = false } = {}) {
     const active = isVerifiedBadgeActiveState(badge);
     const status = isVerifiedBadgeExpired(badge) ? 'expired' : active ? 'active' : cleanLower(badge.status || 'not_active');
     const amountMonthly = toNumber(badge.amountMonthly || payment?.amount || plan.amountMonthly, plan.amountMonthly);
@@ -2517,6 +2584,8 @@ function buildPaymentPlanSubscriptionItem({ plan = {}, badge = {}, payment = nul
         name: plan.publicName,
         active,
         status,
+        canAvailBadge: eligible && status !== 'pending_membership_approval',
+        eligibilityMessage: eligible ? '' : badgeEligibilityMessage(plan.division),
         amountMonthly,
         currency,
         interval: cleanText(badge.interval || plan.interval || 'month'),
@@ -2726,6 +2795,7 @@ async function buildMySubscriptionsSnapshot(viewer = {}) {
         })
     ]);
 
+    const member = await yhuUsersSupabaseRepo.getByUid(viewer.id);
     const badgePlans = Object.values(VERIFIED_BADGE_PLANS).map((plan) => {
         const badge = badges[plan.division] && typeof badges[plan.division] === 'object'
             ? badges[plan.division]
@@ -2737,7 +2807,8 @@ async function buildMySubscriptionsSnapshot(viewer = {}) {
             plan,
             badge,
             payment,
-            viewer
+            viewer,
+            eligible: hasApprovedBadgeDivision(member, plan.division)
         });
     });
 
@@ -4037,6 +4108,7 @@ module.exports = {
     createAcademyLearnFromOxaPayInvoice,
     createVerifiedBadgePaymentLedger,
     syncVerifiedBadgeRevenueCat,
+    getVerifiedBadgeEligibility,
     createVerifiedBadgeStripeCheckoutSession,
     getVerifiedBadgeStripeCheckoutStatus,
     createVerifiedBadgeOxaPayInvoice,

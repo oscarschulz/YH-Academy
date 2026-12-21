@@ -1,4 +1,4 @@
-import { academyYhaRevenueCatRuntime, academyYhaIsNativeIos, academyYhaIsRevenueCatUserCancelled, academyYhaPackageFromOffering, academyYhaPurchaseWithRevenueCat, academyYhaRestoreWithRevenueCat } from './settingsRevenueCat.js'
+import { academyYhaRevenueCatRuntime, academyYhaIsNativeIos, academyYhaIsRevenueCatUserCancelled, academyYhaPackageFromOffering, academyYhaPurchaseWithRevenueCat, academyYhaRestoreWithRevenueCat, requireVerifiedBadgeEligibility } from './settingsRevenueCat.js'
 import { SUBSCRIPTIONS_ENDPOINT, CHANGE_PASSWORD_ENDPOINT, BADGE_META, cleanText, planDivision, planKey, planCode, planCheckoutEndpoint, planUnsubscribeEndpoint, checkoutPayload, statusLabel, statusTone, formatMoney, formatDate, subscriptionExpiry, getCheckoutUrl, providerConfigured, clearClientAuth } from './settingsUtils.js'
 import {
   useCallback,
@@ -21,6 +21,7 @@ function SubscriptionCard({
   onSubscribe,
   onUnsubscribe,
   onBadgeAvail,
+  onBadgeRestore,
 }) {
   const plan =
     item.plan &&
@@ -136,6 +137,7 @@ function SubscriptionCard({
 
   const canSubscribe =
     !active &&
+    (!verifiedBadge || item.canAvailBadge === true) &&
     Boolean(
       checkoutEndpoint,
     )
@@ -247,8 +249,15 @@ function SubscriptionCard({
               ? 'Managed by YHA'
               : active
                 ? 'Active'
-                : 'No active subscription'}
+                : verifiedBadge && item.status === 'pending_membership_approval'
+                  ? 'Purchase verified, access pending'
+                  : verifiedBadge && item.canAvailBadge === false
+                    ? 'Approved division access required'
+                    : 'No active subscription'}
           </button>
+        )}
+        {verifiedBadge && !active && academyYhaIsNativeIos() && (
+          <button type="button" className="btn-secondary" disabled={busy} onClick={() => onBadgeRestore(item)}>Restore Purchases</button>
         )}
       </div>
     </article>
@@ -1034,6 +1043,16 @@ export default function SettingsWorkspace({
         ? 'federation'
         : 'academy'
 
+    try {
+      const eligibility = await requireVerifiedBadgeEligibility(division)
+      if (eligibility.alreadyActive) {
+        await refreshSettingsAfterMutation()
+        return
+      }
+    } catch (error) {
+      onToast?.(error.message, 'error')
+      return
+    }
     setBadgePlan({
       item,
       ...BADGE_META[
@@ -1139,9 +1158,10 @@ export default function SettingsWorkspace({
   }
 
   const restoreVerifiedBadgePurchases =
-    async () => {
+    async (item = null) => {
+      if (badgeBusy) return
       const division =
-        badgePlan?.division
+        (item?.division || badgePlan?.division)
 
       if (
         ![
@@ -1164,15 +1184,15 @@ export default function SettingsWorkspace({
       setBadgeBusy(true)
 
       try {
-        await academyYhaRestoreWithRevenueCat(
+        const result = await academyYhaRestoreWithRevenueCat(
           division,
         )
 
         await refreshSettingsAfterMutation()
 
         onToast?.(
-          `${code} purchases restored successfully.`,
-          'success',
+          `${result.pendingMembershipApproval ? result.message : code + ' purchases restored successfully'}`,
+          result.pendingMembershipApproval ? 'info' : 'success',
         )
 
         setBadgePlan(null)
@@ -1203,7 +1223,7 @@ export default function SettingsWorkspace({
         setBadgeBusy(true)
 
         try {
-          await academyYhaPurchaseWithRevenueCat(
+          const result = await academyYhaPurchaseWithRevenueCat(
             badgeBilling,
             badgePlan.division,
           )
@@ -1211,8 +1231,8 @@ export default function SettingsWorkspace({
           await refreshSettingsAfterMutation()
 
           onToast?.(
-            `${code} activated successfully through the App Store.`,
-            'success',
+            result.pendingMembershipApproval ? result.message : `${code} activated successfully through the App Store`,
+            result.pendingMembershipApproval ? 'info' : 'success',
           )
 
           setBadgePlan(null)
@@ -1575,9 +1595,7 @@ returnTo:
                             key={key}
                             item={item}
                             busy={
-                              Boolean(
-                                busyKey,
-                              )
+                              Boolean(busyKey || badgeBusy)
                             }
                             onSubscribe={
                               subscribe
@@ -1586,6 +1604,7 @@ returnTo:
                             onBadgeAvail={
                               openBadge
                             }
+                            onBadgeRestore={restoreVerifiedBadgePurchases}
                           />
                         )
                       },

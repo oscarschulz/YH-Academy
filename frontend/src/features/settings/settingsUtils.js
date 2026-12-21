@@ -231,6 +231,7 @@ export function statusLabel(item = {}) {
     return 'Active'
   }
 
+  if (status === 'pending_membership_approval') return 'Access Approval Required'
   if (status === 'verification_required') return 'Payment Verification Required'
   if (
     status ===

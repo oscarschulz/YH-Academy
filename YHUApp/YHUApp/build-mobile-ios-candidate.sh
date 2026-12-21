@@ -5,7 +5,7 @@ set -euo pipefail
 [[ "$(uname -s)" == Darwin ]] || { echo "Use a macOS Xcode runner." >&2; exit 1; }
 repo="$(git -C "$(dirname "$0")/../.." rev-parse --show-toplevel)"
 sha="$(git -C "$repo" rev-parse HEAD)"
-node --test "$repo/tests/yhu-native-persistent-session.test.cjs" "$repo/tests/yhu-mobile-toast-checkout.test.cjs"
+node --test "$repo/tests/yhu-native-persistent-session.test.cjs" "$repo/tests/yhu-mobile-toast-checkout.test.cjs" "$repo/tests/yhu-badge-eligibility.test.cjs"
 stage="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/yhu-mobile.XXXXXXXX")"
 git -C "$repo" archive "$sha" -- frontend mobile-src public config scripts/build-mobile-public.js package.json package-lock.json capacitor.config.json assets YHUApp/YHUApp/ios-webkit-compat.js YHUApp/YHUApp/ios-webkit-deps YHUApp/YHUApp/asset/newlogojpg.jpg | tar -xf - -C "$stage"
 git -C "$repo" show "$sha:YHUApp/YHUApp/prepare-mobile-landing.cjs" | node - "$stage"

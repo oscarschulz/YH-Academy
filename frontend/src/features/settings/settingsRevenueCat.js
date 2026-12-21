@@ -148,6 +148,28 @@ export function academyYhaPackageFromOffering(
   return null
 }
 
+export async function requireVerifiedBadgeEligibility(division) {
+  const result = await apiFetch('/api/payments/badges/' + encodeURIComponent(division) + '/eligibility')
+  if (result?.alreadyActive === true) return result
+  if (result?.eligible !== true) throw new Error(result?.message || 'Approved division access is required')
+  return result
+}
+
+export async function recoverVerifiedBadgeBeforePurchase(division) {
+  const eligibility = await requireVerifiedBadgeEligibility(division)
+  if (eligibility.alreadyActive) return {success: true, badge: eligibility.badge}
+  try {
+    const existing = await apiFetch('/api/payments/badges/' + encodeURIComponent(division) + '/revenuecat-sync', {
+      method: 'POST', body: JSON.stringify({}),
+    })
+    if (existing?.badge?.active === true || existing?.pendingMembershipApproval === true) return existing
+    throw new Error(existing?.message || 'Existing purchases could not be verified. Please restore purchases')
+  } catch (error) {
+    if (error?.status === 409 && error?.code === 'revenuecat_entitlement_inactive') return null
+    throw error
+  }
+}
+
 export async function academyYhaPurchaseWithRevenueCat(
   billingPlan = 'monthly',
   division = 'academy',
@@ -205,6 +227,9 @@ export async function academyYhaPurchaseWithRevenueCat(
     )
   }
 
+  const recovered = await recoverVerifiedBadgeBeforePurchase(cleanDivision)
+  if (recovered) return recovered
+
   await revenueCat.purchasePackage(
     packageToBuy
   )
@@ -222,7 +247,7 @@ export async function academyYhaPurchaseWithRevenueCat(
 
   if (
     syncResult?.success !== true ||
-    syncResult?.badge?.active !== true
+    (syncResult?.badge?.active !== true && syncResult?.pendingMembershipApproval !== true)
   ) {
     throw new Error(
       `Your App Store purchase was received, but ${code} access could not be verified yet.`,
@@ -272,7 +297,7 @@ export async function academyYhaRestoreWithRevenueCat(
 
   if (
     syncResult?.success !== true ||
-    syncResult?.badge?.active !== true
+    (syncResult?.badge?.active !== true && syncResult?.pendingMembershipApproval !== true)
   ) {
     throw new Error(
       `No active ${code} App Store purchase was found to restore.`

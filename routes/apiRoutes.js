@@ -423,6 +423,7 @@ router.get('/payments/academy/learn-from-access', auth, paymentControllers.getAc
 router.post('/payments/academy/learn-from-access/unsubscribe', auth, lockAccountBilling(paymentControllers.unsubscribeAcademyLearnFromAccess));
 router.post('/payments/academy/learn-from-access/stripe-checkout-session', auth, lockAccountBilling(paymentControllers.createAcademyLearnFromStripeCheckoutSession));
 router.post('/payments/academy/learn-from-access/oxapay-invoice', auth, lockAccountBilling(paymentControllers.createAcademyLearnFromOxaPayInvoice));
+router.get('/payments/badges/:division/eligibility', auth, paymentControllers.getVerifiedBadgeEligibility);
 router.post('/payments/badges/:division/ledger', auth, lockAccountBilling(paymentControllers.createVerifiedBadgePaymentLedger));
 router.post('/payments/badges/:division/revenuecat-sync', auth, lockAccountBilling(paymentControllers.syncVerifiedBadgeRevenueCat));
 router.post('/payments/badges/:division/checkout-session', auth, lockAccountBilling(paymentControllers.createVerifiedBadgeStripeCheckoutSession));

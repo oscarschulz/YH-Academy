@@ -7,6 +7,7 @@ import {
   apiFetch,
 } from '../../services/api/apiClient'
 
+import { recoverVerifiedBadgeBeforePurchase } from '../settings/settingsRevenueCat.js'
 import './FederationBadgePaymentCard.css'
 
 const PENDING_BADGE_STATUSES =
@@ -315,6 +316,10 @@ export default function FederationBadgePaymentCard({
           },
         )
 
+      if (result?.pendingMembershipApproval) {
+        onDataChanged?.()
+        throw new Error(result.message)
+      }
       if (
         result?.success !==
           true ||
@@ -376,6 +381,13 @@ export default function FederationBadgePaymentCard({
           )
         }
 
+        const recovered = await recoverVerifiedBadgeBeforePurchase('federation')
+        if (recovered) {
+          setLocallyActive(recovered.badge?.active === true)
+          onDataChanged?.()
+          onToast?.(recovered.message || 'YHF purchase already verified', recovered.pendingMembershipApproval ? 'info' : 'success')
+          return
+        }
         const result =
           await runtime
             .purchasePackage(

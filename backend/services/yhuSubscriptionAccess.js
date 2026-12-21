@@ -1,7 +1,7 @@
 'use strict';
 
 const terminal = new Set(['expired','refunded','disputed','failed','inactive','cancelled','canceled','revoked']);
-const pending = new Set(['draft','pending','pending_payment','checkout_started','verification_required']);
+const pending = new Set(['draft','pending','pending_payment','checkout_started','verification_required','pending_membership_approval']);
 const state = v => typeof v === 'string' ? v.trim().toLowerCase().replace(/[ -]+/g, '_') : '';
 
 function expiryMillis(value) {
