@@ -136,6 +136,7 @@ function createSpaRouteAlias(routePath) {
 function injectNativeRuntimeIntoHtml() {
     const runtimeTag = [
         '<script src="/js/yh-native-runtime.js?v=20261009-vite-react-native"></script>',
+        '<script src="/js/yh-native-persistent.js?v=20261221"></script>',
         '<script src="/js/yh-native-session.js?v=20261009-vite-react-native"></script>'
     ].join('\n    ');
 

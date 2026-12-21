@@ -5,6 +5,7 @@ set -euo pipefail
 [[ "$(uname -s)" == Darwin ]] || { echo "Use a macOS Xcode runner." >&2; exit 1; }
 repo="$(git -C "$(dirname "$0")/../.." rev-parse --show-toplevel)"
 sha="$(git -C "$repo" rev-parse HEAD)"
+node --test "$repo/tests/yhu-native-persistent-session.test.cjs"
 stage="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/yhu-mobile.XXXXXXXX")"
 git -C "$repo" archive "$sha" -- frontend mobile-src public config scripts/build-mobile-public.js package.json package-lock.json capacitor.config.json assets YHUApp/YHUApp/ios-webkit-compat.js YHUApp/YHUApp/ios-webkit-deps YHUApp/YHUApp/asset/newlogojpg.jpg | tar -xf - -C "$stage"
 git -C "$repo" show "$sha:YHUApp/YHUApp/prepare-mobile-landing.cjs" | node - "$stage"
@@ -32,6 +33,26 @@ test ! -e mobile-public/uploads
 
 npx --no-install cap add ios --packagemanager SPM
 npx --no-install cap sync ios
+
+# Register the app-local Capacitor Keychain session plugin, only in the staged iOS target.
+printf '\n' >> ios/App/App/AppDelegate.swift
+git -C "$repo" show "$sha:YHUApp/YHUApp/YHUPersistentSession.swift" >> ios/App/App/AppDelegate.swift
+python3 - <<'PY'
+from pathlib import Path
+import re
+p = Path('ios/App/App/Base.lproj/Main.storyboard')
+s = p.read_text()
+pattern = r'customClass="CAPBridgeViewController"\s+customModule="Capacitor"'
+s, count = re.subn(pattern, 'customClass="YHUPersistentSessionViewController" customModule="App" customModuleProvider="target"', s)
+assert count == 1, 'Unexpected native bridge storyboard'
+p.write_text(s)
+# Capacitor 8 creates its bridge programmatically in SceneDelegate as well.
+scene = Path('ios/App/App/SceneDelegate.swift')
+if scene.exists():
+    code = scene.read_text()
+    assert code.count('CAPBridgeViewController()') == 1, 'Unexpected SceneDelegate bridge'
+    scene.write_text(code.replace('CAPBridgeViewController()', 'YHUPersistentSessionViewController()'))
+PY
 
 # Keep Capacitor's proven LaunchScreen.storyboard unchanged. Replace only its
 # referenced Splash images with the exact approved cosmic YHU gold artwork.

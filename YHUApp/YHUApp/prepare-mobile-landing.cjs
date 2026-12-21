@@ -54,7 +54,15 @@ rewriteSession("    function boot() {\n        void restoreNativeSession();\n   
   "        void restoreNativeSession();",
   "    }"
 ].join("\n"))
+rewriteSession("    function clearInvalidNativeAuth() {", "    function clearInvalidNativeAuth() {\n        void window.YHUPersistentSession?.forget?.();")
 fs.writeFileSync(sessionPath, session)
+
+// Invalidate the native refresh credential whenever shared React clears auth.
+const apiClientPath=path.join(stage,"frontend/src/services/api/apiClient.js")
+const apiClient=fs.readFileSync(apiClientPath,"utf8")
+const clearAnchor="function clearInvalidSessionState() {"
+if(apiClient.split(clearAnchor).length!==2) throw new Error("Unexpected shared auth clear function")
+fs.writeFileSync(apiClientPath,apiClient.replace(clearAnchor,clearAnchor+"\n  void window.YHUPersistentSession?.forget?.()"))
 
 const capacitorPath = path.join(stage, "capacitor.config.json")
 const capacitor = JSON.parse(fs.readFileSync(capacitorPath, "utf8"))

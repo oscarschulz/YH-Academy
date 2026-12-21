@@ -51,6 +51,11 @@ router.get('/public/landing-feed', publicLandingController.getLandingFeed);
 // ==========================================
 router.post('/login', routeWithYhuNewAuth('loginUser', authController.loginUser));
 router.post('/logout', authController.logoutUser);
+const nativeSession = require('../controllers/nativeSessionControllers').makeHandlers(auth);
+const nativeSessionLimiter=rateLimit({windowMs:60*1000,limit:30,standardHeaders:true,legacyHeaders:false});
+router.post('/native-session/enroll', nativeSessionLimiter, auth, nativeSession.enroll);
+router.post('/native-session/refresh', nativeSessionLimiter, nativeSession.refresh);
+router.post('/native-session/revoke', nativeSessionLimiter, nativeSession.revoke);
 
 // ==========================================
 // 🔄 4. FORGOT PASSWORD ROUTES
