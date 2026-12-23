@@ -32,7 +32,12 @@ h1 em{font-style:normal;color:var(--accent)}
 .lead{font-size:clamp(1.05rem,2.1vw,1.25rem);max-width:45ch;color:var(--muted);margin-bottom:1.5rem}
 .primary{display:inline-flex;align-items:center;justify-content:center;min-height:50px;background:var(--cta-bg);color:var(--cta-ink);border:1px solid var(--accent);border-radius:10px;text-decoration:none;font-weight:780;padding:.72rem 1.25rem}
 .primary:hover{background:var(--cta-hover)}
-.app-status{margin-top:1rem;color:var(--muted);font-size:.9rem;font-weight:650}
+.store-badges{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 0;margin-top:.85rem}
+.store-badge{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.store-badge img{display:block;width:auto;flex:none}
+.store-badge-apple img{height:48px}
+.store-badge-google img{height:71.43px}
+@media(max-width:375px){.store-badge-apple img{height:42px}.store-badge-google img{height:62.5px}}
 .hero-film{width:100%;min-width:0;margin:0;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 18px 50px var(--shadow)}
 .hero-film figcaption{padding:.8rem 1rem;letter-spacing:.085em}
 .hero-film video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:var(--media-bg);object-fit:contain}
