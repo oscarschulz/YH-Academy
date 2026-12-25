@@ -1,5 +1,6 @@
 'use strict';
 const { readStripeReferralChargeState, calculateStripeReferralExposure } = require('./yhuStripeReferralExposure');
+const { fullSucceededRefund } = require('./yhuStripeBadgeRefund');
 
 const events = new Set([
     'charge.refunded', 'charge.refund.updated', 'refund.created', 'refund.updated', 'refund.failed',
@@ -10,7 +11,7 @@ const ref = value => typeof value === 'string' ? value : value?.id;
 const named = (value,prefix) => typeof value === 'string' && value.startsWith(prefix) && /^[A-Za-z0-9_]+$/.test(value);
 const supportsStripeReferralAdjustment = type => events.has(type);
 
-async function reconcileStripeReferralAdjustment({ stripe, event, repository, live }) {
+async function reconcileStripeReferralAdjustment({ stripe, event, repository, live, onFullRefund }) {
     if (!supportsStripeReferralAdjustment(event?.type)) return 'not_applicable';
     if (event.livemode !== live) throw new Error('Stripe adjustment mode mismatch.');
     const { type } = event;
@@ -67,6 +68,9 @@ async function reconcileStripeReferralAdjustment({ stripe, event, repository, li
         capturedMinor:state.capturedMinor, earnedBasisMinor:exposure.earnedMinor,
         availableBasisMinor:exposure.availableMinor
     });
+    if (typeof onFullRefund === 'function' && fullSucceededRefund(state)) {
+        await onFullRefund({stripe,sourcePaymentId:payment.sourcePaymentId,intentId,chargeId,live});
+    }
     return wrote ? 'updated' : 'stale';
 }
 

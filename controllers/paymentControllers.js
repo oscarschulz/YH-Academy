@@ -11,6 +11,7 @@ const { hasEntitlementExpired, isEntitlementActive } = require('../backend/servi
 const yhuUsersSupabaseRepo = require('../backend/repositories/yhuUsersSupabaseRepo');
 const { hasApprovedBadgeDivision, getVerifiedOneTimeReceipt } = require('../backend/services/yhuBadgeEligibility');
 const { scheduleStripeBadgeCancellation } = require('../backend/services/yhuStripeBadgeCancellation');
+const { resolveFixedStripeBadgeCheckout } = require('../backend/services/yhuStripeBadgeFixedPrices');
 
 function cleanText(value, fallback = '') {
     if (value === null || value === undefined) return fallback;
@@ -2184,12 +2185,25 @@ async function createVerifiedBadgeStripeCheckoutSession(req, res) {
         const amount = getVerifiedBadgeBillingAmount(plan, billingPlan);
         const isMonthly = billingPlan === 'monthly';
 
+        // Validate the owner-approved server Price before creating pending ledger state.
+        // The flag is off by default; 30-day Stripe checkout keeps its existing price_data.
+        const fixedCheckout = await resolveFixedStripeBadgeCheckout({
+            stripe, env: process.env, division: plan.division, billingPlan,
+            unitAmount: Math.round(Number(amount || 0) * 100), currency: plan.currency
+        });
+        // Existing ledger rows merge metadata. Clear only our new markers when
+        // a fresh legacy/dynamic attempt replaces an abandoned fixed-price attempt.
+        const fixedLedgerMetadata = fixedCheckout?.metadata || {
+            stripeBadgeCatalogVersion: null, stripeBadgePriceId: null, stripeBadgePriceMode: null
+        };
+
         const initial = await createOrRefreshVerifiedBadgePayment(viewer, plan, {
             provider: 'stripe',
             paymentMethod: 'card_bank_wallet',
             billingPlan,
             status: 'checkout_started',
-            providerStatus: 'checkout_starting'
+            providerStatus: 'checkout_starting',
+            metadata: fixedLedgerMetadata
         });
 
         const successUrl = buildStripeCheckoutReturnUrl(returnOrigin, returnPath, {
@@ -2233,7 +2247,7 @@ async function createVerifiedBadgeStripeCheckoutSession(req, res) {
             success_url: successUrl,
             cancel_url: cancelUrl,
             line_items: [
-                {
+                fixedCheckout ? fixedCheckout.lineItem : {
                     quantity: 1,
                     price_data: priceData
                 }
@@ -2245,6 +2259,7 @@ async function createVerifiedBadgeStripeCheckoutSession(req, res) {
                 badgeCode: plan.code,
                 billingPlan,
                 ...billingMeta,
+                ...fixedCheckout?.metadata,
                 userId: viewer.id,
                 userEmail: viewer.email
             }
@@ -2259,6 +2274,7 @@ async function createVerifiedBadgeStripeCheckoutSession(req, res) {
                     badgeCode: plan.code,
                     billingPlan,
                     ...billingMeta,
+                    ...fixedCheckout?.metadata,
                     userId: viewer.id,
                     userEmail: viewer.email
                 }
@@ -2301,7 +2317,8 @@ async function createVerifiedBadgeStripeCheckoutSession(req, res) {
                 userEmail: viewer.email,
                 userName: viewer.name,
                 stripeCheckoutSessionId: cleanText(session.id),
-                ...billingMeta
+                ...billingMeta,
+                ...fixedLedgerMetadata
             }
         });
 

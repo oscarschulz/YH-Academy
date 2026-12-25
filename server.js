@@ -17,6 +17,7 @@ const { hasEntitlementExpired, isEntitlementActive } = require('./backend/servic
 const { verifyStripeBadgeCheckout } = require('./backend/services/yhuStripeBadgeRecovery');
 const { verifyStripeBadgeRenewal } = require('./backend/services/yhuStripeBadgeRenewal');
 const { supportsStripeReferralAdjustment, reconcileStripeReferralAdjustment } = require('./backend/services/yhuStripeReferralEvents');
+const { verifyCurrentFullStripeBadgeRefund, matchBadge: matchRefundBadge, refundBadgePayload } = require('./backend/services/yhuStripeBadgeRefund');
 const verifiedBadgeSupabaseRepo = require('./backend/repositories/verifiedBadgeSupabaseRepo');
 const { runWithAccountBillingLock } = require('./backend/services/yhuAccountRecurringBilling');
 const academyFirestoreRepo = require('./backend/repositories/academyFirestoreRepo');
@@ -910,6 +911,15 @@ async function applyYHVerifiedBadgePaymentStatus(payment, status, context) {
     const payerUid = sanitizeText(payment.payerUid || payment.metadata?.userId || context.userId);
     if (!payerUid) return null;
 
+    // A delayed paid event for the same refunded invoice cannot restore access.
+    if (cleanStatus === 'paid' && context.provider === 'stripe') {
+        const finalized = await firestore.collection('users').doc(payerUid).get();
+        const current = finalized.exists ? finalized.data()?.verificationBadges?.[sourceDivision] : null;
+        if (current?.status === 'refunded' && current.paymentLedgerId === payment.id &&
+            current.stripeRefundInvoiceId && current.stripeRefundInvoiceId === context.metadata?.stripeInvoiceId) {
+            return { payment, badge: current };
+        }
+    }
     const updatedPayment = context.preservePaymentLedger === true ? payment : await paymentLedgerRepo.upsertPaymentRecord({
         id: sanitizeText(payment.id || context.paymentLedgerId),
         sourceDivision: plan.division,
@@ -7298,6 +7308,44 @@ async function syncStripeRecurringEntitlementFromMetadata({
     return true;
 }
 
+// Full refunds affect only the exact Stripe-backed entitlement, not gross payment history.
+async function reconcileYHFullStripeBadgeRefund({stripe,sourcePaymentId,intentId,chargeId,live}) {
+    const payment = await paymentLedgerRepo.getPaymentRecordById(sourcePaymentId);
+    if (!payment || !['verified_badge','verified_badge_renewal'].includes(payment.sourceFeature)) return;
+    const uid = sanitizeText(payment.payerUid), division = normalizeYHVerifiedBadgeDivision(payment.sourceDivision);
+    if (!uid || !division) throw new Error('Stripe badge refund owner missing.');
+    return forExistingBillingAccount(uid, async () => {
+        const ref = firestore.collection('users').doc(uid);
+        const snap = await ref.get();
+        const current = snap.exists ? snap.data()?.verificationBadges?.[division] : null;
+        const latest = await paymentLedgerRepo.getPaymentRecordById(sourcePaymentId);
+        if (latest.payerUid !== uid || latest.sourceDivision !== division) throw new Error('Stripe refund payment owner changed.');
+        const proof = await verifyCurrentFullStripeBadgeRefund({stripe,payment:latest,badge:current,intentId,chargeId,live});
+        if (!proof) return;
+        const badge = await firestore.runTransaction(async tx => {
+            const doc = await tx.get(ref);
+            const raw = doc.exists ? doc.data()?.verificationBadges?.[division] : null;
+            if (!matchRefundBadge(latest,raw,intentId) || raw.expiresAt !== current.expiresAt ||
+                raw.providerPaymentId !== current.providerPaymentId || raw.providerSubscriptionId !== current.providerSubscriptionId) {
+                throw new Error('Stripe refund entitlement changed; retry required.');
+            }
+            const now = new Date().toISOString();
+            const payload = refundBadgePayload(raw,proof,now);
+            tx.set(ref,{verificationBadges:{[division]:payload},updatedAt:now},{merge:true});
+            return payload;
+        });
+        const user = await syncServerYhuUserToSupabase(ref,'payment:stripe-full-badge-refund');
+        const mirror = await syncYHVerifiedBadgeStatusToSupabase({userId:uid,userEmail:latest.payerEmail,userName:latest.payerName,division,badge});
+        if (!user || !mirror) throw new Error('Stripe refund entitlement mirror unavailable; retry required.');
+        const savedRow = await verifiedBadgeSupabaseRepo.getVerifiedBadgeRecord(uid,division);
+        const saved = savedRow ? verifiedBadgeSupabaseRepo.mapVerifiedBadgeRecord(savedRow) : null;
+        if (!saved || saved.active !== false || saved.status !== 'refunded' || saved.stripeRefundIntentId !== intentId) {
+            throw new Error('Stripe refund entitlement mirror not yet reconciled.');
+        }
+    });
+}
+
+
 app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
     let event = null;
 
@@ -7327,7 +7375,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
     try {
         if (process.env.YHU_STRIPE_REFERRAL_EXPOSURE_ENABLED === '1' && supportsStripeReferralAdjustment(event.type)) {
             await reconcileStripeReferralAdjustment({
-                stripe: getStripeClient(), event, repository: paymentLedgerRepo,
+                stripe: getStripeClient(), event, repository: paymentLedgerRepo, onFullRefund:reconcileYHFullStripeBadgeRefund,
                 live: process.env.NODE_ENV === 'production'
             });
             return res.json({ received:true });
