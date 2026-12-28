@@ -3,6 +3,7 @@ import {
   useEffect,
   useState,
 } from 'react'
+import { applyConfirmedApplicationReview } from './adminApplicationQueue.mjs'
 
 import {
   getAdminBootstrap,
@@ -22,6 +23,18 @@ export function useAdminBootstrap() {
 
   const refresh = useCallback(() => {
     setVersion(value => value + 1)
+  }, [])
+
+  const applyApplicationReview = useCallback(reviewed => {
+    setResult(previous => previous.status === 'ready' && previous.state
+      ? {
+          ...previous,
+          state: {
+            ...previous.state,
+            applications: applyConfirmedApplicationReview(previous.state.applications, reviewed),
+          },
+        }
+      : previous)
   }, [])
 
   useEffect(() => {
@@ -95,5 +108,6 @@ export function useAdminBootstrap() {
   return {
     ...result,
     refresh,
+    applyApplicationReview,
   }
 }

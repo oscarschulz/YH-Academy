@@ -998,7 +998,8 @@ select optgroup {
 
 textarea { resize: vertical; }
 
-.table-wrap {
+.table-wrap,
+.applications-table-wrap {
   overflow: auto;
   border: 1px solid var(--line-2);
   border-radius: 16px;
@@ -1006,6 +1007,27 @@ textarea { resize: vertical; }
   -ms-overflow-style: none;
   min-width: 0;
   max-width: 100%;
+}
+
+/* Keep application columns intact and the horizontal scrollbar reachable,
+   even when the queue contains many rows or the admin uses a small screen. */
+.applications-table-wrap {
+  max-height: 72vh;
+  scrollbar-width: auto;
+  scrollbar-color: var(--muted) var(--yhu-admin-elevated-alt);
+}
+
+.applications-table-wrap table {
+  min-width: 1360px;
+}
+
+.applications-table-wrap td[data-label="Goal / Background"] {
+  min-width: 220px;
+}
+
+.applications-table-wrap:focus-visible {
+  outline: 2px solid var(--blue-2);
+  outline-offset: 2px;
 }
 
 .drawer-body {

@@ -1,4 +1,5 @@
 import { formatApplicationSubmittedAt } from './adminApplicationDate.mjs'
+import { applicationStatusKey, applicationStatusLabel, sortApplicationQueue, confirmedApplicationReview } from './adminApplicationQueue.mjs'
 import { YHUText } from "../../app/YHUText.jsx"
 import AdminFilterMenu from './AdminFilterMenu'
 import { useEffect, useMemo, useState } from 'react'
@@ -191,7 +192,7 @@ function ReviewActions({ record, onReview, busy = false }) {
   if (final) {
     return (
       <div className="table-actions application-finished-actions">
-        <span className="admin-decision-final">
+        <span className={"admin-decision-final admin-decision-final-" + applicationStatusKey(record.status)}>
           {asText(record.status)} • Decision Finalized
         </span>
       </div>
@@ -982,6 +983,7 @@ function ApplicationDrawer({
 export default function AdminApplicationsView({
   state,
   refresh,
+  applyApplicationReview,
   active = false,
   openApplicationRequest = null,
   globalSearch = ''
@@ -1001,8 +1003,8 @@ export default function AdminApplicationsView({
     ? state.applications
     : EMPTY_APPLICATIONS
 
-  const rows = useMemo(() => applications.filter(app =>
-    (statusFilter === 'all' || app.status === statusFilter) &&
+  const rows = useMemo(() => sortApplicationQueue(applications.filter(app =>
+    (statusFilter === 'all' || applicationStatusKey(app.status) === applicationStatusKey(statusFilter)) &&
     (
       divisionFilter === 'all' ||
       (app.recommendedDivision || app.division || 'Academy') ===
@@ -1018,7 +1020,7 @@ export default function AdminApplicationsView({
         .toLowerCase()
         .includes(globalSearch.trim().toLowerCase())
     )
-  ), [
+  )), [
     applications,
     statusFilter,
     divisionFilter,
@@ -1185,6 +1187,9 @@ export default function AdminApplicationsView({
         waitlist: 'waitlisted'
       }[decision]
 
+      const returnedReview = confirmedApplicationReview(response.application, id, expected)
+      if (returnedReview) applyApplicationReview(returnedReview)
+
       const live = await getAdminBootstrap()
 
       const updated = (
@@ -1194,15 +1199,9 @@ export default function AdminApplicationsView({
       ).find(app =>
         String(app.id || '').trim() === id
       )
+      const verifiedReview = confirmedApplicationReview(updated, id, expected)
 
-      refresh()
-
-      if (
-        !updated ||
-        String(updated.status || '')
-          .trim()
-          .toLowerCase() !== expected
-      ) {
+      if (!verifiedReview) {
         setUnverifiedIds(current => [
           ...new Set([...current, id])
         ])
@@ -1212,6 +1211,9 @@ export default function AdminApplicationsView({
         )
         return
       }
+
+      applyApplicationReview(verifiedReview)
+      refresh()
 
       setMessage(
         decision === 'approve'
@@ -1330,7 +1332,7 @@ export default function AdminApplicationsView({
           </p>
         )}
 
-        <div className="table-wrap">
+        <div className="applications-table-wrap" role="region" aria-label="Applications table, scroll horizontally" tabIndex={0}>
           <table>
             <thead>
               <tr>
@@ -1419,8 +1421,7 @@ export default function AdminApplicationsView({
                     <td data-label="Status">
                       <Badge
                         value={
-                          app.status ||
-                          'Under Review'
+                          applicationStatusLabel(app.status)
                         }
                       />
                     </td>
