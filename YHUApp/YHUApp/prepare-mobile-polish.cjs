@@ -186,6 +186,40 @@ rewrite('features/settings/BadgeCheckoutSelection.css', source => source + [
   ''
 ].join('\n'))
 
+// Phone and tablet badge checkout: keep the icon next to the title only.
+// The full summary takes the entire available card width; do not change copy or payment logic.
+rewrite('features/settings/SettingsWorkspace.jsx', source => {
+  source = once(source, 'className="yh-badge-avail-modal is-open"',
+    'className="yh-badge-avail-modal is-open"\n          data-yhu-mobile-badge-layout="compact"')
+  source = once(source, '              <div>\n                <p className="yh-badge-avail-kicker">',
+    '              <div className="yh-badge-avail-title">\n                <p className="yh-badge-avail-kicker">')
+  return once(source, '                <p>\n                  {\n                    badgePlan.summary\n                  }\n                </p>\n              </div>',
+    '              </div>\n              <p className="yh-badge-avail-summary">\n                {badgePlan.summary}\n              </p>')
+})
+rewrite('features/settings/BadgeCheckoutSelection.css', source => source + [
+  '',
+  '.yh-badge-avail-modal[data-yhu-mobile-badge-layout] .yh-badge-avail-hero {',
+  '  display: grid; grid-template-columns: 52px minmax(0, 1fr);',
+  '  align-items: center; gap: 8px 12px; padding-right: 0; margin-bottom: 14px;',
+  '}',
+  '.yh-badge-avail-modal[data-yhu-mobile-badge-layout] .yh-badge-avail-title { min-width: 0; }',
+  '.yh-badge-avail-modal[data-yhu-mobile-badge-layout] .yh-badge-avail-icon-wrap {',
+  '  width: 52px; height: 52px; border-radius: 16px;',
+  '}',
+  '.yh-badge-avail-modal[data-yhu-mobile-badge-layout] .yh-badge-avail-icon-wrap img { width: 40px; height: 40px; }',
+  '.yh-badge-avail-modal[data-yhu-mobile-badge-layout] .yh-badge-avail-kicker {',
+  '  font-size: .78rem; line-height: 1.3; letter-spacing: .06em; margin: 0 0 4px;',
+  '}',
+  '.yh-badge-avail-modal[data-yhu-mobile-badge-layout] .yh-badge-avail-title h3 {',
+  '  margin: 0; line-height: 1.24; overflow-wrap: anywhere;',
+  '}',
+  '.yh-badge-avail-modal[data-yhu-mobile-badge-layout] .yh-badge-avail-summary {',
+  '  grid-column: 1 / -1; min-width: 0; margin: 0; font-size: 1rem;',
+  '  line-height: 1.45; overflow-wrap: anywhere;',
+  '}',
+  ''
+].join('\n'))
+
 // iPhone Support modal uses the available safe-area height, with its chat scrollable.
 rewrite('features/dashboard/DashboardAssistant.css', source => source + [
   '',

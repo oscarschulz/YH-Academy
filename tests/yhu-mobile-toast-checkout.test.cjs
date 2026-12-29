@@ -28,6 +28,21 @@ test('native purchase modal alone fills both safe-area edges and keeps scrolling
  assert.match(badge,/height: 100%; min-height: 0; max-height: none/);assert.match(badge,/overflow-y: auto/);
  assert.match(settings,/Continue with Apple/);assert.match(settings,/Restore Purchases/);assert.match(settings,/Apple Standard EULA/);
 });
+test('native badge hero uses a compact title row and an independent full-width summary without changing checkout content',()=>{
+ const start=settings.indexOf('className="yh-badge-avail-hero"');
+ const end=settings.indexOf('className="yh-badge-payment-head"',start);
+ assert.ok(start>=0&&end>start);
+ const hero=settings.slice(start,end);
+ assert.match(settings,/data-yhu-mobile-badge-layout="compact"/);
+ assert.match(hero,/className="yh-badge-avail-title"[\s\S]*?badgePlan\.name[\s\S]*?<\/h3>\s*<\/div>\s*<p className="yh-badge-avail-summary">\s*\{badgePlan\.summary\}/);
+ assert.equal((hero.match(/badgePlan\.summary/g)||[]).length,1);
+ assert.match(badge,/grid-template-columns: 52px minmax\(0, 1fr\)/);
+ assert.match(badge,/\.yh-badge-avail-summary \{[\s\S]*?grid-column: 1 \/ -1/);
+ assert.match(badge,/padding-right: 0/);
+ assert.match(badge,/overflow-wrap: anywhere/);
+ assert.doesNotMatch(badge,/\.yh-badge-avail-summary \{[^}]*?(?:text-overflow|line-clamp|display:\s*none)/);
+ assert.match(settings,/Monthly Subscription/);assert.match(settings,/Lifetime Access/);
+});
 if(process.argv.includes('--serve')){
  const global=fs.readFileSync(path.join(root,'frontend/src/styles/global/style.css'),'utf8').replace(/\r\n/g,'\n');const begin=global.indexOf('/* =========================================================\n   DASHBOARD VERIFIED BADGE AVAILMENT MODAL');const end=global.indexOf('/* =========================================================\n   DASHBOARD VERIFIED BADGE PAYMENT METHOD STEP',begin);assert.ok(begin>=0&&end>begin);
  const badgeBase=global.slice(begin,end);

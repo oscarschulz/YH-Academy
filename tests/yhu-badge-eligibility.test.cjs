@@ -48,7 +48,7 @@ test('one-time subscription receipt with missing expiry uses original verified p
 test('native preflight never opens StoreKit if membership is denied, receipt exists, or verification fails',async()=>{
   const vm = require('node:vm');
   const source = fs.readFileSync('frontend/src/features/settings/settingsRevenueCat.js','utf8')
-    .replace(/^import.*\n/,'').replace(/export /g,'');
+    .replace(/^import[^\r\n]*\r?\n/,'').replace(/export /g,'');
   async function run(eligibility, sync) {
     let purchases=0;
     let calls=0;
