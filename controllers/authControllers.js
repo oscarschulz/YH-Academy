@@ -1,4 +1,5 @@
 const bcrypt = require('bcrypt');
+const {qaPreviewTesterAllowed,qaPreviewIdentifierAllowed}=require('../backend/services/yhuBillingQaPreviewPreflight.cjs');
 const { yhuSupabaseAdmin } = require('../config/supabaseAdmin');
 const { stageYhuLegionSignup } = require('../backend/services/yhuLegionSignupOutbox.cjs');
 const nodemailer = require('nodemailer');
@@ -604,6 +605,7 @@ function isCompactProfileAsset(value = '') {
 }
 
 function issueJwt(user) {
+    if (!qaPreviewTesterAllowed(user?.id)) throw new Error('Non-QA session rejected');
     const authSessionVersion =
         Number.isFinite(
             Number(user.authSessionVersion)
@@ -909,7 +911,7 @@ function renderPremiumOtpEmail({
                 <tr>
                   <td align="center" style="padding-top:16px;">
                     <p style="margin:0; font-size:12px; line-height:1.8; color:#667892;">
-                      © YH Universe. Built for ambitious people, structured for scale.
+                      Â© YH Universe. Built for ambitious people, structured for scale.
                     </p>
                   </td>
                 </tr>
@@ -1026,7 +1028,7 @@ function renderSimpleOtpEmail({
         </table>
 
         <p style="font-size:12px; line-height:1.6; margin:16px 0 0 0; color:#9ca3af;">
-          © YH Universe
+          Â© YH Universe
         </p>
       </td>
     </tr>
@@ -1951,6 +1953,7 @@ exports.loginUser = async (req, res) => {
     try {
         const identifier = String(req.body?.identifier || '').trim();
         const password = String(req.body?.password || '');
+        if (!qaPreviewIdentifierAllowed(identifier)) return res.status(403).json({success:false,message:'Dedicated QA account required'});
 
         const localSuperdevUser = resolveLocalSuperdevLogin(identifier, password);
 
@@ -2004,27 +2007,9 @@ exports.loginUser = async (req, res) => {
             });
         }
 
-        if (!user) {
-            let deletedUser = null;
-
-            try {
-                deletedUser = await findDeletedUserByIdentifier(identifier);
-            } catch (deletedLookupError) {
-                if (!yhuSupabaseMirrorRepo.isFirebaseQuotaError(deletedLookupError)) {
-                    throw deletedLookupError;
-                }
-            }
-
-            if (deletedUser) {
-                return res.status(410).json(deletedAccountResponsePayload());
-            }
-
-            return res.status(400).json({
-                success: false,
-                message: 'Invalid email/username or password.'
-            });
+        if (!user || !qaPreviewTesterAllowed(user.id)) {
+            return res.status(400).json({success:false,message:'Invalid QA account or password.'});
         }
-
         if (isDeletedAccountRecord(user)) {
             return res.status(410).json(deletedAccountResponsePayload());
         }

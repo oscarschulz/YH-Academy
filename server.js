@@ -39,6 +39,12 @@ const { recordVerifiedDivisionSquadMission } = require('./academyControllers');
 const { createAcademyPhotoStorage } = require('./backend/services/academyPhotoStorage');
 const academyPhotoStorage = createAcademyPhotoStorage({ client: yhuSupabaseAdmin, bucketName: process.env.YHU_ACADEMY_PHOTO_BUCKET });
 const app = express();
+// The protected QA preview must not serve admin actions or provider webhooks.
+app.use((req,res,next)=>{
+  if(!require('./backend/services/yhuBillingQaPreviewPreflight.cjs').qaPreviewGlobalRouteAllowed(req.path))
+    return res.status(403).json({success:false,code:'qa_preview_only'});
+  next();
+});
 app.set('trust proxy', 1);
 
 function normalizeYHCorsOrigin(
@@ -3097,7 +3103,7 @@ async function resolveActiveServerAuthUserFromToken(token = '', options = {}) {
         const verified = jwt.verify(cleanToken, process.env.JWT_SECRET);
         const uid = sanitizeText(verified?.id || verified?.uid || verified?.firebaseUid);
 
-        if (!uid) return null;
+        if (!require('./backend/services/yhuBillingQaPreviewPreflight.cjs').qaPreviewTesterAllowed(uid)) return null;
         if (uid.startsWith('yhus-')) {
             const sessionCheck = app.locals.yhuCheckSealedAccountSession;
             try {

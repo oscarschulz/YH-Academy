@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const {qaPreviewTesterAllowed}=require('../backend/services/yhuBillingQaPreviewPreflight.cjs');
 const {
     getByUid: getYhuUserByUid
 } = require('../backend/repositories/yhuUsersSupabaseRepo');
@@ -195,10 +196,9 @@ module.exports = async (req, res, next) => {
         const verified = jwt.verify(rawToken, process.env.JWT_SECRET);
         const uid = cleanText(verified?.id || verified?.uid || verified?.firebaseUid);
 
-        if (!uid) {
-            return sendDeletedAccountResponse(res);
+        if (!qaPreviewTesterAllowed(uid)) {
+            return res.status(401).json({success:false,message:'Dedicated QA session required'});
         }
-
         if (uid.startsWith('yhus-')) {
             let state;
             try {

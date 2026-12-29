@@ -1,5 +1,13 @@
 const express = require('express');
 const router = express.Router();
+// The isolated preview supports billing QA only. Prevent enrollment, credential
+// resets, account erasure, ledger mutation and real checkout in this branch.
+const {qaPreviewApiRouteAllowed}=require('../backend/services/yhuBillingQaPreviewPreflight.cjs');
+router.use((req,res,next)=>{
+  if(!qaPreviewApiRouteAllowed(req.method,req.path,req.get('X-YHU-Native-Store')))
+    return res.status(403).json({success:false,code:'qa_preview_only',message:'Not available in billing QA'});
+  next();
+});
 const { rateLimit } = require('express-rate-limit');
 const academyControllers = require('../academyControllers');
 const auth = require('../middlewares/auth');
@@ -425,7 +433,7 @@ router.post('/payments/academy/learn-from-access/stripe-checkout-session', auth,
 router.post('/payments/academy/learn-from-access/oxapay-invoice', auth, lockAccountBilling(paymentControllers.createAcademyLearnFromOxaPayInvoice));
 router.get('/payments/badges/:division/eligibility', auth, paymentControllers.getVerifiedBadgeEligibility);
 router.post('/payments/badges/:division/ledger', auth, lockAccountBilling(paymentControllers.createVerifiedBadgePaymentLedger));
-router.post('/payments/badges/:division/revenuecat-sync', auth, lockAccountBilling(paymentControllers.syncVerifiedBadgeRevenueCat));
+router.post('/payments/badges/:division/revenuecat-sync', auth, paymentControllers.syncVerifiedBadgeRevenueCat);
 router.post('/payments/badges/:division/checkout-session', auth, lockAccountBilling(paymentControllers.createVerifiedBadgeStripeCheckoutSession));
 router.get('/payments/badges/:division/stripe-checkout-status', auth, paymentControllers.getVerifiedBadgeStripeCheckoutStatus);
 router.post('/payments/badges/:division/oxapay-invoice', auth, lockAccountBilling(paymentControllers.createVerifiedBadgeOxaPayInvoice));
