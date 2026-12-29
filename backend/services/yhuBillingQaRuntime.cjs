@@ -7,9 +7,8 @@ const {createClient}=require('@supabase/supabase-js');
 const path=require('node:path');
 const {assertBillingQaPreview,qaPreviewTesterAllowed,qaPreviewIdentifierAllowed}=require('./yhuBillingQaPreviewPreflight.cjs');
 const {createGooglePlaySandboxClaimsRepo}=require('../repositories/yhuGooglePlaySandboxClaimsRepo');
-function createQaRuntime({env=process.env,makeClient=createClient,sign=jwt.sign,memberRepo,admin,payments,authenticate,nativeSession,clock=Date.now}={}){
+function createQaRuntime({app=express(),env=process.env,makeClient=createClient,sign=jwt.sign,memberRepo,admin,payments,authenticate,nativeSession,clock=Date.now}={}){
   if(!assertBillingQaPreview(env))throw Error('Dedicated billing QA runtime required');
-  const app=express();
   const member=memberRepo||require('../repositories/yhuUsersSupabaseRepo');
   const db=admin||require('../../config/supabaseAdmin').yhuSupabaseAdmin;
   const payment=payments||require('../../controllers/paymentControllers');
