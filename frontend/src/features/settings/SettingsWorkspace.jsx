@@ -271,6 +271,7 @@ export default function SettingsWorkspace({
   onToast,
   onLogout,
   checkoutOnly = false,
+  billingQaOnly = false,
   onCheckoutClose,
 }) {
   const [
@@ -1632,7 +1633,7 @@ returnTo:
                 </div>
               </section>
 
-              <section className="yh-dashboard-settings-section">
+              {!billingQaOnly && <section className="yh-dashboard-settings-section">
                 <div className="yh-dashboard-settings-section-head">
                   <span>
                     Security
@@ -1704,7 +1705,7 @@ returnTo:
                     </button>
                   </div>
                 </article>
-              </section>
+              </section>}
             </div>
           </div>
         </div>

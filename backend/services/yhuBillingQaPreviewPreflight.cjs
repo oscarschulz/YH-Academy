@@ -35,12 +35,11 @@ function assertBillingQaPreview(env=process.env) {
  if(env.LOCAL_SUPERDEV_ENABLED==='true'||env.LOCAL_SUPERDEV_WRITE_FIRESTORE==='true'||clean(env.YHU_AUTH_NEW_RUNTIME)==='pilot'||env.YHU_LEGION_SIGNUPS_ENABLED==='true'||env.YHU_STRIPE_BADGE_RENEWALS_ENABLED==='true'||
    env.YHU_STRIPE_REFERRAL_EXPOSURE_ENABLED==='true'||env.AI_NURTURE_WORKER_ENABLED==='true'||
    env.BUSINESS_CHAT_EMAIL_NOTIFICATIONS_ENABLED!=='false')fail('external production feature not disabled');
- const expected=clean(env.YHU_GOOGLE_PLAY_QA_FIREBASE_PROJECT_ID);
- let firebase;
- try{firebase=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON||'')}catch{fail('isolated Firebase credential missing')}
- if(!expected || ['yh-academy','yh-academy-76879'].includes(expected)||firebase.project_id!==expected||
-     clean(firebase.client_email)!==clean(env.YHU_GOOGLE_PLAY_QA_FIREBASE_SERVICE_ACCOUNT_EMAIL)||
-     !clean(firebase.private_key))fail('Firebase isolation unverified');
+ if(env.YHU_GOOGLE_PLAY_QA_AUTH_MODE!=='supabase')fail('dedicated Supabase QA auth required');
+ if(clean(env.FIREBASE_SERVICE_ACCOUNT_JSON)!==''&&env.FIREBASE_SERVICE_ACCOUNT_JSON!=='QA_NOT_CONFIGURED')fail('Firebase credentials forbidden');
+ let anon;
+ try{anon=JSON.parse(Buffer.from(clean(env.YHU_SUPABASE_ANON_KEY).split('.')[1],'base64url').toString('utf8'))}catch{fail('staging public credential missing')}
+ if(anon?.ref!=='blsdlhrmfwpftotflaan'||anon?.role!=='anon')fail('wrong public database credential');
  if(!/^[0-9a-f]{64}$/.test(clean(env.JWT_SECRET))||
     env.JWT_SECRET!==env.YHU_GOOGLE_PLAY_QA_JWT_SECRET)fail('separate preview session key required');
  if(!/^goog_[A-Za-z0-9]+$/.test(clean(env.YHU_GOOGLE_PLAY_QA_ANDROID_PUBLIC_KEY)))fail('Android SDK key missing');

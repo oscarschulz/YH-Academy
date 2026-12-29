@@ -2855,25 +2855,28 @@ async function buildMySubscriptionsSnapshot(viewer = {}) {
         throw error;
     }
 
-    const userRef = firestore.collection('users').doc(viewer.id);
-    const userSnap = await userRef.get();
-
-    if (!userSnap.exists) {
-        const error = new Error('User account not found.');
-        error.statusCode = 404;
-        throw error;
-    }
-
-    const userData = userSnap.data() || {};
-    const [badges, payments] = await Promise.all([
-        loadVerifiedBadgeStatusesSupabaseMerged(viewer, userData),
-        paymentLedgerRepo.listPaymentsForUser(viewer.id, 120).catch((error) => {
-            console.error('build subscriptions payment ledger load error:', error);
-            return [];
-        })
-    ]);
-
+    // Staging billing-only path: never read Firebase or production payment data.
     const member = await yhuUsersSupabaseRepo.getByUid(viewer.id);
+    if(!member || member.auth_uid!==viewer.id || member.user_id!==viewer.id || member.raw_data?.billingQaOnly!==true)
+        throw Object.assign(Error('Dedicated QA account not found'),{statusCode:403});
+    const userData={};
+    const existing=await verifiedBadgeSupabaseRepo.listVerifiedBadgesForUser(viewer.id);
+    const payments=await paymentLedgerRepo.listPaymentsForUser(viewer.id,120);
+    if(existing.length || payments.length)throw Object.assign(Error('Non-QA payment history detected; no charge started'),{statusCode:409});
+    const badges={};
+    const sandbox=googlePlaySandboxService();
+    if(await sandbox.ready(viewer.id)){
+        for(const division of ['academy','federation']){
+            const result=await sandbox.sync({userId:viewer.id,division,eligible:hasApprovedBadgeDivision(member,division),claim:false});
+            if(result.status===200 && result.body.qaOnly===true)badges[division]=result.body.badge;
+            else if(result.status!==409||result.body.code!=='revenuecat_entitlement_inactive') {
+                // With no receipt, only the absence response is a valid inactive state.
+                // A claim may be pending after store purchase; eligibility/sync handles it.
+                if(result.body.code!=='google_play_receipt_ownership_unverified')
+                    throw Object.assign(Error('Sandbox verification unavailable; do not purchase again'),{statusCode:503});
+            }
+        }
+    }
     const badgePlans = Object.values(VERIFIED_BADGE_PLANS).map((plan) => {
         const badge = badges[plan.division] && typeof badges[plan.division] === 'object'
             ? badges[plan.division]
@@ -3001,6 +3004,7 @@ async function buildMySubscriptionsSnapshot(viewer = {}) {
 
     return {
         success: true,
+        qaOnly: true,
         userId: viewer.id,
         activeSubscriptions,
         paymentPlans,

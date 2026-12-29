@@ -3,8 +3,34 @@ import UniverseLoading from './UniverseLoading'
 import { legacyDashboardMessagesTarget } from './academyMessagesPath.js'
 import { legacyDashboardAcademyTarget } from './academyWorkspacePath.js'
 import { walletPath } from './memberNavigation.js'
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { Component, lazy, Suspense } from 'react'
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Component, lazy, Suspense, useCallback, useState } from 'react'
+import { apiFetch, getStoredAuthToken, clearClientAuthState } from '../services/api/apiClient'
+import YhuToast from './YhuToast.jsx'
+import '../features/dashboard/DashboardHeader.css'
+const BillingQaSettingsWorkspace=lazy(()=>import('../features/settings/SettingsWorkspace'))
+
+function BillingQaSettingsPage(){
+  const navigate=useNavigate()
+  const [toast,setToast]=useState(null)
+  const onToast=useCallback((message,type='info')=>setToast({message,type}),[])
+  if(!getStoredAuthToken())return <Navigate to="/login" replace />
+  async function logout(){
+    try{await apiFetch('/api/logout',{method:'POST',body:'{}'})}catch{}
+    clearClientAuthState()
+    navigate('/login',{replace:true})
+  }
+  return <main className="yhu-billing-qa-shell" style={{minHeight:'100dvh',width:'100%',padding:'max(12px, env(safe-area-inset-top)) 12px 24px',boxSizing:'border-box'}}>
+    <header style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,marginBottom:16}}>
+      <div><strong>YH Universe · Billing QA</strong><p style={{margin:'4px 0',fontSize:13}}>Google Play sandbox testing only. No live badge access.</p></div>
+      <button type="button" className="btn-secondary" onClick={logout}>Sign out</button>
+    </header>
+    <Suspense fallback={<UniverseLoading title="Loading payment plans" />}>
+      <BillingQaSettingsWorkspace billingQaOnly onToast={onToast} onLogout={logout}/>
+    </Suspense>
+    <YhuToast toast={toast}/>
+  </main>
+}
 
 const AiNurturePage = lazy(() =>
   import('../features/ai-nurture/AiNurturePage')
@@ -80,6 +106,14 @@ class PlazaRouteBoundary extends Component {
 
 export default function AppRouter() {
   const { pathname } = useLocation()
+  // This flag is set only in the internal billing-QA candidate and QA Preview.
+  // The exact existing SettingsWorkspace and RevenueCat purchase flow are used.
+  if(import.meta.env.VITE_YHU_BILLING_QA === 'true') return <Routes>
+    <Route path="/" element={<Navigate to={getStoredAuthToken()?'/settings':'/login'} replace/>}/>
+    <Route path="/login" element={<LandingAuthPage key="billing-qa-signin" initialMode="login"/>}/>
+    <Route path="/settings" element={<BillingQaSettingsPage/>}/>
+    <Route path="*" element={<Navigate to="/settings" replace/>}/>
+  </Routes>
   const isPlaza = /^\/plaza(?:\/|$)/i.test(pathname)
   const isAcademy = /^\/academy(?:\/|$|-embed(?:\.html)?$)/i.test(pathname)
   const plazaRoute = <PlazaRouteBoundary pathname={pathname}><WorkspaceRoute workspaceId="plaza" /></PlazaRouteBoundary>
