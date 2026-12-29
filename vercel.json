@@ -4,5 +4,9 @@
       "source": "/download",
       "destination": "/download.html"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": false
+  },
+  "buildCommand": "node -e \"if(!require('./backend/services/yhuBillingQaPreviewPreflight.cjs').assertBillingQaPreview())process.exit(1)\" && npm run build:web"
 }

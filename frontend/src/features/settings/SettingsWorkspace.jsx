@@ -1,4 +1,4 @@
-import { academyYhaRevenueCatRuntime, academyYhaIsNativeIos, academyYhaIsRevenueCatUserCancelled, academyYhaPackageFromOffering, academyYhaPurchaseWithRevenueCat, academyYhaRestoreWithRevenueCat, requireVerifiedBadgeEligibility } from './settingsRevenueCat.js'
+import { academyYhaRevenueCatRuntime, academyYhaIsNativeIos, academyYhaIsNativeAndroid, academyYhaIsNativeStoreAvailable, academyYhaIsRevenueCatUserCancelled, academyYhaPackageFromOffering, academyYhaPurchaseWithRevenueCat, academyYhaRestoreWithRevenueCat, readVerifiedBadgeEligibility } from './settingsRevenueCat.js'
 import { SUBSCRIPTIONS_ENDPOINT, CHANGE_PASSWORD_ENDPOINT, BADGE_META, cleanText, planDivision, planKey, planCode, planCheckoutEndpoint, planUnsubscribeEndpoint, checkoutPayload, statusLabel, statusTone, formatMoney, formatDate, subscriptionExpiry, getCheckoutUrl, providerConfigured, clearClientAuth } from './settingsUtils.js'
 import {
   useCallback,
@@ -256,7 +256,7 @@ function SubscriptionCard({
                     : 'No active subscription'}
           </button>
         )}
-        {verifiedBadge && !active && academyYhaIsNativeIos() && (
+        {verifiedBadge && !active && academyYhaIsNativeStoreAvailable() && (
           <button type="button" className="btn-secondary" disabled={busy} onClick={() => onBadgeRestore(item)}>Restore Purchases</button>
         )}
       </div>
@@ -387,6 +387,11 @@ export default function SettingsWorkspace({
         ),
       [badgePlan],
     )
+
+  const nativeAndroidBadge = Boolean(badgePlan && ['academy', 'federation'].includes(badgePlan.division) && academyYhaIsNativeAndroid())
+  const nativeStoreBadge = nativeIosBadge || nativeAndroidBadge
+  const googlePlayBillingReady = nativeAndroidBadge && badgePlan?.googlePlayBillingReady === true && academyYhaIsNativeStoreAvailable()
+  const googlePlayRestoreReady = googlePlayBillingReady && badgePlan?.googlePlayRestoreReady === true
 
   const settingsRequestRef =
     useRef(0)
@@ -589,7 +594,8 @@ export default function SettingsWorkspace({
 
   useEffect(() => {
     if (
-      !nativeIosBadge ||
+      !nativeStoreBadge ||
+      (nativeAndroidBadge && !googlePlayBillingReady) ||
       !badgePlan?.division
     ) {
       setNativePrice('')
@@ -649,7 +655,9 @@ export default function SettingsWorkspace({
       cancelled = true
     }
   }, [
-    nativeIosBadge,
+    nativeStoreBadge,
+    nativeAndroidBadge,
+    googlePlayBillingReady,
     badgePlan?.division,
     badgeBilling,
   ])
@@ -1043,8 +1051,9 @@ export default function SettingsWorkspace({
         ? 'federation'
         : 'academy'
 
+    let eligibility
     try {
-      const eligibility = await requireVerifiedBadgeEligibility(division)
+      eligibility = await readVerifiedBadgeEligibility(division)
       if (eligibility.alreadyActive) {
         await refreshSettingsAfterMutation()
         return
@@ -1055,6 +1064,8 @@ export default function SettingsWorkspace({
     }
     setBadgePlan({
       item,
+      googlePlayBillingReady: eligibility.googlePlayBillingReady === true,
+      googlePlayRestoreReady: eligibility.googlePlayRestoreReady === true,
       ...BADGE_META[
         division
       ],
@@ -1160,6 +1171,11 @@ export default function SettingsWorkspace({
   const restoreVerifiedBadgePurchases =
     async (item = null) => {
       if (badgeBusy) return
+      if (academyYhaIsNativeAndroid() && item && ['academy', 'federation'].includes(planDivision(item))) {
+        await openBadge(item)
+        return
+      }
+      if (nativeAndroidBadge && !googlePlayRestoreReady) return
       const division =
         (item?.division || badgePlan?.division)
 
@@ -1170,7 +1186,7 @@ export default function SettingsWorkspace({
         ].includes(
           division,
         ) ||
-        !academyYhaIsNativeIos()
+        !academyYhaIsNativeStoreAvailable()
       ) {
         return
       }
@@ -1199,7 +1215,7 @@ export default function SettingsWorkspace({
       } catch (error) {
         onToast?.(
           error?.message ||
-            'Failed to restore App Store purchases.',
+            'Failed to restore store purchases.',
           'error',
         )
       } finally {
@@ -1213,7 +1229,8 @@ export default function SettingsWorkspace({
         return
       }
 
-      if (nativeIosBadge) {
+      if (nativeStoreBadge) {
+        if (nativeAndroidBadge && !googlePlayBillingReady) return
         const code =
           badgePlan.division ===
           'federation'
@@ -1231,7 +1248,7 @@ export default function SettingsWorkspace({
           await refreshSettingsAfterMutation()
 
           onToast?.(
-            result.pendingMembershipApproval ? result.message : `${code} activated successfully through the App Store`,
+            result.pendingMembershipApproval ? result.message : `${code} activated successfully through ${nativeAndroidBadge ? "Google Play" : "the App Store"}`,
             result.pendingMembershipApproval ? 'info' : 'success',
           )
 
@@ -1244,7 +1261,7 @@ export default function SettingsWorkspace({
           ) {
             onToast?.(
               error?.message ||
-                `Failed to complete the ${code} App Store purchase.`,
+                `Failed to complete the ${code} store purchase.`,
               'error',
             )
           }
@@ -2005,14 +2022,14 @@ returnTo:
                 [
                   'monthly',
                   'Monthly Subscription',
-                  nativeIosBadge
+                  nativeAndroidBadge ? 'Auto-renewing monthly Google Play subscription.' : nativeIosBadge
                     ? 'Auto-renewing monthly App Store subscription.'
                     : 'Recurring monthly billing. Stripe only.',
                 ],
                 [
                   'one_time',
                   'One-Time Access',
-                  'One payment for 30 days access.',
+                  nativeAndroidBadge ? 'Not available yet on Google Play.' : 'One payment for 30 days access.',
                 ],
                 [
                   'lifetime',
@@ -2034,6 +2051,7 @@ returnTo:
                         ? 'is-selected'
                         : ''
                     }`}
+                    disabled={nativeAndroidBadge && key === 'one_time'}
                     aria-pressed={
                       badgeBilling ===
                       key
@@ -2066,7 +2084,7 @@ returnTo:
                     </span>
 
                     <span className="yh-badge-payment-status">
-                      {nativeIosBadge &&
+                      {nativeAndroidBadge ? (badgeBilling === key && nativePrice ? nativePrice : 'Google Play') : nativeIosBadge &&
                       badgeBilling === key &&
                       nativePrice
                         ? nativePrice
@@ -2087,7 +2105,7 @@ returnTo:
             <div
               className="yh-badge-payment-head"
               style={
-                nativeIosBadge
+                nativeStoreBadge
                   ? {
                       display: 'none',
                     }
@@ -2102,7 +2120,7 @@ returnTo:
             <div
               className="yh-badge-payment-options"
               style={
-                nativeIosBadge
+                nativeStoreBadge
                   ? {
                       display: 'none',
                     }
@@ -2192,6 +2210,14 @@ returnTo:
               )}
             </div>
 
+            {nativeAndroidBadge && (
+                            <section className="yh-dashboard-settings-section">
+                <h4>Google Play Purchase</h4>
+                <p role="status">{googlePlayBillingReady
+                  ? 'Choose your Google Play plan. Existing badge access is preserved.'
+                  : 'Not available right now. Google Play billing setup is still being verified. No payment has been started.'}</p>
+              </section>
+            )}
             {nativeIosBadge && (
               <section className="yh-dashboard-settings-section">
                 <div className="yh-badge-payment-head">
@@ -2273,26 +2299,24 @@ returnTo:
               <button
                 type="button"
                 className="btn-primary"
-                disabled={
-                  badgeBusy
-                }
+                disabled={badgeBusy || (nativeAndroidBadge && (!googlePlayBillingReady || badgeBilling === 'one_time'))}
                 onClick={
                   startBadgePayment
                 }
               >
                 {badgeBusy
                   ? 'Creating Payment...'
-                  : nativeIosBadge
+                  : nativeAndroidBadge ? (googlePlayBillingReady ? 'Continue with Google Play' : 'Not available right now') : nativeIosBadge
                     ? 'Continue with Apple'
                     : 'Continue to Selected Payment'}
               </button>
 
             {/* Native iOS restore parity for YHA and YHF. */}
-            {nativeIosBadge && (
+            {nativeStoreBadge && (
                 <button
                   type="button"
                   className="btn-secondary"
-                  disabled={badgeBusy}
+                  disabled={badgeBusy || !academyYhaIsNativeStoreAvailable() || (nativeAndroidBadge && !googlePlayRestoreReady)}
                   onClick={
                     restoreVerifiedBadgePurchases
                   }

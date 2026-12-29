@@ -126,8 +126,11 @@ export async function apiFetch(url, options = {}) {
     (result?.logoutRequired === true &&
       (!response.ok || result?.success === false))
   ) {
-    clearInvalidSessionState()
-    redirectToLoggedOutHome()
+    // An old request must never sign out an account that logged in while it was pending.
+    if (getStoredAuthToken() === token) {
+      clearInvalidSessionState()
+      redirectToLoggedOutHome()
+    }
 
     throw buildRequestError('Session expired.')
   }

@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useMemo,
   useState,
 } from 'react'
@@ -7,7 +8,7 @@ import {
   apiFetch,
 } from '../../services/api/apiClient'
 
-import { recoverVerifiedBadgeBeforePurchase } from '../settings/settingsRevenueCat.js'
+import { readVerifiedBadgeEligibility, recoverVerifiedBadgeBeforePurchase, academyYhaIsNativeAndroid, academyYhaIsNativeStoreAvailable, academyYhaPurchaseWithRevenueCat, academyYhaRestoreWithRevenueCat } from '../settings/settingsRevenueCat.js'
 import './FederationBadgePaymentCard.css'
 
 const PENDING_BADGE_STATUSES =
@@ -218,14 +219,30 @@ export default function FederationBadgePaymentCard({
     setLocallyActive,
   ] = useState(false)
 
-  const nativeApple =
-    revenueCatAvailable()
+  const nativeAndroid = academyYhaIsNativeAndroid()
+  const nativeApple = revenueCatAvailable()
+  const nativeStore = nativeApple || nativeAndroid
 
   const active =
     locallyActive ||
     badgeIsActive(
       member,
     )
+
+  const [playEligibility, setPlayEligibility] = useState(null)
+  const [playCheck, setPlayCheck] = useState(0)
+  useEffect(() => {
+    if (!nativeAndroid || active) return
+    let cancelled = false
+    readVerifiedBadgeEligibility('federation').then(result => {
+      if (!cancelled) setPlayEligibility(result)
+    }).catch(() => {
+      if (!cancelled) setPlayEligibility({ googlePlayBillingReady: false, googlePlayRestoreReady: false })
+    })
+    return () => { cancelled = true }
+  }, [nativeAndroid, active, playCheck])
+  const googlePlayBillingReady = nativeAndroid && playEligibility?.googlePlayBillingReady === true && academyYhaIsNativeStoreAvailable()
+  const googlePlayRestoreReady = googlePlayBillingReady && playEligibility?.googlePlayRestoreReady === true
 
   const status =
     getBadgeStatus(
@@ -339,13 +356,20 @@ export default function FederationBadgePaymentCard({
 
   const handleApplePurchase =
     async () => {
-      if (busy) return
+      if (busy || (nativeAndroid && !googlePlayBillingReady)) return
 
       setBusy(
         'apple',
       )
 
       try {
+        if (nativeAndroid) {
+          const result = await academyYhaPurchaseWithRevenueCat(billingPlan, 'federation')
+          setLocallyActive(result.badge?.active === true)
+          onDataChanged?.()
+          onToast?.(result.message || 'YHF Google Play purchase verified', result.pendingMembershipApproval ? 'info' : 'success')
+          return
+        }
         const runtime =
           revenueCatRuntime()
 
@@ -421,13 +445,20 @@ export default function FederationBadgePaymentCard({
 
   const handleRestore =
     async () => {
-      if (busy) return
+      if (busy || (nativeAndroid && !googlePlayRestoreReady)) return
 
       setBusy(
         'restore',
       )
 
       try {
+        if (nativeAndroid) {
+          const result = await academyYhaRestoreWithRevenueCat('federation')
+          setLocallyActive(result.badge?.active === true)
+          onDataChanged?.()
+          onToast?.(result.message || 'YHF Google Play purchase restored', 'success')
+          return
+        }
         const runtime =
           revenueCatRuntime()
 
@@ -463,7 +494,7 @@ export default function FederationBadgePaymentCard({
     }
 
   const handleWebPayment = async provider => {
-    if (busy || nativeApple) return
+    if (busy || nativeStore) return
     const cleanProvider = clean(provider)
     const endpoints = {
       stripe: '/api/payments/badges/federation/checkout-session',
@@ -548,13 +579,16 @@ export default function FederationBadgePaymentCard({
       </strong>
 
       <p>
-        {nativeApple
+        {nativeAndroid ? (googlePlayBillingReady ? 'Choose a Google Play plan.' : 'Not available right now. Google Play billing setup is still being verified. No payment has been started.') : nativeApple
           ? 'Choose an App Store plan or restore an existing YHF purchase.'
           : 'Choose Stripe for card or bank payment, OxaPay for crypto, or Manual Review for admin-confirmed payment.'}
       </p>
 
-      {nativeApple ? (
+      {nativeStore ? (
         <>
+          {nativeAndroid && !googlePlayBillingReady && (
+            <button type="button" className="yh-fed-action yh-fed-action-secondary" onClick={() => { setPlayEligibility(null); setPlayCheck(value => value + 1) }}>Check availability</button>
+          )}
           <div className="yh-federation-badge-plans">
             {[
               [
@@ -569,7 +603,7 @@ export default function FederationBadgePaymentCard({
                 'lifetime',
                 'Lifetime',
               ],
-            ].map(
+            ].filter(([value]) => !nativeAndroid || value !== 'one_time').map(
               ([
                 value,
                 label,
@@ -598,7 +632,7 @@ export default function FederationBadgePaymentCard({
                         value,
                       )
 
-                      if (!offering) {
+                      if (!offering && academyYhaIsNativeStoreAvailable() && (!nativeAndroid || googlePlayBillingReady)) {
                         try {
                           await loadOffering()
                         } catch (error) {
@@ -625,7 +659,7 @@ export default function FederationBadgePaymentCard({
             'monthly' && (
             <p className="yh-federation-badge-note">
               Monthly access automatically renews unless
-              cancelled through your Apple Account settings.
+              cancelled through your {nativeAndroid ? 'Google Play subscription settings' : 'Apple Account settings'}.
             </p>
           )}
 
@@ -633,20 +667,20 @@ export default function FederationBadgePaymentCard({
             <button
               type="button"
               className="yh-fed-action yh-fed-action-primary"
-              disabled={Boolean(busy)}
+              disabled={Boolean(busy) || (nativeAndroid && !googlePlayBillingReady)}
               onClick={() =>
                 void handleApplePurchase()
               }
             >
               {busy === 'apple'
-                ? 'Opening Apple Purchase...'
-                : 'Continue with Apple'}
+                ? 'Opening Store Purchase...'
+                : nativeAndroid ? (googlePlayBillingReady ? 'Continue with Google Play' : 'Not available right now') : 'Continue with Apple'}
             </button>
 
             <button
               type="button"
               className="yh-fed-action yh-fed-action-secondary"
-              disabled={Boolean(busy)}
+              disabled={Boolean(busy) || (nativeAndroid && !googlePlayRestoreReady)}
               onClick={() =>
                 void handleRestore()
               }
@@ -695,10 +729,10 @@ export default function FederationBadgePaymentCard({
         </div>
       )}
 
-      {nativeApple && (
+      {nativeStore && (
         <p className="yh-federation-badge-legal">
           By continuing you agree to the YHU Terms,
-          Privacy Policy and applicable Apple purchase terms.
+          Privacy Policy and applicable {nativeAndroid ? 'Google Play' : 'Apple'} purchase terms.
         </p>
       )}
     </section>

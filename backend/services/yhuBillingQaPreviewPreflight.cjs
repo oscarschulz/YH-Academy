@@ -1,0 +1,40 @@
+'use strict';
+const stage='https://blsdlhrmfwpftotflaan.supabase.co';
+const fail=reason=>{throw Error('YHU billing QA startup blocked: '+reason)};
+const clean=v=>typeof v==='string'?v.trim():'';
+const blocked=[
+ 'STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','OXAPAY_MERCHANT_API_KEY','OXAPAY_API_KEY',
+ 'REVENUECAT_SECRET_API_KEY','RESEND_API_KEY','GEMINI_API_KEY','OPENAI_API_KEY',
+ 'YH_COLLECTIONS_FIREBASE_SERVICE_ACCOUNT_BASE64','YH_COLLECTIONS_FIREBASE_SERVICE_ACCOUNT_JSON',
+ 'YH_COLLECTIONS_ACCESS_TOKEN_SECRET','YH_COLLECTIONS_LOGIN_PASSWORD','YHU_AUTH_RUNTIME_DB_PASSWORD',
+ 'YHU_AUTH_ALIAS_KEY_HEX','YHU_AUTH_BODY_KEY_HEX','YHU_LEGION_ED25519_PUBLIC_PEM',
+ 'LOCAL_SUPERDEV_PASSWORD','LOCATIONIQ_API_KEY','OPENCAGE_API_KEY','MONGO_URI',
+ 'ADMIN_PASSWORD','ADMIN_PASSWORD_HASH','ADMIN_ROUTE_TOKEN','AI_NURTURE_GATE_TOKEN',
+ 'YH_COLLECTIONS_LOGIN_URL_KEY','YH_COLLECTIONS_PAGE_ACCESS_KEY'
+];
+function assertBillingQaPreview(env=process.env) {
+ if(env.YHU_GOOGLE_PLAY_QA_ENABLED!=='true' && env.YHU_GOOGLE_PLAY_QA_PREVIEW!=='true')return false;
+ if(env.YHU_GOOGLE_PLAY_QA_PREVIEW!=='true'||env.YHU_DEPLOYMENT_STAGE!=='qa'||
+    env.VERCEL_ENV!=='preview'||/^(prod|production)$/i.test(clean(env.RAILWAY_ENVIRONMENT_NAME)))fail('not dedicated preview');
+ if(env.YHU_SUPABASE_URL!==stage||env.YHU_GOOGLE_PLAY_QA_DATABASE_URL!==stage)fail('wrong database');
+ // The legacy service-role JWT must name the verified staging project.
+ // This is an additional config check, not JWT authentication or authorization.
+ let claims;
+ try{claims=JSON.parse(Buffer.from(clean(env.YHU_SUPABASE_SERVICE_ROLE_KEY).split('.')[1],'base64url').toString('utf8'))}catch{fail('staging database credential missing')}
+ if(claims?.ref!=='blsdlhrmfwpftotflaan'||claims?.role!=='service_role')fail('wrong database credential');
+ if(blocked.some(k=>!!clean(env[k])))fail('unrelated external credentials present');
+ if(env.LOCAL_SUPERDEV_ENABLED==='true'||env.LOCAL_SUPERDEV_WRITE_FIRESTORE==='true'||clean(env.YHU_AUTH_NEW_RUNTIME)==='pilot'||env.YHU_LEGION_SIGNUPS_ENABLED==='true'||env.YHU_STRIPE_BADGE_RENEWALS_ENABLED==='true'||
+   env.YHU_STRIPE_REFERRAL_EXPOSURE_ENABLED==='true'||env.AI_NURTURE_WORKER_ENABLED==='true'||
+   env.BUSINESS_CHAT_EMAIL_NOTIFICATIONS_ENABLED!=='false')fail('external production feature not disabled');
+ const expected=clean(env.YHU_GOOGLE_PLAY_QA_FIREBASE_PROJECT_ID);
+ let firebase;
+ try{firebase=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON||'')}catch{fail('isolated Firebase credential missing')}
+ if(!expected || ['yh-academy','yh-academy-76879'].includes(expected)||firebase.project_id!==expected||
+     clean(firebase.client_email)!==clean(env.YHU_GOOGLE_PLAY_QA_FIREBASE_SERVICE_ACCOUNT_EMAIL)||
+     !clean(firebase.private_key))fail('Firebase isolation unverified');
+ if(!/^[0-9a-f]{64}$/.test(clean(env.JWT_SECRET))||
+    env.JWT_SECRET!==env.YHU_GOOGLE_PLAY_QA_JWT_SECRET)fail('separate preview session key required');
+ if(!/^goog_[A-Za-z0-9]+$/.test(clean(env.YHU_GOOGLE_PLAY_QA_ANDROID_PUBLIC_KEY)))fail('Android SDK key missing');
+ return true;
+}
+module.exports={assertBillingQaPreview};

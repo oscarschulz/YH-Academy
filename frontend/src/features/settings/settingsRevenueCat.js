@@ -1,4 +1,4 @@
-import { apiFetch } from '../../services/api/apiClient'
+import { apiFetch, getStoredAuthToken } from '../../services/api/apiClient'
 
 function normalizeVerifiedBadgeDivision(division = 'academy') {
   return String(division || '').trim().toLowerCase() === 'federation'
@@ -75,6 +75,54 @@ export function academyYhaIsNativeIos() {
   }
 }
 
+export function academyYhaIsNativeAndroid() {
+  try {
+    const runtime = window?.YHNativeRuntime
+    return runtime?.getPlatform?.() === 'android' && runtime?.isNativeApp?.() !== false
+  } catch { return false }
+}
+
+export function academyYhaIsNativeStoreAvailable() {
+  return academyYhaIsNativeIos() ||
+    (academyYhaIsNativeAndroid() && academyYhaRevenueCatRuntime()?.isAvailable?.() === true)
+}
+
+function nativeBadgeSession() {
+  if (!academyYhaIsNativeAndroid()) return null
+  const token = getStoredAuthToken()
+  if (!token) throw new Error('Sign in to your original YHU account before using Google Play billing')
+  return token
+}
+
+function assertNativeBadgeSession(token) {
+  if (token !== null && (!token || getStoredAuthToken() !== token)) {
+    throw new Error('Your YHU account changed. Sign in to the original account and restore purchases')
+  }
+}
+
+async function badgeSessionRequest(token, url, options) {
+  assertNativeBadgeSession(token)
+  try {
+    const androidOptions = token === null ? options : { ...options, headers: { ...options?.headers, 'X-YHU-Native-Store': 'google_play' } }
+    const result = await apiFetch(url, androidOptions)
+    assertNativeBadgeSession(token)
+    return result
+  } catch (error) {
+    assertNativeBadgeSession(token)
+    throw error
+  }
+}
+
+async function assertGooglePlayReady(division, restore = false, token = nativeBadgeSession()) {
+  if (!academyYhaIsNativeAndroid()) return
+  const status = await badgeSessionRequest(token, '/api/payments/badges/' + encodeURIComponent(division) + '/eligibility')
+  if (status?.alreadyActive) return status
+  if (status?.googlePlayBillingReady !== true || status?.qaOnly !== true || (restore && status?.googlePlayRestoreReady !== true) || !academyYhaIsNativeStoreAvailable()) {
+    throw new Error('Google Play billing is not ready. No payment has been started')
+  }
+  return status
+}
+
 export function academyYhaIsRevenueCatUserCancelled(error = null) {
   return Boolean(
     error?.userCancelled === true ||
@@ -148,18 +196,28 @@ export function academyYhaPackageFromOffering(
   return null
 }
 
-export async function requireVerifiedBadgeEligibility(division) {
-  const result = await apiFetch('/api/payments/badges/' + encodeURIComponent(division) + '/eligibility')
+export async function readVerifiedBadgeEligibility(division, token = nativeBadgeSession()) {
+  const result = await badgeSessionRequest(token, '/api/payments/badges/' + encodeURIComponent(division) + '/eligibility')
   if (result?.alreadyActive === true) return result
   if (result?.eligible !== true) throw new Error(result?.message || 'Approved division access is required')
   return result
 }
 
-export async function recoverVerifiedBadgeBeforePurchase(division) {
-  const eligibility = await requireVerifiedBadgeEligibility(division)
+// The modal may display plans before payment readiness. Purchase and recovery
+// must still fail closed on the actual server eligibility check.
+export async function requireVerifiedBadgeEligibility(division, token = nativeBadgeSession()) {
+  const result = await readVerifiedBadgeEligibility(division, token)
+  if (result?.alreadyActive === true) return result
+  if (academyYhaIsNativeAndroid() && (result?.googlePlayBillingReady !== true || result?.qaOnly !== true)) throw new Error('Google Play billing is not ready. No payment has been started')
+  return result
+}
+
+export async function recoverVerifiedBadgeBeforePurchase(division, token = nativeBadgeSession()) {
+  const eligibility = await requireVerifiedBadgeEligibility(division, token)
+  assertNativeBadgeSession(token)
   if (eligibility.alreadyActive) return {success: true, badge: eligibility.badge}
   try {
-    const existing = await apiFetch('/api/payments/badges/' + encodeURIComponent(division) + '/revenuecat-sync', {
+    const existing = await badgeSessionRequest(token, '/api/payments/badges/' + encodeURIComponent(division) + '/revenuecat-sync', {
       method: 'POST', body: JSON.stringify({}),
     })
     if (existing?.badge?.active === true || existing?.pendingMembershipApproval === true) return existing
@@ -184,6 +242,16 @@ export async function academyYhaPurchaseWithRevenueCat(
       cleanDivision
     )
 
+  const session = nativeBadgeSession()
+  if (academyYhaIsNativeAndroid()) {
+    const existing = await assertGooglePlayReady(cleanDivision, false, session)
+    assertNativeBadgeSession(session)
+    if (existing?.alreadyActive) return {success: true, badge: existing.badge}
+    if (billingPlan === 'one_time' || billingPlan === 'one-time') {
+      throw new Error('Google Play 30-day access is not available yet')
+    }
+  }
+
   const revenueCat =
     academyYhaRevenueCatRuntime()
 
@@ -193,12 +261,13 @@ export async function academyYhaPurchaseWithRevenueCat(
     typeof revenueCat.purchasePackage !== 'function'
   ) {
     throw new Error(
-      'Apple In-App Purchase is unavailable.'
+      academyYhaIsNativeAndroid() ? 'Google Play billing is unavailable.' : 'Apple In-App Purchase is unavailable.'
     )
   }
 
   const offerings =
     await revenueCat.getOfferings()
+  assertNativeBadgeSession(session)
 
   const offering =
     offerings?.all?.[
@@ -227,15 +296,29 @@ export async function academyYhaPurchaseWithRevenueCat(
     )
   }
 
-  const recovered = await recoverVerifiedBadgeBeforePurchase(cleanDivision)
+  if (academyYhaIsNativeAndroid()) {
+    const prefix = cleanDivision === 'federation' ? 'yhf' : 'yha'
+    const base = 'com.younghustlersuniverse.' + prefix + '.'
+    const productId = String(packageToBuy.product?.identifier || '')
+    const optionId = String(packageToBuy.product?.defaultOption?.id || '')
+    const exact = billingPlan === 'monthly'
+      ? productId === base + 'monthly:monthly' ||
+        (productId === base + 'monthly' && optionId === 'monthly')
+      : billingPlan === 'lifetime' && productId === base + 'lifetime'
+    if (!exact) throw new Error('Google Play product or billing plan could not be verified')
+  }
+
+  const recovered = await recoverVerifiedBadgeBeforePurchase(cleanDivision, session)
+  assertNativeBadgeSession(session)
   if (recovered) return recovered
 
   await revenueCat.purchasePackage(
     packageToBuy
   )
+  assertNativeBadgeSession(session)
 
   const syncResult =
-    await apiFetch(
+    await badgeSessionRequest(session,
       `/api/payments/badges/${encodeURIComponent(
         cleanDivision
       )}/revenuecat-sync`,
@@ -270,6 +353,13 @@ export async function academyYhaRestoreWithRevenueCat(
       cleanDivision
     )
 
+  const session = nativeBadgeSession()
+  if (academyYhaIsNativeAndroid()) {
+    const existing = await assertGooglePlayReady(cleanDivision, true, session)
+    assertNativeBadgeSession(session)
+    if (existing?.alreadyActive) return {success: true, badge: existing.badge}
+  }
+
   const revenueCat =
     academyYhaRevenueCatRuntime()
 
@@ -278,14 +368,15 @@ export async function academyYhaRestoreWithRevenueCat(
     typeof revenueCat.restorePurchases !== 'function'
   ) {
     throw new Error(
-      'App Store purchase restoration is unavailable.'
+      academyYhaIsNativeAndroid() ? 'Google Play purchase restoration is unavailable.' : 'App Store purchase restoration is unavailable.'
     )
   }
 
   await revenueCat.restorePurchases()
+  assertNativeBadgeSession(session)
 
   const syncResult =
-    await apiFetch(
+    await badgeSessionRequest(session,
       `/api/payments/badges/${encodeURIComponent(
         cleanDivision
       )}/revenuecat-sync`,

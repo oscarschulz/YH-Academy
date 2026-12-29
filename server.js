@@ -1,4 +1,5 @@
 require('dotenv').config();
+if (!require('./backend/services/yhuBillingQaPreviewPreflight.cjs').assertBillingQaPreview()) throw new Error('Dedicated YHU billing QA preview only');
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');

@@ -10,6 +10,10 @@ const { buildStripeCheckoutReturnUrl, resolveStripeCheckoutOrigin } = require('.
 const { hasEntitlementExpired, isEntitlementActive } = require('../backend/services/yhuSubscriptionAccess');
 const yhuUsersSupabaseRepo = require('../backend/repositories/yhuUsersSupabaseRepo');
 const { hasApprovedBadgeDivision, getVerifiedOneTimeReceipt } = require('../backend/services/yhuBadgeEligibility');
+const { hasGooglePlayBadgeReceipt, getGooglePlayBadgeReceipt } = require('../backend/services/yhuGooglePlayBadgeReceipt');
+const { createGooglePlaySandboxService, fetchGooglePlaySandboxSubscriber } = require('../backend/services/yhuGooglePlaySandbox');
+const { createGooglePlaySandboxClaimsRepo } = require('../backend/repositories/yhuGooglePlaySandboxClaimsRepo');
+const { yhuSupabaseAdmin } = require('../config/supabaseAdmin');
 const { scheduleStripeBadgeCancellation } = require('../backend/services/yhuStripeBadgeCancellation');
 const { resolveFixedStripeBadgeCheckout } = require('../backend/services/yhuStripeBadgeFixedPrices');
 
@@ -1163,6 +1167,15 @@ async function readBadgeEligibility(viewer, plan) {
     return hasApprovedBadgeDivision(row, plan.division);
 }
 
+function googlePlaySandboxService() {
+    return createGooglePlaySandboxService({
+        fetchSubscriber: fetchGooglePlaySandboxSubscriber,
+        claims: createGooglePlaySandboxClaimsRepo(yhuSupabaseAdmin)
+    });
+}
+function isGooglePlayRequest(req) {
+    return req.get?.('X-YHU-Native-Store') === 'google_play';
+}
 async function getVerifiedBadgeEligibility(req, res) {
     res.set('Cache-Control', 'private, no-store');
     const viewer = getViewer(req);
@@ -1170,12 +1183,30 @@ async function getVerifiedBadgeEligibility(req, res) {
     if (!viewer.id) return res.status(401).json({ success: false, message: 'Unauthorized' });
     if (!plan) return res.status(400).json({ success: false, message: 'Invalid badge division' });
     try {
+        if (isGooglePlayRequest(req)) {
+            const sandbox = googlePlaySandboxService();
+            if (!await sandbox.ready(viewer.id)) return res.json({success:true,eligible:false,alreadyActive:false,
+                googlePlayBillingReady:false,googlePlayRestoreReady:false,qaOnly:false});
+            const eligible = await readBadgeEligibility(viewer,plan);
+            const badges = await verifiedBadgeSupabaseRepo.listVerifiedBadgesForUser(viewer.id);
+            const badge = badges.find(row=>row.division===plan.division) || {};
+            const ready = eligible;
+            let projectedBadge = badge;
+            if (ready && !isVerifiedBadgeActiveState(badge)) {
+                const probe = await sandbox.sync({userId:viewer.id,division:plan.division,eligible,
+                    currentBadge:badge,claim:false});
+                if (probe.status===200 && probe.body.qaOnly===true) projectedBadge=probe.body.badge;
+            }
+            return res.json({success:true,eligible,alreadyActive:isVerifiedBadgeActiveState(projectedBadge),
+                badge:projectedBadge,googlePlayBillingReady:ready,googlePlayRestoreReady:ready,qaOnly:ready,
+                message:eligible ? '' : badgeEligibilityMessage(plan.division)});
+        }
         const eligible = await readBadgeEligibility(viewer, plan);
         const snap = await firestore.collection('users').doc(viewer.id).get();
         const badges = await loadVerifiedBadgeStatusesSupabaseMerged(viewer, snap.data() || {});
         const badge = badges[plan.division] || {};
         return res.json({ success: true, eligible, alreadyActive: isVerifiedBadgeActiveState(badge),
-            badge, message: eligible ? '' : badgeEligibilityMessage(plan.division) });
+            badge, googlePlayBillingReady: false, googlePlayRestoreReady: false, message: eligible ? '' : badgeEligibilityMessage(plan.division) });
     } catch (error) {
         return res.status(503).json({ success: false, message: 'Badge eligibility could not be checked. Please retry' });
     }
@@ -1484,7 +1515,7 @@ function getRevenueCatPurchaseDetails(
         ),
         store: cleanLower(
             purchase.store ||
-            'app_store'
+            ''
         ),
         isSandbox:
             purchase.is_sandbox === true,
@@ -1609,6 +1640,18 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
             });
         }
 
+        // Explicit Android requests are isolated from the existing Apple path.
+        // The header selects a route, never authorizes a purchase or grant.
+        if (isGooglePlayRequest(req)) {
+            const sandbox = googlePlaySandboxService();
+            if (!await sandbox.ready(viewer.id)) return res.status(503).json({success:false,code:'google_play_verification_not_ready',message:'Google Play billing is not ready'});
+            const eligible = await readBadgeEligibility(viewer,plan);
+            const badges = await verifiedBadgeSupabaseRepo.listVerifiedBadgesForUser(viewer.id);
+            const result = await sandbox.sync({userId:viewer.id,division:plan.division,
+                eligible,currentBadge:badges.find(row=>row.division===plan.division) || {}});
+            return res.status(result.status).json(result.body);
+        }
+
         const revenueCatConfig =
             getRevenueCatVerifiedBadgeConfig(
                 plan.division
@@ -1649,6 +1692,24 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
                     revenueCatConfig.entitlementId
                 ]
                 : null;
+
+        // The Play catalog is not enabled yet. Never classify Google receipts as
+        // Apple or deactivate existing access from an unverified store response.
+        const selectedSku = cleanText(entitlement?.product_identifier || '');
+        const selectedSubscription = subscriber?.subscriptions?.[selectedSku];
+        const selectedNonSubscriptions = subscriber?.non_subscriptions?.[selectedSku];
+        const selectedApple = cleanLower(selectedSubscription?.store) === 'app_store' ||
+            (Array.isArray(selectedNonSubscriptions) && selectedNonSubscriptions.some(r => cleanLower(r?.store) === 'app_store') &&
+             !selectedNonSubscriptions.some(r => cleanLower(r?.store) === 'play_store'));
+        if (hasGooglePlayBadgeReceipt(subscriber, plan.division) && (!selectedApple ||
+            !isRevenueCatEntitlementActive(entitlement || {}, revenueCatConfig, subscriber))) {
+            const verifiedPlay = getGooglePlayBadgeReceipt(subscriber, plan.division);
+            return res.status(409).json({
+                success: false, code: 'google_play_verification_not_ready',
+                message: verifiedPlay ? 'Google Play receipt found; verification is not enabled. Do not purchase again'
+                    : 'Google Play purchase needs verification. Do not purchase again'
+            });
+        }
 
         // RevenueCat non-renewing App Store purchases can have no expiry in
         // entitlements. Recover only the exact allowlisted 30-day receipt.
@@ -1868,7 +1929,7 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
         const eligible = await readBadgeEligibility(viewer, plan);
         const activate = eligible || (isVerifiedBadgeActiveState(currentBadge) &&
             currentBadge.providerPaymentId === purchase.providerPaymentId);
-        if (!purchase.providerPaymentId || purchase.refundedAt ||
+        if (purchase.store !== 'app_store' || !purchase.providerPaymentId || purchase.refundedAt ||
             (billingPlan !== 'lifetime' && !entitlementExpiresAt)) {
             return res.status(409).json({success: false, code: 'revenuecat_receipt_unverified',
                 message: 'App Store receipt could not be verified. Do not repurchase; restore purchases'});
