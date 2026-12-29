@@ -62,6 +62,8 @@ function createQaRuntime({app=express(),env=process.env,makeClient=createClient,
   app.post('/api/native-session/enroll',limiter,protectedQa,native.enroll);
   app.post('/api/native-session/refresh',limiter,native.refresh);
   app.post('/api/native-session/revoke',limiter,native.revoke);
+  // Minimal authenticated identity contract for the native RevenueCat bridge; no member details.
+  app.get('/api/universe/profile',protectedQa,(req,res)=>res.json({success:true,qaOnly:true,profile:{id:req.qaMember.auth_uid,uid:req.qaMember.auth_uid}}));
   app.get('/api/payments/options',protectedQa,(_req,res)=>res.json({success:true,qaOnly:true,paymentProviders:[]}));
   app.get('/api/payments/subscriptions',protectedQa,payment.listMySubscriptions);
   const store=(req,res,next)=>['academy','federation'].includes(req.params.division)&&req.get('X-YHU-Native-Store')==='google_play'?next():error(res,403,'Google Play billing QA only');

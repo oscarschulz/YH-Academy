@@ -32,6 +32,10 @@ test('bounded QA HTTP runtime: actual login contract, verified scope, no other p
   const good=await login(email,'synthetic-only');assert.equal(good.status,200);const data=await good.json();assert.equal(data.qaOnly,true);assert.equal(data.user.id,id);
   const headers={Authorization:'Bearer '+data.token,'X-YHU-Native-Store':'google_play'};
   assert.equal((await request('/api/payments/subscriptions',{headers})).status,200);
+  const identity=await request('/api/universe/profile',{headers});assert.equal(identity.status,200);assert.deepEqual(await identity.json(),{success:true,qaOnly:true,profile:{id,uid:id}});
+  assert.equal((await request('/api/universe/profile')).status,401);
+  assert.equal((await request('/api/universe/profile',{headers:{Authorization:'Bearer '+jwt.sign({id},'live-other-key')}})).status,401);
+  assert.equal((await request('/api/universe/profile',{headers:{Authorization:'Bearer '+jwt.sign({id:'other-real-member'},env.JWT_SECRET)}})).status,401);
   assert.equal((await request('/api/payments/subscriptions')).status,401);
   assert.equal((await request('/api/payments/subscriptions',{headers:{Authorization:'Bearer '+jwt.sign({id},'live-other-key')}})).status,401);
   for(const p of ['/api/register','/api/payments/badges/academy/checkout-session','/api/payments/badges/academy/ledger','/api/payments/badges/federation/oxapay-invoice','/api/admin','/api/stripe/webhook','/api/account'])
@@ -40,6 +44,6 @@ test('bounded QA HTTP runtime: actual login contract, verified scope, no other p
   assert.equal(checkouts,0);
   assert.equal((await request('/api/payments/badges/academy/revenuecat-sync',{method:'POST',headers})).status,503);
   assert.equal(checkouts,1);
-  profileEnabled=false;assert.equal((await request('/api/payments/subscriptions',{headers})).status,401);
+  profileEnabled=false;assert.equal((await request('/api/payments/subscriptions',{headers})).status,401);assert.equal((await request('/api/universe/profile',{headers})).status,401);
  }finally{await new Promise(r=>listener.close(r));}
 });
