@@ -1,0 +1,10 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../frontend/src/features/dashboard/FederationApplicationModal.jsx'),'utf8');
+const start=source.indexOf('function cleanFederationProfileLinkInput'),end=source.indexOf('function createInitialForm',start);
+assert.ok(start>=0&&end>start);
+const ctx={URL};
+vm.runInNewContext(source.slice(start,end)+'\nthis.clean=cleanFederationProfileLinkInput;this.value=federationProfileLinkValue;this.valid=validFederationProfileLink;',ctx);
+test('actual default HTTPS prefix remains optional and is not submitted on its own',()=>{assert.match(source,/profileLink: 'https:\/\/'/);assert.equal(ctx.value('https://'),'');assert.equal(ctx.valid('https://'),true);assert.equal(ctx.valid(''),true);assert.match(source,/profileLink:\s*federationProfileLinkValue\(form.profileLink\)/);});
+test('complete pasted links keep their scheme exactly once',()=>{for(const [input,expected] of [['https://example.com','https://example.com'],['https://https://example.com/path','https://example.com/path'],['https://http://example.com/path','http://example.com/path']]){assert.equal(ctx.clean(input),expected);assert.equal(ctx.valid(input),true);}});
+test('invalid or credential-bearing profile links cannot submit',()=>{for(const value of ['https:/','javascript:alert(1)','ftp://example.com','https://username:password@example.com'])assert.equal(ctx.valid(value),false);assert.match(source,/if \(!validFederationProfileLink\(form.profileLink\)\)/);});

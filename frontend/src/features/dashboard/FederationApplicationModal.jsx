@@ -89,7 +89,7 @@ const EMPTY_FORM = {
   country: '',
   city: '',
   company: '',
-  profileLink: '',
+  profileLink: 'https://',
   primaryCategory: '',
 
   valueBring: '',
@@ -802,6 +802,28 @@ function getStrategicSnapshot() {
   }
 }
 
+function cleanFederationProfileLinkInput(value) {
+  // If a complete URL is pasted after the default prefix, retain its own scheme.
+  return String(value ?? '').replace(/^(?:https?:\/\/)+(?=https?:\/\/)/i, '')
+}
+
+function federationProfileLinkValue(value) {
+  const link = cleanFederationProfileLinkInput(value).trim()
+  return /^https?:\/\/$/i.test(link) ? '' : link
+}
+
+function validFederationProfileLink(value) {
+  const link = federationProfileLinkValue(value)
+  if (!link) return true
+  try {
+    const url = new URL(link)
+    return /^https?:\/\//i.test(link) && ['http:', 'https:'].includes(url.protocol) &&
+      Boolean(url.hostname) && !url.username && !url.password
+  } catch {
+    return false
+  }
+}
+
 function createInitialForm() {
   const identity =
     getIdentity()
@@ -916,9 +938,9 @@ function applyDraft(
         next[key] =
           saved.checked === true
       } else {
-        next[key] = String(
-          saved.value || '',
-        )
+        next[key] = key === 'profileLink'
+          ? cleanFederationProfileLinkInput(saved.value || 'https://')
+          : String(saved.value || '')
       }
     },
   )
@@ -1352,7 +1374,7 @@ export default function FederationApplicationModal({
     setForm(
       (currentForm) => ({
         ...currentForm,
-        [key]: value,
+        [key]: key === 'profileLink' ? cleanFederationProfileLinkInput(value) : value,
       }),
     )
   }
@@ -1408,21 +1430,9 @@ export default function FederationApplicationModal({
       return false
     }
 
-    if (
-      current.key ===
-        'profileLink' &&
-      value
-    ) {
-      try {
-        new URL(value)
-      } catch {
-        onToast?.(
-          'Please enter a valid profile URL.',
-          'error',
-        )
-
-        return false
-      }
+    if (current.key === 'profileLink' && !validFederationProfileLink(value)) {
+      onToast?.('Please enter a valid profile URL.', 'error')
+      return false
     }
 
     return true
@@ -1464,6 +1474,12 @@ export default function FederationApplicationModal({
     event.preventDefault()
 
     if (!validateCurrent()) {
+      return
+    }
+
+    if (!validFederationProfileLink(form.profileLink)) {
+      onToast?.('Please enter a valid profile URL.', 'error')
+      setStepIndex(steps.findIndex(step => step.key === 'profileLink'))
       return
     }
 
@@ -1705,7 +1721,7 @@ export default function FederationApplicationModal({
         form.company.trim(),
 
       profileLink:
-        form.profileLink.trim(),
+        federationProfileLinkValue(form.profileLink),
 
       primaryCategory:
         form.primaryCategory.trim(),
