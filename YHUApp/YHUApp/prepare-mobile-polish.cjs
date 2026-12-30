@@ -166,22 +166,66 @@ rewrite('app/YhuToast.css', source => {
   return once(source, '.yhu-toast-copy {\n  min-inline-size: 0;\n  overflow-wrap: anywhere;\n}', '.yhu-toast-copy {\n  flex: 0 1 auto;\n  min-inline-size: 0;\n  white-space: normal;\n  overflow: visible;\n  overflow-wrap: anywhere;\n}')
 })
 
-// Native YHA/YHF purchase modal: use the available safe-area height while
-// preserving the existing independently scrolling content and every action.
-rewrite('features/settings/SettingsWorkspace.jsx', source => once(source,
-  'className="yh-badge-avail-modal is-open"\n          role="dialog"',
-  'className="yh-badge-avail-modal is-open"\n          data-yhu-native-badge-checkout={nativeIosBadge ? "true" : undefined}\n          role="dialog"'))
+// Native success toast fades just before the existing 3.2-second dismissal.
+// Each distinct success notification restarts the animation; errors stay readable.
+rewrite('app/WorkspaceRoute.jsx', source => {
+  source = once(source, '  useEffect,\n  useState,', '  useEffect,\n  useRef,\n  useState,')
+  source = once(source, '  const [toast, setToast] =\n    useState(null)', '  const [toast, setToast] =\n    useState(null)\n  const nativeToastSequence = useRef(0)')
+  source = once(source, '        message: cleanMessage,\n        type,', '        message: cleanMessage,\n        type,\n        id: ++nativeToastSequence.current,')
+  return once(source, '() => setToast(null),\n        3200,', '() => setToast(current => current === toast ? null : current),\n        3200,')
+})
+rewrite('app/YhuToast.jsx', source => once(source,
+  '<div className="yhu-toast-card" data-tone={type} data-yh-toast aria-hidden="true">',
+  '<div key={toast?.id ?? 0} className="yhu-toast-card" data-tone={type} data-yh-toast aria-hidden="true">'))
+rewrite('app/YhuToast.css', source => source + [
+  '',
+  '@media (prefers-reduced-motion: no-preference) {',
+  '  .yhu-toast-card[data-tone="success"] { animation: yhu-native-toast-dismiss 200ms ease-in 3000ms forwards; }',
+  '  @keyframes yhu-native-toast-dismiss { to { opacity: 0; } }',
+  '}',
+  ''
+].join('\n'))
+
+// Native YHA/YHF purchase modal: match the actual Account Settings card height.
+// Keep the safe-area cap, independent scrolling and browser checkout unchanged.
+rewrite('features/settings/SettingsWorkspace.jsx', source => {
+  const nativeFlag = source.includes('const nativeStoreBadge =') ? 'nativeStoreBadge' : 'nativeIosBadge'
+  source = once(source, '  useEffect,\n  useMemo,', '  useEffect,\n  useLayoutEffect,\n  useMemo,')
+  source = once(source, '  const settingsRequestRef =', [
+    '  const nativeSettingsCardRef = useRef(null)',
+    '  const [nativeSettingsHeight, setNativeSettingsHeight] = useState(null)',
+    '  useLayoutEffect(() => {',
+    '    if (!' + nativeFlag + ' || checkoutOnly) { setNativeSettingsHeight(null); return undefined; }',
+    '    const settingsCard = nativeSettingsCardRef.current',
+    '    if (!settingsCard) return undefined',
+    '    const measure = () => {',
+    '      const height = Math.round(settingsCard.getBoundingClientRect().height)',
+    '      setNativeSettingsHeight(height > 0 ? height : null)',
+    '    }',
+    '    measure()',
+    '    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null',
+    '    observer?.observe(settingsCard)',
+    '    window.addEventListener("resize", measure)',
+    '    return () => { observer?.disconnect(); window.removeEventListener("resize", measure); }',
+    '  }, [' + nativeFlag + ', checkoutOnly])',
+    '  const settingsRequestRef ='
+  ].join('\n'))
+  source = once(source, '<div className="yh-dashboard-profile-modal-card yh-dashboard-settings-card">\n            {!checkoutOnly', '<div ref={nativeSettingsCardRef} className="yh-dashboard-profile-modal-card yh-dashboard-settings-card">\n            {!checkoutOnly')
+  return once(source,
+    'className="yh-badge-avail-modal is-open"\n          role="dialog"',
+    'className="yh-badge-avail-modal is-open"\n          data-yhu-native-badge-checkout={' + nativeFlag + ' ? "true" : undefined}\n          style={' + nativeFlag + ' && nativeSettingsHeight ? {"--yhu-native-settings-height": nativeSettingsHeight + "px"} : undefined}\n          role="dialog"')
+})
 rewrite('features/settings/BadgeCheckoutSelection.css', source => source + [
   '',
   '.yh-badge-avail-modal[data-yhu-native-badge-checkout] {',
-  '  box-sizing: border-box; align-items: stretch;',
-  '  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);',
-  '  padding-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));',
+  '  box-sizing: border-box; align-items: center;',
+  '  padding-block: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-bottom, 0px));',
+  '  padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px));',
   '}',
   '.yh-badge-avail-modal[data-yhu-native-badge-checkout] > .yh-badge-avail-card {',
-  '  box-sizing: border-box; width: min(100%, 520px); height: 100%; min-height: 0; max-height: none;',
+  '  box-sizing: border-box; width: min(100%, 520px); height: var(--yhu-native-settings-height, auto); min-height: 0; max-height: 100%;',
   '  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;',
-  '  scroll-padding-block: 16px; -webkit-overflow-scrolling: touch;',
+  '  scroll-padding-block: 12px; -webkit-overflow-scrolling: touch;',
   '}',
   ''
 ].join('\n'))
@@ -216,6 +260,33 @@ rewrite('features/settings/BadgeCheckoutSelection.css', source => source + [
   '.yh-badge-avail-modal[data-yhu-mobile-badge-layout] .yh-badge-avail-summary {',
   '  grid-column: 1 / -1; min-width: 0; margin: 0; font-size: 1rem;',
   '  line-height: 1.45; overflow-wrap: anywhere;',
+  '}',
+  ''
+].join('\n'))
+
+// Tighten the native payment panel itself, not just the badge title.
+// Keep every plan, provider disclosure and action readable and reachable.
+rewrite('features/settings/BadgeCheckoutSelection.css', source => source + [
+  '',
+  '@media (max-width: 1600px) {',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout] > .yh-badge-avail-card { padding: 12px; border-radius: 16px; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout][data-yhu-mobile-badge-layout] .yh-badge-avail-hero { grid-template-columns: 44px minmax(0, 1fr); gap: 6px 10px; margin-bottom: 10px; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout][data-yhu-mobile-badge-layout] .yh-badge-avail-icon-wrap { width: 44px; height: 44px; border-radius: 12px; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout][data-yhu-mobile-badge-layout] .yh-badge-avail-icon-wrap img { width: 34px; height: 34px; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout][data-yhu-mobile-badge-layout] .yh-badge-avail-summary { font-size: .875rem; line-height: 1.4; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout] .yh-badge-payment-head { margin-bottom: 6px; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout] .yh-badge-payment-head h4 { font-size: .95rem; line-height: 1.3; margin: 0; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout] .yh-badge-payment-options { gap: 6px; margin-bottom: 10px; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout] .yh-badge-payment-option { box-sizing: border-box; min-height: 48px; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 8px; padding: 8px 10px; border-radius: 12px; text-align: start; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout] .yh-badge-payment-option-main { gap: 2px; overflow-wrap: anywhere; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout] .yh-badge-payment-option-main strong { font-size: .91rem; line-height: 1.3; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout] .yh-badge-payment-option-main small { font-size: .82rem; line-height: 1.35; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout] .yh-badge-payment-status { justify-self: end; padding: 4px 7px; font-size: .79rem; white-space: normal; max-inline-size: 8em; overflow-wrap: anywhere; text-align: end; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout] .yh-dashboard-settings-section { display: grid; gap: 5px; margin: 0 0 10px; font-size: .875rem; line-height: 1.4; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout] .yh-dashboard-settings-section h4, .yh-badge-avail-modal[data-yhu-native-badge-checkout] .yh-dashboard-settings-section p { margin: 0; overflow-wrap: anywhere; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout] .yh-badge-avail-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 6px; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout] .yh-badge-avail-actions > button { min-height: 48px; height: auto; padding: 8px; border-radius: 12px; font-size: .9rem; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }',
+  '  .yh-badge-avail-modal[data-yhu-native-badge-checkout] .yh-badge-avail-actions > button:nth-child(3) { grid-column: 1 / -1; }',
   '}',
   ''
 ].join('\n'))

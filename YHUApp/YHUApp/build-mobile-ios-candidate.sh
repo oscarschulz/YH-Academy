@@ -55,16 +55,30 @@ if scene.exists():
     scene.write_text(code.replace('CAPBridgeViewController()', 'YHUPersistentSessionViewController()'))
 PY
 
-# Keep Capacitor's proven LaunchScreen.storyboard unchanged. Replace only its
-# referenced Splash images with the exact approved cosmic YHU gold artwork.
-# The source is square and stays square; aspect-fill keeps the logo centered.
+# Set the generated launch view to edge-to-edge aspect fill using the exact
+# approved cosmic gold artwork; Capacitor reuses this storyboard after launch.
 python3 - <<'PY'
 from pathlib import Path
 import json, subprocess, xml.etree.ElementTree as ET
 root = Path('ios/App/App')
 story = root / 'Base.lproj/LaunchScreen.storyboard'
 original = story.read_bytes()
-assert any(e.get('image') == 'Splash' for e in ET.fromstring(original).iter()), 'Unexpected Capacitor launch asset'
+launch = ET.fromstring(original)
+views = [e for e in launch.iter('imageView') if e.get('image') == 'Splash' and e.get('key') == 'view']
+assert len(views) == 1, 'Unexpected Capacitor launch root image view'
+view = views[0]
+view.set('contentMode', 'scaleAspectFill')
+view.set('clipsSubviews', 'YES')
+mask = view.find("autoresizingMask[@key='autoresizingMask']")
+if mask is None:
+    mask = ET.SubElement(view, 'autoresizingMask', {'key':'autoresizingMask'})
+mask.set('widthSizable', 'YES')
+mask.set('heightSizable', 'YES')
+bg = view.find("color[@key='backgroundColor']")
+if bg is None:
+    bg = ET.SubElement(view, 'color', {'key':'backgroundColor'})
+bg.attrib.clear()
+bg.attrib.update({'key':'backgroundColor','white':'0.0','alpha':'1','colorSpace':'custom','customColorSpace':'genericGamma22GrayColorSpace'})
 source = Path('YHUApp/YHUApp/asset/newlogojpg.jpg')
 assert source.is_file(), 'Approved YHU startup artwork missing'
 splash = root / 'Assets.xcassets/Splash.imageset'
@@ -75,8 +89,10 @@ for name in entries:
     assert dest.parent == splash and dest.suffix == '.png'
     subprocess.run(['sips', '-s', 'format', 'png', '-z', '2732', '2732', str(source), '--out', str(dest)], check=True)
     assert dest.stat().st_size > 0
-assert story.read_bytes() == original, 'Launch storyboard changed unexpectedly'
-print('YHU branded Splash images ready; generated storyboard unchanged')
+ET.ElementTree(launch).write(story, encoding='UTF-8', xml_declaration=True)
+verified = ET.parse(story).find(".//imageView[@key='view'][@image='Splash']")
+assert verified is not None and verified.get('contentMode') == 'scaleAspectFill', 'Fullscreen launch image verification failed'
+print('YHU fullscreen branded Splash images ready')
 PY
 plist='ios/App/App/Info.plist'
 /usr/libexec/PlistBuddy -c 'Add :NSCameraUsageDescription string Share video when you turn on the camera in a YHU call.' "$plist"
