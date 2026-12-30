@@ -1975,7 +1975,7 @@ returnTo:
                 />
               </div>
 
-              <div>
+              <div className="yh-badge-avail-title">
                 <p className="yh-badge-avail-kicker">
                   Optional Verification Add-on
                 </p>
@@ -1986,12 +1986,10 @@ returnTo:
                   }
                 </h3>
 
-                <p>
-                  {
-                    badgePlan.summary
-                  }
-                </p>
               </div>
+              <p className="yh-badge-avail-summary">
+                {badgePlan.summary}
+              </p>
             </div>
 
             <div className="yh-badge-payment-head">

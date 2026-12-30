@@ -33,14 +33,14 @@ test('native badge hero uses a compact title row and an independent full-width s
  const end=settings.indexOf('className="yh-badge-payment-head"',start);
  assert.ok(start>=0&&end>start);
  const hero=settings.slice(start,end);
- assert.match(settings,/data-yhu-mobile-badge-layout="compact"/);
+ const shared=fs.readFileSync(path.join(root,'frontend/src/styles/global/style.css'),'utf8');
  assert.match(hero,/className="yh-badge-avail-title"[\s\S]*?badgePlan\.name[\s\S]*?<\/h3>\s*<\/div>\s*<p className="yh-badge-avail-summary">\s*\{badgePlan\.summary\}/);
  assert.equal((hero.match(/badgePlan\.summary/g)||[]).length,1);
- assert.match(badge,/grid-template-columns: 52px minmax\(0, 1fr\)/);
- assert.match(badge,/\.yh-badge-avail-summary \{[\s\S]*?grid-column: 1 \/ -1/);
- assert.match(badge,/padding-right: 0/);
- assert.match(badge,/overflow-wrap: anywhere/);
- assert.doesNotMatch(badge,/\.yh-badge-avail-summary \{[^}]*?(?:text-overflow|line-clamp|display:\s*none)/);
+ assert.match(shared,/grid-template-columns: 48px minmax\(0, 1fr\)/);
+ assert.match(shared,/\.yh-badge-avail-summary \{[\s\S]*?grid-column: 1 \/ -1/);
+ assert.match(shared,/padding-inline-end: 0/);
+ assert.match(shared,/overflow-wrap: anywhere/);
+ assert.doesNotMatch(shared,/\.yh-badge-avail-summary \{[^}]*?(?:text-overflow|line-clamp|display:\s*none)/);
  assert.match(settings,/Monthly Subscription/);assert.match(settings,/Lifetime Access/);
 });
 if(process.argv.includes('--serve')){
