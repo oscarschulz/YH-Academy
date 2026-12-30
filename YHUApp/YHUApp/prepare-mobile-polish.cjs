@@ -305,3 +305,87 @@ rewrite('features/dashboard/DashboardAssistant.css', source => source + [
   '}',
   ''
 ].join('\n'))
+
+// YHU_NATIVE_PROFILE_BADGES_V1: one verified identity component for mobile
+// profile and the isolated billing QA preview. No public web source is edited.
+const nativeProfileName = [
+  "import './NativeVerifiedDisplayName.css'",
+  "export default function NativeVerifiedDisplayName({ name, divisions = [] }) {",
+  "  const active = ['academy', 'federation'].filter(division => divisions.includes(division))",
+  "  return <span className=\"yhu-native-verified-name\"><span className=\"yhu-native-verified-name-text\">{name}</span>{active.length > 0 && <span className=\"yhu-native-verified-name-icons\">{active.map(division => {",
+  "    const code = division === 'academy' ? 'YHA' : 'YHF'",
+  "    return <img key={division} src={'/images/' + code.toLowerCase() + '%20badge.png'} alt={code + ' Verified'} title={code + ' Verified'} width={21} height={21} />",
+  "  })}</span>}</span>",
+  "}",
+  ""
+].join('\n')
+const nativeProfileStyles = [
+  '.yhu-native-verified-name { display:inline-flex; align-items:center; flex-wrap:wrap; gap:5px; max-width:100%; min-width:0; vertical-align:middle; }',
+  '.yhu-native-verified-name-text { min-width:0; overflow-wrap:anywhere; }',
+  '.yhu-native-verified-name-icons { display:inline-flex; align-items:center; flex:none; gap:4px; }',
+  '.yhu-native-verified-name-icons img { display:block; object-fit:contain; width:21px; height:21px; flex:none; }',
+  '.yhu-native-qa-profile-preview { margin:6px 0; font-size:.875rem; line-height:1.35; overflow-wrap:anywhere; }',
+  '.yhu-native-qa-profile-preview small { display:block; opacity:.8; margin-bottom:3px; }',
+  ''
+].join('\n')
+const qaBadgeProjection = [
+  'export function qaVerifiedNameDivisions(snapshot, now = Date.now()) {',
+  '  if (snapshot?.qaOnly !== true || !Array.isArray(snapshot.paymentPlans)) return []',
+  "  return ['academy','federation'].filter(division => snapshot.paymentPlans.some(item => {",
+  "    if (item?.division !== division || item.key !== 'verified_badge' || item.provider !== 'google_play' || item.active !== true || item.status !== 'active') return false",
+  "    if (!item.expiresAt) return true",
+  '    const expiry = Date.parse(item.expiresAt)',
+  '    return Number.isFinite(expiry) && expiry > now',
+  '  }))',
+  '}',
+  ''
+].join('\n')
+for (const [filename, content] of [
+  ['NativeVerifiedDisplayName.jsx', nativeProfileName],
+  ['NativeVerifiedDisplayName.css', nativeProfileStyles],
+  ['qaVerifiedNameDivisions.mjs', qaBadgeProjection]
+]) {
+  const target = path.join(stage, 'frontend/src/features/profile', filename)
+  if (fs.existsSync(target)) throw new Error('Unexpected existing native identity file: ' + filename)
+  fs.writeFileSync(target, content)
+}
+rewrite('features/profile/ProfileWorkspace.jsx', source => {
+  source = once(source, "import './ProfileWorkspace.css'", "import './ProfileWorkspace.css'\nimport NativeVerifiedDisplayName from './NativeVerifiedDisplayName.jsx'")
+  const oldName = '                <h2>{profile.displayName}</h2>'
+  source = once(source, oldName, '                <h2><NativeVerifiedDisplayName name={profile.displayName} divisions={profile.verificationBadges} /></h2>')
+  const oldBadgeBlock = /                \{profile\.verificationBadges\?\.length > 0 && \(\n[\s\S]*?\n                \)\}/
+  const old = source.match(oldBadgeBlock)?.[0]
+  if (!old || !old.includes('yhu-profile-tags') || !old.includes('profile.verificationBadges.map')) throw new Error('Unexpected existing badge block')
+  return once(source, old, '')
+})
+// Only the dedicated Android billing QA surface displays a labelled preview
+// using the server's verified, owned active payment plans. Never fabricate
+// paid profile data or write badge grants to production.
+rewrite('features/settings/SettingsWorkspace.jsx', source => {
+  source = once(source, "import './BadgeCheckoutSelection.css'", "import './BadgeCheckoutSelection.css'\nimport NativeVerifiedDisplayName from '../profile/NativeVerifiedDisplayName.jsx'\nimport { qaVerifiedNameDivisions } from '../profile/qaVerifiedNameDivisions.mjs'")
+  const qaOnly = '  const [error, setError] =\n    useState(\'\')'
+  // Some native source revisions do not have billingQaOnly yet. Add only
+  // the optional default; full native app does not display this QA preview.
+  if (!source.includes('billingQaOnly = false,')) {
+    source = once(source, '  checkoutOnly = false,', '  checkoutOnly = false,\n  billingQaOnly = false,')
+  }
+  const heading = '                  Settings\n                </h3>'
+  const preview = [
+    heading,
+    '                {billingQaOnly && <div className="yhu-native-qa-profile-preview">',
+    '                  <small>QA profile preview · sandbox only</small>',
+    "                  <NativeVerifiedDisplayName name={localStorage.getItem('yh_user_name') || 'QA account'} divisions={error || loading ? [] : qaVerifiedNameDivisions(snapshot)} />",
+    '                </div>}',
+  ].join('\n')
+  return once(source, heading, preview)
+})
+rewrite('features/profile/profileUtils.js', source => once(source,
+  "      return badge?.active === true && clean(badge.status).toLowerCase() === 'active'",
+  [
+    "      if (badge?.active !== true || clean(badge.status).toLowerCase() !== 'active') return false",
+    "      if (!badge.expiresAt) return true",
+    "      const expiry = Date.parse(badge.expiresAt)",
+    "      return Number.isFinite(expiry) && expiry > Date.now()",
+  ].join('\n')
+))
+// END_YHU_NATIVE_PROFILE_BADGES_V1
