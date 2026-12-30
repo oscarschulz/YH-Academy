@@ -4,7 +4,7 @@ import { legacyDashboardMessagesTarget } from './academyMessagesPath.js'
 import { legacyDashboardAcademyTarget } from './academyWorkspacePath.js'
 import { walletPath } from './memberNavigation.js'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { Component, lazy, Suspense, useCallback, useState } from 'react'
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { apiFetch, getStoredAuthToken, clearClientAuthState } from '../services/api/apiClient'
 import YhuToast from './YhuToast.jsx'
 import '../features/dashboard/DashboardHeader.css'
@@ -13,7 +13,16 @@ const BillingQaSettingsWorkspace=lazy(()=>import('../features/settings/SettingsW
 function BillingQaSettingsPage(){
   const navigate=useNavigate()
   const [toast,setToast]=useState(null)
-  const onToast=useCallback((message,type='info')=>setToast({message,type}),[])
+  const toastSequence=useRef(0)
+  const onToast=useCallback((message,type='info')=>{
+    const cleanMessage=String(message || '').trim()
+    if(cleanMessage) setToast({message:cleanMessage,type,id:++toastSequence.current})
+  },[])
+  useEffect(()=>{
+    if(!toast)return undefined
+    const timeoutId=window.setTimeout(()=>setToast(current=>current===toast?null:current),3200)
+    return ()=>window.clearTimeout(timeoutId)
+  },[toast])
   if(!getStoredAuthToken())return <Navigate to="/login" replace />
   async function logout(){
     try{await apiFetch('/api/logout',{method:'POST',body:'{}'})}catch{}
@@ -28,7 +37,7 @@ function BillingQaSettingsPage(){
     <Suspense fallback={<UniverseLoading title="Loading payment plans" />}>
       <BillingQaSettingsWorkspace billingQaOnly onToast={onToast} onLogout={logout}/>
     </Suspense>
-    <YhuToast toast={toast}/>
+    <YhuToast key={toast?.id ?? 0} toast={toast} autoDismiss/>
   </main>
 }
 

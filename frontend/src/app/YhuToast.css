@@ -66,3 +66,9 @@
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+
+/* Billing QA: briefly fade before the matching 3.2-second state cleanup. */
+@media (prefers-reduced-motion: no-preference) {
+  .yhu-toast-card[data-auto-dismiss=true] { animation: yhu-toast-qa-fade .2s ease 3s forwards; }
+  @keyframes yhu-toast-qa-fade { to { opacity: 0; } }
+}

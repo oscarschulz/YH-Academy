@@ -3,7 +3,7 @@ import './YhuToast.css'
 
 const marks = { success: '✓', error: '!', warning: '!', info: 'i' }
 
-export default function YhuToast({ toast, children }) {
+export default function YhuToast({ toast, children, autoDismiss = false }) {
   const type = Object.hasOwn(marks, toast?.type) ? toast.type : 'info'
   const message = toast?.message ? (children ?? toast.message) : null
 
@@ -16,7 +16,7 @@ export default function YhuToast({ toast, children }) {
         {type === 'error' ? message : null}
       </div>
       {message && (
-        <div className="yhu-toast-card" data-tone={type} data-yh-toast aria-hidden="true">
+        <div className="yhu-toast-card" data-auto-dismiss={autoDismiss ? "true" : undefined} data-tone={type} data-yh-toast aria-hidden="true">
           <span className="yhu-toast-mark">{marks[type]}</span>
           <span className="yhu-toast-copy">{message}</span>
         </div>

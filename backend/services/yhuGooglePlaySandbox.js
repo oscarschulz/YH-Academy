@@ -7,6 +7,16 @@ const str = value => typeof value === 'string' ? value.trim() : '';
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 const allowedDivisions = new Set(['academy','federation']);
 const hashReceipt = value => createHash('sha256').update('yhu-google-play-sandbox:'+value).digest('hex');
+// The Google Play renewal suffix changes; the original GPA chain has one owner.
+function monthlyClaimIdentity(proof) {
+  const id=proof.providerPaymentId;
+  if(proof.billingPlan!=='monthly')return {key:id,legacy:[]};
+  const m=/^(GPA\.\d{4}-\d{4}-\d{4}-\d{5})(?:\.\.(\d+))?$/.exec(id);
+  if(!m)return {key:id,legacy:[]};
+  const n=m[2]===undefined?-1:Number(m[2]);
+  if(!Number.isSafeInteger(n)||n>24)return null;
+  return {key:m[1],legacy:Array.from({length:n+1},(_,i)=>m[1]+'..'+i)};
+}
 
 function googlePlaySandboxAllowed(env, userId) {
   const ids = str(env.YHU_GOOGLE_PLAY_QA_USER_IDS).split(',').map(str).filter(Boolean);
@@ -76,17 +86,30 @@ function createGooglePlaySandboxService({env=process.env,fetchSubscriber,claims,
       return failure(code);
     }
     if (!proof.isSandbox || !['monthly','lifetime'].includes(proof.billingPlan)) return failure('google_play_sandbox_receipt_unverified');
-    const record={receipt_hash:hashReceipt(proof.providerPaymentId),owner_id:userId,
+    const identity=monthlyClaimIdentity(proof);
+    if (!identity) return failure('google_play_receipt_ownership_unverified');
+    const record={receipt_hash:hashReceipt(identity.key),owner_id:userId,
       division,product_identifier:proof.productIdentifier,billing_plan:proof.billingPlan,is_sandbox:true};
     // Atomic insert-if-absent; existing ownership is immutable. Read again after
     // insert so even concurrent restores cannot claim the receipt twice.
     let owner;
+    const matches=(row,key)=>row.receipt_hash===key && row.is_sandbox===true &&
+      row.division===division && row.product_identifier===proof.productIdentifier && row.billing_plan===proof.billingPlan;
     try {
-      owner=claim?await claims.claim(record):await claims.read(record.receipt_hash);
+      // Read legacy exact renewal claims to prevent reassignment. GET never claims.
+      const legacy=await Promise.all(identity.legacy.map(async id=>{
+        const key=hashReceipt(id);return {key,row:await claims.read(key)};
+      }));
+      for(const {key,row} of legacy)if(row&&(!matches(row,key)||row.owner_id!==userId))
+        return failure(row.owner_id!==userId?'google_play_owner_mismatch':'google_play_receipt_ownership_unverified');
+      owner=await claims.read(record.receipt_hash);
+      if(owner&&(!matches(owner,record.receipt_hash)||owner.owner_id!==userId))
+        return failure(owner.owner_id!==userId?'google_play_owner_mismatch':'google_play_receipt_ownership_unverified');
+      if(!owner&&claim)owner=await claims.claim(record);
+      if(!owner&&!claim)owner=legacy.find(entry=>entry.row)?.row;
     } catch { return failure('google_play_receipt_ownership_unverified',503); }
-    if (!owner) return failure('google_play_receipt_ownership_unverified');
-    if (owner.receipt_hash!==record.receipt_hash || owner.is_sandbox!==true ||
-        owner.division!==division || owner.product_identifier!==proof.productIdentifier || owner.billing_plan!==proof.billingPlan)
+    if(!owner)return failure('google_play_receipt_ownership_unverified');
+    if(![record.receipt_hash,...identity.legacy.map(hashReceipt)].includes(owner.receipt_hash)||!matches(owner,owner.receipt_hash))
       return failure('google_play_receipt_ownership_unverified');
     const verified=verifyGooglePlaySandboxOwnership({subscriber,authenticatedUserId:userId,division,
       ownedReceipt:{checked:true,providerPaymentId:proof.providerPaymentId,isSandbox:true,ownerId:owner.owner_id},now:now()});

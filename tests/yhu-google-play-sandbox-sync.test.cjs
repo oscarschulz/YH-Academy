@@ -131,3 +131,26 @@ test('separate QA schema does not grant real badge or payment access; Android ro
   assert.ok(ctrl.indexOf('if (isGooglePlayRequest(req))',ctrl.indexOf('async function syncVerifiedBadgeRevenueCat'))<ctrl.indexOf('const revenueCatConfig =',ctrl.indexOf('async function syncVerifiedBadgeRevenueCat')));
   const frontend=fs.readFileSync('frontend/src/features/settings/settingsRevenueCat.js','utf8');assert.match(frontend,/X-YHU-Native-Store': 'google_play'/);
 });
+
+// Google Play renewal order IDs are not stable across billing periods.
+test('read-only relaunch retains verified renewed monthly badge, no duplicate claim',async()=>{
+  let order='GPA.1234-5678-9012-34567', expires='2026-12-30T00:00:00Z';
+  const h=harness({subscriber:id=>receipt(id,'academy','monthly',{store_transaction_id:order,expires_date:expires})});
+  assert.equal((await h.call()).status,200);
+  order+='..0'; expires='2026-12-31T00:00:00Z';
+  const reopened=await h.call({claim:false}); assert.equal(reopened.status,200);assert.equal(reopened.body.badge.expiresAt,'2026-12-31T00:00:00.000Z');
+  assert.equal(h.records.size,1);assert.equal(h.counts().claimsCalled,1);
+  assert.equal((await h.call({userId:'account-B',claim:true})).body.code,'google_play_owner_mismatch');
+  expires='2026-12-28T00:00:00Z';assert.notEqual((await h.call({claim:false})).status,200);
+});
+test('legacy renewal evidence is read-only and cannot transfer ownership',async()=>{
+  const base='GPA.1111-2222-3333-44444';
+  const h=harness({subscriber:id=>receipt(id,'federation','monthly',{store_transaction_id:base+'..1'})});
+  const hash=hashReceipt(base+'..0');h.records.set(hash,{receipt_hash:hash,owner_id:'account-A',division:'federation',product_identifier:'com.younghustlersuniverse.yhf.monthly',billing_plan:'monthly',is_sandbox:true});
+  assert.equal((await h.call({division:'federation',claim:false})).status,200);assert.equal(h.records.size,1);
+  assert.equal((await h.call({division:'federation',userId:'account-B'})).body.code,'google_play_owner_mismatch');
+  assert.equal((await h.call({division:'federation'})).status,200);assert.equal(h.records.get(hashReceipt(base)).owner_id,'account-A');
+});
+test('new renewal chain without prior claim cannot be projected merely on relaunch',async()=>{
+  const h=harness({subscriber:receipt('account-A','academy','monthly',{store_transaction_id:'GPA.9999-8888-7777-66666..0'})});assert.notEqual((await h.call({claim:false})).status,200);assert.equal(h.records.size,0);
+});
