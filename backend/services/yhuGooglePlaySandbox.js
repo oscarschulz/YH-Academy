@@ -62,6 +62,30 @@ function divisionHistory(subscriber, division) {
   return rows;
 }
 
+// An expired verified monthly chain is a known inactive sandbox subscription.
+// Never interpret missing, malformed, refunded, pending, foreign or unclaimed
+// history as a safe new-checkout state.
+function expiredMonthlyProof(subscriber,division,now){
+  const prefix='com.younghustlersuniverse.'+(division==='academy'?'yha':'yhf')+'.';
+  const sku=prefix+'monthly';
+  const subscriptions=Object.entries(subscriber.subscriptions).filter(([key])=>key.startsWith(prefix));
+  const purchases=Object.keys(subscriber.non_subscriptions).filter(key=>key.startsWith(prefix));
+  if(subscriptions.length!==1||purchases.length)return null;
+  const [key,row]=subscriptions[0],entitlement=subscriber.entitlements[division==='academy'?'yha_access':'yhf_access'];
+  if(![sku,sku+':monthly'].includes(key)||!object(row)||row.store!=='play_store'||row.is_sandbox!==true||
+    row.refunded_at||row.revoked_at||row.is_pending||str(row.product_plan_identifier||entitlement?.product_plan_identifier)!=='monthly')return null;
+  if(entitlement&&![sku,sku+':monthly'].includes(entitlement.product_identifier))return null;
+  const tx=str(row.store_transaction_id)||str(row.id);
+  if(!/^GPA\.\d{4}-\d{4}-\d{4}-\d{5}(?:\.\.\d+)?$/.test(tx))return null;
+  const purchase=Date.parse(str(row.purchase_date)),expiry=Date.parse(str(row.expires_date));
+  const dates=[purchase,expiry];
+  for(const date of [row.grace_period_expires_date,entitlement?.expires_date,entitlement?.grace_period_expires_date]){
+    if(date!==null&&date!==undefined&&date!=='')dates.push(Date.parse(str(date)));
+  }
+  if(dates.some(n=>!Number.isFinite(n))||purchase>=expiry||dates.some(n=>n>now))return null;
+  return {providerPaymentId:tx,productIdentifier:sku,billingPlan:'monthly',isSandbox:true};
+}
+
 function createGooglePlaySandboxService({env=process.env,fetchSubscriber,claims,now=Date.now}) {
   const enabled = id=>googlePlaySandboxAllowed(env,id);
   async function ready(id) {
@@ -81,6 +105,20 @@ function createGooglePlaySandboxService({env=process.env,fetchSubscriber,claims,
     if (divisionHistory(subscriber,division).some(row=>str(row?.store).toLowerCase()!=='play_store' || row.is_sandbox!==true)) return failure('google_play_sandbox_receipt_unverified');
     const proof=getGooglePlayBadgeReceipt(subscriber,division,now());
     if (!proof) {
+      const expired=expiredMonthlyProof(subscriber,division,now());
+      const chain=expired&&monthlyClaimIdentity(expired);
+      if(chain){
+        try{
+          const rows=await Promise.all([chain.key,...chain.legacy].map(async id=>{
+            const key=hashReceipt(id);return {key,row:await claims.read(key)};
+          }));
+          const existing=rows.filter(entry=>entry.row);
+          if(existing.some(({key,row})=>row.owner_id!==userId||row.receipt_hash!==key||row.is_sandbox!==true||
+            row.division!==division||row.product_identifier!==expired.productIdentifier||row.billing_plan!=='monthly'))
+            return failure('google_play_receipt_ownership_unverified');
+          if(existing.length)return failure('revenuecat_entitlement_inactive');
+        }catch{return failure('google_play_receipt_ownership_unverified',503);}
+      }
       const code=divisionHistory(subscriber,division).length || hasGooglePlayBadgeReceipt(subscriber,division) || Object.keys(subscriber.entitlements).includes(division==='academy'?'yha_access':'yhf_access')
         ? 'google_play_sandbox_receipt_unverified':'revenuecat_entitlement_inactive';
       return failure(code);

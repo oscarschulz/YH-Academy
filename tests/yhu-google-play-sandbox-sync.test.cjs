@@ -154,3 +154,24 @@ test('legacy renewal evidence is read-only and cannot transfer ownership',async(
 test('new renewal chain without prior claim cannot be projected merely on relaunch',async()=>{
   const h=harness({subscriber:receipt('account-A','academy','monthly',{store_transaction_id:'GPA.9999-8888-7777-66666..0'})});assert.notEqual((await h.call({claim:false})).status,200);assert.equal(h.records.size,0);
 });
+
+test('a known expired monthly chain reports inactive and never alters ownership',async()=>{
+  let expired=false;
+  const order='GPA.2222-3333-4444-55555';
+  const h=harness({subscriber:id=>receipt(id,'academy','monthly',expired?{
+    purchase_date:'2026-12-27T00:00:00Z',expires_date:'2026-12-28T00:00:00Z',store_transaction_id:order+'..1'
+  }:{store_transaction_id:order})});
+  assert.equal((await h.call()).status,200);expired=true;
+  for(const claim of [false,true])assert.equal((await h.call({claim})).body.code,'revenuecat_entitlement_inactive');
+  assert.notEqual((await h.call({userId:'account-B'})).body.code,'revenuecat_entitlement_inactive');
+  assert.equal(h.records.size,1);assert.equal(h.counts().claimsCalled,1);
+});
+test('unclaimed expired receipt, invalid date, future grace, refund or mismatched entitlement stays blocked',async()=>{
+  const order='GPA.2222-3333-4444-55555';
+  for(const overrides of [{},{expires_date:'invalid'},{grace_period_expires_date:'2027-01-01'},{refunded_at:'2026-12-28'},{is_pending:true}]){
+    const h=harness({subscriber:receipt('account-A','academy','monthly',{purchase_date:'2026-12-27T00:00:00Z',expires_date:'2026-12-28T00:00:00Z',store_transaction_id:order,...overrides})});
+    if(Object.keys(overrides).length){const hash=hashReceipt(order);h.records.set(hash,{receipt_hash:hash,owner_id:'account-A',division:'academy',product_identifier:'com.younghustlersuniverse.yha.monthly',billing_plan:'monthly',is_sandbox:true});}
+    const r=await h.call();if(overrides.grace_period_expires_date){assert.equal(r.status,200);}else assert.notEqual(r.body.code,'revenuecat_entitlement_inactive');
+    assert.equal(h.counts().claimsCalled,0);
+  }
+});
