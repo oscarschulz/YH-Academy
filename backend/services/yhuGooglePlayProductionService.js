@@ -5,6 +5,14 @@ const {timingSafeEqual,createHash}=require('node:crypto');
 const divisions=new Set(['academy','federation']);
 const str=v=>typeof v==='string'?v.trim():'';
 const validUid=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(v)&&!v.startsWith('$RCAnonymousID:');
+// Match the canonical server-authenticated account ID, never an arbitrary alias.
+// Legacy live users have no auth_uid; both persisted canonical identity fields
+// must agree. A populated conflicting auth_uid is always rejected.
+function canonicalMember(member,userId){
+  return !!(member&&member.user_id===userId&&(member.auth_uid===userId||
+   ((member.auth_uid===null||member.auth_uid===undefined||member.auth_uid==='')&&member.firebase_uid===userId&&member.source_document_id===userId))&&
+   member.is_deleted!==true&&member.account_status==='active'&&member.raw_data?.billingQaOnly!==true);
+ }
 const fail=(status,code)=>({status,body:{success:false,code,message:'Google Play purchase status not verified. Do not purchase again.'}});
 // Intentionally default-off, including in preview and any isolated QA database.
 function googlePlayProductionReady(env){
@@ -27,7 +35,7 @@ function createGooglePlayProductionService({env=process.env,fetchSubscriber=uid=
   try {
    if(await repository.ready()!==true)return false;
    const member=await repository.readMember(userId);
-   return !!(member&&member.auth_uid===userId&&member.user_id===userId&&member.is_deleted!==true&&member.account_status==='active'&&member.raw_data?.billingQaOnly!==true&&hasApprovedBadgeDivision(member,division));
+   return !!(canonicalMember(member,userId)&&hasApprovedBadgeDivision(member,division));
   } catch { return false; }
  }
  async function sync({userId,division}){
@@ -37,7 +45,7 @@ function createGooglePlayProductionService({env=process.env,fetchSubscriber=uid=
    // revalidates exact owner, approval, environment and expected badge version.
    if(await repository.ready()!==true)return fail(503,'google_play_atomic_store_not_ready');
    const member=await repository.readMember(userId);
-   if(!member||member.auth_uid!==userId||member.user_id!==userId||member.is_deleted===true||member.account_status!=='active'||member.raw_data?.billingQaOnly===true)return fail(403,'google_play_account_ineligible');
+   if(!canonicalMember(member,userId))return fail(403,'google_play_account_ineligible');
    const current=await repository.readBadge(userId,division),baseline=current?.mapped||member.raw_data?.verificationBadges?.[division]||{};
    const response=await fetchSubscriber(userId);const observedAt=now();
    const inspection=inspect({subscriber:response?.subscriber,userId,division,now:observedAt});
@@ -121,4 +129,4 @@ function createGooglePlayLifecycleHandler({env=process.env,service}){
   }catch{return res.status(503).json({success:false,code:'google_play_reconciliation_pending'});}
  };
 }
-module.exports={googlePlayProductionReady,fetchProductionSubscriber,createGooglePlayProductionService,webhookSignal,createGooglePlayLifecycleHandler};
+module.exports={canonicalMember,googlePlayProductionReady,fetchProductionSubscriber,createGooglePlayProductionService,webhookSignal,createGooglePlayLifecycleHandler};

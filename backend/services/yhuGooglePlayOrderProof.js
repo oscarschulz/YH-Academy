@@ -11,8 +11,8 @@ function money(v){
 }
 const decimal=v=>String(v/1000000000n)+'.'+String(v%1000000000n).padStart(9,'0');
 const time=v=>typeof v==='string'&&Number.isFinite(Date.parse(v));
-function verifyOrder({order,proof,now=Date.now()}){
- if(proof?.isSandbox!==false||proof?.provider!=='google_play'||!ORDER.test(proof?.providerPaymentId??''))return reject('receipt_unverified');
+function verifyOrderForEnvironment({order,proof,now=Date.now()},expectedSandbox){
+ if(proof?.isSandbox!==expectedSandbox||proof?.provider!=='google_play'||!ORDER.test(proof?.providerPaymentId??''))return reject('receipt_unverified');
  if(!order||order.orderId!==proof.providerPaymentId||!Array.isArray(order.lineItems)||order.lineItems.length!==1)return reject('order_mismatch');
  const item=order.lineItems[0];
  if(!['academy','federation'].includes(proof.division)||!['monthly','lifetime'].includes(proof.billingPlan)||proof.productIdentifier!=='com.younghustlersuniverse.'+(proof.division==='academy'?'yha':'yhf')+'.'+proof.billingPlan||item?.productId!==proof.productIdentifier)return reject('catalog_mismatch');
@@ -43,16 +43,19 @@ function verifyOrder({order,proof,now=Date.now()}){
  }
  return {ok:true,orderId:order.orderId,productIdentifier:item.productId,currency:gross.currency,grossAmount:decimal(gross.value),refundedAmount:decimal(refund),paymentStatus:order.state==='REFUNDED'?'refunded':'paid',paidAt:new Date(Date.parse(paidAt)).toISOString(),lastEventAt:new Date(Date.parse(order.lastEventTime)).toISOString()};
 }
-async function fetchOrder({proof,accessToken,request=fetch,now=Date.now()}){
- if(proof?.isSandbox!==false||proof?.provider!=='google_play'||!ORDER.test(proof?.providerPaymentId??'')||typeof accessToken!=='string'||!accessToken)return reject('order_lookup_disabled');
+const verifyOrder=args=>verifyOrderForEnvironment(args,false);
+const verifySandboxOrder=args=>verifyOrderForEnvironment(args,true);
+async function fetchOrderForEnvironment({proof,accessToken,request=fetch,now=Date.now()},expectedSandbox){
+ if(proof?.isSandbox!==expectedSandbox||proof?.provider!=='google_play'||!ORDER.test(proof?.providerPaymentId??'')||typeof accessToken!=='string'||!accessToken)return reject('order_lookup_disabled');
  try{
   const url='https://androidpublisher.googleapis.com/androidpublisher/v3/applications/'+PACKAGE+'/orders/'+encodeURIComponent(proof.providerPaymentId);
   const response=await request(url,{method:'GET',headers:{Authorization:'Bearer '+accessToken,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(12000)});
   if(!response.ok)return reject('order_lookup_unavailable');
-  return verifyOrder({order:await response.json(),proof,now});
+  return verifyOrderForEnvironment({order:await response.json(),proof,now},expectedSandbox);
  }catch{return reject('order_lookup_unavailable');}
 }
-function createOrderReader(env=process.env){
+const fetchOrder=args=>fetchOrderForEnvironment(args,false);
+function createOrderReaderForEnvironment(env,expectedSandbox){
  // Dedicated existing YHU Google service account only. Never accept credentials
  // from clients, never print key material, and do not use a fallback project.
  if(!env.YHU_GOOGLE_PLAY_ORDER_SERVICE_ACCOUNT_JSON)return undefined;
@@ -64,8 +67,10 @@ function createOrderReader(env=process.env){
    const {google}=require('googleapis');
    const auth=new google.auth.GoogleAuth({credentials,scopes:['https://www.googleapis.com/auth/androidpublisher']});
    const accessToken=await auth.getAccessToken();
-   return fetchOrder({proof,accessToken});
+   return fetchOrderForEnvironment({proof,accessToken},expectedSandbox);
   }catch{return reject('order_lookup_unavailable');}
  };
 }
-module.exports={verifyOrder,fetchOrder,createOrderReader};
+const createOrderReader=(env=process.env)=>createOrderReaderForEnvironment(env,false);
+const createSandboxOrderReader=(env=process.env)=>createOrderReaderForEnvironment(env,true);
+module.exports={verifyOrder,verifySandboxOrder,fetchOrder,createOrderReader,createSandboxOrderReader};

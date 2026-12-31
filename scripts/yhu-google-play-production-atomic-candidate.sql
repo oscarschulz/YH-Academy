@@ -34,7 +34,7 @@ begin
  bought:=(p_proof->>'purchasedAt')::timestamptz;exp:=nullif(p_proof->>'expiresAt','')::timestamptz;
  exception when others then return jsonb_build_object('ok',false,'code','invalid_period'); end;
  if bought is null or bought>now() or (plan='monthly' and (exp is null or exp<=bought)) or (plan='lifetime' and exp is not null) or (p_state='active' and plan='monthly' and exp<=now()) or (p_state='expired' and (exp is null or exp>now())) then return jsonb_build_object('ok',false,'code','invalid_period'); end if;
- select * into u from public.yhu_users where user_id=p_uid and auth_uid=p_uid for update;
+ select * into u from public.yhu_users where user_id=p_uid and (auth_uid=p_uid or (coalesce(auth_uid,'')='' and firebase_uid=p_uid and source_document_id=p_uid)) for update;
  if not found or u.is_deleted or u.account_status is distinct from 'active' or coalesce(u.raw_data->>'billingQaOnly','false')='true' then return jsonb_build_object('ok',false,'code','account_not_eligible');end if;
  -- Serialize attempts for one receipt, including cross-account races.
  perform pg_advisory_xact_lock(hashtextextended(hash,0));

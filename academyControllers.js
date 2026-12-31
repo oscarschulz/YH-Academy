@@ -3,6 +3,7 @@ const path = require('path');
 const { isEntitlementActive } = require('./backend/services/yhuSubscriptionAccess');
 const { loadVerifiedBadgeStatuses, badgeDisplayState } = require('./backend/services/yhuVerifiedBadgeStatus');
 const { googlePlayProductionReady } = require('./backend/services/yhuGooglePlayProductionService');
+const { createReleaseTestService } = require('./backend/services/yhuGooglePlayReleaseTest');
 const bcrypt = require('bcrypt');
 const academyFirestoreRepo = require('./backend/repositories/academyFirestoreRepo');
 const realtimeFirestoreRepo = require('./backend/repositories/realtimeFirestoreRepo');
@@ -10187,7 +10188,11 @@ exports.getUniverseProfile = async (req, res) => {
             plazaDirectoryRaw
         });
 
-        const verificationBadges = buildYHVerificationBadges({...userData,verificationBadges:googlePlayProductionReady(process.env)?await loadVerifiedBadgeStatuses({userId:uid,userData,listRecords:verifiedBadgeSupabaseRepo.listVerifiedBadgesForUser,onError:()=>console.warn('Canonical badge status unavailable for profile')}):userData.verificationBadges});
+        let displayBadges=googlePlayProductionReady(process.env)?await loadVerifiedBadgeStatuses({userId:uid,userData,listRecords:verifiedBadgeSupabaseRepo.listVerifiedBadgesForUser,onError:()=>console.warn('Canonical badge status unavailable for profile')}):userData.verificationBadges;
+        // Never show sandbox badges to other users or on a visited profile.
+        const tester=createReleaseTestService({readMember:yhuUsersSupabaseRepo.getByUid});
+        if(!req.params?.targetUserId&&tester.enabled(uid)){res.set('Cache-Control','private, no-store');displayBadges=await tester.overlay({userId:uid,badges:displayBadges||{}});}
+        const verificationBadges=buildYHVerificationBadges({...userData,verificationBadges:displayBadges});
 
         const universeFollowersCount =
             academyProfile.followers_count ??

@@ -74,3 +74,27 @@ test('billing readiness requires eligible member and atomic database access',asy
 test('only authoritative absence with no active canonical badge allows new purchase',async()=>{const subscriber={original_app_user_id:uid,entitlements:{},subscriptions:{},non_subscriptions:{}};const f=fixture({fetchSubscriber:async()=>({subscriber})});assert.equal((await f.s.sync({userId:uid,division:'academy'})).body.code,'google_play_no_active_receipt');const held=fixture({fetchSubscriber:async()=>({subscriber}),repository:{readBadge:async()=>({mapped:{active:true,status:'active',provider:'google_play',expiresAt:'2027-01-29T04:00:00Z'}})}});assert.equal((await held.s.sync({userId:uid,division:'academy'})).body.code,'google_play_no_verified_receipt');});
 
 test('historical event confirms immutable receipt owner before exact order-only RPC',async()=>{const sku='com.younghustlersuniverse.yha.monthly';const tx='GPA.1234-5678-9012-34567';let writes=0;const claim={owner_id:uid,division:'academy',product_identifier:sku,billing_plan:'monthly',is_sandbox:false,last_store_transaction_id:tx+'..1'};const {s}=fixture({repository:{readReceipt:async()=>claim,applyHistoricalOrder:async a=>{writes++;assert.equal(a.proof.providerPaymentId,tx);return {ok:true}}}});assert.equal(await s.reconcileHistorical({userId:uid,division:'academy',transactionId:tx,productIdentifier:sku}),true);assert.equal(writes,1);claim.owner_id='other';assert.equal(await s.reconcileHistorical({userId:uid,division:'academy',transactionId:tx,productIdentifier:sku}),false);assert.equal(writes,1);});
+
+test('canonical legacy YHU member works with existing persisted identifiers and verified provider proof', async()=>{
+ const member={user_id:uid,auth_uid:'',firebase_uid:uid,source_document_id:uid,account_status:'active',is_deleted:false,raw_data:{academyMembershipStatus:'approved'}};
+ const {s,calls}=fixture({repository:{readMember:async()=>member}});
+ assert.equal(await s.readiness({userId:uid,division:'academy'}),true);
+ assert.equal((await s.sync({userId:uid,division:'academy'})).status,200);
+ assert.equal(calls.length,1);assert.equal(calls[0].userId,uid);assert.equal(calls[0].proof.isSandbox,false);
+});
+test('canonical legacy identity rejects aliases, conflicts, and incomplete persisted bindings',async()=>{
+ const canonical={user_id:uid,auth_uid:'',firebase_uid:uid,source_document_id:uid,account_status:'active',is_deleted:false,raw_data:{academyMembershipStatus:'approved'}};
+ for(const patch of [{user_id:'other'},{auth_uid:'other'},{firebase_uid:'other'},{source_document_id:'other'},{firebase_uid:null},{source_document_id:''},{is_deleted:true},{account_status:'suspended'},{raw_data:{billingQaOnly:true,academyMembershipStatus:'approved'}}]){
+  const {s,calls}=fixture({repository:{readMember:async()=>({...canonical,...patch})},fetchSubscriber:async()=>{throw Error('must not fetch')}});
+  assert.equal(await s.readiness({userId:uid,division:'academy'}),false);
+  assert.equal((await s.sync({userId:uid,division:'academy'})).status,403);
+  assert.equal(calls.length,0);
+ }
+});
+test('SQL canonical identity guard preserves service-only permission and receipt sandbox rejection',()=>{
+ const sql=require('node:fs').readFileSync(require('node:path').join(__dirname,'../scripts/yhu-google-play-production-atomic-candidate.sql'),'utf8');
+ assert.match(sql,/where user_id=p_uid and \(auth_uid=p_uid or \(coalesce\(auth_uid,''\)='' and firebase_uid=p_uid and source_document_id=p_uid\)\) for update;/);
+ assert.match(sql,/security invoker/i);
+ assert.match(sql,/p_proof->'isSandbox' is distinct from 'false'::jsonb/);
+ assert.match(sql,/revoke all on function public\.yhu_apply_google_play_production_badge.*from public,\s*anon,\s*authenticated/i);
+});

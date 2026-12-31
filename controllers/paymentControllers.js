@@ -12,8 +12,10 @@ const { loadVerifiedBadgeStatuses } = require('../backend/services/yhuVerifiedBa
 const { googlePlayProductionReady, createGooglePlayProductionService, createGooglePlayLifecycleHandler } = require('../backend/services/yhuGooglePlayProductionService');
 const { createGooglePlayProductionRepo } = require('../backend/repositories/yhuGooglePlayProductionRepo');
 const { createOrderReader } = require('../backend/services/yhuGooglePlayOrderProof');
+const { createReleaseTestService } = require('../backend/services/yhuGooglePlayReleaseTest');
 const { yhuSupabaseAdmin } = require('../config/supabaseAdmin');
 const yhuUsersSupabaseRepo = require('../backend/repositories/yhuUsersSupabaseRepo');
+const releaseTest=()=>createReleaseTestService({readMember:yhuUsersSupabaseRepo.getByUid});
 const { hasApprovedBadgeDivision, getVerifiedOneTimeReceipt } = require('../backend/services/yhuBadgeEligibility');
 const { scheduleStripeBadgeCancellation } = require('../backend/services/yhuStripeBadgeCancellation');
 const { resolveFixedStripeBadgeCheckout } = require('../backend/services/yhuStripeBadgeFixedPrices');
@@ -1187,11 +1189,17 @@ async function getVerifiedBadgeEligibility(req, res) {
         const eligible = await readBadgeEligibility(viewer, plan);
         const snap = await firestore.collection('users').doc(viewer.id).get();
         const badges = await loadVerifiedBadgeStatusesSupabaseMerged(viewer, snap.data() || {});
-        const badge = badges[plan.division] || {};
+        let badge = badges[plan.division] || {};
         const googlePlay = cleanLower(req.headers?.['x-yhu-native-store']) === 'google_play';
-        const googlePlayReady = googlePlay && eligible && await createGooglePlayProductionService({repository:createGooglePlayProductionRepo({client:yhuSupabaseAdmin,users:yhuUsersSupabaseRepo,badges:verifiedBadgeSupabaseRepo,readOrder:createOrderReader()})}).readiness({userId:viewer.id,division:plan.division});
+        const test=releaseTest();
+        const sandboxTestOnly=googlePlay&&test.enabled(viewer.id);
+        if(sandboxTestOnly&&!isVerifiedBadgeActiveState(badge)){
+            const status=await test.sync({userId:viewer.id,division:plan.division,currentBadge:badge});
+            if(status.status===200)badge=status.body.badge;
+        }
+        const googlePlayReady = googlePlay && eligible && (sandboxTestOnly ? await test.readiness({userId:viewer.id,division:plan.division}) : await createGooglePlayProductionService({repository:createGooglePlayProductionRepo({client:yhuSupabaseAdmin,users:yhuUsersSupabaseRepo,badges:verifiedBadgeSupabaseRepo,readOrder:createOrderReader()})}).readiness({userId:viewer.id,division:plan.division}));
         return res.json({ success: true, eligible, alreadyActive: isVerifiedBadgeActiveState(badge),
-            badge, ...(googlePlay ? {googlePlayBillingReady:googlePlayReady,googlePlayRestoreReady:googlePlayReady,qaOnly:false,storeEnvironment:googlePlayReady?'production':null} : {}), message: eligible ? '' : badgeEligibilityMessage(plan.division) });
+            badge, ...(googlePlay ? {googlePlayBillingReady:googlePlayReady,googlePlayRestoreReady:googlePlayReady,qaOnly:false,storeEnvironment:googlePlayReady?'production':null,sandboxTestOnly} : {}), message: eligible ? '' : badgeEligibilityMessage(plan.division) });
     } catch (error) {
         return res.status(503).json({ success: false, message: 'Badge eligibility could not be checked. Please retry' });
     }
@@ -1630,6 +1638,14 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
         // Google Play can never fall through to Apple's receipt writer. Production
         // remains disabled until the separate server, schema, ledger and RTDN gates pass.
         if (cleanLower(req.headers?.['x-yhu-native-store']) === 'google_play') {
+            const test=releaseTest();
+            if(test.enabled(viewer.id)){
+                res.set('Cache-Control','private, no-store');
+                const snapshot=await firestore.collection('users').doc(viewer.id).get();
+                const current=await loadVerifiedBadgeStatusesSupabaseMerged(viewer,snapshot.data()||{});
+                const result=await test.sync({userId:viewer.id,division:plan.division,currentBadge:current[plan.division]||{}});
+                return res.status(result.status).json(result.body);
+            }
             const service = createGooglePlayProductionService({repository:createGooglePlayProductionRepo({client:yhuSupabaseAdmin,users:yhuUsersSupabaseRepo,badges:verifiedBadgeSupabaseRepo,readOrder:createOrderReader()})});
             const result = await service.sync({userId:viewer.id,division:plan.division});
             return res.status(result.status).json(result.body);
@@ -2815,7 +2831,7 @@ function buildAcademyLearnFromSubscriptionItem({ access = {}, payment = null, vi
     };
 }
 
-async function buildMySubscriptionsSnapshot(viewer = {}) {
+async function buildMySubscriptionsSnapshot(viewer = {},{sandboxTestView=false}={}) {
     if (!viewer.id) {
         const error = new Error('Unauthorized.');
         error.statusCode = 401;
@@ -2832,7 +2848,7 @@ async function buildMySubscriptionsSnapshot(viewer = {}) {
     }
 
     const userData = userSnap.data() || {};
-    const [badges, payments] = await Promise.all([
+    const [baseBadges, payments] = await Promise.all([
         loadVerifiedBadgeStatusesSupabaseMerged(viewer, userData),
         paymentLedgerRepo.listPaymentsForUser(viewer.id, 120).catch((error) => {
             console.error('build subscriptions payment ledger load error:', error);
@@ -2841,6 +2857,8 @@ async function buildMySubscriptionsSnapshot(viewer = {}) {
     ]);
 
     const member = await yhuUsersSupabaseRepo.getByUid(viewer.id);
+    // Display only; checkout, access checks, cancellation, and ledger remain canonical.
+    const badges=sandboxTestView?await releaseTest().overlay({userId:viewer.id,badges:baseBadges}):baseBadges;
     const badgePlans = Object.values(VERIFIED_BADGE_PLANS).map((plan) => {
         const badge = badges[plan.division] && typeof badges[plan.division] === 'object'
             ? badges[plan.division]
@@ -2987,7 +3005,7 @@ async function listMySubscriptions(req, res) {
 
     try {
         const viewer = getViewer(req);
-        const snapshot = await buildMySubscriptionsSnapshot(viewer);
+        const snapshot = await buildMySubscriptionsSnapshot(viewer,{sandboxTestView:true});
 
         return res.json(snapshot);
     } catch (error) {
