@@ -65,6 +65,7 @@ function normalizePaymentProvider(value = 'unselected') {
     if (raw === 'stripe') return 'stripe';
     if (raw === 'oxapay') return 'oxapay';
     if (raw === 'manual') return 'manual';
+    if (raw === 'google_play') return 'google_play';
     if (
         raw === 'apple' ||
         raw === 'apple_iap' ||

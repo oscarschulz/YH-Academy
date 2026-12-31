@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const { isEntitlementActive } = require('./backend/services/yhuSubscriptionAccess');
+const { loadVerifiedBadgeStatuses, badgeDisplayState } = require('./backend/services/yhuVerifiedBadgeStatus');
+const { googlePlayProductionReady } = require('./backend/services/yhuGooglePlayProductionService');
 const bcrypt = require('bcrypt');
 const academyFirestoreRepo = require('./backend/repositories/academyFirestoreRepo');
 const realtimeFirestoreRepo = require('./backend/repositories/realtimeFirestoreRepo');
@@ -73,15 +75,12 @@ function normalizeYHVerificationBadgeState(rawBadge = {}, division = 'academy') 
     const plan = YH_VERIFICATION_BADGE_PLANS[cleanDivision];
     const badge = rawBadge && typeof rawBadge === 'object' ? rawBadge : {};
     const rawStatus = sanitize(badge.status || '').toLowerCase();
-
-    const active =
-        badge.active === true ||
-        rawStatus === 'active' ||
-        rawStatus === 'verified';
+    const legacyActive = badge.active === true || rawStatus === 'active' || rawStatus === 'verified';
+    const { active, status } = badge.provider === 'google_play' && googlePlayProductionReady(process.env) ? badgeDisplayState(badge) : {active:legacyActive,status:legacyActive?'active':(rawStatus||'none')};
 
     return {
         active,
-        status: active ? 'active' : (rawStatus || 'none'),
+        status,
         division: cleanDivision,
         code: plan.code,
         amountMonthly: plan.amountMonthly,
@@ -10188,7 +10187,7 @@ exports.getUniverseProfile = async (req, res) => {
             plazaDirectoryRaw
         });
 
-        const verificationBadges = buildYHVerificationBadges(userData);
+        const verificationBadges = buildYHVerificationBadges({...userData,verificationBadges:googlePlayProductionReady(process.env)?await loadVerifiedBadgeStatuses({userId:uid,userData,listRecords:verifiedBadgeSupabaseRepo.listVerifiedBadgesForUser,onError:()=>console.warn('Canonical badge status unavailable for profile')}):userData.verificationBadges});
 
         const universeFollowersCount =
             academyProfile.followers_count ??
@@ -10344,7 +10343,7 @@ exports.getCurrentProfile = async (req, res) => {
                 academyCommunityRepo.getMemberProfile({ viewerId: uid, targetUserId: uid }))
         ]);
         const profileResponse = buildAcademyProfileResponse(uid, userData, storedProfile || {});
-        profileResponse.verificationBadges = buildYHVerificationBadges(userData);
+        profileResponse.verificationBadges = buildYHVerificationBadges({...userData,verificationBadges:googlePlayProductionReady(process.env)?await loadVerifiedBadgeStatuses({userId:uid,userData,listRecords:verifiedBadgeSupabaseRepo.listVerifiedBadgesForUser,onError:()=>console.warn('Canonical badge status unavailable for profile')}):userData.verificationBadges});
         applyAcademySocialStatsToProfileResponse(profileResponse, socialCounts);
         applyAcademySocialStatsToProfileResponse(profileResponse, socialProfile);
         profileResponse.mutual_friend_count = 0;

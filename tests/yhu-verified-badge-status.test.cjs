@@ -1,0 +1,16 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {mergeVerifiedBadgeStatuses,loadVerifiedBadgeStatuses,badgeDisplayState}=require('../backend/services/yhuVerifiedBadgeStatus');
+const now=Date.parse('2026-12-30T04:00:00Z'),future='2027-01-30T04:00:00Z',past='2026-12-29T04:00:00Z';
+const badge={userId:'qa',division:'academy',provider:'google_play',active:true,status:'active',expiresAt:future};
+test('canonical active overrides old profile inactive',()=>{const data={verificationBadges:{academy:{active:false,status:'inactive'}}};assert.equal(badgeDisplayState(mergeVerifiedBadgeStatuses(data,[badge]).academy,now).active,true);});
+test('canonical refund overrides stale profile active',()=>{const data={verificationBadges:{academy:badge}};assert.equal(badgeDisplayState(mergeVerifiedBadgeStatuses(data,[{...badge,active:false,status:'refunded'}]).academy,now).active,false);});
+test('expired badge hidden even if cached status active',()=>assert.deepEqual(badgeDisplayState({...badge,expiresAt:past},now),{active:false,status:'expired'}));
+test('pending approval not displayed',()=>assert.equal(badgeDisplayState({...badge,status:'pending_membership_approval'},now).active,false));
+test('legacy provider unaffected when no canonical row',()=>{const data={verificationBadges:{academy:{...badge,provider:'apple'}}};assert.equal(mergeVerifiedBadgeStatuses(data).academy.provider,'apple');});
+test('other division records retained',()=>{const data={verificationBadges:{federation:{status:'active',active:true}}};assert.equal(mergeVerifiedBadgeStatuses(data,[badge]).federation.active,true);});
+test('cross-account row rejected',async()=>{const rows=await loadVerifiedBadgeStatuses({userId:'different',listRecords:async()=>[badge]});assert.equal(rows.academy,undefined);});
+test('profile and settings same canonical record',async()=>{const data={verificationBadges:{academy:{active:false,status:'inactive'}}};const read=async()=>[badge];assert.deepEqual(await loadVerifiedBadgeStatuses({userId:'qa',userData:data,listRecords:read}),await loadVerifiedBadgeStatuses({userId:'qa',userData:data,listRecords:read}));});
+test('legacy fallback on provider unavailable',async()=>{let called=false;const data={verificationBadges:{academy:badge}};const result=await loadVerifiedBadgeStatuses({userId:'qa',userData:data,listRecords:async()=>{throw Error('unavailable')},onError:()=>{called=true}});assert.equal(result.academy.active,true);assert.equal(called,true);});
+test('provider terminal payment cannot display active status',()=>assert.deepEqual(badgeDisplayState({...badge,paymentStatus:'refunded'},now),{active:false,status:'inactive'}));
+test('bounded canonical read preserves available legacy data',async()=>{const data={verificationBadges:{academy:badge}};const found=await loadVerifiedBadgeStatuses({userId:'qa',userData:data,listRecords:()=>new Promise(()=>{}),timeoutMs:10});assert.equal(found.academy.active,true);});

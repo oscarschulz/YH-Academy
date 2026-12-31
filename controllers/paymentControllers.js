@@ -8,6 +8,11 @@ const verifiedBadgeSupabaseRepo = require('../backend/repositories/verifiedBadge
 const federationConnectSupabaseRepo = require('../backend/repositories/federationConnectSupabaseRepo');
 const { buildStripeCheckoutReturnUrl, resolveStripeCheckoutOrigin } = require('../backend/services/yhuStripeBadgeReturnUrl');
 const { hasEntitlementExpired, isEntitlementActive } = require('../backend/services/yhuSubscriptionAccess');
+const { loadVerifiedBadgeStatuses } = require('../backend/services/yhuVerifiedBadgeStatus');
+const { googlePlayProductionReady, createGooglePlayProductionService, createGooglePlayLifecycleHandler } = require('../backend/services/yhuGooglePlayProductionService');
+const { createGooglePlayProductionRepo } = require('../backend/repositories/yhuGooglePlayProductionRepo');
+const { createOrderReader } = require('../backend/services/yhuGooglePlayOrderProof');
+const { yhuSupabaseAdmin } = require('../config/supabaseAdmin');
 const yhuUsersSupabaseRepo = require('../backend/repositories/yhuUsersSupabaseRepo');
 const { hasApprovedBadgeDivision, getVerifiedOneTimeReceipt } = require('../backend/services/yhuBadgeEligibility');
 const { scheduleStripeBadgeCancellation } = require('../backend/services/yhuStripeBadgeCancellation');
@@ -207,7 +212,7 @@ async function syncVerifiedBadgeStatusToSupabase({ userId = '', userData = {}, v
     }
 }
 
-async function loadVerifiedBadgeStatusesSupabaseMerged(viewer = {}, userData = {}) {
+async function loadLegacyVerifiedBadgeStatusesSupabaseMerged(viewer = {}, userData = {}) {
     const firestoreBadges = userData.verificationBadges && typeof userData.verificationBadges === 'object'
         ? userData.verificationBadges
         : {};
@@ -239,6 +244,15 @@ async function loadVerifiedBadgeStatusesSupabaseMerged(viewer = {}, userData = {
         console.error('Verified Badge Supabase read failed; using Firestore fallback:', error?.message || error);
         return firestoreBadges;
     }
+}
+
+async function loadVerifiedBadgeStatusesSupabaseMerged(viewer = {}, userData = {}) {
+    if(!googlePlayProductionReady(process.env))return loadLegacyVerifiedBadgeStatusesSupabaseMerged(viewer,userData);
+    return loadVerifiedBadgeStatuses({
+        userId: cleanText(viewer.id || viewer.firebaseUid), userData,
+        listRecords: verifiedBadgeSupabaseRepo.listVerifiedBadgesForUser,
+        onError: () => console.warn('Canonical badge status unavailable for settings')
+    });
 }
 /* END PATCH: Verified Badge Supabase helpers */
 
@@ -1174,8 +1188,10 @@ async function getVerifiedBadgeEligibility(req, res) {
         const snap = await firestore.collection('users').doc(viewer.id).get();
         const badges = await loadVerifiedBadgeStatusesSupabaseMerged(viewer, snap.data() || {});
         const badge = badges[plan.division] || {};
+        const googlePlay = cleanLower(req.headers?.['x-yhu-native-store']) === 'google_play';
+        const googlePlayReady = googlePlay && eligible && await createGooglePlayProductionService({repository:createGooglePlayProductionRepo({client:yhuSupabaseAdmin,users:yhuUsersSupabaseRepo,badges:verifiedBadgeSupabaseRepo,readOrder:createOrderReader()})}).readiness({userId:viewer.id,division:plan.division});
         return res.json({ success: true, eligible, alreadyActive: isVerifiedBadgeActiveState(badge),
-            badge, message: eligible ? '' : badgeEligibilityMessage(plan.division) });
+            badge, ...(googlePlay ? {googlePlayBillingReady:googlePlayReady,googlePlayRestoreReady:googlePlayReady,qaOnly:false,storeEnvironment:googlePlayReady?'production':null} : {}), message: eligible ? '' : badgeEligibilityMessage(plan.division) });
     } catch (error) {
         return res.status(503).json({ success: false, message: 'Badge eligibility could not be checked. Please retry' });
     }
@@ -1583,6 +1599,8 @@ async function fetchRevenueCatSubscriber(appUserId = '') {
     return data;
 }
 
+const reconcileGooglePlayLifecycle = createGooglePlayLifecycleHandler({service:createGooglePlayProductionService({repository:createGooglePlayProductionRepo({client:yhuSupabaseAdmin,users:yhuUsersSupabaseRepo,badges:verifiedBadgeSupabaseRepo,readOrder:createOrderReader()})})});
+
 async function syncVerifiedBadgeRevenueCat(req, res) {
     try {
         const viewer =
@@ -1609,6 +1627,13 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
             });
         }
 
+        // Google Play can never fall through to Apple's receipt writer. Production
+        // remains disabled until the separate server, schema, ledger and RTDN gates pass.
+        if (cleanLower(req.headers?.['x-yhu-native-store']) === 'google_play') {
+            const service = createGooglePlayProductionService({repository:createGooglePlayProductionRepo({client:yhuSupabaseAdmin,users:yhuUsersSupabaseRepo,badges:verifiedBadgeSupabaseRepo,readOrder:createOrderReader()})});
+            const result = await service.sync({userId:viewer.id,division:plan.division});
+            return res.status(result.status).json(result.body);
+        }
         const revenueCatConfig =
             getRevenueCatVerifiedBadgeConfig(
                 plan.division
@@ -1827,6 +1852,9 @@ async function syncVerifiedBadgeRevenueCat(req, res) {
                 productIdentifier
             );
 
+        if (purchase.store !== 'app_store') {
+            return res.status(409).json({success:false,code:'store_mismatch',message:'Use the original store to restore this purchase.'});
+        }
         const entitlementExpiresAt =
             billingPlan === 'lifetime'
                 ? ''
@@ -4125,6 +4153,7 @@ module.exports = {
     createAcademyLearnFromOxaPayInvoice,
     createVerifiedBadgePaymentLedger,
     syncVerifiedBadgeRevenueCat,
+    reconcileGooglePlayLifecycle,
     getVerifiedBadgeEligibility,
     createVerifiedBadgeStripeCheckoutSession,
     getVerifiedBadgeStripeCheckoutStatus,

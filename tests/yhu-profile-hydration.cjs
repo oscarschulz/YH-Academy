@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(require.resolve('../academyControllers'), 'utf8');
 
-function fixture({ get, mirror, stored, counts, social } = {}) {
+function fixture({ get, mirror, stored, counts, social, badges } = {}) {
     const snapshots = [];
     const res = {
         statusCode: 200,
@@ -31,7 +31,11 @@ function fixture({ get, mirror, stored, counts, social } = {}) {
             getMemberProfile: social || (() => ({ recent_posts: [] }))
         },
         buildAcademyProfileResponse: (uid, user, profile) => ({ uid, ...user, ...profile }),
-        buildYHVerificationBadges: () => ({}),
+        googlePlayProductionReady: () => true,
+        process:{env:{}},
+        loadVerifiedBadgeStatuses: require('../backend/services/yhuVerifiedBadgeStatus').loadVerifiedBadgeStatuses,
+        verifiedBadgeSupabaseRepo: { listVerifiedBadgesForUser: badges || (async () => []) },
+        buildYHVerificationBadges: user => user.verificationBadges || {},
         applyAcademySocialStatsToProfileResponse: (profile, extra) => Object.assign(profile, extra || {})
     };
     const helpers = source.slice(source.indexOf('function withUniverseProfileTimeout('), source.indexOf('function buildPublicLandingEventLocation('));
@@ -77,4 +81,10 @@ test('unknown account on broken primary does not fabricate a profile; unauthenti
     await run(null);
     assert.equal(response.statusCode, 401);
     assert.deepEqual(reads, ['fixture-user']);
+});
+
+test('profile endpoint reads canonical badge for authenticated account', async () => {
+    const seen=[];
+    const {run,response}=fixture({get:()=>({exists:true,data:()=>({verificationBadges:{academy:{active:false,status:'inactive'}}})}),badges:async uid=>{seen.push(uid);return [{userId:uid,division:'academy',active:true,status:'active',provider:'google_play'}];}});
+    await run(); assert.equal(response.statusCode,200);assert.equal(response.payload.profile.verificationBadges.academy.active,true);assert.deepEqual(seen,['fixture-user']);
 });

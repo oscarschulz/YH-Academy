@@ -1,0 +1,20 @@
+'use strict';
+const test=require('node:test'), assert=require('node:assert/strict');
+const {createGooglePlayLifecycleHandler}=require('../backend/services/yhuGooglePlayProductionService');
+const env={YHU_GOOGLE_PLAY_PRODUCTION_ENABLED:'true',YHU_GOOGLE_PLAY_PRODUCTION_LEDGER_READY:'true',YHU_GOOGLE_PLAY_PRODUCTION_RTDN_READY:'true',YHU_DEPLOYMENT_STAGE:'production',VERCEL_ENV:'production',YHU_GOOGLE_PLAY_PRODUCTION_DATABASE_URL:'https://mxswibewphdpceelrweq.supabase.co',YHU_SUPABASE_URL:'https://mxswibewphdpceelrweq.supabase.co', REVENUECAT_SECRET_API_KEY:'fixture-server',YHU_REVENUECAT_WEBHOOK_SECRET:'fixture-secret-000000000000000000000000'};
+const event={id:'fixture-renewal',environment:'PRODUCTION',store:'PLAY_STORE',app_id:'apped1ecb13bd',type:'RENEWAL',app_user_id:'fixture-owner',product_id:'com.younghustlersuniverse.yha.monthly',price:99999};
+async function run({patch={},headers={authorization:'Bearer '+env.YHU_REVENUECAT_WEBHOOK_SECRET},settings=env,result={status:200,body:{success:true,badge:{active:true}}},throws=false}={}){
+ const calls=[],response={};
+ const res={set:(key,value)=>{response[key]=value;return res},status:status=>{response.status=status;return res},json:body=>{response.body=body;return res}};
+ const handler=createGooglePlayLifecycleHandler({env:settings,service:{sync:async input=>{calls.push(input);if(throws)throw Error('private upstream detail');return result}}});
+ await handler({headers,body:{event:{...event,...patch}}},res);
+ return {calls,response};
+}
+test('provider renewal signals exact owner and division, ignores untrusted amount',async()=>{const {calls,response}=await run();assert.deepEqual(calls,[{userId:'fixture-owner',division:'academy'}]);assert.equal(response.status,200);assert.deepEqual(response.body,{success:true});assert.equal(response['Cache-Control'],'no-store');});
+for(const type of ['CANCELLATION','EXPIRATION','NON_RENEWING_PURCHASE','REFUND_REVERSED','BILLING_ISSUE'])test(type+' uses authoritative reconciliation',async()=>{const {calls,response}=await run({patch:{type,product_id:'com.younghustlersuniverse.yhf.lifetime'}});assert.deepEqual(calls,[{userId:'fixture-owner',division:'federation'}]);assert.equal(response.status,200);});
+for(const [name,options,status] of [['missing authorization',{headers:{}},401],['wrong authorization',{headers:{authorization:'Bearer fake'}},401],['disabled',{settings:{}},503],['sandbox',{patch:{environment:'SANDBOX'}},400],['Apple',{patch:{store:'APP_STORE'}},400],['transfer',{patch:{type:'TRANSFER'}},409],['foreign product',{patch:{product_id:'fake'}},409],['anonymous user',{patch:{app_user_id:'$RCAnonymousID:fake'}},409]])test(name+' cannot reach provider or database',async()=>{const {calls,response}=await run(options);assert.equal(response.status,status);assert.deepEqual(calls,[]);assert.equal(response.body.success,false);});
+test('atomic failure is retryable and never acknowledged as success',async()=>{const {response}=await run({result:{status:409,body:{success:false,code:'private detail'}}});assert.equal(response.status,503);assert.deepEqual(response.body,{success:false,code:'google_play_reconciliation_pending'});});
+test('unexpected exception is retryable without exposing secrets',async()=>{const {response}=await run({throws:true});assert.equal(response.status,503);assert.doesNotMatch(JSON.stringify(response),/private upstream/);});
+
+test('authenticated TEST is transport-only with production billing OFF',async()=>{const {calls,response}=await run({patch:{type:'TEST'},settings:{...env,YHU_GOOGLE_PLAY_PRODUCTION_ENABLED:'false'}});assert.deepEqual(calls,[]);assert.equal(response.status,200);assert.deepEqual(response.body,{success:true,testOnly:true,billingEnabled:false});const denied=await run({patch:{type:'TEST'},settings:{...env,YHU_GOOGLE_PLAY_PRODUCTION_ENABLED:'false'},headers:{authorization:'Bearer fake'}});assert.equal(denied.response.status,401);assert.deepEqual(denied.calls,[]);});
+test('wrong app ID cannot invoke production reconciliation',async()=>{const {calls,response}=await run({patch:{app_id:'other-app'}});assert.equal(response.status,400);assert.deepEqual(calls,[]);});
