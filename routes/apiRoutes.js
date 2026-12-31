@@ -428,6 +428,7 @@ router.post('/payments/badges/:division/ledger', auth, lockAccountBilling(paymen
 router.post('/payments/badges/:division/revenuecat-sync', auth, lockAccountBilling(paymentControllers.syncVerifiedBadgeRevenueCat));
 // Dedicated authenticated server-to-server Google Play lifecycle endpoint; default-off service gates.
 router.post('/payments/google-play/revenuecat-lifecycle', paymentControllers.reconcileGooglePlayLifecycle);
+router.get('/payments/google-play/historical-audit', paymentControllers.reconcileGooglePlayHistoricalAudit);
 router.post('/payments/badges/:division/checkout-session', auth, lockAccountBilling(paymentControllers.createVerifiedBadgeStripeCheckoutSession));
 router.get('/payments/badges/:division/stripe-checkout-status', auth, paymentControllers.getVerifiedBadgeStripeCheckoutStatus);
 router.post('/payments/badges/:division/oxapay-invoice', auth, lockAccountBilling(paymentControllers.createVerifiedBadgeOxaPayInvoice));

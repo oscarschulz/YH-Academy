@@ -4,5 +4,11 @@
       "source": "/download",
       "destination": "/download.html"
     }
+  ],
+  "crons": [
+    {
+      "schedule": "0 3 * * *",
+      "path": "/api/payments/google-play/historical-audit"
+    }
   ]
 }

@@ -11,6 +11,7 @@ const { hasEntitlementExpired, isEntitlementActive } = require('../backend/servi
 const { loadVerifiedBadgeStatuses } = require('../backend/services/yhuVerifiedBadgeStatus');
 const { googlePlayProductionReady, createGooglePlayProductionService, createGooglePlayLifecycleHandler } = require('../backend/services/yhuGooglePlayProductionService');
 const { createGooglePlayProductionRepo } = require('../backend/repositories/yhuGooglePlayProductionRepo');
+const {createHistoricalAuditHandler}=require('../backend/services/yhuGooglePlayHistoricalAudit');
 const { createOrderReader } = require('../backend/services/yhuGooglePlayOrderProof');
 const { createReleaseTestService } = require('../backend/services/yhuGooglePlayReleaseTest');
 const { yhuSupabaseAdmin } = require('../config/supabaseAdmin');
@@ -1608,6 +1609,7 @@ async function fetchRevenueCatSubscriber(appUserId = '') {
 }
 
 const reconcileGooglePlayLifecycle = createGooglePlayLifecycleHandler({service:createGooglePlayProductionService({repository:createGooglePlayProductionRepo({client:yhuSupabaseAdmin,users:yhuUsersSupabaseRepo,badges:verifiedBadgeSupabaseRepo,readOrder:createOrderReader()})})});
+const reconcileGooglePlayHistoricalAudit=createHistoricalAuditHandler({client:yhuSupabaseAdmin,service:createGooglePlayProductionService({repository:createGooglePlayProductionRepo({client:yhuSupabaseAdmin,users:yhuUsersSupabaseRepo,badges:verifiedBadgeSupabaseRepo,readOrder:createOrderReader()})})});
 
 async function syncVerifiedBadgeRevenueCat(req, res) {
     try {
@@ -4172,6 +4174,7 @@ module.exports = {
     createVerifiedBadgePaymentLedger,
     syncVerifiedBadgeRevenueCat,
     reconcileGooglePlayLifecycle,
+    reconcileGooglePlayHistoricalAudit,
     getVerifiedBadgeEligibility,
     createVerifiedBadgeStripeCheckoutSession,
     getVerifiedBadgeStripeCheckoutStatus,
