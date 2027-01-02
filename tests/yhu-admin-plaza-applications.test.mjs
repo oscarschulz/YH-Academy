@@ -25,6 +25,8 @@ function fixture() {
   const requireAdminSession = () => {}
   const context = {
     requireAdminSession,
+    deliverApplicationDecision: async ({changed}) => ({decisionEmailSent:changed,decisionEmailStatus:changed?'accepted':'not_needed',decisionEmailError:''}),
+    manualTransition: (before, after) => before?.unlocked === after.unlocked ? null : {action:after.unlocked?'unlock_granted':'unlock_removed',transition:'fixture-transition'},
     global: {},
     apiRouter: {
       post(path, middleware, handle) {

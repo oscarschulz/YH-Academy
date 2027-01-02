@@ -18,6 +18,8 @@ const adminPatronApplicationsSupabaseRepo = require('../backend/repositories/adm
 const federationConnectSupabaseRepo = require('../backend/repositories/federationConnectSupabaseRepo');
 const { formatFederationOpportunityTitle } = require('../backend/services/yhuFederationCopy');
 const { sendSystemMail } = require('../controllers/authControllers');
+const { dispatchDecisionEmail, manualTransition } = require('../backend/services/yhuApplicationDecisionEmail');
+const deliverApplicationDecision = input => dispatchDecisionEmail({ ...input, client: yhuSupabaseAdmin, sendMail: sendSystemMail });
 const academyMemberProfileSupabaseRepo = require('../backend/repositories/academyMemberProfileSupabaseRepo');
 const yhuUsersSupabaseRepo = require('../backend/repositories/yhuUsersSupabaseRepo');
 const userNotificationsSupabaseRepo = require('../backend/repositories/userNotificationsSupabaseRepo');
@@ -27,129 +29,6 @@ const adminSupportTicketsSupabaseRepo = require('../backend/repositories/adminSu
 const ADMIN_SESSION_COOKIE = 'yh_admin_session';
 const ADMIN_SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const ADMIN_SESSION_COLLECTION = 'yhAdminSessions';
-
-function escapeEmailHtml(value = '') {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function renderAcademyApprovalEmail({ name = 'Member' } = {}) {
-  const safeName = escapeEmailHtml(name || 'Member');
-
-  return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Academy Application Approved</title>
-</head>
-<body style="margin:0; padding:0; background:#030712; font-family:Arial, Helvetica, sans-serif; color:#e5eef8;">
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%; background:#030712; border-collapse:collapse;">
-    <tr>
-      <td align="center" style="padding:28px 14px;">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:660px; width:100%; border-collapse:collapse;">
-          <tr>
-            <td style="background:#06111f; border:1px solid #16324c; border-radius:20px 20px 0 0; padding:16px 20px;">
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-                <tr>
-                  <td align="left" valign="middle" style="width:52px;">
-                    <img
-                      src="https://younghustlersuniverse.com/images/logo.png"
-                      alt="YH Universe"
-                      width="40"
-                      height="40"
-                      style="display:block; width:40px; height:40px; border:0;"
-                    />
-                  </td>
-                  <td style="padding-left:12px;">
-                    <div style="font-size:14px; line-height:1.2; color:#ffffff; font-weight:800; letter-spacing:0.5px;">
-                      Young Hustlers Universe
-                    </div>
-                    <div style="font-size:11px; line-height:1.4; color:#8fa4bf; text-transform:uppercase; letter-spacing:1.6px;">
-                      Academy Review Update
-                    </div>
-                  </td>
-                  <td align="right" valign="middle">
-                    <div style="display:inline-block; padding:7px 12px; border-radius:999px; border:1px solid rgba(16,185,129,0.35); background:rgba(16,185,129,0.12); color:#34d399; font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase;">
-                      Approved
-                    </div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <tr>
-            <td style="background:#08111f; border-left:1px solid #16324c; border-right:1px solid #16324c; padding:0;">
-              <div style="height:4px; line-height:4px; font-size:0; background:#0ea5e9;">&nbsp;</div>
-            </td>
-          </tr>
-
-          <tr>
-            <td style="background:#070d18; border:1px solid #16324c; border-top:0; border-radius:0 0 20px 20px; padding:36px 26px 24px 26px;">
-              <h1 style="margin:0 0 14px 0; font-size:30px; line-height:1.2; color:#ffffff; font-weight:800; text-align:center;">
-                Your Academy application is approved
-              </h1>
-
-              <p style="margin:0 0 18px 0; font-size:15px; line-height:1.8; color:#9fb0c8; text-align:center;">
-                Hello ${safeName},
-              </p>
-
-              <p style="margin:0 0 18px 0; font-size:15px; line-height:1.8; color:#9fb0c8; text-align:center;">
-                Your application to join the Academy inside YH Universe has been approved.
-              </p>
-
-              <p style="margin:0 0 18px 0; font-size:15px; line-height:1.8; color:#9fb0c8; text-align:center;">
-                You can now return to your dashboard and enter the Academy.
-              </p>
-
-              <div style="margin:24px auto 22px auto; max-width:360px; background:#030712; border:1px solid #1c567f; border-radius:18px; padding:16px 18px; text-align:center;">
-                <div style="font-size:11px; line-height:1.4; color:#7dd3fc; letter-spacing:1.8px; text-transform:uppercase; font-weight:700; padding-bottom:8px;">
-                  Next step
-                </div>
-                <div style="font-size:18px; line-height:1.5; color:#e5eef8; font-weight:700;">
-                  Log in and click “Enter the Academy”
-                </div>
-              </div>
-
-              <div style="text-align:center; margin:0 auto 22px auto;">
-                <a
-                  href="https://younghustlersuniverse.com/"
-                  style="display:inline-block; background:#0ea5e9; color:#ffffff; text-decoration:none; font-size:14px; line-height:1.4; font-weight:800; padding:13px 22px; border-radius:999px;"
-                >
-                  Open Young Hustlers Universe
-                </a>
-                <div style="font-size:12px; line-height:1.7; color:#7f92ab; margin-top:10px;">
-                  younghustlersuniverse.com
-                </div>
-              </div>
-
-              <p style="margin:0; font-size:13px; line-height:1.8; color:#7f92ab; text-align:center;">
-                If this message was unexpected, contact support at support@younghustlers.net
-              </p>
-            </td>
-          </tr>
-
-          <tr>
-            <td align="center" style="padding-top:16px;">
-              <p style="margin:0; font-size:12px; line-height:1.8; color:#667892;">
-                © YH Universe. Built for ambitious people, structured for scale.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-  `;
-}
 
 function safeEqualString(a, b) {
   const aBuf = Buffer.from(String(a || ''), 'utf8');
@@ -4883,13 +4762,22 @@ apiRouter.post('/api/admin/applications/:id/review', requireAdminSession, async 
       });
     }
 
+    const email = await deliverApplicationDecision({
+      userId: reviewResult.userSync?.userId,
+      field: 'plazaPatronApplication',
+      application: reviewResult.application,
+      action: cleanText(reviewResult.application?.status).toLowerCase(),
+      changed: reviewResult.alreadyReviewed !== true
+    });
+
     return res.json({
       success: true,
       source: 'supabase',
       application: reviewResult.application,
-      alreadyReviewed: false,
-      approvalEmailSent: false,
-      approvalEmailError: '',
+      alreadyReviewed: reviewResult.alreadyReviewed === true,
+      ...email,
+      approvalEmailSent: reviewResult.application?.status === 'Approved' && email.decisionEmailSent,
+      approvalEmailError: reviewResult.application?.status === 'Approved' ? email.decisionEmailError : '',
       inProductNotificationQueued: true,
       universeReferralReward
     });
@@ -5231,12 +5119,18 @@ apiRouter.post('/api/admin/applications/:id/review', requireAdminSession, async 
         });
       }
 
+      const email = await deliverApplicationDecision({
+        userId, field: 'plazaApplication', application, user,
+        action: status, changed: !alreadyReviewed
+      });
+
       return res.json({
         success: true,
         application,
         alreadyReviewed,
-        approvalEmailSent: false,
-        approvalEmailError: '',
+        ...email,
+        approvalEmailSent: approved && email.decisionEmailSent,
+        approvalEmailError: approved ? email.decisionEmailError : '',
         inProductNotificationQueued: !alreadyReviewed && syncedNotifications.length > 0,
         universeReferralReward
       });
@@ -5378,6 +5272,7 @@ apiRouter.post('/api/admin/applications/:id/review', requireAdminSession, async 
 
       await yhuUsersSupabaseRepo.patchByUid(userId, patch, {
         source: 'admin:federation-application-review',
+        expectedDataHash: currentRow.data_hash,
         publicMetaPatch: {
           hasFederationAccess: approved
         }
@@ -5410,12 +5305,18 @@ apiRouter.post('/api/admin/applications/:id/review', requireAdminSession, async 
           });
       }
 
+      const email = await deliverApplicationDecision({
+        userId, field: 'federationApplication', application: updatedApplication, user,
+        action: nextStatus.toLowerCase(), changed: !alreadyReviewed
+      });
+
       return res.json({
         success: true,
         application: updatedApplication,
         alreadyReviewed,
-        approvalEmailSent: false,
-        approvalEmailError: '',
+        ...email,
+        approvalEmailSent: approved && email.decisionEmailSent,
+        approvalEmailError: approved ? email.decisionEmailError : '',
         inProductNotificationQueued:
           !alreadyReviewed && syncedNotifications.length > 0,
         universeReferralReward
@@ -5519,12 +5420,10 @@ apiRouter.post('/api/admin/applications/:id/review', requireAdminSession, async 
       }
 
       const approvalEmailAlreadySent = Boolean(
-        freshUser.academyApprovalEmailSentAt ||
         currentApplication.approvalEmailSentAt
       );
 
       const approvalEmailAlreadyClaimed = Boolean(
-        freshUser.academyApprovalEmailClaimedAt ||
         currentApplication.approvalEmailClaimedAt
       );
 
@@ -5748,39 +5647,12 @@ apiRouter.post('/api/admin/applications/:id/review', requireAdminSession, async 
         }
       }
 
-      let shouldSendApprovalEmail = false;
-      let recipientEmail = '';
-      let recipientName = '';
-
-      if (matchedField === 'academyApplication' && nextStatus === 'Approved') {
-        recipientEmail = cleanText(
-          updatedApplication.email ||
-          freshUser.email ||
-          ''
-        );
-
-        recipientName = cleanText(
-          freshUser.fullName ||
-          freshUser.name ||
-          freshUser.displayName ||
-          updatedApplication.name ||
-          freshUser.username ||
-          'Member'
-        );
-
-        if (!recipientEmail) {
-          updatedApplication.approvalEmailError = 'No applicant email found for the approval notification.';
-          updatePayload.academyApprovalEmailError = updatedApplication.approvalEmailError;
-        } else if (!alreadyReviewedSameStatus && !approvalEmailAlreadySent && !approvalEmailAlreadyClaimed) {
-          shouldSendApprovalEmail = true;
-
-          updatedApplication.approvalEmailClaimedAt = nowIso;
-          updatedApplication.approvalEmailClaimedBy = req.adminSession.username;
-
-          updatePayload.academyApprovalEmailClaimedAt = nowIso;
-          updatePayload.academyApprovalEmailClaimedBy = req.adminSession.username;
-        }
-      }
+      const recipientEmail = cleanText(updatedApplication.email || freshUser.email || '');
+      const recipientName = cleanText(freshUser.fullName || freshUser.name ||
+        freshUser.displayName || updatedApplication.name || freshUser.username || 'Member');
+      const legacyAcademyApproval = matchedField === 'academyApplication' && nextStatus === 'Approved';
+      const shouldSendDecisionEmail = !alreadyReviewedSameStatus &&
+        !(legacyAcademyApproval && (approvalEmailAlreadySent || approvalEmailAlreadyClaimed));
 
       const reviewNotification = buildApplicationReviewNotification({
         matchedField,
@@ -5802,7 +5674,7 @@ apiRouter.post('/api/admin/applications/:id/review', requireAdminSession, async 
         alreadyReviewed: alreadyReviewedSameStatus,
         application: updatedApplication,
         reviewNotification,
-        shouldSendApprovalEmail,
+        shouldSendDecisionEmail,
         recipientEmail,
         recipientName,
         approvalEmailSent: false,
@@ -5849,64 +5721,15 @@ apiRouter.post('/api/admin/applications/:id/review', requireAdminSession, async 
       publishSavedApplicationReview(matchedUserDoc.id, syncedReviewNotifications, reviewResult.reviewNotification);
     }
 
-    let approvalEmailSent = false;
-    let approvalEmailError = reviewResult.approvalEmailError || '';
-    let responseApplication = reviewResult.application;
-
-    if (reviewResult.shouldSendApprovalEmail) {
-      try {
-        await sendSystemMail({
-          to: reviewResult.recipientEmail,
-          subject: 'YH Universe - Academy Application Approved',
-          html: renderAcademyApprovalEmail({ name: reviewResult.recipientName })
-        });
-
-        const approvalEmailSentAt = new Date().toISOString();
-
-        responseApplication = {
-          ...responseApplication,
-          approvalEmailSentAt,
-          approvalEmailSentTo: reviewResult.recipientEmail,
-          approvalEmailError: ''
-        };
-
-        await matchedUserDoc.ref.set({
-          academyApprovalEmailSentAt: approvalEmailSentAt,
-          academyApprovalEmailSentTo: reviewResult.recipientEmail,
-          academyApprovalEmailError: '',
-          academyApplication: responseApplication
-        }, { merge: true });
-    /* PATCH: Admin yhu_users Supabase matched user write sync */
-    await syncAdminYhuUserToSupabase(matchedUserDoc.ref, 'admin:matchedUserDoc-write');
-    /* END PATCH: Admin yhu_users Supabase matched user write sync */
-
-    /* PATCH: Academy Member Profile Supabase admin application write sync */
-    await syncAdminAcademyMemberProfileFromFirestoreUserRef(matchedUserDoc.id, matchedUserDoc.ref);
-    /* END PATCH: Academy Member Profile Supabase admin application write sync */
-
-        approvalEmailSent = true;
-      } catch (mailError) {
-        approvalEmailError = cleanText(mailError?.message || 'Failed to send approval email.');
-        console.error('academy approval email error:', mailError);
-
-        responseApplication = {
-          ...responseApplication,
-          approvalEmailError
-        };
-
-        await matchedUserDoc.ref.set({
-          academyApprovalEmailError: approvalEmailError,
-          academyApplication: responseApplication
-        }, { merge: true }).catch(() => null);
-    /* PATCH: Admin yhu_users Supabase matched user write sync */
-    await syncAdminYhuUserToSupabase(matchedUserDoc.ref, 'admin:matchedUserDoc-write');
-    /* END PATCH: Admin yhu_users Supabase matched user write sync */
-
-    /* PATCH: Academy Member Profile Supabase admin application write sync */
-    await syncAdminAcademyMemberProfileFromFirestoreUserRef(matchedUserDoc.id, matchedUserDoc.ref);
-    /* END PATCH: Academy Member Profile Supabase admin application write sync */
-      }
-    }
+    const email = await deliverApplicationDecision({
+      userId: matchedUserDoc.id, field: matchedField,
+      application: reviewResult.application,
+      user: { email: reviewResult.recipientEmail, name: reviewResult.recipientName },
+      action: nextStatus.toLowerCase(), changed: reviewResult.shouldSendDecisionEmail
+    });
+    const responseApplication = reviewResult.application;
+    const approvalEmailSent = nextStatus === 'Approved' && email.decisionEmailSent;
+    const approvalEmailError = nextStatus === 'Approved' ? email.decisionEmailError : '';
 
     let universeReferralReward = null;
 
@@ -5926,6 +5749,7 @@ apiRouter.post('/api/admin/applications/:id/review', requireAdminSession, async 
       success: true,
       application: responseApplication,
       alreadyReviewed: reviewResult.alreadyReviewed === true,
+      ...email,
       approvalEmailSent,
       approvalEmailError,
       inProductNotificationQueued: reviewResult.alreadyReviewed !== true,
@@ -8553,11 +8377,22 @@ apiRouter.post('/api/admin/applications/:applicationId/division-override', requi
       await syncAdminAcademyMemberProfileFromFirestoreUserRef(matchedUserDoc.id, matchedUserDoc.ref);
     }
 
+    const priorOverride = existingOverrides[division] || currentApplication.divisionOverride || currentRequirement.divisionOverride;
+    const transition = manualTransition(priorOverride, override);
+    const email = transition ? await deliverApplicationDecision({
+      userId: canonicalPlazaUid || matchedUserDoc.id,
+      field: division === 'plaza' ? 'plazaApplication' : 'federationApplication',
+      application: nextApplication, user: matchedUser,
+      action: transition.action, transition: transition.transition,
+      changed: true, expiresAt: override.expiresAt
+    }) : { decisionEmailSent: false, decisionEmailStatus: 'not_needed', decisionEmailError: '' };
+
     return res.json({
       success: true,
       division,
       override,
-      application: nextApplication
+      application: nextApplication,
+      ...email
     });
   } catch (error) {
     console.error('admin division override error:', error);

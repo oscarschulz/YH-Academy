@@ -583,6 +583,7 @@ async function reviewPatronApplication(applicationId = '', decision = '', adminN
   return {
     handled: true,
     application: updatedApplication,
+    alreadyReviewed: cleanText(currentApp.status).toLowerCase() === statusLabel.toLowerCase(),
     userSync
   };
 }

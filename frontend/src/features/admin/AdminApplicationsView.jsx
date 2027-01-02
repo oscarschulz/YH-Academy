@@ -1113,9 +1113,10 @@ export default function AdminApplicationsView({
       setManualUnlockId('')
 
       setMessage(
-        input.unlocked === true
+        (input.unlocked === true
           ? 'Manual application unlock saved.'
-          : 'Manual application unlock removed.'
+          : 'Manual application unlock removed.') +
+        (result.decisionEmailError ? ' Email: ' + result.decisionEmailError : result.decisionEmailSent ? ' Notification email accepted.' : '')
       )
     } catch (error) {
       if (error?.status !== 423) {
@@ -1216,15 +1217,11 @@ export default function AdminApplicationsView({
       refresh()
 
       setMessage(
-        decision === 'approve'
-          ? response.approvalEmailSent
-            ? 'Application approved. Approval email sent.'
-            : response.approvalEmailError
-              ? `Application approved. Email not sent: ${response.approvalEmailError}`
-              : 'Application approved.'
-          : decision === 'reject'
-            ? 'Application rejected.'
-            : 'Application waitlisted.'
+        (decision === 'approve' ? 'Application approved.' :
+          decision === 'reject' ? 'Application rejected.' : 'Application waitlisted.') +
+        (response.decisionEmailError ? ' Email: ' + response.decisionEmailError :
+          response.decisionEmailSent ? ' Notification email accepted.' :
+          response.decisionEmailStatus === 'already_claimed' ? ' Notification already claimed; no duplicate sent.' : '')
       )
     } catch (error) {
       if (error?.status !== 423) {
